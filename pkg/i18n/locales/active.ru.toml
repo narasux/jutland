@@ -788,10 +788,14 @@ other = "Пропустить"
 other = "Выход"
 [TutorialBackToTutorials]
 other = "К списку обучения"
+[TutorialNextLevel]
+other = "Следующий урок"
 [TutorialCompleted]
 other = "Глава завершена"
 [TutorialCompletedBody]
-other = "Отличная работа. Вернитесь к списку обучения, чтобы выбрать следующую главу."
+other = "Отличная работа. Перейдите к следующему уроку или вернитесь к списку обучения."
+[TutorialCompletedBodyLast]
+other = "Это последняя учебная глава. Вернитесь к списку обучения, чтобы повторить остальные."
 [TutorialHold]
 other = "Удерживайте"
 [TutorialMouseLeft]

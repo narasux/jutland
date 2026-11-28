@@ -23,6 +23,7 @@ const (
 	ActionSummon      ActionID = "summon"
 	ActionCancel      ActionID = "cancel"
 	ActionBack        ActionID = "back"
+	ActionSetRally    ActionID = "set-rally"
 )
 
 // TokenKind 键帽/鼠标徽标的类型。
@@ -116,6 +117,9 @@ var actionSpecs = map[ActionID]ActionSpec{
 	},
 	ActionCancel: {
 		Tokens: []Token{{Kind: TokenKey, Label: "Backspace"}},
+	},
+	ActionSetRally: {
+		Tokens: []Token{{Kind: TokenMouseLeft}, {Kind: TokenMouseRight}},
 	},
 	ActionBack: {
 		Tokens: []Token{{Kind: TokenKey, Label: "Esc"}},

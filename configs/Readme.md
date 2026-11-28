@@ -1029,18 +1029,20 @@ PYTHONPYCACHEPREFIX=/tmp/jutland_pycache python3 -m py_compile \
         // body / bodyEn / bodyRu / bodyJa / bodyZhHant
         // 语义动作，见 pkg/mission/tutorial/actions.go
         hint: { actions: ["select-area"] },
-        // 可选：地图目标点 [x, y]；绘制脉冲圈提示右键/Shift+右键点哪里
+        // 可选：地图目标点 [x, y]，允许小数格（如机场中心 66.2）；绘制脉冲圈提示右键/Shift+右键点哪里
         target: [20, 31],
         // 进入步骤时执行：clear-selection / select-player-fleet / open-sidebar / close-sidebar /
-        // focus-airfield / disarm-enemy / order-air-strike
+        // focus-airfield / disarm-enemy / order-air-strike / reveal-submarines
         setup: ["clear-selection"],
         // 完成条件：selectedShips / shipMoved / groupAssigned / groupSelected /
         // diveState / sonarVisible / mapOpened / mapReturned / paused / resumed /
         // zoomChanged / cameraMoved / scoutLaunched / reinforceOpened /
         // reinforceSummoned / reinforceCanceled / reinforceClosed / sidebarExpanded /
         // terminalOpened / airfieldProduction / enemyHit / planeShotDown / airStrike / manual
-        // enemyHit 可选 weapon（shell / torpedo / bomb / rocket）与 actor（ship / plane）筛选，
+        // enemyHit 可选 weapon（shell / torpedo / bomb / rocket / depth_charge）与 actor（ship / plane）筛选，
         // 只统计进入步骤后的战况；planeShotDown 只统计我方击落敌机。
+        // shipMoved 可选 distance（格）与 settle: true：settle 会等选中舰全部停稳再判定，
+        // 用于散开/方向键微调，避免惯性余速让下一步秒过，也让玩家看清完整机动。
         completion: { kind: "selectedShips", min: 1 },
         allowSkip: true
       }

@@ -783,10 +783,14 @@ other = "Skip"
 other = "Exit"
 [TutorialBackToTutorials]
 other = "Back to tutorials"
+[TutorialNextLevel]
+other = "Next level"
 [TutorialCompleted]
 other = "Chapter complete"
 [TutorialCompletedBody]
-other = "Nice work. Return to the tutorial list to pick the next chapter."
+other = "Nice work. Continue to the next level, or return to the tutorial list."
+[TutorialCompletedBodyLast]
+other = "This is the last tutorial chapter. Return to the tutorial list to revisit the others."
 [TutorialHold]
 other = "Hold"
 [TutorialMouseLeft]

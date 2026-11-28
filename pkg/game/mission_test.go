@@ -87,3 +87,43 @@ func TestStartMissionLoadingResetsPreviousMission(t *testing.T) {
 	require.False(t, g.objStates.LoadingInterface.MissionRunningDrawn)
 	require.False(t, g.objStates.LoadingInterface.LoadedAudioPlayed)
 }
+
+// TestGameLayoutCachesLogicalSizeForMissionBootstrap 验证 Layout 会记录最近一次逻辑屏幕尺寸。
+// 场景：打开关卡前 Ebiten 已用 1600×900 调过 Layout；manager.New 默认按显示器尺寸建任务状态，
+// 创建后需要用这份缓存尺寸立刻 Resize，否则贴底的教程卡/侧栏把手会先画到屏幕外再跳正。
+// 预期：Layout 返回 1600×900 且 screenWidth/screenHeight 同步；再次 Layout(1280×720) 后更新为 1280×720。
+// 覆盖：直接对空 Game 调两次 Layout（missionMgr 为 nil），断言返回值与两个缓存字段。
+func TestGameLayoutCachesLogicalSizeForMissionBootstrap(t *testing.T) {
+	g := &Game{}
+
+	width, height := g.Layout(1600, 900)
+	require.Equal(t, 1600, width)
+	require.Equal(t, 900, height)
+	require.Equal(t, 1600, g.screenWidth)
+	require.Equal(t, 900, g.screenHeight)
+
+	width, height = g.Layout(1280, 720)
+	require.Equal(t, 1280, width)
+	require.Equal(t, 720, height)
+	require.Equal(t, 1280, g.screenWidth)
+	require.Equal(t, 720, g.screenHeight)
+}
+
+// TestCreateMissionManagerUsesActualScreenSize 验证任务管理器创建时立即套用 Layout 逻辑尺寸。
+// 场景：显示器尺寸与 Ebiten 实际窗口尺寸不一致（Retina 缩放/全屏切换）时，
+// manager.New 默认按显示器建任务状态；若不立刻 Resize，首帧教程卡和侧栏把手会画到屏幕外再跳正。
+// 预期：创建后 State().View.Layout 精确等于缓存的 1600×900，而不是显示器尺寸。
+// 覆盖：构造带 screenWidth/Height 与 TutorialBasicControls 的 Game，调用 createMissionManager，
+// 断言任务状态的布局宽高。
+func TestCreateMissionManagerUsesActualScreenSize(t *testing.T) {
+	g := &Game{
+		curMission:   "TutorialBasicControls",
+		screenWidth:  1600,
+		screenHeight: 900,
+	}
+
+	g.createMissionManager()
+	require.NotNil(t, g.missionMgr)
+	require.Equal(t, 1600, g.missionMgr.State().View.Layout.Width)
+	require.Equal(t, 900, g.missionMgr.State().View.Layout.Height)
+}

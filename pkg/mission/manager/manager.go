@@ -181,9 +181,26 @@ func (m *MissionManager) TutorialActive() bool {
 	return m.tutorial != nil
 }
 
-// TutorialCompleted 教学是否以“正常完成”结束。
+// TutorialCompleted 教学是否以“正常完成”结束（进入下一关也视为完成）。
 func (m *MissionManager) TutorialCompleted() bool {
-	return m.tutorial != nil && m.tutorial.ExitKind() == tutorial.ExitCompleted
+	if m.tutorial == nil {
+		return false
+	}
+	kind := m.tutorial.ExitKind()
+	return kind == tutorial.ExitCompleted || kind == tutorial.ExitNext
+}
+
+// TutorialNextRequested 教学是否已请求直接进入下一关。
+func (m *MissionManager) TutorialNextRequested() bool {
+	return m.tutorial != nil && m.tutorial.ExitKind() == tutorial.ExitNext
+}
+
+// TutorialNextMission 返回当前教学完成后应进入的下一关；没有下一关时为空。
+func (m *MissionManager) TutorialNextMission() string {
+	if m.tutorial == nil {
+		return ""
+	}
+	return m.tutorial.NextMission()
 }
 
 // TutorialRestartRequested 教学是否请求重玩当前章节。

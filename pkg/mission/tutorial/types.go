@@ -68,6 +68,8 @@ const (
 	CompletionReinforceCanceled CompletionKind = "reinforceCanceled"
 	// CompletionReinforceClosed 从增援页返回战场。
 	CompletionReinforceClosed CompletionKind = "reinforceClosed"
+	// CompletionReinforceRallySet 己方增援点的集结点相对进入步骤时发生变化。
+	CompletionReinforceRallySet CompletionKind = "reinforceRallySet"
 	// CompletionSidebarExpanded 右侧战术面板展开。
 	CompletionSidebarExpanded CompletionKind = "sidebarExpanded"
 	// CompletionTerminalOpened 进入 Hacker 终端。
@@ -90,6 +92,7 @@ func (k CompletionKind) Valid() bool {
 		CompletionPaused, CompletionResumed, CompletionZoomChanged,
 		CompletionCameraMoved, CompletionScoutLaunched, CompletionReinforceOpened,
 		CompletionReinforceSummoned, CompletionReinforceCanceled, CompletionReinforceClosed,
+		CompletionReinforceRallySet,
 		CompletionSidebarExpanded, CompletionTerminalOpened, CompletionAirfieldProduction,
 		CompletionEnemyHit, CompletionPlaneShotDown, CompletionAirStrike:
 		return true
@@ -164,12 +167,14 @@ const (
 	SetupDisarmEnemy SetupAction = "disarm-enemy"
 	// SetupOrderAirStrike 让己方航母先对最近敌舰下达空袭指令，便于演示舰载机出击。
 	SetupOrderAirStrike SetupAction = "order-air-strike"
+	// SetupRevealSubmarines 提前点亮敌方潜艇，供反潜教学稳定演示。
+	SetupRevealSubmarines SetupAction = "reveal-submarines"
 )
 
 func (s SetupAction) Valid() bool {
 	switch s {
 	case SetupClearSelection, SetupSelectPlayerFleet, SetupOpenSidebar, SetupCloseSidebar,
-		SetupFocusAirfield, SetupDisarmEnemy, SetupOrderAirStrike:
+		SetupFocusAirfield, SetupDisarmEnemy, SetupOrderAirStrike, SetupRevealSubmarines:
 		return true
 	default:
 		return false
@@ -186,4 +191,7 @@ type Completion struct {
 	Weapon string
 	// Actor 攻击者类型（ship / plane），仅 enemyHit 使用；空表示不限。
 	Actor string
+	// Settle 仅 shipMoved 使用：位移达标后还要等选中舰全部停稳，避免散开/微调的
+	// 余速把下一步也秒过，同时让玩家先看完整段机动再翻页。
+	Settle bool
 }

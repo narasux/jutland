@@ -782,10 +782,14 @@ other = "跳过"
 other = "退出"
 [TutorialBackToTutorials]
 other = "返回教学列表"
+[TutorialNextLevel]
+other = "下一关"
 [TutorialCompleted]
 other = "本章完成"
 [TutorialCompletedBody]
-other = "做得不错。返回教学列表，选择下一章继续。"
+other = "做得不错。点击「下一关」继续，或返回教学列表。"
+[TutorialCompletedBodyLast]
+other = "这是最后一章教学。返回教学列表可重温其他章节。"
 [TutorialHold]
 other = "按住"
 [TutorialMouseLeft]

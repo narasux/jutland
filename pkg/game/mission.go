@@ -182,14 +182,24 @@ func (g *Game) handleMissionLoading() error {
 		return nil
 	}
 	if g.missionMgr == nil {
-		g.missionMgr = manager.New(g.curMission, g.currentMissionPlayerSide())
-		g.attachDebugRecorder()
+		g.createMissionManager()
 	}
 	if !g.missionMgr.WarmupMapBlocks() {
 		return nil
 	}
 	g.mode = GameModeMissionRunning
 	return nil
+}
+
+// createMissionManager 创建任务管理器，并立即把布局同步到 Ebiten 当前逻辑尺寸。
+// manager.New 里的任务状态默认按显示器尺寸初始化；若等到下一次 Layout 回调才 Resize，
+// 首帧会把贴底的教程卡、侧栏把手画到屏幕外，下一帧再跳正。
+func (g *Game) createMissionManager() {
+	g.missionMgr = manager.New(g.curMission, g.currentMissionPlayerSide())
+	if g.screenWidth > 0 && g.screenHeight > 0 {
+		g.missionMgr.Resize(g.screenWidth, g.screenHeight)
+	}
+	g.attachDebugRecorder()
 }
 
 // startMissionLoading 进入关卡加载状态，并重置加载界面与完成音效状态。
@@ -220,6 +230,10 @@ func (g *Game) handleMissionRunning() error {
 		g.startMissionLoading()
 		return nil
 	}
+	if g.missionMgr.TutorialNextRequested() {
+		g.advanceTutorial()
+		return nil
+	}
 	if g.missionMgr.TutorialExitRequested() {
 		g.leaveTutorial()
 		return nil
@@ -232,8 +246,8 @@ func (g *Game) handleMissionRunning() error {
 	return nil
 }
 
-// leaveTutorial 结束教学并回到教学列表，不进入胜负图或战役总结。
-func (g *Game) leaveTutorial() {
+// finishTutorial 保存教学完成进度并清理当前任务，但不决定后续回到列表还是进入下一关。
+func (g *Game) finishTutorial() {
 	completed := g.missionMgr != nil && g.missionMgr.TutorialCompleted()
 	if g.missionMgr != nil {
 		g.missionMgr.ClearBattleStats()
@@ -249,10 +263,37 @@ func (g *Game) leaveTutorial() {
 	}
 	if g.player != nil {
 		g.player.Close()
-		g.player.PlayLazy(audioRes.NewMenuBackground)
 	}
 	g.closeDebugRecorder()
+}
+
+// leaveTutorial 结束教学并回到教学列表，不进入胜负图或战役总结。
+func (g *Game) leaveTutorial() {
+	g.finishTutorial()
+	if g.player != nil {
+		g.player.PlayLazy(audioRes.NewMenuBackground)
+	}
 	g.mode = GameModeMissionSelect
+}
+
+// advanceTutorial 完成当前教学后直接进入教学列表中的下一关。
+func (g *Game) advanceTutorial() {
+	nextMission := ""
+	if g.missionMgr != nil {
+		nextMission = g.missionMgr.TutorialNextMission()
+	}
+	g.finishTutorial()
+	if nextMission == "" {
+		if g.player != nil {
+			g.player.PlayLazy(audioRes.NewMenuBackground)
+		}
+		g.mode = GameModeMissionSelect
+		return
+	}
+	g.curMission = nextMission
+	g.curMissionCategory = metadata.MissionCategoryTutorial
+	g.normalizeMissionPlayerSide()
+	g.startMissionLoading()
 }
 
 // resultSplashMinTicks 胜负全屏图至少展示的帧数，避免战斗末尾的点击直接跳过。

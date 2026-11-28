@@ -1,5 +1,10 @@
 package tutorial
 
+import (
+	"github.com/narasux/jutland/pkg/resources/font"
+	"github.com/narasux/jutland/pkg/utils/layout"
+)
+
 // Rect 教学卡片的屏幕矩形。
 type Rect struct {
 	X, Y, W, H float64
@@ -14,12 +19,12 @@ func (r Rect) Contains(x, y int) bool {
 // UILayout 步骤卡片的固定布局；绘制与命中判定共用，避免两套坐标。
 type UILayout struct {
 	Card   Rect
-	Header Rect
 	Title  Rect
 	Body   Rect
 	KeyRow Rect
 	Next   Rect
 	Skip   Rect
+	Back   Rect
 	Exit   Rect
 	// Toggle 是收起 / 展开把手的可点击区域。
 	Toggle Rect
@@ -28,12 +33,38 @@ type UILayout struct {
 }
 
 const (
-	// tutorialToggleW / tutorialToggleH 是收起/展开把手的胶囊尺寸。
+	// tutorialToggleW / tutorialToggleH 是收起/展开把手的胶囊尺寸，与侧栏把手保持一致。
 	tutorialToggleW = 132.0
-	tutorialToggleH = 22.0
+	tutorialToggleH = 24.0
 	// tutorialCollapsedH 是收起后底部窄条的高度。
 	tutorialCollapsedH = 34.0
+	// tutorialCardPad 是卡片左右内边距。
+	tutorialCardPad = 18.0
 )
+
+// BodyLayout 是步骤卡正文的换行结果；绘制和卡片高度共用，避免两处按不同行数排版。
+type BodyLayout struct {
+	Lines      []string
+	FontSize   float64
+	LineHeight float64
+}
+
+// WrapBody 按当前卡片宽度换行正文；超过三行时降到 14px/18px 再排一次。
+func WrapBody(body string, screenW float64) BodyLayout {
+	bodyWidth := cardWidth(screenW) - tutorialCardPad*2
+	bodyFont := font.ForText(body, font.LocalizedUI(font.Kai))
+	size, lineHeight := 16.0, 20.0
+	lines := layout.WrapText(body, bodyWidth, size, bodyFont)
+	if len(lines) > 3 {
+		size, lineHeight = 14, 18
+		lines = layout.WrapText(body, bodyWidth, size, bodyFont)
+	}
+	return BodyLayout{Lines: lines, FontSize: size, LineHeight: lineHeight}
+}
+
+func cardWidth(screenW float64) float64 {
+	return clamp(screenW*0.56, 600, 960)
+}
 
 func clamp(value, low, high float64) float64 {
 	if value < low {
@@ -45,8 +76,15 @@ func clamp(value, low, high float64) float64 {
 	return value
 }
 
-// CalcLayout 按屏幕逻辑尺寸计算步骤卡布局；collapsed 为 true 时只给底部窄条和把手。
-func CalcLayout(screenW, screenH float64, collapsed bool) UILayout {
+// CardOptions 决定步骤卡的高度和完成态按钮排布。
+type CardOptions struct {
+	Body     BodyLayout
+	Finished bool
+	HasNext  bool
+}
+
+// CalcLayout 按屏幕逻辑尺寸和正文行数计算步骤卡布局；collapsed 为 true 时只给底部窄条和把手。
+func CalcLayout(screenW, screenH float64, collapsed bool, opts CardOptions) UILayout {
 	if collapsed {
 		barW := clamp(screenW*0.4, 360, 640)
 		barX := (screenW - barW) / 2
@@ -58,18 +96,28 @@ func CalcLayout(screenW, screenH float64, collapsed bool) UILayout {
 		}
 	}
 
-	cardW := clamp(screenW*0.56, 600, 960)
-	cardH := 196.0
-	if screenH < 720 {
-		cardH = 180
+	cardW := cardWidth(screenW)
+	lineCount := max(1, min(3, len(opts.Body.Lines)))
+	lineHeight := opts.Body.LineHeight
+	if lineHeight <= 0 {
+		lineHeight = 20
 	}
+	bodyH := float64(lineCount) * lineHeight
+	// 标题区 48 + 正文 + 正文与底部操作行间距 12 + 按钮行 32 + 底边距 18。
+	cardH := 110 + bodyH
 	cardX := (screenW - cardW) / 2
 	cardY := screenH - cardH - 24
 
-	pad := 18.0
+	pad := tutorialCardPad
 	exit := Rect{X: cardX + cardW - pad - 80, Y: cardY + 10, W: 80, H: 26}
 	next := Rect{X: cardX + cardW - pad - 130, Y: cardY + cardH - pad - 32, W: 130, H: 32}
 	skip := Rect{X: next.X - 10 - 90, Y: next.Y, W: 90, H: 32}
+	var back Rect
+	if opts.Finished && opts.HasNext {
+		// 完成卡：重玩 / 返回教学列表 / 下一关，主操作放在最右侧。
+		back = Rect{X: next.X - 10 - 130, Y: next.Y, W: 130, H: 32}
+		skip = Rect{X: back.X - 10 - 90, Y: next.Y, W: 90, H: 32}
+	}
 
 	buttonsLeft := skip.X
 	if next.X < buttonsLeft {
@@ -87,12 +135,12 @@ func CalcLayout(screenW, screenH float64, collapsed bool) UILayout {
 
 	return UILayout{
 		Card:   Rect{X: cardX, Y: cardY, W: cardW, H: cardH},
-		Header: Rect{X: cardX + pad, Y: cardY + 10, W: cardW - pad*2 - 86, H: 20},
-		Title:  Rect{X: cardX + pad, Y: cardY + 32, W: cardW - pad*2 - 86, H: 28},
-		Body:   Rect{X: cardX + pad, Y: cardY + 64, W: cardW - pad*2, H: cardH - 64 - 58},
+		Title:  Rect{X: cardX + pad, Y: cardY + 12, W: cardW - pad*2 - 86, H: 28},
+		Body:   Rect{X: cardX + pad, Y: cardY + 48, W: cardW - pad*2, H: bodyH},
 		KeyRow: keyRow,
 		Next:   next,
 		Skip:   skip,
+		Back:   back,
 		Exit:   exit,
 		// 把手骑在卡片上缘中央，像抽屉标签一样提示「可以收起」。
 		Toggle: Rect{

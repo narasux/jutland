@@ -46,6 +46,9 @@ type Game struct {
 	curMissionCategory metadata.MissionCategory
 	// 当前任务选择的配置阵营（P1/P2）
 	curMissionPlayerSide faction.Side
+	// 最近一次 Ebiten Layout 返回的逻辑屏幕尺寸。
+	// 任务管理器创建时用它初始化布局，避免先用显示器尺寸画一帧、下一帧才跳正。
+	screenWidth, screenHeight int
 	// 任务管理
 	missionMgr *manager.MissionManager
 	// 调试战斗录制；默认 nil
@@ -256,6 +259,9 @@ func (g *Game) handleUIEscape() bool {
 func (g *Game) Layout(outsideWidth, outsideHeight int) (int, int) {
 	// Layout 是 Ebiten 保证在首帧 Update 前调用的真实逻辑尺寸来源。
 	// 任务 HUD 的绘制与点击区域必须使用同一尺寸，不能仅依赖初始化时的显示器大小。
+	if outsideWidth > 0 && outsideHeight > 0 {
+		g.screenWidth, g.screenHeight = outsideWidth, outsideHeight
+	}
 	if g.missionMgr != nil {
 		g.missionMgr.Resize(outsideWidth, outsideHeight)
 	}

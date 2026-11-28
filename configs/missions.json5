@@ -6893,10 +6893,10 @@
     displayNameZhHant: "航空偵察",
     initFunds: 0,
     initCameraPos: [
-      [14, 29],
-      [14, 29]
+      [50, 66],
+      [50, 66]
     ],
-    mapName: "darwin",
+    mapName: "pearl_harbor",
     maxShipCount: 4,
     description: "选中航母或战列舰后，按住 Shift 再右键点击海面，派出一架侦察机。航母、战舰水侦和陆地机场共用同一套侦察操作。",
     descriptionEn: "Select the carrier or a battleship, hold Shift, and right-click the sea to launch a scout plane. Carriers, warship floatplanes, and land airfields share the same scouting controls.",
@@ -6907,9 +6907,10 @@
     initOilPlatforms: [],
     initAirfields: [
       {
-        // 达尔文北岸机场：跑道横贯海岸陆地，用于教学里演示机场面板与生产机型切换。
-        pos: [70, 22],
-        rotation: 90,
+        // 福特岛机场：沿用珍珠港地图素材里的真实跑道（rotation 49 对齐草地跑道），
+        // 教学里演示机场面板与生产机型切换。
+        pos: [52, 66.2],
+        rotation: 49,
         runwayLength: 9,
         runwayWidth: 1,
         belongPlayer: "P1",
@@ -6922,8 +6923,9 @@
       }
     ],
     initShips: [
-      { name: "essex", pos: [17, 31], rotation: 90, belongPlayer: "P1" },
-      { name: "south_dakota", pos: [15, 34], rotation: 90, belongPlayer: "P1" }
+      // P1 舰队停在福特岛东侧港湾水面，舰首向西
+      { name: "essex", pos: [60, 72], rotation: 270, belongPlayer: "P1" },
+      { name: "south_dakota", pos: [64, 74], rotation: 270, belongPlayer: "P1" }
     ]
   },
   {

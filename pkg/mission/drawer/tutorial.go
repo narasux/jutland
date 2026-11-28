@@ -13,13 +13,14 @@ import (
 	"github.com/narasux/jutland/pkg/mission/tutorial"
 	"github.com/narasux/jutland/pkg/resources/font"
 	"github.com/narasux/jutland/pkg/utils/layout"
+	"github.com/narasux/jutland/pkg/utils/theme"
 )
 
 const (
-	tutorialBodySize   = 16.0
-	tutorialBodyLine   = 20.0
 	tutorialKeycapH    = 28.0
 	tutorialKeycapFont = 14.0
+	// tutorialToggleChevron 与侧栏把手的 handleChevronSize 保持一致。
+	tutorialToggleChevron = 6.0
 )
 
 // DrawTutorial 绘制当前教学步骤卡；普通任务不会调用到这里。
@@ -38,77 +39,75 @@ func (d *Drawer) DrawTutorial(screen *ebiten.Image, ms *state.MissionState, view
 		d.drawTutorialTarget(screen, ms, *view.Target)
 	}
 
+	body := tutorial.WrapBody(view.Body, float64(ms.View.Layout.Width))
 	ui := tutorial.CalcLayout(
 		float64(ms.View.Layout.Width), float64(ms.View.Layout.Height), ms.UI.TutorialCardCollapsed,
+		tutorial.CardOptions{Body: body, Finished: view.Finished, HasNext: view.HasNext},
 	)
 	if ms.UI.TutorialCardCollapsed {
 		d.drawCollapsedTutorialCard(screen, ms, ui, view)
 		return
 	}
 	card := ui.Card
-	vector.FillRect(
+	theme.FillRoundedRect(
 		screen,
-		float32(card.X), float32(card.Y), float32(card.W), float32(card.H),
-		color.RGBA{R: 8, G: 20, B: 26, A: 224}, false,
-	)
-	vector.StrokeRect(
-		screen,
-		float32(card.X), float32(card.Y), float32(card.W), float32(card.H),
-		2, color.RGBA{R: 116, G: 168, B: 178, A: 236}, false,
+		card.X, card.Y, card.W, card.H,
+		theme.CornerRadius,
+		color.RGBA{R: 8, G: 20, B: 26, A: 224}, color.RGBA{R: 116, G: 168, B: 178, A: 236}, 2,
 	)
 	// 把手骑在卡片上缘，提示可以像侧栏一样收起。
 	d.drawTutorialToggle(screen, ui.Toggle, false)
 
 	titleFont := font.LocalizedUI(font.Hang)
-	bodyFont := font.LocalizedUI(font.Kai)
-
-	if !view.Finished {
-		progress := i18n.Format(i18n.MsgTutorialProgress, map[string]any{
-			"Current": view.StepIndex,
-			"Total":   view.StepCount,
-		})
-		d.drawText(
-			screen, progress, ui.Header.X, ui.Header.Y,
-			14, font.ForText(progress, font.LocalizedUI(font.Kai)),
-			color.RGBA{R: 162, G: 184, B: 188, A: 255},
-		)
-	}
+	bodyFont := font.ForText(view.Body, font.LocalizedUI(font.Kai))
 
 	title := view.Title
 	titleFont = font.ForText(title, titleFont)
 	d.drawText(screen, title, ui.Title.X, ui.Title.Y, 22, titleFont, color.RGBA{R: 240, G: 232, B: 218, A: 255})
 
-	bodySize := tutorialBodySize
-	bodyLine := tutorialBodyLine
-	bodyFont = font.ForText(view.Body, bodyFont)
-	lines := layout.WrapText(view.Body, ui.Body.W, bodySize, bodyFont)
-	if len(lines) > 3 {
-		bodySize = 14
-		bodyLine = 18
-		lines = layout.WrapText(view.Body, ui.Body.W, bodySize, bodyFont)
+	// 进度与标题同一行：像图鉴一样名称靠左、序号靠右，不再单独占一行。
+	if !view.Finished {
+		progress := i18n.Format(i18n.MsgTutorialProgress, map[string]any{
+			"Current": view.StepIndex,
+			"Total":   view.StepCount,
+		})
+		progressFont := font.ForText(progress, font.LocalizedUI(font.Kai))
+		const progressSize = 14.0
+		progressW := layout.CalcTextWidth(progress, progressSize, progressFont)
+		// 与右侧「退出」按钮共用同一行中心，避免进度文字比按钮文字低半行。
+		progressY := ui.Exit.Y + (ui.Exit.H-progressSize)/2
+		d.drawText(
+			screen, progress, ui.Exit.X-12-progressW, progressY,
+			progressSize, progressFont, color.RGBA{R: 162, G: 184, B: 188, A: 255},
+		)
 	}
-	for idx, line := range lines {
+
+	for idx, line := range body.Lines {
 		if idx >= 3 {
 			break
 		}
 		d.drawText(
-			screen, line, ui.Body.X, ui.Body.Y+float64(idx)*bodyLine,
-			bodySize, font.ForText(line, bodyFont),
+			screen, line, ui.Body.X, ui.Body.Y+float64(idx)*body.LineHeight,
+			body.FontSize, font.ForText(line, bodyFont),
 			color.RGBA{R: 214, G: 224, B: 220, A: 255},
 		)
 	}
 
-	if view.StuckHint != "" {
-		stuckFont := font.ForText(view.StuckHint, bodyFont)
-		d.drawText(
-			screen, view.StuckHint, ui.Body.X, ui.KeyRow.Y-16, 12, stuckFont,
-			color.RGBA{R: 214, G: 178, B: 120, A: 255},
-		)
+	// 卡关提示和键位提示、底部按钮共用一行，避免在正文与按钮之间多塞一行小字。
+	stuckRight := ui.Card.X + ui.Card.W - 18
+	if view.AllowSkip {
+		stuckRight = ui.Skip.X - 12
 	}
-	d.drawTutorialHint(screen, ui.KeyRow, view.Hint)
+	hintEndX := d.drawTutorialHint(screen, ui.KeyRow, view.Hint)
+	d.drawTutorialStuckHint(screen, ui.KeyRow, view.StuckHint, hintEndX+12, stuckRight)
 
 	if view.Finished {
-		d.drawTutorialButton(screen, ui.Next, i18n.Text(i18n.MsgTutorialBackToTutorials), true)
+		if view.HasNext {
+			d.drawTutorialButton(screen, ui.Next, i18n.Text(i18n.MsgTutorialNextLevel), true)
+			d.drawTutorialButton(screen, ui.Back, i18n.Text(i18n.MsgTutorialBackToTutorials), false)
+		} else {
+			d.drawTutorialButton(screen, ui.Next, i18n.Text(i18n.MsgTutorialBackToTutorials), true)
+		}
 		d.drawTutorialButton(screen, ui.Skip, i18n.Text(i18n.MsgTutorialRestart), false)
 		d.drawTutorialButton(screen, ui.Exit, i18n.Text(i18n.MsgTutorialExit), false)
 		return
@@ -128,13 +127,10 @@ func (d *Drawer) drawCollapsedTutorialCard(
 	screen *ebiten.Image, ms *state.MissionState, ui tutorial.UILayout, view tutorial.View,
 ) {
 	card := ui.Card
-	vector.FillRect(
-		screen, float32(card.X), float32(card.Y), float32(card.W), float32(card.H),
-		color.RGBA{R: 8, G: 20, B: 26, A: 232}, false,
-	)
-	vector.StrokeRect(
-		screen, float32(card.X), float32(card.Y), float32(card.W), float32(card.H),
-		2, color.RGBA{R: 116, G: 168, B: 178, A: 236}, false,
+	theme.FillRoundedRect(
+		screen, card.X, card.Y, card.W, card.H,
+		theme.CornerRadius,
+		color.RGBA{R: 8, G: 20, B: 26, A: 232}, color.RGBA{R: 116, G: 168, B: 178, A: 236}, 2,
 	)
 
 	label := i18n.Format(i18n.MsgTutorialProgress, map[string]any{
@@ -158,27 +154,32 @@ func (d *Drawer) drawCollapsedTutorialCard(
 }
 
 // drawTutorialToggle 绘制收起 / 展开把手：展开时箭头朝下，收起时朝上。
+// 填充、描边与箭头都取自 theme 的把手样式，和侧栏小地图面板的把手保持同一观感。
 func (d *Drawer) drawTutorialToggle(screen *ebiten.Image, rect tutorial.Rect, collapsed bool) {
-	border := color.RGBA{R: 116, G: 168, B: 178, A: 236}
-	fill := color.RGBA{R: 8, G: 20, B: 26, A: 240}
+	fill := theme.HandleFill
 	if sx, sy := ebiten.CursorPosition(); rect.Contains(sx, sy) {
-		fill = color.RGBA{R: 26, G: 50, B: 58, A: 245}
+		fill = theme.HandleHover
+		if ebiten.IsMouseButtonPressed(ebiten.MouseButtonLeft) {
+			fill = theme.ButtonPressed
+		}
 	}
-	vector.FillRect(
-		screen, float32(rect.X), float32(rect.Y), float32(rect.W), float32(rect.H), fill, false,
+	theme.FillRoundedRect(
+		screen, rect.X, rect.Y, rect.W, rect.H, rect.H/2,
+		fill, theme.HandleBorder, theme.CardBorderWidth,
 	)
-	vector.StrokeRect(screen, float32(rect.X), float32(rect.Y), float32(rect.W), float32(rect.H), 1, border, false)
 
-	arrow := color.RGBA{R: 220, G: 232, B: 230, A: 255}
-	cx, cy := float32(rect.X+rect.W/2), float32(rect.Y+rect.H/2)
-	const half = 6.0
+	dir := theme.TriangleDown
 	if collapsed {
-		vector.StrokeLine(screen, cx-half, cy+3, cx, cy-3, 2, arrow, true)
-		vector.StrokeLine(screen, cx, cy-3, cx+half, cy+3, 2, arrow, true)
-		return
+		dir = theme.TriangleUp
 	}
-	vector.StrokeLine(screen, cx-half, cy-3, cx, cy+3, 2, arrow, true)
-	vector.StrokeLine(screen, cx, cy+3, cx+half, cy-3, 2, arrow, true)
+	theme.DrawChevron(
+		screen,
+		rect.X+rect.W/2,
+		rect.Y+rect.H/2,
+		tutorialToggleChevron,
+		dir,
+		theme.HandleArrow,
+	)
 }
 
 func (d *Drawer) drawTutorialTarget(screen *ebiten.Image, ms *state.MissionState, target objPos.MapPos) {
@@ -197,15 +198,16 @@ func (d *Drawer) drawTutorialTarget(screen *ebiten.Image, ms *state.MissionState
 	vector.StrokeLine(screen, float32(x), float32(y-6), float32(x), float32(y+6), 1, clr, true)
 }
 
+// drawTutorialHint 绘制键位/鼠标提示，返回最后一个键帽右侧的 X 坐标。
 func (d *Drawer) drawTutorialHint(
 	screen *ebiten.Image,
 	rect tutorial.Rect,
 	hint tutorial.Hint,
-) {
+) float64 {
 	x := rect.X
 	y := rect.Y
 	if len(hint.Actions) == 0 {
-		return
+		return x
 	}
 
 	hold := hint.Hold
@@ -221,7 +223,7 @@ func (d *Drawer) drawTutorialHint(
 		}
 	}
 	if len(specs) == 0 {
-		return
+		return x
 	}
 
 	labelFont := font.LocalizedUI(font.Kai)
@@ -252,13 +254,10 @@ func (d *Drawer) drawTutorialHint(
 			tokenFont := font.ForText(label, font.JetbrainsMono)
 			textW := layout.CalcTextWidth(label, tutorialKeycapFont, tokenFont)
 			keyW := textW + 18
-			vector.FillRect(
-				screen, float32(x), float32(y), float32(keyW), tutorialKeycapH,
-				color.RGBA{R: 30, G: 54, B: 60, A: 240}, false,
-			)
-			vector.StrokeRect(
-				screen, float32(x), float32(y), float32(keyW), tutorialKeycapH,
-				1, color.RGBA{R: 128, G: 178, B: 188, A: 240}, false,
+			theme.FillRoundedRect(
+				screen, x, y, keyW, tutorialKeycapH,
+				theme.CornerRadius,
+				color.RGBA{R: 30, G: 54, B: 60, A: 240}, color.RGBA{R: 128, G: 178, B: 188, A: 240}, 1,
 			)
 			d.drawText(
 				screen, label, x+9, y+7, tutorialKeycapFont, tokenFont,
@@ -271,6 +270,31 @@ func (d *Drawer) drawTutorialHint(
 			}
 		}
 	}
+	return x
+}
+
+// drawTutorialStuckHint 在键位提示同一行绘制卡关提示；空间不足时缩字号并裁剪。
+func (d *Drawer) drawTutorialStuckHint(
+	screen *ebiten.Image, rect tutorial.Rect, hint string, x, rightLimit float64,
+) {
+	if hint == "" || rightLimit <= x {
+		return
+	}
+	stuckFont := font.ForText(hint, font.LocalizedUI(font.Kai))
+	size := 14.0
+	maxWidth := rightLimit - x
+	for size > 10 && layout.CalcTextWidth(hint, size, stuckFont) > maxWidth {
+		size--
+	}
+	display := hint
+	if layout.CalcTextWidth(display, size, stuckFont) > maxWidth {
+		// 复用增援卡片的省略号裁剪，保证俄语等长文案也保持单行。
+		display, _ = truncateReinforceText(display, maxWidth, size, stuckFont)
+	}
+	d.drawText(
+		screen, display, x, rect.Y+(tutorialKeycapH-size)/2,
+		size, stuckFont, color.RGBA{R: 214, G: 178, B: 120, A: 255},
+	)
 }
 
 func tutorialTokenLabel(token tutorial.Token) string {
@@ -299,8 +323,7 @@ func (d *Drawer) drawTutorialButton(screen *ebiten.Image, rect tutorial.Rect, la
 		border = color.RGBA{R: 144, G: 206, B: 216, A: 245}
 		textColor = color.RGBA{R: 245, G: 240, B: 224, A: 255}
 	}
-	vector.FillRect(screen, float32(rect.X), float32(rect.Y), float32(rect.W), float32(rect.H), fill, false)
-	vector.StrokeRect(screen, float32(rect.X), float32(rect.Y), float32(rect.W), float32(rect.H), 1, border, false)
+	theme.FillRoundedRect(screen, rect.X, rect.Y, rect.W, rect.H, theme.CornerRadius, fill, border, 1)
 	textFont := font.ForText(label, font.LocalizedUI(font.Kai))
 	size := 15.0
 	textW := layout.CalcTextWidth(label, size, textFont)
@@ -308,10 +331,11 @@ func (d *Drawer) drawTutorialButton(screen *ebiten.Image, rect tutorial.Rect, la
 		size--
 		textW = layout.CalcTextWidth(label, size, textFont)
 	}
+	// 文字按按钮高度居中；不要再额外上移，CJK 字形本身上缘留白少，上移会明显偏高。
 	d.drawText(
 		screen, label,
 		rect.X+(rect.W-textW)/2,
-		rect.Y+(rect.H-size)/2-2,
+		rect.Y+(rect.H-size)/2,
 		size, textFont, textColor,
 	)
 }

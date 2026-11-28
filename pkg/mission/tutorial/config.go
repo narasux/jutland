@@ -42,7 +42,7 @@ type rawStep struct {
 	Setup       []string      `json:"setup"`
 	Completion  rawCompletion `json:"completion"`
 	AllowSkip   *bool         `json:"allowSkip"`
-	Target      []int         `json:"target"`
+	Target      []float64     `json:"target"`
 }
 
 type rawHint struct {
@@ -57,6 +57,7 @@ type rawCompletion struct {
 	Group    int     `json:"group"`
 	Weapon   string  `json:"weapon"`
 	Actor    string  `json:"actor"`
+	Settle   bool    `json:"settle"`
 }
 
 var (
@@ -157,6 +158,7 @@ func buildStep(scriptID string, raw rawStep) Step {
 			Group:    raw.Completion.Group,
 			Weapon:   raw.Completion.Weapon,
 			Actor:    raw.Completion.Actor,
+			Settle:   raw.Completion.Settle,
 		},
 		AllowSkip: raw.AllowSkip == nil || *raw.AllowSkip,
 	}
@@ -164,7 +166,8 @@ func buildStep(scriptID string, raw rawStep) Step {
 		if len(raw.Target) != 2 {
 			log.Fatalf("%s target must be [x, y]", prefix)
 		}
-		point := objPos.New(raw.Target[0], raw.Target[1])
+		// 目标点允许小数格：机场等建筑的中心不一定落在整数格上。
+		point := objPos.NewR(raw.Target[0], raw.Target[1])
 		step.Target = &point
 	}
 	validateLocalized(step.Title, prefix+" title")
@@ -198,6 +201,9 @@ func buildStep(scriptID string, raw rawStep) Step {
 	if step.Completion.Kind == CompletionShipMoved && step.Completion.Distance == 0 {
 		step.Completion.Distance = 2
 	}
+	if step.Completion.Settle && step.Completion.Kind != CompletionShipMoved {
+		log.Fatalf("%s uses settle with %q completion", prefix, step.Completion.Kind)
+	}
 	if step.Completion.Kind == CompletionGroupAssigned ||
 		step.Completion.Kind == CompletionGroupSelected {
 		if step.Completion.Group == 0 {
@@ -230,7 +236,7 @@ func buildStep(scriptID string, raw rawStep) Step {
 // validHitWeapon 判断 enemyHit 的武器筛选是否合法；空字符串表示不限。
 func validHitWeapon(weapon string) bool {
 	switch weapon {
-	case "", "shell", "torpedo", "bomb", "rocket":
+	case "", "shell", "torpedo", "bomb", "rocket", "depth_charge":
 		return true
 	default:
 		return false

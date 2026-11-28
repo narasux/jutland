@@ -782,10 +782,14 @@ other = "スキップ"
 other = "終了"
 [TutorialBackToTutorials]
 other = "チュートリアル一覧へ"
+[TutorialNextLevel]
+other = "次のレッスン"
 [TutorialCompleted]
 other = "チャプター完了"
 [TutorialCompletedBody]
-other = "よくできました。チュートリアル一覧に戻って次のチャプターを選べます。"
+other = "よくできました。「次のレッスン」で続けるか、チュートリアル一覧へ戻れます。"
+[TutorialCompletedBodyLast]
+other = "これが最後のチュートリアルです。一覧に戻って他の章を復習できます。"
 [TutorialHold]
 other = "押したまま"
 [TutorialMouseLeft]

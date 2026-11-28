@@ -1,12 +1,14 @@
 package tutorial
 
 import (
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/require"
 
 	"github.com/narasux/jutland/pkg/mission/faction"
+	md "github.com/narasux/jutland/pkg/mission/metadata"
 	"github.com/narasux/jutland/pkg/mission/object"
 	objBuilding "github.com/narasux/jutland/pkg/mission/object/building"
 	objPos "github.com/narasux/jutland/pkg/mission/object/position"
@@ -103,6 +105,30 @@ func TestControllerWalksBasicControls(t *testing.T) {
 	require.True(t, controller.View().Finished)
 }
 
+// TestShipMovedSettleWaitsForShipsToStop 验证 settle 的位移完成条件会等选中舰停稳，避免散开余速让下一步秒过。
+// 场景：编队章「散开 / 方向键微调」用 shipMoved + settle；选中舰从基线移动 0.5 格（阈值 0.3）但仍有航速，随后停稳。
+// 预期：未停稳时 completionMet=false；CurSpeed=0 后返回 true；同一状态在 settle=false 时保持原有的位移即完成语义，立即 true。
+// 覆盖：Controller.baseline=capture(ms)、单舰 0.5 格位移，分别断言 settle 开/关与停稳前/后的分支。
+func TestShipMovedSettleWaitsForShipsToStop(t *testing.T) {
+	ms := newControllerTestState()
+	ship := addControllerTestShip(ms, "HA/DD-1", objPos.New(20, 36))
+	ms.Interaction.SelectedShips = []string{ship.Uid}
+	controller := &Controller{baseline: capture(ms)}
+
+	ship.CurPos = objPos.NewR(20.5, 36)
+	ship.CurSpeed = 1
+	settle := Completion{Kind: CompletionShipMoved, Distance: 0.3, Settle: true}
+	require.False(t, controller.completionMet(settle, ms), "散开余速未停稳时不能判定完成")
+	require.True(
+		t,
+		controller.completionMet(Completion{Kind: CompletionShipMoved, Distance: 0.3}, ms),
+		"未开启 settle 时保持原有的位移即完成语义",
+	)
+
+	ship.CurSpeed = 0
+	require.True(t, controller.completionMet(settle, ms))
+}
+
 // TestControllerAbortAndExit 验证主动退出会标记 ExitAborted 且视图隐藏。
 // 场景：教学刚进入第一步（欢迎信息卡）就调用 Abort，模拟玩家按卡片退出。
 // 预期：ExitRequested 为 true、ExitKind 为 ExitAborted、View.Visible 为 false；
@@ -120,11 +146,76 @@ func TestControllerAbortAndExit(t *testing.T) {
 	require.False(t, controller.View().Visible)
 }
 
+// TestCalcLayoutShrinksCardToBodyLines 验证正文行数少时卡片会压缩，行数多时再撑开。
+// 场景：暂停教学等步骤正文只有一行，旧布局固定 196 高会留下大片空白；三步正文则需要更多高度。
+// 预期：一行正文的卡片明显矮于三行正文的卡片，两者底边仍贴住同一屏幕底部；
+// 正文底线不越过键位行，键位行不越出卡片；失败意味着压缩后内容会重叠或被裁切。
+// 覆盖：1920×1080 下用 "短正文" 与 200 个字符的正文分别 WrapBody + CalcLayout，
+// 断言卡片高度关系、底边对齐和 Body/KeyRow/Card 的纵向边界。
+func TestCalcLayoutShrinksCardToBodyLines(t *testing.T) {
+	const (
+		screenW = 1920.0
+		screenH = 1080.0
+	)
+	oneLine := CalcLayout(screenW, screenH, false, CardOptions{Body: WrapBody("短正文", screenW)})
+	threeLines := CalcLayout(screenW, screenH, false, CardOptions{Body: WrapBody(strings.Repeat("长", 200), screenW)})
+
+	require.Less(t, oneLine.Card.H, threeLines.Card.H)
+	require.Less(t, oneLine.Card.H, 150.0)
+	require.InDelta(t, oneLine.Card.Y+oneLine.Card.H, threeLines.Card.Y+threeLines.Card.H, 1e-9)
+	require.LessOrEqual(t, oneLine.Body.Y+oneLine.Body.H, oneLine.KeyRow.Y)
+	require.LessOrEqual(t, oneLine.KeyRow.Y+oneLine.KeyRow.H, oneLine.Card.Y+oneLine.Card.H)
+	require.LessOrEqual(t, threeLines.Body.Y+threeLines.Body.H, threeLines.KeyRow.Y)
+	require.LessOrEqual(t, threeLines.KeyRow.Y+threeLines.KeyRow.H, threeLines.Card.Y+threeLines.Card.H)
+}
+
+// TestCalcLayoutFinishedButtonsFollowNextAvailability 验证完成卡按是否有下一关排布按钮。
+// 场景：中间章节完成时显示「重玩 / 返回教学列表 / 下一关」三个底部按钮；
+// 最后一章没有下一关，只剩「重玩 / 返回教学列表」，不能留下空按钮位。
+// 预期：有下一关时 Back 非空且顺序为 Skip < Back < Next；无下一关时 Back 为零矩形，
+// Skip 紧邻 Next；所有按钮都在卡片内且互不重叠。
+// 覆盖：1920×1080 下分别用 HasNext true/false 调 CalcLayout，断言按钮矩形与横向顺序。
+func TestCalcLayoutFinishedButtonsFollowNextAvailability(t *testing.T) {
+	const (
+		screenW = 1920.0
+		screenH = 1080.0
+	)
+	body := WrapBody("短正文", screenW)
+	withNext := CalcLayout(screenW, screenH, false, CardOptions{
+		Body: body, Finished: true, HasNext: true,
+	})
+	last := CalcLayout(screenW, screenH, false, CardOptions{
+		Body: body, Finished: true, HasNext: false,
+	})
+
+	require.Positive(t, withNext.Back.W)
+	require.Less(t, withNext.Skip.X+withNext.Skip.W, withNext.Back.X)
+	require.Less(t, withNext.Back.X+withNext.Back.W, withNext.Next.X)
+
+	require.Zero(t, last.Back.W)
+	require.Less(t, last.Skip.X+last.Skip.W, last.Next.X)
+
+	for _, ui := range []UILayout{withNext, last} {
+		for _, rect := range []Rect{ui.Skip, ui.Back, ui.Next, ui.Exit} {
+			if rect.W == 0 {
+				continue
+			}
+			require.GreaterOrEqual(t, rect.X, ui.Card.X)
+			require.GreaterOrEqual(t, rect.Y, ui.Card.Y)
+			require.LessOrEqual(t, rect.X+rect.W, ui.Card.X+ui.Card.W)
+			require.LessOrEqual(t, rect.Y+rect.H, ui.Card.Y+ui.Card.H)
+		}
+		require.False(t, rectsOverlap(ui.Skip, ui.Back))
+		require.False(t, rectsOverlap(ui.Back, ui.Next))
+	}
+}
+
 // TestCalcLayoutKeepsButtonsInsideCard 验证步骤卡与按钮始终落在屏幕内且互不重叠。
 // 场景：1280x720 与 1920x1080 两种基准分辨率，教学卡需要避开右上侧栏和屏幕边缘。
 // 预期：卡片四边在屏幕内；Next/Skip/Exit 都在卡片内；Skip 在 Next 左侧且不与其重叠；
 // 收起把手在屏幕上且不与 Exit 重叠；失败意味着按钮可能点不到、被裁切或互相抢点击。
-// 覆盖：表驱动两种分辨率，比较矩形边界、Next/Skip 水平关系，以及 Toggle 与 Exit 的相交情况。
+// 覆盖：表驱动两种分辨率，比较矩形边界、Next/Skip 水平关系、标题与正文的上下顺序，
+// 以及 Toggle 与 Exit 的相交情况。
 func TestCalcLayoutKeepsButtonsInsideCard(t *testing.T) {
 	for _, size := range []struct {
 		name   string
@@ -135,7 +226,7 @@ func TestCalcLayoutKeepsButtonsInsideCard(t *testing.T) {
 		{name: "1920x1080", width: 1920, height: 1080},
 	} {
 		t.Run(size.name, func(t *testing.T) {
-			ui := CalcLayout(size.width, size.height, false)
+			ui := CalcLayout(size.width, size.height, false, CardOptions{Body: WrapBody("", size.width)})
 			require.GreaterOrEqual(t, ui.Card.X, 0.0)
 			require.GreaterOrEqual(t, ui.Card.Y, 0.0)
 			require.LessOrEqual(t, ui.Card.X+ui.Card.W, size.width)
@@ -147,6 +238,7 @@ func TestCalcLayoutKeepsButtonsInsideCard(t *testing.T) {
 				require.LessOrEqual(t, rect.Y+rect.H, ui.Card.Y+ui.Card.H)
 			}
 			require.LessOrEqual(t, ui.Skip.X+ui.Skip.W, ui.Next.X)
+			require.LessOrEqual(t, ui.Title.Y+ui.Title.H, ui.Body.Y, "标题行必须整行位于正文之上")
 			require.GreaterOrEqual(t, ui.Toggle.X, ui.Card.X)
 			require.GreaterOrEqual(t, ui.Toggle.Y, 0.0)
 			require.LessOrEqual(t, ui.Toggle.X+ui.Toggle.W, ui.Card.X+ui.Card.W)
@@ -175,7 +267,7 @@ func TestCalcLayoutCollapsedBarSticksToBottom(t *testing.T) {
 		{name: "1920x1080", width: 1920, height: 1080},
 	} {
 		t.Run(size.name, func(t *testing.T) {
-			ui := CalcLayout(size.width, size.height, true)
+			ui := CalcLayout(size.width, size.height, true, CardOptions{Body: WrapBody("", size.width)})
 			require.True(t, ui.Collapsed)
 			require.InDelta(t, size.height, ui.Card.Y+ui.Card.H, 1e-6)
 			require.InDelta(t, ui.Card.X, size.width-(ui.Card.X+ui.Card.W), 1e-6)
@@ -201,10 +293,10 @@ func TestControllerStuckHintAppearsForSlowSteps(t *testing.T) {
 	require.NotEmpty(t, controller.View().StuckHint)
 }
 
-// TestScriptLookup 验证教学任务能查到脚本且步骤数固定。
-// 场景：configs/missions.json5 与 configs/tutorials.json5 已加载，检查六个教学章节。
-// 预期：六个任务都有脚本，步骤数依次为 8/6/5/6/5/5；失败意味着脚本漏配或任务改名。
-// 覆盖：ScriptForMission 五次、StepCount 五次、脚本 ID 与基础/航空目标点坐标断言。
+// TestScriptLookup 验证教学任务能查到脚本、步骤数固定，且机场步骤的目标点与机场图标中心重合。
+// 场景：configs/missions.json5 与 configs/tutorials.json5 已加载，检查六个教学章节；航空章机场中心在 66.2，target 曾按整数格写成 66，提示圈因此比图标高一截。
+// 预期：六个任务都有脚本，步骤数依次为 8/6/5/6/6/6；航空机场步骤的 target 两轴都等于 TutorialAviation 的 initAirfields[0] 中心；失败意味着脚本漏配、任务改名或提示圈重新偏离机场图标。
+// 覆盖：ScriptForMission 六次、StepCount 五次、脚本 ID、基础/航空目标点坐标，以及机场 target 与 metadata 机场中心的双轴 InDelta 断言。
 func TestScriptLookup(t *testing.T) {
 	basic, ok := ScriptForMission("TutorialBasicControls")
 	require.True(t, ok)
@@ -231,23 +323,28 @@ func TestScriptLookup(t *testing.T) {
 	require.Equal(t, "aviation", aviation.ID)
 	require.Equal(t, 6, StepCount("TutorialAviation"))
 	require.NotNil(t, aviation.Steps[2].Target)
-	require.Equal(t, 19, aviation.Steps[2].Target.MX)
+	require.Equal(t, 58, aviation.Steps[2].Target.MX)
+	require.Equal(t, 70, aviation.Steps[2].Target.MY)
 	require.NotNil(t, aviation.Steps[3].Target)
-	require.Equal(t, 21, aviation.Steps[3].Target.MX)
-	require.Equal(t, 34, aviation.Steps[3].Target.MY)
+	require.Equal(t, 62, aviation.Steps[3].Target.MX)
+	require.Equal(t, 78, aviation.Steps[3].Target.MY)
+	// 机场提示圈必须落在机场图标中心：图标画在 initAirfields[0].Pos，target 若按
+	// 整数格取 66 会比图标（66.2）高 0.2 格，高倍缩放下看得非常明显。
+	aviationMD := md.Get("TutorialAviation")
+	require.Len(t, aviationMD.InitAirfields, 1)
 	require.NotNil(t, aviation.Steps[4].Target)
-	require.Equal(t, 70, aviation.Steps[4].Target.MX)
-	require.Equal(t, 22, aviation.Steps[4].Target.MY)
+	require.InDelta(t, aviationMD.InitAirfields[0].Pos.RX, aviation.Steps[4].Target.RX, 1e-9)
+	require.InDelta(t, aviationMD.InitAirfields[0].Pos.RY, aviation.Steps[4].Target.RY, 1e-9)
 
 	reinforce, ok := ScriptForMission("TutorialReinforce")
 	require.True(t, ok)
 	require.Equal(t, "reinforce", reinforce.ID)
-	require.Equal(t, 5, StepCount("TutorialReinforce"))
+	require.Equal(t, 6, StepCount("TutorialReinforce"))
 
 	combat, ok := ScriptForMission("TutorialCombat")
 	require.True(t, ok)
 	require.Equal(t, "combat", combat.ID)
-	require.Equal(t, 5, StepCount("TutorialCombat"))
+	require.Equal(t, 6, StepCount("TutorialCombat"))
 
 	require.Equal(t, 0, StepCount("PearlHarbor1941"))
 }
@@ -354,13 +451,13 @@ func TestAirfieldStepCompletesOnProductionSwitch(t *testing.T) {
 // 再写入 201 帧的飞机鱼雷命中，最后写入 202 帧的舰船鱼雷命中。
 // 预期：旧记录与飞机鱼雷都不推进（actor=ship），只有舰船鱼雷命中后步骤前进；失败意味着
 // 教学会被历史命中或舰载机鱼雷提前完成。
-// 覆盖：enterStep 进入第 2 步，逐条追加 Stats.BattleLog 后 Observe，断言 stepIndex 1 → 2。
+// 覆盖：enterStep 进入第 3 步，逐条追加 Stats.BattleLog 后 Observe，断言 stepIndex 2 → 3。
 func TestCombatEnemyHitCompletionFiltersWeaponAndActor(t *testing.T) {
 	ms := newControllerTestState()
 	controller, err := New("TutorialCombat", ms)
 	require.NoError(t, err)
 	ms.Core.SimTick = 200
-	controller.enterStep(1, ms)
+	controller.enterStep(2, ms)
 
 	// 步骤开始前（同一帧）的炮弹命中：不能算本步骤的战果。
 	ms.Stats.BattleLog = append(ms.Stats.BattleLog, state.BattleLogEntry{
@@ -369,7 +466,7 @@ func TestCombatEnemyHitCompletionFiltersWeaponAndActor(t *testing.T) {
 	})
 	skipStepDwell(controller)
 	controller.Observe(ms)
-	require.Equal(t, 1, controller.StepIndex())
+	require.Equal(t, 2, controller.StepIndex())
 
 	// 飞机投下的鱼雷命中：actor 不是舰船，不满足「对舰鱼雷」步骤。
 	ms.Stats.BattleLog = append(ms.Stats.BattleLog, state.BattleLogEntry{
@@ -379,7 +476,7 @@ func TestCombatEnemyHitCompletionFiltersWeaponAndActor(t *testing.T) {
 	})
 	skipStepDwell(controller)
 	controller.Observe(ms)
-	require.Equal(t, 1, controller.StepIndex())
+	require.Equal(t, 2, controller.StepIndex())
 
 	ms.Stats.BattleLog = append(ms.Stats.BattleLog, state.BattleLogEntry{
 		Tick: 202, ActorPlayer: faction.HumanAlpha, TargetPlayer: faction.ComputerAlpha,
@@ -387,20 +484,20 @@ func TestCombatEnemyHitCompletionFiltersWeaponAndActor(t *testing.T) {
 	})
 	skipStepDwell(controller)
 	controller.Observe(ms)
-	require.Equal(t, 2, controller.StepIndex())
+	require.Equal(t, 3, controller.StepIndex())
 }
 
 // TestCombatPlaneShotDownCompletion 验证对空步骤只认我方击落敌机的战况。
-// 场景：进入「对空拦截」步骤（基线 Tick=400），依次写入敌机坠毁、我方飞机被击落、
+// 场景：进入「对空拦截」步骤（0-based 5，基线 Tick=400），依次写入敌机坠毁、我方飞机被击落、
 // 我方舰船防空击落敌机三条记录。
 // 预期：前两条不推进，第三条才完成；失败意味着一架坠毁敌机或我方损失也能让教学过关。
-// 覆盖：enterStep 进入第 4 步，逐条追加 BattleLog 后 Observe，断言 stepIndex 3 → 4。
+// 覆盖：enterStep 进入第 5 步，逐条追加 BattleLog 后 Observe，断言 stepIndex 5 → 6（完成）。
 func TestCombatPlaneShotDownCompletion(t *testing.T) {
 	ms := newControllerTestState()
 	controller, err := New("TutorialCombat", ms)
 	require.NoError(t, err)
 	ms.Core.SimTick = 400
-	controller.enterStep(4, ms)
+	controller.enterStep(5, ms)
 
 	// 敌机自行坠毁：Action 不是 shotDown，且没有攻击者。
 	ms.Stats.BattleLog = append(ms.Stats.BattleLog, state.BattleLogEntry{
@@ -414,7 +511,7 @@ func TestCombatPlaneShotDownCompletion(t *testing.T) {
 	})
 	skipStepDwell(controller)
 	controller.Observe(ms)
-	require.Equal(t, 4, controller.StepIndex())
+	require.Equal(t, 5, controller.StepIndex())
 
 	// 我方舰船防空击落敌机。
 	ms.Stats.BattleLog = append(ms.Stats.BattleLog, state.BattleLogEntry{
@@ -452,13 +549,75 @@ func TestCombatDisarmSetupSilencesEnemy(t *testing.T) {
 	}
 }
 
+// TestCombatASWDepthChargeCompletion 验证反潜步骤只认我方舰船投下的深弹命中。
+// 场景：战斗章节进入第 2 步（0-based 1）「反潜深弹」（基线 Tick=600），先写一条 601 帧炮弹命中，
+// 再写一条 602 帧舰载机深弹命中，最后写 603 帧驱逐舰深弹命中。
+// 预期：炮弹与飞机投弹都不推进，只有 actor=ship、weapon=depth_charge 的命中才进入下一步；失败意味着
+// 反潜步骤会被普通炮击或航空深弹提前完成。
+// 覆盖：enterStep(1)，逐条追加 BattleLog 后 Observe，断言 stepIndex 1 → 2。
+func TestCombatASWDepthChargeCompletion(t *testing.T) {
+	ms := newControllerTestState()
+	controller, err := New("TutorialCombat", ms)
+	require.NoError(t, err)
+	ms.Core.SimTick = 600
+	controller.enterStep(1, ms)
+
+	ms.Stats.BattleLog = append(ms.Stats.BattleLog, state.BattleLogEntry{
+		Tick: 601, ActorPlayer: faction.HumanAlpha, TargetPlayer: faction.ComputerAlpha,
+		Action: state.BattleLogShipHit, Hit: objUnit.HitInfo{WeaponType: "shell"},
+	})
+	skipStepDwell(controller)
+	controller.Observe(ms)
+	require.Equal(t, 1, controller.StepIndex(), "普通炮弹命中不应完成反潜步骤")
+
+	ms.Stats.BattleLog = append(ms.Stats.BattleLog, state.BattleLogEntry{
+		Tick: 602, ActorPlayer: faction.HumanAlpha, ActorIsPlane: true,
+		TargetPlayer: faction.ComputerAlpha, Action: state.BattleLogShipHit,
+		Hit: objUnit.HitInfo{WeaponType: "depth_charge"},
+	})
+	skipStepDwell(controller)
+	controller.Observe(ms)
+	require.Equal(t, 1, controller.StepIndex(), "飞机投下的深弹不算舰船反潜")
+
+	ms.Stats.BattleLog = append(ms.Stats.BattleLog, state.BattleLogEntry{
+		Tick: 603, ActorPlayer: faction.HumanAlpha, TargetPlayer: faction.ComputerAlpha,
+		Action: state.BattleLogShipHit, Hit: objUnit.HitInfo{WeaponType: "depth_charge"},
+	})
+	skipStepDwell(controller)
+	controller.Observe(ms)
+	require.Equal(t, 2, controller.StepIndex())
+}
+
+// TestCombatRevealSubmarinesSetup 验证反潜教学进入欢迎步骤时就会点亮敌方潜艇。
+// 场景：场上有一艘 P2 水下潜艇，玩家进入带 reveal-submarines 的 TutorialCombat welcome 步骤；
+// 若等到第一帧声呐刷新再点亮，主炮/鱼雷可能先朝运输舰开火，后面的鱼雷步骤会被 90 秒装填卡住。
+// 预期：进入第 0 步后 CanSeeShip(HumanAlpha, sub) 为 true，Detection 的 UntilTick 大于当前 SimTick；
+// 失败意味着潜艇仍隐藏，反潜步骤无法稳定开始。
+// 覆盖：构造 DiveStateSubmerged 的 P2 潜艇，New + enterStep(0) 后断言可见性与探测到期拍。
+func TestCombatRevealSubmarinesSetup(t *testing.T) {
+	ms := newControllerTestState()
+	sub := addControllerTestShip(ms, "CA/SS-1", objPos.New(30, 30))
+	sub.BelongPlayer = faction.ComputerAlpha
+	sub.Type = objUnit.ShipTypeSubmarine
+	sub.Submarine.DiveState = objUnit.DiveStateSubmerged
+
+	controller, err := New("TutorialCombat", ms)
+	require.NoError(t, err)
+	controller.enterStep(0, ms)
+
+	require.True(t, ms.CanSeeShip(faction.HumanAlpha, sub), "welcome 步骤应提前点亮敌方潜艇")
+	detection, ok := sub.Detection(faction.HumanAlpha)
+	require.True(t, ok)
+	require.Greater(t, detection.UntilTick, ms.Core.SimTick)
+}
+
 // TestCombatAirStrikeSetupAndCompletion 验证航空攻击步骤会替航母指定目标，并在舰载机受命后完成。
-// 场景：战斗章节进入第 4 步「航空攻击」，场上有一艘己方航母和一艘最近敌舰；
+// 场景：战斗章节进入第 5 步（0-based 4）「航空攻击」，场上有一艘己方航母和一艘最近敌舰；
 // setup order-air-strike 应把航母 AttackTarget 指向该敌舰，随后放入一架已锁定该敌舰的舰载机。
 // 预期：航母已拿到攻击目标，舰载机受命后步骤推进到下一步；失败意味着航母不会自动派机，
 // 或空袭判定不认 CurAttackTarget。
-// 覆盖：enterStep(3) 触发 setup 并断言 AttackTarget；构造带 CurAttackTarget 的 Plane 后 Observe
-// 断言 stepIndex 3 → 4。
+// 覆盖：enterStep(4) 触发 setup 并断言 AttackTarget；构造带 CurAttackTarget 的 Plane 后 Observe
+// 断言 stepIndex 4 → 5。
 func TestCombatAirStrikeSetupAndCompletion(t *testing.T) {
 	ms := newControllerTestState()
 	enemy := addControllerTestShip(ms, "CA/enemy", objPos.New(30, 30))
@@ -472,7 +631,7 @@ func TestCombatAirStrikeSetupAndCompletion(t *testing.T) {
 
 	controller, err := New("TutorialCombat", ms)
 	require.NoError(t, err)
-	controller.enterStep(3, ms)
+	controller.enterStep(4, ms)
 	require.Equal(t, enemy.Uid, carrier.AttackTarget, "setup 应给航母指定最近的敌舰")
 
 	ms.Arena.PutPlane(&objUnit.Plane{
@@ -481,5 +640,77 @@ func TestCombatAirStrikeSetupAndCompletion(t *testing.T) {
 	})
 	skipStepDwell(controller)
 	controller.Observe(ms)
-	require.Equal(t, 4, controller.StepIndex())
+	require.Equal(t, 5, controller.StepIndex())
+}
+
+// TestControllerNextMissionTracksTutorialOrder 验证完成卡按教学列表顺序给出下一关。
+// 场景：首章完成后应能直接进入第二章；最后一章完成后没有下一关，完成卡不显示「下一关」。
+// 预期：TutorialBasicControls 的 NextMission 为 TutorialFormation，View().HasNext 为 true；
+// TutorialCombat 的 NextMission 为空，View().HasNext 为 false；失败意味着顺序错位或末章仍在招下一关。
+// 覆盖：用同一份测试状态分别 New 两个真实脚本，直接查 NextMission 与完成态 View。
+func TestControllerNextMissionTracksTutorialOrder(t *testing.T) {
+	ms := newControllerTestState()
+
+	first, err := New("TutorialBasicControls", ms)
+	require.NoError(t, err)
+	require.Equal(t, "TutorialFormation", first.NextMission())
+	first.finished = true
+	require.True(t, first.View().HasNext)
+
+	last, err := New("TutorialCombat", ms)
+	require.NoError(t, err)
+	require.Empty(t, last.NextMission())
+	last.finished = true
+	require.False(t, last.View().HasNext)
+
+	// 「下一关」按钮：有下一关时进入下一关，末章则退回教学列表。
+	first.completeOrAdvance()
+	require.Equal(t, ExitNext, first.ExitKind())
+	last.completeOrAdvance()
+	require.Equal(t, ExitCompleted, last.ExitKind())
+}
+
+// TestFirstInfoStepAutoAdvancesWithoutNextClick 验证章节介绍卡停留后自动进入第一步操作。
+// 场景：刚进入潜艇教学时第一步是 info 介绍卡，玩家不点「下一步」；介绍卡不能一直卡住操作。
+// 预期：未到等待时间仍停在 step 0；超过 tutorialIntroAutoAdvance 后 HandleInput 自动推进到
+// step 1（guided），并返回 true 继续独占本帧输入；失败意味着玩家仍必须先点按钮才能开始。
+// 覆盖：New("TutorialSubmarine") 后先立即调用一次 HandleInput，再把 stepStartedAt 回拨后调用一次，
+// 断言 stepIndex 与下一步 Mode。
+func TestFirstInfoStepAutoAdvancesWithoutNextClick(t *testing.T) {
+	ms := newControllerTestState()
+	controller, err := New("TutorialSubmarine", ms)
+	require.NoError(t, err)
+	require.Equal(t, 0, controller.stepIndex)
+	require.Equal(t, ModeInfo, controller.currentStep().Mode)
+
+	controller.stepStartedAt = time.Now()
+	controller.HandleInput(ms)
+	require.Equal(t, 0, controller.stepIndex, "刚进入介绍卡时不应立刻跳走")
+
+	controller.stepStartedAt = time.Now().Add(-tutorialIntroAutoAdvance - time.Second)
+	require.True(t, controller.HandleInput(ms))
+	require.Equal(t, 1, controller.stepIndex)
+	require.Equal(t, ModeGuided, controller.currentStep().Mode)
+}
+
+// TestCompletionReinforceRallySetRequiresChangedRally 验证增援点集结点变化才算完成。
+// 场景：增援教学最后一步要求选中己方增援点后右键改集结点；刚进入步骤时集结点未变，
+// 玩家改到另一格海面后才应推进，敌方增援点变化不算。
+// 预期：初始为 false；己方集结点从 (1,1) 改到 (2,3) 后为 true。
+// 覆盖：构造一个己方增援点并 capture 基线，先后用原集结点与新集结点调用 completionMet。
+func TestCompletionReinforceRallySetRequiresChangedRally(t *testing.T) {
+	ms := newControllerTestState()
+	rp := objBuilding.NewReinforcePoint(
+		objPos.New(1, 1), 0, objPos.New(1, 1),
+		faction.HumanAlpha, 1, []string{"johnston"},
+	)
+	rp.Uid = "rp-1"
+	ms.Arena.ReinforcePoints = map[string]*objBuilding.ReinforcePoint{"rp-1": rp}
+
+	controller := &Controller{baseline: capture(ms)}
+	completion := Completion{Kind: CompletionReinforceRallySet}
+	require.False(t, controller.completionMet(completion, ms))
+
+	rp.SetRallyPos(objPos.New(2, 3))
+	require.True(t, controller.completionMet(completion, ms))
 }
