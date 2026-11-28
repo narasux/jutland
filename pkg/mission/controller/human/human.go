@@ -23,6 +23,9 @@ import (
 // HumanInputHandler 人类输入处理器
 type HumanInputHandler struct {
 	player faction.Player
+	// pendingScouts 玩家已经下令、但基地起飞点还在冷却的侦察方向，按点击先后排队。
+	// 连点多个方向时靠它依次放飞，而不是把先派出去的侦察机改点。
+	pendingScouts []pendingScout
 }
 
 // NewHandler ...
@@ -42,6 +45,9 @@ func (h *HumanInputHandler) Handle(
 	if misState.Core.MissionStatus != state.MissionRunning {
 		return instructions
 	}
+	// 起飞点冷却期间排队的侦察方向先补放飞：连续点了多个方向时，
+	// 甲板一空就依次出发，而不是把先派出去的那架改成最后一个方向。
+	instructions = lo.Assign(instructions, h.flushPendingScouts(misState))
 	// AI 托管期间玩家只观察；这里再做一道闸门，避免未来新增入口绕过 manager 的处理器路由。
 	if misState.Core.PlayerAIControl {
 		return instructions

@@ -90,8 +90,9 @@ func TestScoutOrderSendsBomberFromCarrierWithoutScout(t *testing.T) {
 		{Name: bomber, CurCount: 4, MaxCount: 4, TargetType: object.TypeShip},
 	})
 	ms := newScoutTestState(carrier)
+	h := &HumanInputHandler{}
 
-	orders, scouted := scoutAt(ms, objPos.New(20, 20))
+	orders, scouted := h.scoutAt(ms, objPos.New(20, 20))
 	if !scouted {
 		t.Fatal("选中航母时 Shift + 右键必须作为侦察指令被消费，不能退化成舰船移动")
 	}
@@ -132,13 +133,14 @@ func TestScoutOrderRetargetsFlyingScout(t *testing.T) {
 		{Name: scout, CurCount: 2, MaxCount: 2, TargetType: object.TypeNone},
 	})
 	ms := newScoutTestState(carrier)
+	h := &HumanInputHandler{}
 	flying := &objUnit.Plane{
 		Uid: "flying-scout", Type: objUnit.PlaneTypeScout, CurHP: 10, RemainRange: 30,
 		BelongShip: carrier.Uid, ScoutManual: true, BelongPlayer: faction.HumanAlpha,
 	}
 	ms.Arena.PutPlane(flying)
 
-	orders, scouted := scoutAt(ms, objPos.New(20, 20))
+	orders, scouted := h.scoutAt(ms, objPos.New(20, 20))
 	if !scouted || len(orders) != 1 {
 		t.Fatalf("scouted = %v, orders = %d, want a single retarget order", scouted, len(orders))
 	}
@@ -167,11 +169,12 @@ func TestScoutOrderLaunchesUpToTakeoffPoints(t *testing.T) {
 		{Name: scout, CurCount: 4, MaxCount: 4, TargetType: object.TypeNone},
 	})
 	ms := newScoutTestState(cruiser)
+	h := &HumanInputHandler{}
 
-	if orders, _ := scoutAt(ms, objPos.New(20, 20)); len(orders) != 1 {
+	if orders, _ := h.scoutAt(ms, objPos.New(20, 20)); len(orders) != 1 {
 		t.Fatalf("orders = %d, want a first takeoff", len(orders))
 	}
-	if orders, _ := scoutAt(ms, objPos.New(30, 30)); len(orders) != 1 {
+	if orders, _ := h.scoutAt(ms, objPos.New(30, 30)); len(orders) != 1 {
 		t.Fatalf("orders = %d, want a second takeoff", len(orders))
 	}
 	if len(ms.Arena.Planes) != 2 {
@@ -179,7 +182,7 @@ func TestScoutOrderLaunchesUpToTakeoffPoints(t *testing.T) {
 	}
 
 	// 两个起飞点都在飞：这一拍只改最近那架的目标点，不再起飞第三架。
-	orders, scouted := scoutAt(ms, objPos.New(40, 40))
+	orders, scouted := h.scoutAt(ms, objPos.New(40, 40))
 	if !scouted || len(orders) != 1 {
 		t.Fatalf("scouted = %v, orders = %d, want a single retarget order", scouted, len(orders))
 	}
@@ -224,9 +227,10 @@ func TestScoutOrderRotatesAcrossSelectedBases(t *testing.T) {
 	})
 	far.CurPos = objPos.NewR(20, 4)
 	ms := newScoutTestState(near, far)
+	h := &HumanInputHandler{}
 
 	// 第一次：两艘都没派过，点击靠近谁就先派谁。
-	if orders, _ := scoutAt(ms, objPos.New(4, 4)); len(orders) != 1 {
+	if orders, _ := h.scoutAt(ms, objPos.New(4, 4)); len(orders) != 1 {
 		t.Fatalf("orders = %d, want a first takeoff", len(orders))
 	}
 	if got := manualScoutsOf(ms, near.Uid); got != 1 {
@@ -234,7 +238,7 @@ func TestScoutOrderRotatesAcrossSelectedBases(t *testing.T) {
 	}
 
 	// 第二次：仍然点在同一位置，但近的那艘名额已满，改派还没派过的那艘。
-	if orders, _ := scoutAt(ms, objPos.New(4, 4)); len(orders) != 1 {
+	if orders, _ := h.scoutAt(ms, objPos.New(4, 4)); len(orders) != 1 {
 		t.Fatalf("orders = %d, want a second takeoff", len(orders))
 	}
 	if got := manualScoutsOf(ms, far.Uid); got != 1 {
@@ -245,7 +249,7 @@ func TestScoutOrderRotatesAcrossSelectedBases(t *testing.T) {
 	}
 
 	// 第三次：两艘都满了，才对离点击点最近的那架改点。
-	orders, scouted := scoutAt(ms, objPos.New(4, 4))
+	orders, scouted := h.scoutAt(ms, objPos.New(4, 4))
 	if !scouted || len(orders) != 1 {
 		t.Fatalf("scouted = %v, orders = %d, want a single retarget order", scouted, len(orders))
 	}
@@ -274,6 +278,7 @@ func TestScoutOrderPrefersNeverLaunchedBase(t *testing.T) {
 	})
 	battleship.CurPos = objPos.NewR(4, 4)
 	ms := newScoutTestState(carrier, battleship)
+	h := &HumanInputHandler{}
 	// 战列舰已经放出一架，还剩一个弹射器空位。
 	ms.Arena.PutPlane(&objUnit.Plane{
 		Uid: "battleship-scout", Type: objUnit.PlaneTypeScout, CurHP: 10, RemainRange: 30,
@@ -281,7 +286,7 @@ func TestScoutOrderPrefersNeverLaunchedBase(t *testing.T) {
 	})
 
 	// 点击贴近战列舰：它有剩余名额，但航母还没派过，应该先派航母。
-	if orders, _ := scoutAt(ms, objPos.New(4, 4)); len(orders) != 1 {
+	if orders, _ := h.scoutAt(ms, objPos.New(4, 4)); len(orders) != 1 {
 		t.Fatalf("orders = %d, want a takeoff from the never-launched carrier", len(orders))
 	}
 	if got := manualScoutsOf(ms, carrier.Uid); got != 1 {
@@ -315,9 +320,10 @@ func TestScoutOrderFallsThroughToNextBase(t *testing.T) {
 	})
 	fresh.CurPos = objPos.NewR(20, 4)
 	ms := newScoutTestState(cooling, fresh)
+	h := &HumanInputHandler{}
 
 	// 点击贴着还在冷却的那艘：它优先，但派不出也改不了点，指令顺延给另一艘。
-	if orders, _ := scoutAt(ms, objPos.New(4, 4)); len(orders) != 1 {
+	if orders, _ := h.scoutAt(ms, objPos.New(4, 4)); len(orders) != 1 {
 		t.Fatalf("orders = %d, want a takeoff from the other base", len(orders))
 	}
 	if got := manualScoutsOf(ms, fresh.Uid); got != 1 {
@@ -343,6 +349,7 @@ func TestScoutOrderSkipsReturningScout(t *testing.T) {
 		{Name: scout, CurCount: 2, MaxCount: 2, TargetType: object.TypeNone},
 	})
 	ms := newScoutTestState(carrier)
+	h := &HumanInputHandler{}
 	returning := &objUnit.Plane{
 		Uid: "returning-scout", Type: objUnit.PlaneTypeScout, CurHP: 10, RemainRange: 30,
 		BelongShip: carrier.Uid, ScoutManual: true, ForceReturn: true,
@@ -350,7 +357,7 @@ func TestScoutOrderSkipsReturningScout(t *testing.T) {
 	}
 	ms.Arena.PutPlane(returning)
 
-	orders, _ := scoutAt(ms, objPos.New(20, 20))
+	orders, _ := h.scoutAt(ms, objPos.New(20, 20))
 	if len(orders) != 1 {
 		t.Fatalf("orders = %d, want a scout order for the new plane", len(orders))
 	}
@@ -376,8 +383,9 @@ func TestScoutOrderConsumesClickOnFighterOnlyBase(t *testing.T) {
 		{Name: fighter, CurCount: 4, MaxCount: 4, TargetType: object.TypePlane},
 	})
 	ms := newScoutTestState(carrier)
+	h := &HumanInputHandler{}
 
-	orders, scouted := scoutAt(ms, objPos.New(20, 20))
+	orders, scouted := h.scoutAt(ms, objPos.New(20, 20))
 	if !scouted {
 		t.Fatal("选中航母时即使派不出侦察机，也不能把点击让给舰船移动")
 	}
@@ -396,9 +404,198 @@ func TestScoutOrderLeavesPlainWarshipAlone(t *testing.T) {
 		BelongPlayer: faction.HumanAlpha,
 	}
 	ms := newScoutTestState(destroyer)
+	h := &HumanInputHandler{}
 
-	orders, scouted := scoutAt(ms, objPos.New(20, 20))
+	orders, scouted := h.scoutAt(ms, objPos.New(20, 20))
 	if scouted || len(orders) != 0 {
 		t.Fatalf("scouted = %v, orders = %d, want the click left to ship movement", scouted, len(orders))
+	}
+}
+
+// TestScoutOrderCarrierLaunchesSixDirections 验证航母不再受单起飞点限制，可同时向 6 个方向派侦察机。
+// 场景：HumanAlpha 航母 Type=aircraft_carrier，甲板只配 1 个起飞点、TakeOffTime=0，
+// 带 8 架 scout；依次对 6 个不同方向下单，再对第 7 个方向下单。
+// 预期：前六次各起飞 1 架、各产生 1 条指令，场上共 6 架（旧逻辑按起飞点只允许 1 架）；
+// 第七次名额已满，只生成 1 条改点指令，场上仍 6 架。
+// 覆盖：carrier.Type 置为 ShipTypeAircraftCarrier 走 ManualScoutLimit 的航母分支，
+// 连续调用 h.scoutAt 断言每次指令数与飞机总数，并验证上限常量 CarrierManualScoutLimit=6。
+func TestScoutOrderCarrierLaunchesSixDirections(t *testing.T) {
+	const scout = "scout-carrier-six-test"
+	registerScoutTestPlane(t, scout, objUnit.PlaneTypeScout, object.TypeNone)
+
+	carrier := newScoutTestCarrier("carrier", []objUnit.PlaneGroup{
+		{Name: scout, CurCount: 8, MaxCount: 8, TargetType: object.TypeNone},
+	})
+	carrier.Type = objUnit.ShipTypeAircraftCarrier
+	ms := newScoutTestState(carrier)
+	h := &HumanInputHandler{}
+
+	for i := range objUnit.CarrierManualScoutLimit {
+		target := objPos.NewR(float64(10*(i+1)), float64(10*(i+1)))
+		orders, scouted := h.scoutAt(ms, target)
+		if !scouted || len(orders) != 1 {
+			t.Fatalf("direction %d: scouted = %v, orders = %d, want 1 takeoff", i, scouted, len(orders))
+		}
+	}
+	if got := len(ms.Arena.Planes); got != objUnit.CarrierManualScoutLimit {
+		t.Fatalf("planes = %d, want %d simultaneous carrier scouts", got, objUnit.CarrierManualScoutLimit)
+	}
+
+	orders, scouted := h.scoutAt(ms, objPos.New(80, 80))
+	if !scouted || len(orders) != 1 {
+		t.Fatalf("seventh click: scouted = %v, orders = %d, want a retarget order", scouted, len(orders))
+	}
+	if got := len(ms.Arena.Planes); got != objUnit.CarrierManualScoutLimit {
+		t.Fatalf("planes = %d, want no seventh takeoff", got)
+	}
+}
+
+// TestScoutOrderQueuesDirectionsWhileDeckCooling 验证连点多个方向时排队依次放飞，而不是把先派出去的飞机改点。
+// 场景：航母 Type=aircraft_carrier，1 个起飞点、TakeOffTime=60，带 8 架 scout；
+// 先对 (20,20) 下单（立即起飞），冷却中再对 (30,30)、(40,40) 下单。
+// 预期：冷却中的点击只排队、不产生指令，场上始终 1 架，排队数 2；把 TakeOffTime
+// 改回 0 后调用 flushPendingScouts，两架依次放飞并各带 1 条侦察指令，排队清空。
+// 覆盖：h.pendingScouts 排队与 flushPendingScouts 消费；旧逻辑会把第一架改点到
+// (40,40)，场上永远只有 1 架，无法覆盖多个方向。
+func TestScoutOrderQueuesDirectionsWhileDeckCooling(t *testing.T) {
+	const scout = "scout-carrier-queue-test"
+	registerScoutTestPlane(t, scout, objUnit.PlaneTypeScout, object.TypeNone)
+
+	carrier := newScoutTestCarrier("carrier", []objUnit.PlaneGroup{
+		{Name: scout, CurCount: 8, MaxCount: 8, TargetType: object.TypeNone},
+	})
+	carrier.Type = objUnit.ShipTypeAircraftCarrier
+	carrier.Aircraft.TakeOffTime = 60
+	ms := newScoutTestState(carrier)
+	h := &HumanInputHandler{}
+
+	if orders, _ := h.scoutAt(ms, objPos.New(20, 20)); len(orders) != 1 {
+		t.Fatalf("orders = %d, want the first takeoff", len(orders))
+	}
+	for _, target := range []objPos.MapPos{objPos.New(30, 30), objPos.New(40, 40)} {
+		orders, scouted := h.scoutAt(ms, target)
+		if !scouted || len(orders) != 0 {
+			t.Fatalf("cooling click: scouted = %v, orders = %d, want the direction queued", scouted, len(orders))
+		}
+	}
+	if got := len(ms.Arena.Planes); got != 1 {
+		t.Fatalf("planes = %d, want only the first scout while the deck cools", got)
+	}
+	if got := h.pendingScoutCount(carrier.Uid); got != 2 {
+		t.Fatalf("pending scouts = %d, want 2 queued directions", got)
+	}
+
+	// 弹射器冷却结束：排队的方向依次放飞。
+	carrier.Aircraft.TakeOffTime = 0
+	orders := h.flushPendingScouts(ms)
+	if len(orders) != 2 {
+		t.Fatalf("orders = %d, want both queued directions launched", len(orders))
+	}
+	if got := len(ms.Arena.Planes); got != 3 {
+		t.Fatalf("planes = %d, want 3 scouts after flushing", got)
+	}
+	if got := h.pendingScoutCount(carrier.Uid); got != 0 {
+		t.Fatalf("pending scouts = %d, want the queue drained", got)
+	}
+}
+
+// TestScoutOrderRetargetsWhenStockExhausted 验证库存派完后新点击改点，而不是排队等永远等不到的飞机。
+// 场景：双弹射器战列舰只带 2 架 scout，ManualScoutLimit=2；两次点击把库存派完后再对第三个方向下单。
+// 预期：第三次只生成 1 条改点指令（Uid 落在已有侦察机上），排队数为 0，场上仍 2 架；
+// 失败说明点击被排进队列，之后因为无库存被静默丢弃，玩家点了新方向却没有反应。
+// 覆盖：CanManualScout=false 但仍有在飞侦察机的组合，断言 h.pendingScoutCount=0 且
+// 指令 Uid 等于某架在飞侦察机的 NamePlaneScout Uid。
+func TestScoutOrderRetargetsWhenStockExhausted(t *testing.T) {
+	const scout = "scout-exhausted-order-test"
+	registerScoutTestPlane(t, scout, objUnit.PlaneTypeScout, object.TypeNone)
+
+	cruiser := newScoutTestCatapultShip("cruiser", 2, []objUnit.PlaneGroup{
+		{Name: scout, CurCount: 2, MaxCount: 2, TargetType: object.TypeNone},
+	})
+	ms := newScoutTestState(cruiser)
+	h := &HumanInputHandler{}
+
+	if orders, _ := h.scoutAt(ms, objPos.New(20, 20)); len(orders) != 1 {
+		t.Fatalf("orders = %d, want the first takeoff", len(orders))
+	}
+	if orders, _ := h.scoutAt(ms, objPos.New(30, 30)); len(orders) != 1 {
+		t.Fatalf("orders = %d, want the second takeoff", len(orders))
+	}
+	if cruiser.Aircraft.CanManualScout() {
+		t.Fatal("stock should be empty after launching both scouts")
+	}
+
+	orders, scouted := h.scoutAt(ms, objPos.New(40, 40))
+	if !scouted || len(orders) != 1 {
+		t.Fatalf("scouted = %v, orders = %d, want a single retarget order", scouted, len(orders))
+	}
+	if got := h.pendingScoutCount(cruiser.Uid); got != 0 {
+		t.Fatalf("pending scouts = %d, want none when stock is exhausted", got)
+	}
+	if got := len(ms.Arena.Planes); got != 2 {
+		t.Fatalf("planes = %d, want no third takeoff", got)
+	}
+	for _, order := range orders {
+		matched := false
+		for _, plane := range ms.Arena.Planes {
+			if order.Uid() == instr.GenInstrUid(instr.NamePlaneScout, plane.Uid) {
+				matched = true
+				break
+			}
+		}
+		if !matched {
+			t.Fatalf("order uid = %s, want a retarget of an airborne scout", order.Uid())
+		}
+	}
+}
+
+// TestScoutOrderDedupesRepeatedDirection 验证甲板冷却时重复点同一方向只排一条命令，双击不会多耗一架飞机。
+// 场景：航母 Type=aircraft_carrier、1 个起飞点、TakeOffTime=60，带 8 架 scout；
+// 先点 (30,30) 立即起飞，冷却中再点 (30,30)、(30.4,30.4)（同一方向）和 (50,50)（新方向）。
+// 预期：前两次同方向只排队 1 条，第三个方向再加 1 条，排队数 2；冷却结束后一次
+// flush 放飞 2 架，场上共 3 架，排队清空。
+// 覆盖：hasPendingScoutNear 的 1 格去重范围与 flushPendingScouts 消费；
+// 旧逻辑下双击会排两架飞机到同一点，浪费侦察机库存。
+func TestScoutOrderDedupesRepeatedDirection(t *testing.T) {
+	const scout = "scout-carrier-dedupe-test"
+	registerScoutTestPlane(t, scout, objUnit.PlaneTypeScout, object.TypeNone)
+
+	carrier := newScoutTestCarrier("carrier", []objUnit.PlaneGroup{
+		{Name: scout, CurCount: 8, MaxCount: 8, TargetType: object.TypeNone},
+	})
+	carrier.Type = objUnit.ShipTypeAircraftCarrier
+	carrier.Aircraft.TakeOffTime = 60
+	ms := newScoutTestState(carrier)
+	h := &HumanInputHandler{}
+
+	if orders, _ := h.scoutAt(ms, objPos.New(30, 30)); len(orders) != 1 {
+		t.Fatalf("orders = %d, want the first takeoff", len(orders))
+	}
+	if orders, _ := h.scoutAt(ms, objPos.New(30, 30)); len(orders) != 0 {
+		t.Fatalf("orders = %d, want the repeated direction queued", len(orders))
+	}
+	if orders, _ := h.scoutAt(ms, objPos.NewR(30.4, 30.4)); len(orders) != 0 {
+		t.Fatalf("orders = %d, want the near-identical direction deduped", len(orders))
+	}
+	if got := h.pendingScoutCount(carrier.Uid); got != 1 {
+		t.Fatalf("pending scouts = %d, want 1 after the double click", got)
+	}
+	if orders, _ := h.scoutAt(ms, objPos.New(50, 50)); len(orders) != 0 {
+		t.Fatalf("orders = %d, want the new direction queued", len(orders))
+	}
+	if got := h.pendingScoutCount(carrier.Uid); got != 2 {
+		t.Fatalf("pending scouts = %d, want 2 distinct directions", got)
+	}
+
+	carrier.Aircraft.TakeOffTime = 0
+	orders := h.flushPendingScouts(ms)
+	if len(orders) != 2 {
+		t.Fatalf("orders = %d, want the two distinct directions launched", len(orders))
+	}
+	if got := len(ms.Arena.Planes); got != 3 {
+		t.Fatalf("planes = %d, want 3 scouts after flushing", got)
+	}
+	if got := h.pendingScoutCount(carrier.Uid); got != 0 {
+		t.Fatalf("pending scouts = %d, want the queue drained", got)
 	}
 }

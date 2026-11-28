@@ -279,13 +279,35 @@ func (sa *ShipAircraft) CanManualScout() bool {
 	return sa.ScoutStock() >= 1 || sa.strikeStock() >= 1
 }
 
-// TakeoffPointCount 返回起飞点（弹射器）数量，玩家手动侦察同时出动的上限。
+// TakeoffPointCount 返回起飞点（弹射器）数量。
 // 没有甲板模板的旧单位返回 0，由调用方退化为 1 架。
 func (sa *ShipAircraft) TakeoffPointCount() int {
 	if sa == nil || sa.deck == nil {
 		return 0
 	}
 	return len(sa.deck.TakeoffPoints)
+}
+
+// CarrierManualScoutLimit 航母同时可保有手动侦察机的上限。
+// 航母能按多个搜索方向各放一架，不受弹射器数量限制；
+// 战列舰 / 巡洋舰的水上侦察机仍按弹射器数量算。
+const CarrierManualScoutLimit = 6
+
+// ManualScoutLimit 返回基地同时可保有手动侦察机的上限：
+// 航母固定 CarrierManualScoutLimit 架；其他舰船与机场按起飞点（弹射器）数量，
+// 没有甲板信息时退化为 1 架。
+func ManualScoutLimit(base AircraftBase) int {
+	if ship, ok := base.(*BattleShip); ok && ship.Type == ShipTypeAircraftCarrier {
+		return CarrierManualScoutLimit
+	}
+	if base != nil {
+		if aircraft := base.BaseAircraft(); aircraft != nil {
+			if count := aircraft.TakeoffPointCount(); count > 0 {
+				return count
+			}
+		}
+	}
+	return 1
 }
 
 // TakeOffManualScout 起飞一架手动侦察机：有侦察机就优先派侦察机

@@ -238,3 +238,36 @@ func TestManualScoutRejectsFighterOnlyCarrier(t *testing.T) {
 		t.Fatalf("plane = %v, want nil", plane)
 	}
 }
+
+// TestManualScoutLimitByBaseType 验证手动侦察上限：航母固定 6 架，其他舰船按起飞点数量。
+// 场景：航母只配 1 个起飞点（直通甲板模板）、战列舰配 2 个弹射器、巡洋舰配 1 个、
+// 没有甲板模板的旧单位；航母若按起飞点算会被压成 1 架，和航母多方向侦察的定位冲突。
+// 预期：依次返回 CarrierManualScoutLimit=6、2、1、1；失败说明航母上限仍被单起飞点
+// 甲板限制，或战列舰 / 巡洋舰被错误放宽到 6 架。
+// 覆盖：表驱动四个基地调 ManualScoutLimit，断言返回值；航母分支只按 ShipType 判定，
+// 其他分支读 TakeoffPointCount，无甲板时退化为 1。
+func TestManualScoutLimitByBaseType(t *testing.T) {
+	carrier := &BattleShip{Uid: "cv", Type: ShipTypeAircraftCarrier}
+	carrier.Aircraft.ResolveDeck(&CarrierDeck{TakeoffPoints: []TakeoffPoint{{}}})
+	battleship := &BattleShip{Uid: "bb"}
+	battleship.Aircraft.ResolveDeck(&CarrierDeck{TakeoffPoints: []TakeoffPoint{{}, {}}})
+	cruiser := &BattleShip{Uid: "cl"}
+	cruiser.Aircraft.ResolveDeck(&CarrierDeck{TakeoffPoints: []TakeoffPoint{{}}})
+	noDeck := &BattleShip{Uid: "old"}
+
+	cases := []struct {
+		name string
+		base AircraftBase
+		want int
+	}{
+		{"aircraft carrier with one takeoff point", carrier, CarrierManualScoutLimit},
+		{"battleship with two catapults", battleship, 2},
+		{"cruiser with one catapult", cruiser, 1},
+		{"ship without deck", noDeck, 1},
+	}
+	for _, tc := range cases {
+		if got := ManualScoutLimit(tc.base); got != tc.want {
+			t.Errorf("%s: ManualScoutLimit = %d, want %d", tc.name, got, tc.want)
+		}
+	}
+}
