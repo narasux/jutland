@@ -150,6 +150,61 @@ func TestSurfaceShipWakeMatchesOriginalWhitePair(t *testing.T) {
 	}
 }
 
+// TestSurfaceShipWakeSkipsWhenNearlyStopped 验证航速低于最大航速 5% 时不再生成普通舰体尾流。
+// 场景：碰撞分离把舰体横向推挤时航速已接近 0（但大于 0），船位仍会被分离位移拖动；
+// 旧实现会继续按位移在舰艏/舰艉生成尾流点，在舷侧拖出两条与舰体垂直的白色痕迹。
+// 预期：CurSpeed=MaxSpeed×0.04 时 GenTrails 返回 nil；CurSpeed=MaxSpeed×0.06 时恢复两条尾流；
+// 失败意味着被推挤或濒临停船的舰体仍在刷横向尾迹。
+// 覆盖：wakeMinSpeedRatio 阈值两侧各取一档，primeWakeEmission 先满足位移采样条件。
+func TestSurfaceShipWakeSkipsWhenNearlyStopped(t *testing.T) {
+	ship := &BattleShip{
+		Length:   128,
+		Width:    20,
+		MaxSpeed: 0.1,
+		CurSpeed: 0.004,
+		CurPos:   objPos.NewR(10, 10),
+	}
+	primeWakeEmission(ship)
+	if trails := ship.GenTrails(); trails != nil {
+		t.Fatalf("nearly stopped ship generated %d wake trails, want none", len(trails))
+	}
+
+	ship.CurSpeed = 0.006
+	if trails := ship.GenTrails(); len(trails) != 2 {
+		t.Fatalf("ship above wake threshold trails=%d, want 2", len(trails))
+	}
+}
+
+// TestSurfaceShipWakePausesWhileInContact 验证舰体接触期间暂停生成舰体尾流。
+// 场景：两舰相撞后被碰撞分离横向拖动，航速仍高于尾流阈值，但本拍刚发生过接触（MarkContact）；
+// 旧实现会沿横向位移在舷侧补出两条与舰体垂直的尾流。
+// 预期：MarkContact 当拍 GenTrails 返回 nil；SimTick 前进 2 拍后恢复两条尾流；
+// 失败意味着碰撞拖拽仍会画出横向尾迹。
+// 覆盖：InContact 的「本拍 / 上一拍」窗口与 GenTrails 的接触分支。
+func TestSurfaceShipWakePausesWhileInContact(t *testing.T) {
+	SetSimTick(10)
+	t.Cleanup(func() { SetSimTick(0) })
+
+	ship := &BattleShip{
+		Length:   128,
+		Width:    20,
+		MaxSpeed: 0.1,
+		CurSpeed: 0.05,
+		CurPos:   objPos.NewR(10, 10),
+	}
+	primeWakeEmission(ship)
+	ship.MarkContact()
+	if trails := ship.GenTrails(); trails != nil {
+		t.Fatalf("ship in contact generated %d wake trails, want none", len(trails))
+	}
+
+	SetSimTick(12)
+	ship.CurPos = objPos.NewR(10, 9)
+	if trails := ship.GenTrails(); len(trails) != 2 {
+		t.Fatalf("ship after contact trails=%d, want 2", len(trails))
+	}
+}
+
 // TestSurfaceShipWakeIsVisibleBehindHull 验证尾流点能在寿命内走出舰体投影，并且露出舰体后仍保持可见，
 // 否则整段尾流会被战舰贴图盖住、玩家看不到。
 // 场景：驱逐舰 118×11/36kn、战列舰 175×32/21kn、慢速战列舰 114×22/16kn、超战列舰 251×36/30kn

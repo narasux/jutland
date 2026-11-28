@@ -145,6 +145,97 @@ func TestBattleReportSelfHitRow(t *testing.T) {
 	require.NotContains(t, text, i18n.Text(i18n.MsgBattleReportWeaponUnknown))
 }
 
+// TestBattleReportRamHitUsesRamColor 验证撞击命中行使用独立的撞击色，伤害数字仍按暴击档位着色。
+// 场景：中文下 Yamato 以 ram 命中 Monterey，造成 3420 伤害、非暴击；撞击行原本和普通命中行
+// 完全同色，长战报里很难确认撞击是否已经入账。
+// 预期：含「撞击」的普通文字段颜色为 battleReportRamClr，含 "3,420" 的伤害段为
+// battleReportValueClr；失败说明撞击行仍与普通命中同色，玩家无法区分。
+// 覆盖：battleReportEventSegments 的 baseColor 选色、伤害 marker 拆段与 battleReportSegmentsText 拼行。
+func TestBattleReportRamHitUsesRamColor(t *testing.T) {
+	previousLanguage := i18n.CurrentLanguage()
+	i18n.SetLanguage(string(i18n.LanguageZhHans))
+	t.Cleanup(func() { i18n.SetLanguage(string(previousLanguage)) })
+
+	entry := state.BattleLogEntry{
+		Tick:         60,
+		ActorPlayer:  faction.HumanAlpha,
+		ActorName:    "Yamato",
+		ActorType:    string(objUnit.ShipTypeBattleShip),
+		TargetPlayer: faction.ComputerAlpha,
+		TargetName:   "monterey_m_6",
+		TargetType:   string(objUnit.ShipTypeBattleShip),
+		Action:       state.BattleLogShipHit,
+		Count:        1,
+		Hit: objUnit.HitInfo{
+			WeaponType: string(objBullet.TypeRam),
+			Damage:     3420,
+		},
+	}
+	segments := battleReportEventSegments(entry, faction.HumanAlpha)
+	text := battleReportSegmentsText(segments)
+	require.Contains(t, text, i18n.Text(i18n.MsgBattleReportWeaponRam))
+	require.Contains(t, text, "3,420")
+
+	weaponClr, damageClr := false, false
+	for _, segment := range segments {
+		if strings.Contains(segment.Text, i18n.Text(i18n.MsgBattleReportWeaponRam)) {
+			require.Equal(t, battleReportRamClr, segment.Color)
+			weaponClr = true
+		}
+		if strings.Contains(segment.Text, "3,420") {
+			require.Equal(t, battleReportValueClr, segment.Color)
+			damageClr = true
+		}
+	}
+	require.True(t, weaponClr, "撞击武器文案应出现在某一段里")
+	require.True(t, damageClr, "撞击伤害数字应单独成段")
+}
+
+// TestBattleReportRamSinkKeepsKillColor 验证撞击击沉行的普通文字仍是撞击色，只有动作词保留击沉红。
+// 场景：中文下 Yamato 以 ram 击沉 Monterey，单发 3420、累计 4084、吨位 4084。
+// 预期：含「撞击」与「monterey 显示名」的段为 battleReportRamClr，动作词「击沉」为
+// battleReportKillClr；失败说明撞击击沉行整行退化成普通文字色或整行被染红。
+// 覆盖：battleReportEventSegments 的撞击选色与击杀动作覆盖规则、吨位后缀拼行。
+func TestBattleReportRamSinkKeepsKillColor(t *testing.T) {
+	previousLanguage := i18n.CurrentLanguage()
+	i18n.SetLanguage(string(i18n.LanguageZhHans))
+	t.Cleanup(func() { i18n.SetLanguage(string(previousLanguage)) })
+
+	entry := state.BattleLogEntry{
+		Tick:         60,
+		ActorPlayer:  faction.HumanAlpha,
+		ActorName:    "Yamato",
+		ActorType:    string(objUnit.ShipTypeBattleShip),
+		TargetPlayer: faction.ComputerAlpha,
+		TargetName:   "monterey_m_6",
+		TargetType:   string(objUnit.ShipTypeBattleShip),
+		Action:       state.BattleLogShipSunk,
+		Count:        1,
+		Tonnage:      4084,
+		Hit: objUnit.HitInfo{
+			WeaponType: string(objBullet.TypeRam),
+			Damage:     3420,
+		},
+		TotalDamage: 4084,
+	}
+	segments := battleReportEventSegments(entry, faction.HumanAlpha)
+	require.True(t, strings.Contains(battleReportSegmentsText(segments), "撞击"))
+
+	ramClr, killClr := false, false
+	for _, segment := range segments {
+		if strings.Contains(segment.Text, "撞击") {
+			require.Equal(t, battleReportRamClr, segment.Color)
+			ramClr = true
+		}
+		if strings.Contains(segment.Text, "击沉") {
+			require.Equal(t, battleReportKillClr, segment.Color)
+			killClr = true
+		}
+	}
+	require.True(t, ramClr, "撞击文案应为撞击色")
+	require.True(t, killClr, "击沉动作应保留击杀红")
+}
+
 // TestBattleReportDistinguishesDepthChargeVariants 验证战报按发射器名区分普通深弹与刺猬弹。
 // 场景：两类弹药 WeaponType 都是 depth_charge；旧实现统一显示「深水炸弹」，24 发刺猬弹命中也会被误读成普通深弹。
 // 预期：Hedgehog/Mk10 显示刺猬弹，MkVII/Type94 仍显示深水炸弹；空发射器名回退普通深弹。

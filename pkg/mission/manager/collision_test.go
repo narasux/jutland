@@ -306,6 +306,66 @@ func TestShipContactSeparatesAndSlowsHeadOn(t *testing.T) {
 	require.Zero(t, target.CurSpeed, "stationary target must not be accelerated by separation")
 }
 
+// TestShipContactSlowsEveryTickWhilePinned 验证两舰持续顶在一起时每拍都继续掉速，不会重新加速到满速。
+// 场景：开启舰体碰撞、关闭撞击伤害，两艘 200m 驱逐舰第一拍重叠（接触首拍），随后清空位移、
+// SimTick 递增后再摆回重叠；第二拍 RamContactBegan 返回 false，模拟两舰被分离推回后继续接触。
+// 预期：首拍航速 13.6→2.72 节（20%）；第二拍继续降到 0.544 节（4%），而不是停在 20% 或回到满速；
+// 失败意味着舰船顶着对方时推进器仍会把航速加满，面板会显示 100% 但舰体不动。
+// 覆盖：resolveShipContact 每拍调用 applyContactSpeedLoss 的分支（与只按接触首拍结算的旧实现对照），
+// 断言第二拍的速度仍按 into=1 衰减。
+func TestShipContactSlowsEveryTickWhilePinned(t *testing.T) {
+	oldSettings := config.G
+	config.G = config.NewDefaultGameSettings()
+	config.G.EnableRamming = false
+	config.G.EnableShipCollision = true
+	objUnit.SetSimTick(0)
+	t.Cleanup(func() {
+		config.G = oldSettings
+		objUnit.SetSimTick(0)
+	})
+
+	attacker := ramTestShip("a-pinned", faction.HumanAlpha, 10, 10, 0, 1800, false)
+	target := ramTestShip("b-pinned", faction.ComputerAlpha, 10, 9.25, 90, 0, false)
+	target.CurSpeed = 0
+	m := newRamTestMission(attacker, target)
+	m.updateShipContacts()
+	require.InDelta(t, 13.6*0.2/objUnit.ShipSpeedScale, attacker.CurSpeed, 1e-9)
+	require.True(t, attacker.InContact(), "接触后舰体应标记为本拍接触中")
+
+	// 摆回重叠并推进一拍：第二拍不是接触首拍，旧实现不会再次掉速。
+	attacker.CurPos, target.CurPos = objPos.NewR(10, 10), objPos.NewR(10, 9.25)
+	objUnit.SetSimTick(1)
+	m.updateShipContacts()
+	require.InDelta(t, 13.6*0.04/objUnit.ShipSpeedScale, attacker.CurSpeed, 1e-9)
+}
+
+// TestShipContactCapsLateralScrapeSpeed 验证横向擦碰没有朝对方的速度分量时航速也会被压下，
+// 不会停在 100% 被分离位移横着拖走。
+// 场景：开启舰体碰撞、关闭撞击伤害，攻击舰航向正北、目标贴在它正东侧，接触法线沿东西方向；
+// 攻击舰速度完全垂直于法线（into=0），旧实现不扣速。
+// 预期：一拍后攻击舰航速被压到 20%（13.6→2.72 节），且被标记为本拍接触中；
+// 失败说明横向擦碰仍显示满速，碰撞分离会把舰体横着拖出尾流。
+// 覆盖：applyContactSpeedLoss 在 into<=0 时的 contactSpeedKeep 上限分支与 MarkContact 标记。
+func TestShipContactCapsLateralScrapeSpeed(t *testing.T) {
+	oldSettings := config.G
+	config.G = config.NewDefaultGameSettings()
+	config.G.EnableRamming = false
+	config.G.EnableShipCollision = true
+	objUnit.SetSimTick(0)
+	t.Cleanup(func() {
+		config.G = oldSettings
+		objUnit.SetSimTick(0)
+	})
+
+	attacker := ramTestShip("a-lateral", faction.HumanAlpha, 10, 10, 0, 1800, false)
+	target := ramTestShip("b-lateral", faction.ComputerAlpha, 10.2, 10, 90, 0, false)
+	target.CurSpeed = 0
+	m := newRamTestMission(attacker, target)
+	m.updateShipContacts()
+	require.InDelta(t, 13.6*0.2/objUnit.ShipSpeedScale, attacker.CurSpeed, 1e-9)
+	require.True(t, attacker.InContact())
+}
+
 // TestRamImpactPointStaysOnAttackerBow 验证撞击表现锚点落在撞击舰舰艏而不是接触点原坐标。
 // 场景：撞击舰舰长 200m（半长 0.78125 格）、宽 40m，航向正北；接触点取在舰体后方
 // 0.4 格、横向偏右 0.2 格（模拟高速扫掠 / 深穿透后 SAT 接触点落到舰体中段）。
@@ -327,7 +387,8 @@ func TestRamImpactPointStaysOnAttackerBow(t *testing.T) {
 // 目标减伤 0，因此目标掉 1800、撞击舰自伤 450。
 // 预期：战报同时有一条目标命中与一条 BattleLogShipSelfHit；自伤条目的 Actor/Target
 // 都是撞击舰、WeaponType=ram、Damage=450，撞击舰 DamageTaken=450。
-// 覆盖：applyRamSelfDamage 的日志写入与伤害累计；失败说明自伤只扣血、不进战况详情。
+// 覆盖：hurtShip 的目标命中条目与 applyRamSelfDamage 的自伤条目、伤害累计；
+// 失败说明撞击只扣血却不在战况详情留记录。
 func TestRamSelfDamageAppearsInBattleLog(t *testing.T) {
 	oldSettings := config.G
 	config.G = config.NewDefaultGameSettings()
@@ -346,12 +407,21 @@ func TestRamSelfDamageAppearsInBattleLog(t *testing.T) {
 
 	require.InDelta(t, 3550, attacker.CurHP, 1e-9)
 	require.InDelta(t, 450, attacker.Damage.DamageTaken, 1e-9)
-	var selfHit *state.BattleLogEntry
+	var selfHit, targetHit *state.BattleLogEntry
 	for idx := range m.state.Stats.BattleLog {
-		if m.state.Stats.BattleLog[idx].Action == state.BattleLogShipSelfHit {
-			selfHit = &m.state.Stats.BattleLog[idx]
+		entry := &m.state.Stats.BattleLog[idx]
+		switch entry.Action {
+		case state.BattleLogShipSelfHit:
+			selfHit = entry
+		case state.BattleLogShipHit:
+			targetHit = entry
 		}
 	}
+	require.NotNil(t, targetHit, "撞击必须在战况详情里留下目标命中条目")
+	require.Equal(t, attacker.Name, targetHit.ActorName)
+	require.Equal(t, target.Name, targetHit.TargetName)
+	require.Equal(t, "ram", targetHit.Hit.WeaponType)
+	require.InDelta(t, 1800, targetHit.Hit.Damage, 1e-9)
 	require.NotNil(t, selfHit)
 	require.Equal(t, attacker.Name, selfHit.ActorName)
 	require.Equal(t, attacker.Name, selfHit.TargetName)

@@ -160,6 +160,10 @@ type BattleShip struct {
 	LastTrailAnimationStep int
 	// 上一次生成普通水面尾流时的舰体位置
 	lastWakeEmitPos objPos.MapPos
+	// contactTick / contactSeen 记录最近一次舰体接触 / 分离的模拟拍，用于判断尾流是否应暂停。
+	// 单独用 bool 标记，避免 SimTick=0 时的零值歧义。
+	contactTick int64
+	contactSeen bool
 	// 是否已经记录过普通水面尾流位置
 	wakeTrailInitialized bool
 	// 停船后旧尾流淡出的状态：用于识别原地转向并加快淡出
@@ -506,6 +510,11 @@ func (s *BattleShip) GenTrails() []*objTrail.Trail {
 	if s.CurSpeed <= 0 {
 		return nil
 	}
+	// 接触期间舰体可能被分离位移横向拖动，这不是航行：所有舰体尾流都暂停，
+	// 否则会在舷侧拖出两条与舰体垂直的痕迹。
+	if s.InContact() {
+		return nil
+	}
 	// 水滴应该是特殊的尾流（蓝色光尾流，负扩散）
 	if s.TypeAbbr == "WaterDrop" {
 		return []*objTrail.Trail{
@@ -521,6 +530,11 @@ func (s *BattleShip) GenTrails() []*objTrail.Trail {
 	} else if s.TypeAbbr == "Molamola" {
 		// 翻车鱼暂时不提供尾流
 		return []*objTrail.Trail{}
+	}
+
+	// 濒临停船时不再按位移补点，避免在舰艉叠出高亮白泡。
+	if s.CurSpeed < s.MaxSpeed*wakeMinSpeedRatio {
+		return nil
 	}
 
 	sinVal := math.Sin(s.CurRotation * math.Pi / 180)
@@ -584,6 +598,21 @@ func (s *BattleShip) hullWakeLength(hull WakeHull) float64 {
 		return s.Length
 	}
 	return s.Length * span
+}
+
+// MarkContact 记录本拍舰体与敌舰发生了接触或分离位移。
+func (s *BattleShip) MarkContact() {
+	s.contactTick = SimTick()
+	s.contactSeen = true
+}
+
+// InContact 返回舰体本拍或上一拍是否刚发生过接触。
+// 接触中被分离位移横拖的舰体不应再补尾流点。
+func (s *BattleShip) InContact() bool {
+	if !s.contactSeen {
+		return false
+	}
+	return SimTick()-s.contactTick <= 1
 }
 
 // ObserveWakeRest 在每拍尾流更新时记录停船起始航向，并返回舰体是否已原地转向超过 threshold 度。
@@ -654,6 +683,9 @@ const (
 	sternWakeTrailRatio = 0.9
 	// maxWakeFrames 尾流点最长存活帧数：低速航行时尾迹按此上限缩短，而不是无限拖长。
 	maxWakeFrames = 130
+	// wakeMinSpeedRatio 低于最大航速的该比例时不再生成普通舰体尾流：
+	// 停船、以及被碰撞分离横向推挤时的位移都不算航行，不应该拖出尾迹。
+	wakeMinSpeedRatio = 0.05
 	// wakeAlpha 尾迹完全展开时尾流点的初始透明度（life 兼透明度，随寿命线性衰减到 0）。
 	wakeAlpha = 100
 	// 尾流点尺寸：舰艏点从 0.6 舰宽扩散到 2.0 舰宽，舰艉点从 1.0 舰宽扩散到 1.6 舰宽。

@@ -43,6 +43,10 @@ var (
 	battleReportOverlay     = color.RGBA{R: 3, G: 8, B: 12, A: 200}
 )
 
+// battleReportRamClr 撞击类战况（撞击命中 / 撞击击沉 / 撞击自伤）的专用色：品红。
+// 普通命中是白色、暴击伤害是黄 / 红、击沉是红色，撞击用高饱和品红这类更有攻击性的颜色区分。
+var battleReportRamClr = color.RGBA{R: 255, G: 84, B: 156, A: 255}
+
 // reportTextAlign 战报文本的水平对齐方式。
 type reportTextAlign int
 

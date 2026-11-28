@@ -26,6 +26,7 @@ const ramContactCellSize = 2.0
 const maxContactSeparation = 0.5
 
 // contactSpeedKeep 舰艏正撞后保留的航速比例：正撞几乎停船，擦碰只掉少量航速。
+// 同时作为接触期间允许的最高航速比例，避免横向擦碰时舰体被分离位移以满速拖走。
 const contactSpeedKeep = 0.2
 
 // updateShipContacts 检测敌方舰船之间的接触：结算撞击伤害，并做碰撞分离与掉速。
@@ -82,7 +83,7 @@ func (m *MissionManager) updateShipContacts() {
 					}
 					// 先按撞击瞬间的航速结算伤害，再掉速 / 分离；
 					// 否则正撞会先把自己减到最低速，低于 minSpeed 而漏掉伤害。
-					// 接触开始标记同时服务撞击伤害与碰撞掉速，所以即使只开碰撞也要记录。
+					// 接触开始标记只服务撞击伤害：碰撞掉速每拍都要施加，否则顶着对方会重新加速。
 					beganA := a.RamContactBegan(b.Uid)
 					beganB := b.RamContactBegan(a.Uid)
 					if ramActive {
@@ -90,7 +91,7 @@ func (m *MissionManager) updateShipContacts() {
 						m.tryRamShip(b, a, ct.PointX, ct.PointY, -ct.NormalX, -ct.NormalY, beganB)
 					}
 					if collisionActive && a.CurHP > 0 && b.CurHP > 0 {
-						m.resolveShipContact(a, b, ct, beganA, beganB, separated)
+						m.resolveShipContact(a, b, ct, separated)
 					}
 				}
 			}
@@ -251,33 +252,35 @@ func (m *MissionManager) anyRamActive(ships []*objUnit.BattleShip) bool {
 }
 
 // resolveShipContact 处理一次接触的物理响应：掉速 + 按吨位分离。
-// 掉速只在接触开始那一拍施加，持续重叠时不会把航速逐拍乘到 0。
+// 掉速每拍都施加：顶着对方时如果只在接触首拍结算，推进器会立刻把航速加回满速，
+// 面板显示 100% 却根本推不动，碰撞分离的横向位移还会把尾流拖成两条横向痕迹。
+// 持续接触时航速会很快掉到接近 0，这正是两舰互相顶住时应有的状态。
 func (m *MissionManager) resolveShipContact(
-	a, b *objUnit.BattleShip, ct geometry.RectContact, beganA, beganB bool,
+	a, b *objUnit.BattleShip, ct geometry.RectContact,
 	separated map[string]struct{},
 ) {
-	if beganA {
-		applyContactSpeedLoss(a, ct.NormalX, ct.NormalY)
-	}
-	if beganB {
-		applyContactSpeedLoss(b, -ct.NormalX, -ct.NormalY)
-	}
+	a.MarkContact()
+	b.MarkContact()
+	applyContactSpeedLoss(a, ct.NormalX, ct.NormalY)
+	applyContactSpeedLoss(b, -ct.NormalX, -ct.NormalY)
 	m.trySeparateShips(a, b, separated)
 }
 
 // applyContactSpeedLoss 吃掉舰船朝对方运动的那部分航速。
 // 正撞（运动方向与接触法线几乎相反）保留 contactSpeedKeep，擦碰只损失少量航速。
+// 横向擦碰没有"朝对方"的速度分量，但舰体仍被分离位移推着走；接触时统一把航速
+// 压到 contactSpeedKeep 以下，避免面板显示 100% 而舰体在侧滑。
 func applyContactSpeedLoss(ship *objUnit.BattleShip, nx, ny float64) {
 	if ship.CurSpeed <= 0 {
 		return
 	}
 	sin, cos := math.Sin(ship.CurRotation*math.Pi/180), math.Cos(ship.CurRotation*math.Pi/180)
 	into := sin*(-nx) + (-cos)*(-ny)
-	if into <= 0 {
-		return
+	if into > 0 {
+		into = min(into, 1)
+		ship.CurSpeed *= 1 - (1-contactSpeedKeep)*into
 	}
-	into = min(into, 1)
-	ship.CurSpeed *= 1 - (1-contactSpeedKeep)*into
+	ship.CurSpeed = min(ship.CurSpeed, ship.CruiseSpeed()*contactSpeedKeep)
 }
 
 // trySeparateShips 对一对接触舰船做一次位置分离。

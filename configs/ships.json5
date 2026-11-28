@@ -47753,8 +47753,10 @@
     maxSpeed: 5,
     acceleration: 0.2,
     rotateSpeed: 1,
+    // 顶视贴图 483x373（长=图高、宽=图宽）：碰撞宽度必须与贴图一致，
+    // 否则舰船能从翻车鱼两舷的鳍/身体里直接穿过去。
     length: 373,
-    width: 280,
+    width: 483,
     fundsCost: 0,
     timeCost: 3,
   },

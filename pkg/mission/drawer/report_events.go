@@ -260,14 +260,15 @@ func battleReportDamageColor(critical objBullet.CriticalType) color.Color {
 }
 
 // appendBattleReportDamageSegments 把带伤害标记的文本拆成「普通 / 伤害」两种颜色。
+// baseColor 是普通文字的颜色，撞击行传入撞击色，其余行保持默认的正文色。
 func appendBattleReportDamageSegments(
-	segments []battleReportEventSegment, text string, damageColor color.Color,
+	segments []battleReportEventSegment, text string, damageColor, baseColor color.Color,
 ) []battleReportEventSegment {
 	for idx, part := range strings.Split(text, battleReportDamageMarker) {
 		if part == "" {
 			continue
 		}
-		clr := color.Color(battleReportValueClr)
+		clr := baseColor
 		if idx%2 == 1 {
 			clr = damageColor
 		}
@@ -276,11 +277,22 @@ func appendBattleReportDamageSegments(
 	return segments
 }
 
+// battleReportIsRam 判断战况是否来自撞击：撞击命中、被撞击沉没与撞击反作用自伤都算。
+func battleReportIsRam(entry state.BattleLogEntry) bool {
+	return entry.Action == state.BattleLogShipSelfHit ||
+		entry.Hit.WeaponType == string(objBullet.TypeRam)
+}
+
 // battleReportEventSegments 把一条战况拆成「前缀 / 动作 / 后缀」，
 // 击沉和击落动作单独用红色，其他部分保持正常文字颜色。
 func battleReportEventSegments(
 	entry state.BattleLogEntry, ownPlayer faction.Player,
 ) []battleReportEventSegment {
+	// 撞击行整行用撞击色，和普通命中区分；伤害数字仍按暴击 / 普通档位单独着色。
+	baseColor := color.Color(battleReportValueClr)
+	if battleReportIsRam(entry) {
+		baseColor = battleReportRamClr
+	}
 	actor := battleReportCombatantText(entry.ActorName, entry.ActorType, entry.ActorIsPlane)
 	if entry.Action == state.BattleLogPlaneWithShip {
 		return []battleReportEventSegment{{
@@ -303,7 +315,7 @@ func battleReportEventSegments(
 			"Damage": damage,
 		})
 		return appendBattleReportDamageSegments(
-			nil, text, battleReportDamageColor(entry.Hit.Critical),
+			nil, text, battleReportDamageColor(entry.Hit.Critical), baseColor,
 		)
 	}
 
@@ -386,18 +398,18 @@ func battleReportEventSegments(
 	prefix, rest, ok := strings.Cut(row, battleReportActionMarker)
 	if !ok || action == "" {
 		row = strings.ReplaceAll(row, battleReportActionMarker, action)
-		return appendBattleReportDamageSegments(nil, row, damageColor)
+		return appendBattleReportDamageSegments(nil, row, damageColor, baseColor)
 	}
 
-	actionColor := battleReportValueClr
+	actionColor := baseColor
 	if (entry.Action == state.BattleLogShipSunk && entry.ActorName != "") ||
 		entry.Action == state.BattleLogPlaneShotDown {
 		actionColor = battleReportKillClr
 	}
 	segments := make([]battleReportEventSegment, 0, 5)
-	segments = appendBattleReportDamageSegments(segments, prefix, damageColor)
+	segments = appendBattleReportDamageSegments(segments, prefix, damageColor, baseColor)
 	segments = append(segments, battleReportEventSegment{Text: action, Color: actionColor})
-	segments = appendBattleReportDamageSegments(segments, rest, damageColor)
+	segments = appendBattleReportDamageSegments(segments, rest, damageColor, baseColor)
 	return segments
 }
 
