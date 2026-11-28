@@ -4,7 +4,10 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/hajimehoshi/ebiten/v2/text/v2"
+
 	"github.com/narasux/jutland/pkg/i18n"
+	"github.com/narasux/jutland/pkg/mission/state"
 	"github.com/narasux/jutland/pkg/resources/font"
 	"github.com/narasux/jutland/pkg/utils/layout"
 	"github.com/stretchr/testify/require"
@@ -92,40 +95,73 @@ func TestReinforceArchiveColumnsKeepRussianLabelsAndValuesSeparated(t *testing.T
 	require.LessOrEqual(t, valueX+valueWidth, card.X+card.W-24)
 }
 
-// TestLayoutReinforceTipsWrapsWithinAvailableSpace 验证提示列在 230×160 内自动换行并从 18px 降到 14px。
-// 场景：增援界面右下角空间窄小，"Backspace Cancel reinforcement" 等英文提示在 18px 时总高超过 160。
-// 预期：每行宽 ≤230、总高 ≤160，最终字号 ≥14；失败意味着提示被裁切或字号跌破可读下限。
-// 覆盖：5 条英文提示调用 layoutReinforceTips(230,160,JetbrainsMono)，遍历 Lines 量宽并按行数复算高度。
-func TestLayoutReinforceTipsWrapsWithinAvailableSpace(t *testing.T) {
+// TestReinforceHelpLabelsFitLocalizedPanel 验证五种语言的控制状态按钮文案不超出面板。
+// 场景：语言切到 en/ru/ja/zh-Hant 后按钮说明变长，1920×1080 下必须仍能完整显示，
+// 不能像旧的纯文字提示那样把「Backspace Cancel reinforcement」挤成多行或裁掉。
+// 预期：每行说明按布局字号绘制后右缘不超过卡片右内边距，字号不低于 10；
+// 键帽文字缩到最小 9 号仍能放进键帽。失败意味着某语言文案需要缩短或布局需要加宽。
+// 覆盖：遍历 SupportedLanguages，SetLanguage 后重建布局，用实际字体逐行、逐键帽量宽。
+func TestReinforceHelpLabelsFitLocalizedPanel(t *testing.T) {
 	previousLanguage := i18n.CurrentLanguage()
-	i18n.SetLanguage(string(i18n.LanguageEnglish))
 	t.Cleanup(func() { i18n.SetLanguage(string(previousLanguage)) })
 
-	tips := []string{
-		"↑ ↓ Reinforcement points",
-		"← → Ships",
-		"Enter Summon",
-		"Backspace Cancel reinforcement",
-		"Click map Set rally point",
-	}
-	maxWidth := 230.0
-	maxHeight := 160.0
+	for _, language := range i18n.SupportedLanguages() {
+		t.Run(string(language), func(t *testing.T) {
+			i18n.SetLanguage(string(language))
+			ui := state.CalcReinforceUILayout(layout.ScreenLayout{Width: 1920, Height: 1080})
+			require.Len(t, ui.HelpRows, 6)
 
-	result := layoutReinforceTips(tips, maxWidth, maxHeight, font.JetbrainsMono)
+			maxLabelX := ui.HelpCard.X + ui.HelpCard.W - 12
+			for _, row := range ui.HelpRows {
+				labelFont := font.ForText(row.Label, font.LocalizedUI(font.Kai))
+				size := fitReinforceTextSize(
+					row.Label, row.FontSize, row.LabelX, maxLabelX, font.LocalizedUI(font.Kai),
+				)
+				require.GreaterOrEqual(t, size, 10.0, "label %q shrinks too much", row.Label)
+				require.LessOrEqual(
+					t,
+					row.LabelX+layout.CalcTextWidth(row.Label, size, labelFont),
+					maxLabelX+1e-9,
+					"label %q overflows the help card",
+					row.Label,
+				)
 
-	lineCount := 0
-	for _, lines := range result.Lines {
-		lineCount += len(lines)
-		for _, line := range lines {
-			require.LessOrEqual(
-				t,
-				layout.CalcTextWidth(line, result.FontSize, font.JetbrainsMono),
-				maxWidth,
-			)
-		}
+				for _, key := range row.Keys {
+					keyFont := font.ForText(key.Label, font.JetbrainsMono)
+					keySize := min(15.0, max(9.0, key.Rect.H*0.72))
+					for keySize > 8 &&
+						layout.CalcTextWidth(key.Label, keySize, keyFont) > key.Rect.W-8 {
+						keySize--
+					}
+					require.GreaterOrEqual(t, keySize, 9.0, "key %q shrinks too much", key.Label)
+					require.LessOrEqual(
+						t,
+						layout.CalcTextWidth(key.Label, keySize, keyFont),
+						key.Rect.W-8+1e-9,
+						"key %q overflows its keycap",
+						key.Label,
+					)
+				}
+			}
+		})
 	}
-	requiredHeight := float64(lineCount)*result.LineHeight +
-		float64(len(result.Lines)-1)*result.GroupGap
-	require.LessOrEqual(t, requiredHeight, maxHeight)
-	require.GreaterOrEqual(t, result.FontSize, 14.0)
+}
+
+// TestReinforceHelpCompactHeaderKeepsFundsAndRowsSeparated 验证 900p 紧凑模式下资金区不压分隔线和按钮。
+// 场景：1440×900 全屏时控制状态卡片只有 247 高，资金标题/数值使用上移的紧凑坐标；
+// 字体实际行高大于字号，若只按字号排版会让数值盖住分隔线。
+// 预期：标签底部 ≤ 数值顶部，数值底部 ≤ 分隔线，分隔线 ≤ 第一行按钮顶部；失败说明 900p 下文字压线。
+// 覆盖：CalcReinforceUILayout(1440,900) 后用 text.Measure 量 17px 标签与 24px 数值的实际高度，断言 Y 边界。
+func TestReinforceHelpCompactHeaderKeepsFundsAndRowsSeparated(t *testing.T) {
+	ui := state.CalcReinforceUILayout(layout.ScreenLayout{Width: 1440, Height: 900})
+	require.NotEmpty(t, ui.HelpRows)
+
+	labelFace := &text.GoTextFace{Source: font.LocalizedUI(font.Kai), Size: 17}
+	_, labelH := text.Measure(i18n.Text(i18n.MsgReinforceCurrentFunds), labelFace, 0)
+	valueFace := &text.GoTextFace{Source: font.JetbrainsMono, Size: 24}
+	_, valueH := text.Measure("1000", valueFace, 0)
+
+	require.LessOrEqual(t, ui.HelpFundsLabelY+labelH, ui.HelpFundsValueY+1e-6)
+	require.LessOrEqual(t, ui.HelpFundsValueY+valueH, ui.HelpDividerY+1e-6)
+	require.LessOrEqual(t, ui.HelpDividerY, ui.HelpRows[0].Rect.Y+1e-6)
 }

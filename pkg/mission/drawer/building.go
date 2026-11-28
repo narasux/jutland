@@ -24,20 +24,14 @@ import (
 	"github.com/narasux/jutland/pkg/utils/colorx"
 	"github.com/narasux/jutland/pkg/utils/ebutil"
 	"github.com/narasux/jutland/pkg/utils/layout"
+	"github.com/narasux/jutland/pkg/utils/theme"
 )
 
-type reinforceUILayout struct {
-	Preview reinforceUIPanel
-	Map     reinforceUIPanel
-	Console reinforceUIPanel
-	Info    reinforceUIPanel
-	Queue   reinforceUIPanel
-	Help    reinforceUIPanel
-}
-
-type reinforceUIPanel struct {
-	X, Y, W, H float64
-}
+// 增援界面布局定义在 state 中，绘制与点击命中共享同一份几何。
+type (
+	reinforceUILayout = state.ReinforceUILayout
+	reinforceUIPanel  = state.ReinforceRect
+)
 
 type reinforceArchiveItem struct {
 	label string
@@ -55,6 +49,7 @@ var (
 	reinforceAccentMuted  = color.RGBA{R: 91, G: 123, B: 132, A: 255}
 	reinforceCardFill     = color.RGBA{R: 18, G: 38, B: 45, A: 210}
 	reinforceCardActive   = color.RGBA{R: 28, G: 57, B: 66, A: 228}
+	reinforceRowHoverFill = color.RGBA{R: 20, G: 42, B: 50, A: 128}
 	reinforceProgressBase = color.RGBA{R: 61, G: 77, B: 80, A: 255}
 	reinforceProgressFill = color.RGBA{R: 107, G: 151, B: 166, A: 255}
 	// reinforceFundsLowBorder 队首舰船资金不足时队列卡片的警示描边（暗红）
@@ -235,7 +230,7 @@ func (d *Drawer) drawBuildingInterface(screen *ebiten.Image, ms *state.MissionSt
 	if ms.Core.MissionStatus != state.MissionInBuilding {
 		return
 	}
-	ui := calcReinforceUILayout(ms)
+	ui := state.CalcReinforceUILayout(ms.View.Layout)
 	d.drawBuildingBackground(screen, ms)
 	d.drawReinforcePanel(screen, ui.Preview, reinforcePreviewFill, true)
 	d.drawReinforcePanel(screen, ui.Map, reinforceMapFill, false)
@@ -716,103 +711,118 @@ func calcReinforceQueueMaxItems(panelH float64, count int) int {
 	return min(2*maxRows, count)
 }
 
-// drawSummonOperationTips 绘制当前资金和增援操作提示
+// drawSummonOperationTips 绘制当前资金和可点击的增援操作按钮。
 func (d *Drawer) drawSummonOperationTips(screen *ebiten.Image, ui reinforceUILayout, curFunds int64) {
-	cardInsetX := 16.0
-	cardInsetY := 18.0
-	card := reinforceUIPanel{
-		X: ui.Help.X + cardInsetX,
-		Y: ui.Help.Y + cardInsetY,
-		W: ui.Help.W - cardInsetX*2,
-		H: ui.Help.H - cardInsetY*2,
-	}
+	card := ui.HelpCard
 	d.drawReinforceInfoCard(screen, card, i18n.Text(i18n.MsgReinforceControl))
 
 	d.drawText(
 		screen,
 		i18n.Text(i18n.MsgReinforceCurrentFunds),
 		card.X+20,
-		card.Y+58,
+		ui.HelpFundsLabelY,
 		17,
 		font.LocalizedUI(font.Kai),
 		reinforceAccent,
 	)
-	d.drawText(screen, fmt.Sprintf("%d", curFunds), card.X+20, card.Y+84, 24, font.JetbrainsMono, reinforceText)
+	d.drawText(
+		screen,
+		fmt.Sprintf("%d", curFunds),
+		card.X+20,
+		ui.HelpFundsValueY,
+		24,
+		font.JetbrainsMono,
+		reinforceText,
+	)
 
-	dividerY := card.Y + 124
 	vector.StrokeLine(
 		screen,
-		float32(card.X+20), float32(dividerY),
-		float32(card.X+card.W-20), float32(dividerY),
+		float32(card.X+20), float32(ui.HelpDividerY),
+		float32(card.X+card.W-20), float32(ui.HelpDividerY),
 		1,
 		reinforceAccentMuted,
 		false,
 	)
 
-	tips := []string{
-		i18n.Text(i18n.MsgReinforceTipPoint),
-		i18n.Text(i18n.MsgReinforceTipShip),
-		i18n.Text(i18n.MsgReinforceTipSummon),
-		i18n.Text(i18n.MsgReinforceTipCancel),
-		i18n.Text(i18n.MsgReinforceTipRally),
-	}
-	tipX := card.X + 20
-	tipY := dividerY + 26
-	maxWidth := card.W - 40
-	maxHeight := card.Y + card.H - 18 - tipY
-	tipFont := font.LocalizedUI(font.Kai)
-	tipLayout := layoutReinforceTips(tips, maxWidth, maxHeight, tipFont)
-	for idx, lines := range tipLayout.Lines {
-		for _, line := range lines {
-			d.drawText(
-				screen, line, tipX, tipY, tipLayout.FontSize,
-				font.ForText(line, tipFont), reinforceMutedText,
+	d.drawReinforceHelpRows(screen, ui)
+}
+
+// drawReinforceHelpRows 绘制键帽按钮行；鼠标悬停时给出可点击反馈。
+func (d *Drawer) drawReinforceHelpRows(screen *ebiten.Image, ui reinforceUILayout) {
+	cursorX, cursorY := ebiten.CursorPosition()
+	labelFont := font.LocalizedUI(font.Kai)
+	for _, row := range ui.HelpRows {
+		rowHovered := row.Action != state.ReinforceHelpActionNone &&
+			row.Rect.Contains(cursorX, cursorY)
+		keyHovered := false
+		for _, key := range row.Keys {
+			if row.Action == state.ReinforceHelpActionNone &&
+				key.Action != state.ReinforceHelpActionNone &&
+				key.Hit.Contains(cursorX, cursorY) {
+				keyHovered = true
+			}
+		}
+		if rowHovered {
+			theme.FillRoundedRect(
+				screen,
+				row.Rect.X, row.Rect.Y, row.Rect.W, row.Rect.H,
+				4, reinforceRowHoverFill, nil, 0,
 			)
-			tipY += tipLayout.LineHeight
 		}
-		if idx < len(tipLayout.Lines)-1 {
-			tipY += tipLayout.GroupGap
+		for _, key := range row.Keys {
+			d.drawReinforceKeycap(screen, key, rowHovered || keyHovered)
 		}
+		textColor := reinforceMutedText
+		if rowHovered || keyHovered {
+			textColor = reinforceText
+		}
+		size := fitReinforceTextSize(
+			row.Label, row.FontSize, row.LabelX,
+			ui.HelpCard.X+ui.HelpCard.W-12, labelFont,
+		)
+		d.drawText(
+			screen, row.Label, row.LabelX, row.Rect.Y+(row.Rect.H-size)/2-2,
+			size, font.ForText(row.Label, labelFont), textColor,
+		)
 	}
 }
 
-type reinforceTipLayout struct {
-	FontSize   float64
-	LineHeight float64
-	GroupGap   float64
-	Lines      [][]string
-}
-
-func layoutReinforceTips(
-	tips []string, maxWidth, maxHeight float64, textFont *text.GoTextFaceSource,
-) reinforceTipLayout {
-	const (
-		maxFontSize = 18.0
-		minFontSize = 14.0
+// drawReinforceKeycap 绘制一个键帽；hovered 时提亮底色和描边。
+func (d *Drawer) drawReinforceKeycap(screen *ebiten.Image, key state.ReinforceHelpKey, hovered bool) {
+	fill, border, textColor := reinforceCardFill, reinforcePanelBorder, reinforceText
+	if hovered {
+		fill, border, textColor = reinforceCardActive, reinforceAccent, colorx.White
+	}
+	theme.FillRoundedRect(
+		screen,
+		key.Rect.X, key.Rect.Y, key.Rect.W, key.Rect.H,
+		4, fill, border, 1.25,
 	)
-	var result reinforceTipLayout
-	for fontSize := maxFontSize; fontSize >= minFontSize; fontSize-- {
-		lineHeight := fontSize * 1.32
-		groupGap := fontSize * 0.32
-		lines := make([][]string, 0, len(tips))
-		lineCount := 0
-		for _, tip := range tips {
-			wrapped := layout.WrapText(tip, maxWidth, fontSize, font.ForText(tip, textFont))
-			lines = append(lines, wrapped)
-			lineCount += len(wrapped)
-		}
-		result = reinforceTipLayout{
-			FontSize:   fontSize,
-			LineHeight: lineHeight,
-			GroupGap:   groupGap,
-			Lines:      lines,
-		}
-		requiredHeight := float64(lineCount)*lineHeight + float64(max(0, len(tips)-1))*groupGap
-		if requiredHeight <= maxHeight {
-			return result
-		}
+	keyFont := font.ForText(key.Label, font.JetbrainsMono)
+	size := min(15.0, max(9.0, key.Rect.H*0.72))
+	width := layout.CalcTextWidth(key.Label, size, keyFont)
+	for size > 8 && width > key.Rect.W-8 {
+		size--
+		width = layout.CalcTextWidth(key.Label, size, keyFont)
 	}
-	return result
+	d.drawText(
+		screen, key.Label,
+		key.Rect.X+(key.Rect.W-width)/2,
+		key.Rect.Y+(key.Rect.H-size)/2-1,
+		size, keyFont, textColor,
+	)
+}
+
+// fitReinforceTextSize 在不超出右边界的前提下尽量保留行字号。
+func fitReinforceTextSize(
+	value string, fontSize, x, maxX float64, textFont *text.GoTextFaceSource,
+) float64 {
+	size := fontSize
+	fontSource := font.ForText(value, textFont)
+	for size > 9 && x+layout.CalcTextWidth(value, size, fontSource) > maxX {
+		size--
+	}
+	return size
 }
 
 func truncateReinforceText(
@@ -899,31 +909,6 @@ func (d *Drawer) drawReinforceTooltip(screen *ebiten.Image, value string) {
 			screen, line, x+paddingX, y+paddingY+float64(idx)*lineHeight,
 			fontSize, font.ForText(line, textFont), reinforceText,
 		)
-	}
-}
-
-// calcReinforceUILayout 计算增援界面中预览、地图和控制台区域布局
-func calcReinforceUILayout(ms *state.MissionState) reinforceUILayout {
-	w, h := float64(ms.View.Layout.Width), float64(ms.View.Layout.Height)
-	margin, topGap, consoleGap := 18.0, 18.0, 4.0
-	bottomMargin := 56.0
-	topY := 48.0
-	topH := h * 0.55
-	consoleY := topY + topH + topGap
-	consoleH := h - consoleY - bottomMargin
-	previewW := w*0.6 - margin - topGap/2
-	mapW := w - previewW - 2*margin - topGap
-	consoleW := w - 2*margin
-	helpW := max(240.0, consoleW*0.16)
-	queueW := consoleW * 0.32
-	infoW := consoleW - queueW - helpW - 2*consoleGap
-	return reinforceUILayout{
-		Preview: reinforceUIPanel{X: margin, Y: topY, W: previewW, H: topH},
-		Map:     reinforceUIPanel{X: margin + previewW + topGap, Y: topY, W: mapW, H: topH},
-		Console: reinforceUIPanel{X: margin, Y: consoleY, W: consoleW, H: consoleH},
-		Info:    reinforceUIPanel{X: margin, Y: consoleY, W: infoW, H: consoleH},
-		Queue:   reinforceUIPanel{X: margin + infoW + consoleGap, Y: consoleY, W: queueW, H: consoleH},
-		Help:    reinforceUIPanel{X: margin + infoW + queueW + 2*consoleGap, Y: consoleY, W: helpW, H: consoleH},
 	}
 }
 

@@ -717,15 +717,21 @@ other = "Управление"
 [ReinforceCurrentFunds]
 other = "Текущие средства"
 [ReinforceTipPoint]
-other = "↑ ↓ Точки подкрепления"
+other = "Сменить точку"
 [ReinforceTipShip]
-other = "← → Корабли"
+other = "Выбрать"
 [ReinforceTipSummon]
-other = "Enter Вызвать"
+other = "Вызвать"
 [ReinforceTipCancel]
-other = "Backspace Отменить"
+other = "Отменить"
 [ReinforceTipRally]
-other = "Щелчок по карте: точка сбора"
+other = "Точка сбора"
+[ReinforceTipClose]
+other = "Выйти"
+[ReinforceKeyBackspace]
+other = "Backspace"
+[ReinforceKeyLeftClick]
+other = "ЛКМ"
 [ValueKnots]
 other = "{{.Value}} уз."
 [ValueMeters]

@@ -712,15 +712,21 @@ other = "Control Status"
 [ReinforceCurrentFunds]
 other = "Current Funds"
 [ReinforceTipPoint]
-other = "↑ ↓ Reinforcement points"
+other = "Switch point"
 [ReinforceTipShip]
-other = "← → Ships"
+other = "Select ship"
 [ReinforceTipSummon]
-other = "Enter Summon"
+other = "Summon ship"
 [ReinforceTipCancel]
-other = "Backspace Cancel reinforcement"
+other = "Cancel"
 [ReinforceTipRally]
-other = "Click map Set rally point"
+other = "Set rally"
+[ReinforceTipClose]
+other = "Exit"
+[ReinforceKeyBackspace]
+other = "Backspace"
+[ReinforceKeyLeftClick]
+other = "LMB"
 [ValueKnots]
 other = "{{.Value}} knots"
 [ValueMeters]

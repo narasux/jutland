@@ -711,15 +711,21 @@ other = "控制狀態"
 [ReinforceCurrentFunds]
 other = "目前資金"
 [ReinforceTipPoint]
-other = "↑ ↓ 增援點"
+other = "切換增援點"
 [ReinforceTipShip]
-other = "← → 艦船"
+other = "選擇艦船"
 [ReinforceTipSummon]
-other = "Enter 召喚"
+other = "召喚艦船"
 [ReinforceTipCancel]
-other = "Backspace 取消增援"
+other = "取消增援"
 [ReinforceTipRally]
-other = "點選地圖 設集結點"
+other = "地圖上設集結點"
+[ReinforceTipClose]
+other = "返回戰場"
+[ReinforceKeyBackspace]
+other = "退格"
+[ReinforceKeyLeftClick]
+other = "左鍵"
 [ValueKnots]
 other = "{{.Value}} 節"
 [ValueMeters]

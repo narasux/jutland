@@ -452,9 +452,63 @@ func (m *MissionManager) updateTerminal() {
 	m.terminal.Update(m.state)
 }
 
+// reinforceInput 是增援界面一帧内需要处理的输入快照。
+// 键盘和帮助面板按钮都归一到这里，便于直接测试点击路径。
+type reinforceInput struct {
+	pointUp, pointDown   bool
+	shipLeft, shipRight  bool
+	summon, cancel       bool
+	close                bool
+	hasMapClick          bool
+	mapClickX, mapClickY int
+}
+
 // 更新被选中的待增援战舰
 func (m *MissionManager) updateReinforcePoints() {
 	if m.state.Core.MissionStatus != state.MissionInBuilding {
+		return
+	}
+	input := reinforceInput{
+		pointUp:   inpututil.IsKeyJustPressed(ebiten.KeyArrowUp),
+		pointDown: inpututil.IsKeyJustPressed(ebiten.KeyArrowDown),
+		shipLeft:  inpututil.IsKeyJustPressed(ebiten.KeyArrowLeft),
+		shipRight: inpututil.IsKeyJustPressed(ebiten.KeyArrowRight),
+		summon:    inpututil.IsKeyJustPressed(ebiten.KeyEnter),
+		cancel:    inpututil.IsKeyJustPressed(ebiten.KeyBackspace),
+	}
+	if inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft) {
+		sx, sy := ebiten.CursorPosition()
+		ui := state.CalcReinforceUILayout(m.state.View.Layout)
+		if action, ok := ui.HelpActionAt(sx, sy); ok {
+			switch action {
+			case state.ReinforceHelpActionPointUp:
+				input.pointUp = true
+			case state.ReinforceHelpActionPointDown:
+				input.pointDown = true
+			case state.ReinforceHelpActionShipLeft:
+				input.shipLeft = true
+			case state.ReinforceHelpActionShipRight:
+				input.shipRight = true
+			case state.ReinforceHelpActionSummon:
+				input.summon = true
+			case state.ReinforceHelpActionCancel:
+				input.cancel = true
+			case state.ReinforceHelpActionClose:
+				input.close = true
+			}
+		}
+		if ui.Map.Contains(sx, sy) {
+			input.hasMapClick = true
+			input.mapClickX, input.mapClickY = sx, sy
+		}
+	}
+	m.updateReinforcePointsWith(input)
+}
+
+// updateReinforcePointsWith 应用一帧的增援界面输入。
+func (m *MissionManager) updateReinforcePointsWith(input reinforceInput) {
+	if input.close {
+		m.state.Core.MissionStatus = state.MissionRunning
 		return
 	}
 
@@ -471,10 +525,10 @@ func (m *MissionManager) updateReinforcePoints() {
 	slices.Sort(reinforcePointUIDs)
 	rpIndex := lo.IndexOf(reinforcePointUIDs, m.state.Interaction.SelectedReinforcePointUid)
 
-	// 上下方向键选择增援点
-	if inpututil.IsKeyJustPressed(ebiten.KeyArrowUp) {
+	// 上下方向键 / ↑↓ 键帽切换增援点
+	if input.pointUp {
 		rpIndex++
-	} else if inpututil.IsKeyJustPressed(ebiten.KeyArrowDown) {
+	} else if input.pointDown {
 		rpIndex--
 	}
 	uidCount := len(reinforcePointUIDs)
@@ -485,56 +539,50 @@ func (m *MissionManager) updateReinforcePoints() {
 
 	rp := m.state.Arena.ReinforcePoints[rpUID]
 
-	// 左右方向键选择战舰
+	// 左右方向键 / ←→ 键帽选择舰船
 	shipIndex := rp.CurSelectedShipIndex
-	if inpututil.IsKeyJustPressed(ebiten.KeyArrowLeft) {
+	if input.shipLeft {
 		shipIndex--
-	} else if inpututil.IsKeyJustPressed(ebiten.KeyArrowRight) {
+	} else if input.shipRight {
 		shipIndex++
 	}
 	shipCount := len(rp.ProvidedShipNames)
-	shipIndex = (shipIndex + shipCount) % shipCount
-
+	if shipCount > 0 {
+		shipIndex = (shipIndex + shipCount) % shipCount
+	} else {
+		shipIndex = 0
+	}
 	rp.CurSelectedShipIndex = shipIndex
 	// 托管期间只保留浏览：召唤、取消和改集结点都由 AI 接管。
 	if m.state.Core.PlayerAIControl {
 		return
 	}
 
-	// 确定增援的战舰
-	if inpututil.IsKeyJustPressed(ebiten.KeyEnter) {
+	// Enter / 「召唤舰船」按钮
+	if input.summon && shipCount > 0 {
 		rp.Summon(rp.ProvidedShipNames[shipIndex])
 	}
 
-	// 退格键取消最后增援的战舰
-	if inpututil.IsKeyJustPressed(ebiten.KeyBackspace) {
-		if len(rp.OncomingShips) > 0 {
-			rp.OncomingShips = rp.OncomingShips[:len(rp.OncomingShips)-1]
-		}
+	// 退格 / 「取消增援」按钮
+	if input.cancel && len(rp.OncomingShips) > 0 {
+		rp.OncomingShips = rp.OncomingShips[:len(rp.OncomingShips)-1]
 	}
 
 	// 缩略地图点击设集结点
-	if inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft) {
-		sx, sy := ebiten.CursorPosition()
-		w, h := float64(m.state.View.Layout.Width), float64(m.state.View.Layout.Height)
-		margin, topGap := 18.0, 18.0
-		topY := 48.0
-		topH := h * 0.55
-		previewW := w*0.6 - margin - topGap/2
-		mapW := w - previewW - 2*margin - topGap
-		mapX := margin + previewW + topGap
-		mapY := topY
-		if float64(sx) >= mapX && float64(sx) <= mapX+mapW &&
-			float64(sy) >= mapY && float64(sy) <= mapY+topH {
-			mapWidth := float64(m.state.Core.MissionMD.MapCfg.Width)
-			mapHeight := float64(m.state.Core.MissionMD.MapCfg.Height)
-			mx := int((float64(sx) - mapX) / mapW * mapWidth)
-			my := int((float64(sy) - mapY) / topH * mapHeight)
-			mx = max(min(mx, m.state.Core.MissionMD.MapCfg.Width-1), 0)
-			my = max(min(my, m.state.Core.MissionMD.MapCfg.Height-1), 0)
-			m.setReinforcePointRallyPos(rp, objPos.New(mx, my))
-		}
+	if !input.hasMapClick {
+		return
 	}
+	ui := state.CalcReinforceUILayout(m.state.View.Layout)
+	if ui.Map.W <= 0 || ui.Map.H <= 0 || !ui.Map.Contains(input.mapClickX, input.mapClickY) {
+		return
+	}
+	mapWidth := float64(m.state.Core.MissionMD.MapCfg.Width)
+	mapHeight := float64(m.state.Core.MissionMD.MapCfg.Height)
+	mx := int((float64(input.mapClickX) - ui.Map.X) / ui.Map.W * mapWidth)
+	my := int((float64(input.mapClickY) - ui.Map.Y) / ui.Map.H * mapHeight)
+	mx = max(min(mx, m.state.Core.MissionMD.MapCfg.Width-1), 0)
+	my = max(min(my, m.state.Core.MissionMD.MapCfg.Height-1), 0)
+	m.setReinforcePointRallyPos(rp, objPos.New(mx, my))
 }
 
 // setReinforcePointRallyPos 设置增援点集合点，并复用陆地拒绝与失败反馈。
