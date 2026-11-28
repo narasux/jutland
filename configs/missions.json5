@@ -6753,7 +6753,9 @@
     descriptionZhHant: "撞擊測試場：P1 初始為戰列艦、巡洋艦、驅逐艦、護衛艦與 Monterey 各一艘，P2 為同排的 Yamato、Baltimore、Johnston、九江與不還手的翻車魚。先在設定頁開啟「撞擊傷害」，選擇 P1 後全速撞向目標；P2 靶艦會開火還擊，翻車魚可用來觀察無減傷目標的裸傷害。增援點可召喚水滴與巨大劍魚對照 alwaysOn 行為。",
     initReinforcePoints: [
       {
-        pos: [88, 50],
+        // 离开 P1 初始舰一段距离：主地图点击距增援点 3 格内会优先判定为增援点，
+        // 贴着舰队放时框选舰船容易误触。
+        pos: [82, 50],
         rotation: 90,
         rallyPos: [92, 54],
         belongPlayer: "P1",
@@ -6976,25 +6978,28 @@
     displayNameZhHant: "火力打擊",
     initFunds: 0,
     initCameraPos: [
-      [56, 21],
-      [56, 21]
+      // 教学交战区：威克岛环礁南侧外海，左侧能看到靶舰与潜艇、右侧能看到己方舰队。
+      // 普通关卡按玩家舰队质心取景；这里为了让自动武器演示同屏是刻意例外。
+      [69, 90],
+      [69, 90]
     ],
-    mapName: "darwin",
+    mapName: "wake",
     maxShipCount: 20,
-    description: "靶舰是不还击的运输舰：先看鱼雷命中，再看舰炮、舰载机空袭和防空拦截。右键敌舰可指定目标，单位面板可以开关武器。",
-    descriptionEn: "The targets are transports that will not shoot back. Watch torpedoes land first, then naval guns, an air strike, and anti-air interception. Right-click an enemy to focus fire; the unit panel toggles weapons.",
-    descriptionRu: "Цели — транспорты, которые не отведут огонь. Сначала торпеды, затем орудия, авиаудар и перехват ПВО. Правый клик по врагу задаёт цель, панель юнита включает и выключает оружие.",
-    descriptionJa: "標的は反撃しない輸送船です。まず魚雷の命中、続いて艦砲・艦載機の空襲・対空迎撃を確認します。敵を右クリックで目標指定、ユニットパネルで武器のオン・オフができます。",
-    descriptionZhHant: "靶艦是不還擊的運輸艦：先看魚雷命中，再看艦炮、艦載機空襲和防空攔截。右鍵敵艦可指定目標，單位面板可以開關武器。",
+    description: "靶舰是不还击的运输舰，另有一艘敌方潜艇供反潜，我方也配属了一艘潜艇。先看深弹反潜，再看鱼雷、舰炮、舰载机空袭和防空拦截。右键敌舰可指定目标，单位面板可以开关武器。",
+    descriptionEn: "The targets are transports that will not shoot back, plus an enemy submarine for ASW practice; your side also fields a submarine. Watch depth charges against the submarine first, then torpedoes, naval guns, an air strike, and anti-air interception. Right-click an enemy to focus fire; the unit panel toggles weapons.",
+    descriptionRu: "Цели — транспорты, которые не откроют огонь, плюс вражеская подлодка для противолодочной подготовки; на вашей стороне тоже есть подлодка. Сначала глубинные бомбы по подлодке, затем торпеды, орудия, авиаудар и перехват ПВО. Правый клик по врагу задаёт цель, панель юнита включает и выключает оружие.",
+    descriptionJa: "標的は反撃しない輸送船で、対潜訓練用の敵潜水艦に加え、こちらにも潜水艦が1隻配属されています。まず爆雷による対潜、続いて魚雷・艦砲・艦載機の空襲・対空迎撃を確認します。敵を右クリックで目標指定、ユニットパネルで武器のオン・オフができます。",
+    descriptionZhHant: "靶艦是不還擊的運輸艦，另有一艘敵方潛艇供反潛，我方也配屬了一艘潛艇。先看深彈反潛，再看魚雷、艦炮、艦載機空襲和防空攔截。右鍵敵艦可指定目標，單位面板可以開關武器。",
     initReinforcePoints: [],
     initOilPlatforms: [],
     initAirfields: [
       {
-        // 敌方岸基机场：持续派出舰攻机，供玩家练习防空拦截。
-        pos: [70, 22],
-        rotation: 90,
+        // 敌方岸基机场：落在威克岛主岛的真实跑道上（与 WakeIsland1941 同一段跑道，
+        // rotation 95 对齐跑道走向），持续派出舰攻机供玩家练习防空拦截。
+        pos: [81, 76.3],
+        rotation: 95,
         runwayLength: 9,
-        runwayWidth: 1,
+        runwayWidth: 0.8,
         belongPlayer: "P2",
         takeoffPoints: 2,
         takeOffTime: 2.5,
@@ -7004,17 +7009,31 @@
       }
     ],
     initShips: [
-      // P1：巡洋舰（炮击 / 防空）+ 驱逐舰（鱼雷）+ 航母（空袭）
-      { name: "atlanta", pos: [59, 24], rotation: 90, belongPlayer: "P1" },
-      { name: "johnston", pos: [61, 26], rotation: 90, belongPlayer: "P1" },
-      { name: "essex", pos: [57, 22], rotation: 90, belongPlayer: "P1" },
-      // P2：不还击的运输舰靶船
-      { name: "mamiya", pos: [62, 28], rotation: 270, belongPlayer: "P2" },
-      { name: "irako", pos: [66, 26], rotation: 270, belongPlayer: "P2" },
-      { name: "kashino", pos: [60, 29], rotation: 270, belongPlayer: "P2" },
-      { name: "mamiya", pos: [64, 27], rotation: 270, belongPlayer: "P2" },
-      { name: "irako", pos: [67, 29], rotation: 270, belongPlayer: "P2" },
-      { name: "kashino", pos: [68, 29], rotation: 270, belongPlayer: "P2" }
+      // P1：航母（空袭）+ 巡洋舰（炮击 / 防空）+ 驱逐舰（鱼雷 / 深弹）。
+      // 舰首朝南，让西侧靶舰落在驱逐舰的鱼雷舷角内，开场即可演示鱼雷。
+      // 教学交战区在威克岛环礁南侧外海（纯开阔水域，中心离最近岸格 ≥9 格），最近敌我约 9 格
+      // （约 1.2km）；普通关卡要求 ≥50 格，这里是为了让自动武器演示同屏而刻意拉近，
+      // 靶舰已由 disarm-enemy 关闭武器。
+      { name: "essex", pos: [79, 91], rotation: 180, belongPlayer: "P1" },
+      { name: "atlanta", pos: [79, 93], rotation: 180, belongPlayer: "P1" },
+      { name: "johnston", pos: [79, 95], rotation: 180, belongPlayer: "P1" },
+      // P1 潜艇 uss_nautilus：默认下潜，作为舰队西侧前方的潜望镜警戒幕。
+      // 放在 (74,92)：距靶舰 4 格、距 i_168 约 3.6 格，但目标都在正横方向，
+      // 艏艉鱼雷射界（±10°）覆盖不到，开场不会自动抢在深弹教学前发射鱼雷。
+      { name: "uss_nautilus", pos: [74, 92], rotation: 180, belongPlayer: "P1" },
+      // P2：6 艘不还击的运输舰靶船，全部放在环礁南侧开阔水面；中心离最近岸格 ≥12 格，
+      // 145m 舰体不会压岸；纵向 1 格一艘，舰首向西。
+      { name: "kashino", pos: [70, 91], rotation: 270, belongPlayer: "P2" },
+      { name: "mamiya", pos: [70, 92], rotation: 270, belongPlayer: "P2" },
+      { name: "irako", pos: [70, 93], rotation: 270, belongPlayer: "P2" },
+      { name: "kashino", pos: [70, 94], rotation: 270, belongPlayer: "P2" },
+      { name: "mamiya", pos: [70, 95], rotation: 270, belongPlayer: "P2" },
+      { name: "irako", pos: [70, 96], rotation: 270, belongPlayer: "P2" },
+      // P2 潜艇 i_168：反潜教学靶，配置默认水下状态，普通舰炮/鱼雷打不到它。
+      // 放在 (76,95) 海格，距约翰斯顿 3 格：一开场就被揭示为全场最高价值目标，
+      // 主炮/鱼雷不会先朝运输舰开火；驱逐舰的深弹立刻就能投掷，演示反潜。
+      // 玩家不需要转舵，舰队保持朝南，西侧运输舰正好落在鱼雷舷角上。
+      { name: "i_168", pos: [76, 95], rotation: 90, belongPlayer: "P2" }
     ]
   },
 ]
