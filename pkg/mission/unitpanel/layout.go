@@ -26,6 +26,8 @@ const (
 	aircraftRowH = 24.0
 	// systemTabH 是武器/航空页签条的高度。
 	systemTabH = 30.0
+	// systemTabPad 是页签条与系统分区卡片边界之间的内边距，避免页签直接压在描边上。
+	systemTabPad = 8.0
 	// focusRowH 是多选舰船列表单行的屏幕像素高度。
 	focusRowH = 30.0
 	// maxFocusRows 是多选焦点舰列表单次展示的最大行数，超出部分通过上一艘/下一艘切换。
@@ -77,17 +79,17 @@ func (p *Panel) sectionHeights(ms *state.MissionState, width float64) (visualH, 
 	}
 	if p.tab == TabAircraft {
 		if rows, _ := aircraftRows(ms); len(rows) > 0 {
-			// 页签条 + 起飞总开关 + 表头 + 各行 + 合计行。
-			systemsH = systemTabH + 46 + float64(len(rows)+2)*aircraftRowH
+			// 页签条内边距 + 页签条 + 起飞总开关 + 表头 + 各行 + 合计行。
+			systemsH = systemTabPad + systemTabH + 46 + float64(len(rows)+2)*aircraftRowH
 		} else {
-			systemsH = systemTabH + 42
+			systemsH = systemTabPad + systemTabH + 42
 		}
 	} else {
 		if rows := weaponRows(ms, objUnit.SimTick()); len(rows) > 0 {
-			// 页签条 + 全部武器开关 + 各行。
-			systemsH = systemTabH + 46 + float64(len(rows))*weaponRowH
+			// 页签条内边距 + 页签条 + 全部武器开关 + 各行。
+			systemsH = systemTabPad + systemTabH + 46 + float64(len(rows))*weaponRowH
 		} else {
-			systemsH = systemTabH + 42
+			systemsH = systemTabPad + systemTabH + 42
 		}
 	}
 	return
@@ -199,6 +201,25 @@ func (p *Panel) calcLayout(ms *state.MissionState, region Rect, scrollY float64)
 	layout.Info.Y += offset
 	layout.Systems.Y += offset
 	return layout
+}
+
+// systemsContentTop 返回系统分区页签条下缘的 Y 坐标（局部坐标）；
+// 页签条自身再向内缩 systemTabPad，保证不与分区描边重合。
+func (p *Panel) systemsContentTop() float64 {
+	return p.layout.Systems.Y + systemTabPad + systemTabH
+}
+
+// systemsBodyRect 返回页签条下方的内容区域，供空状态文案居中，
+// 避免文案画到页签上。
+func (p *Panel) systemsBodyRect() Rect {
+	area := p.layout.Systems
+	top := p.systemsContentTop()
+	return Rect{
+		X: area.X + systemTabPad,
+		Y: top,
+		W: area.W - systemTabPad*2,
+		H: math.Max(0, area.Y+area.H-top),
+	}
 }
 
 // infoLineCount 累计分组节占用的行数（节标题行 + 字段行）。

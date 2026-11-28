@@ -89,7 +89,8 @@ func TestCollapsedPanelOnlyConsumesHandle(t *testing.T) {
 
 // TestCalcLayoutDockedPanelGeometry 验证展开面板停靠几何：宽度 260–360、贴顶贴右各留 12px、底部不出屏。
 // 场景：1280×720 下按屏幕 86% 取高，小地图与单位区必须在面板内依次排下。
-// 预期：W∈[260,360]、Y=12、右间隙=12、Y+H<720、Handle 在面板底、Viewport.H>0 且紧接小地图下 16px。
+// 预期：W∈[260,360]、Y=12、右间隙=12、Y+H<720、Handle 骑在面板底缘（中心线等于面板底边）、
+// Viewport.H>0 且紧接小地图下 16px。失败说明把手退回面板外侧或面板跑到屏幕外。
 // 覆盖：calcLayout(1280×720,true,1) 后断言宽度范围、四条几何关系及 viewport 与小地图的衔接。
 func TestCalcLayoutDockedPanelGeometry(t *testing.T) {
 	ui := calcLayout(layout.ScreenLayout{Width: 1280, Height: 720}, true, 1)
@@ -106,9 +107,10 @@ func TestCalcLayoutDockedPanelGeometry(t *testing.T) {
 	if ui.Panel.H <= 0 || ui.Panel.Y+ui.Panel.H >= 720 {
 		t.Fatalf("panel bottom = %v, want inside screen", ui.Panel.Y+ui.Panel.H)
 	}
-	// 把手挂在面板底缘下方
-	if ui.Handle.Y < ui.Panel.Y+ui.Panel.H {
-		t.Fatalf("handle Y = %v, want below panel bottom %v", ui.Handle.Y, ui.Panel.Y+ui.Panel.H)
+	// 把手骑在面板底缘：中心线落在面板底边上，一半压住面板、一半露出。
+	wantHandleY := ui.Panel.Y + ui.Panel.H - ui.Handle.H/2
+	if diff := ui.Handle.Y - wantHandleY; diff < -1e-6 || diff > 1e-6 {
+		t.Fatalf("handle Y = %v, want straddling panel bottom %v", ui.Handle.Y, wantHandleY)
 	}
 	if ui.Viewport.H <= 0 {
 		t.Fatalf("viewport height = %v, want positive", ui.Viewport.H)

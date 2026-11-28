@@ -91,6 +91,57 @@ func assertRectInside(t *testing.T, inner, outer Rect) {
 	}
 }
 
+// TestSystemsTabsInsetAndEmptyTextBelowTabs 验证系统分区的页签不贴卡片边界，空状态文案落在页签下方。
+// 场景：航母未搭载舰载机（航空页无数据行）与无武装战列舰（武器页无数据行），系统分区只有页签条和空状态文案；旧的纵向居中会把文案画到页签上。
+// 预期：两个页签左右/上边距均不小于 systemTabPad，页签底边不高于 systemsBodyRect 顶边；空状态区域高度为正且整体在 Systems 内；失败意味着页签压住描边或文案再次与页签重叠。
+// 覆盖：表驱动「航母空航空」「战列舰空武器」两种状态，updateWithPointer 后断言 tabRects 与 systemsBodyRect 的四边关系。
+func TestSystemsTabsInsetAndEmptyTextBelowTabs(t *testing.T) {
+	cases := []struct {
+		name string
+		ship *objUnit.BattleShip
+	}{
+		{"carrier-empty-aircraft", &objUnit.BattleShip{
+			Uid: "ship", Name: "essex", Type: objUnit.ShipTypeAircraftCarrier,
+			TotalHP: 1000, CurHP: 1000,
+		}},
+		{"battleship-empty-weapons", &objUnit.BattleShip{
+			Uid: "ship", Name: "bismarck", Type: objUnit.ShipTypeBattleShip,
+			TotalHP: 1000, CurHP: 1000,
+		}},
+	}
+	for _, testCase := range cases {
+		t.Run(testCase.name, func(t *testing.T) {
+			ms := &state.MissionState{
+				Core: state.MissionCoreState{MissionStatus: state.MissionRunning},
+				View: state.MissionViewState{Layout: layout.ScreenLayout{Width: 1280, Height: 720}},
+				Arena: state.MissionArenaState{
+					Ships:  map[string]*objUnit.BattleShip{"ship": testCase.ship},
+					Planes: map[string]*objUnit.Plane{},
+				},
+				Interaction: state.MissionInteractionState{SelectedShips: []string{"ship"}, FocusedShipUid: "ship"},
+			}
+			panel := New()
+			panel.updateWithPointer(ms, Rect{X: 0, Y: 0, W: 280, H: 420}, 0, pointerInput{})
+
+			systems := panel.layout.Systems
+			body := panel.systemsBodyRect()
+			if body.H <= 0 || body.Y+body.H > systems.Y+systems.H {
+				t.Fatalf("empty body %+v is outside systems %+v", body, systems)
+			}
+			weaponTab, aircraftTab := panel.tabRects()
+			for _, tab := range []Rect{weaponTab, aircraftTab} {
+				assertRectInside(t, tab, systems)
+				if tab.X < systems.X+systemTabPad || tab.Y < systems.Y+systemTabPad {
+					t.Fatalf("tab %+v is flush with systems border %+v", tab, systems)
+				}
+				if tab.Y+tab.H > body.Y {
+					t.Fatalf("tab %+v overlaps empty body %+v", tab, body)
+				}
+			}
+		})
+	}
+}
+
 // TestInfoGroupsFitInfoColumn 验证单舰信息分组只压成一节、行高可读，且「→」居中按钮落在 Info 分区内。
 // 场景：bismarck 选中并聚焦，TotalHP 10000/CurHP 8200、MaxSpeed 0.05、CurSpeed 0.035、航向 65°、AttackTarget=target；信息行需与右侧目标按钮共处在 280×420 面板。
 // 预期：shipGroups 只返回 1 个紧凑分组；infoGroupLayout 的 lineH 落在 [10,24]（实际 infoLineH=17）；hasTarget=true 且 targetButtonRect 完全包含在 layout.Info 内，按钮高度不超过单行高度减 2（旧实现 20px 高会顶到上下两行）；失败意味着行高被压扁、按钮越界点不到或箭头再次压到相邻数字。

@@ -540,7 +540,7 @@ func (p *Panel) drawWeapons(screen *ebiten.Image, ms *state.MissionState, ships 
 		p.drawCenteredText(
 			screen,
 			i18n.Text(i18n.MsgUnitPanelNoTarget),
-			p.layout.Systems,
+			p.systemsBodyRect(),
 			theme.SizeSection,
 			colorx.Silver,
 		)
@@ -550,7 +550,7 @@ func (p *Panel) drawWeapons(screen *ebiten.Image, ms *state.MissionState, ships 
 		screen,
 		i18n.Text(i18n.MsgUnitPanelAllWeapons),
 		p.layout.Systems.X+4,
-		p.layout.Systems.Y+38,
+		p.systemsContentTop()+8,
 		float64(theme.SizeBody),
 		theme.Body(),
 		colorx.White,
@@ -565,7 +565,7 @@ func (p *Panel) drawWeapons(screen *ebiten.Image, ms *state.MissionState, ships 
 // 第一行是武器名与就绪数，第二行是装填进度条与剩余时间。
 func (p *Panel) drawWeaponRow(screen *ebiten.Image, row weaponRow, index, rowCount int) {
 	step := p.weaponRowStep(rowCount)
-	y := p.layout.Systems.Y + 66 + float64(index)*step
+	y := p.systemsContentTop() + 36 + float64(index)*step
 	area := p.layout.Systems
 	fontSize := float64(theme.SizeBody)
 
@@ -654,7 +654,7 @@ func (p *Panel) drawAircraft(screen *ebiten.Image, ms *state.MissionState, ships
 		p.drawCenteredText(
 			screen,
 			i18n.Text(i18n.MsgUnitPanelAircraftEmpty),
-			p.layout.Systems,
+			p.systemsBodyRect(),
 			theme.SizeSection,
 			colorx.Silver,
 		)
@@ -664,7 +664,7 @@ func (p *Panel) drawAircraft(screen *ebiten.Image, ms *state.MissionState, ships
 		screen,
 		i18n.Text(i18n.MsgUnitPanelTakeoff),
 		p.layout.Systems.X+4,
-		p.layout.Systems.Y+38,
+		p.systemsContentTop()+8,
 		float64(theme.SizeBody),
 		theme.Body(),
 		colorx.White,
@@ -672,7 +672,7 @@ func (p *Panel) drawAircraft(screen *ebiten.Image, ms *state.MissionState, ships
 	toggle := aircraftToggle(ships)
 	p.drawToggleDot(screen, p.aircraftToggleRect(), toggle)
 
-	tableY := p.layout.Systems.Y + 72
+	tableY := p.systemsContentTop() + 42
 	rowH := aircraftRowH
 	columns := []float64{0, 0.5, 0.66, 0.81, 0.9}
 	headings := []string{

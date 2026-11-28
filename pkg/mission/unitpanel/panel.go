@@ -352,13 +352,17 @@ func (p *Panel) focusTarget(ms *state.MissionState) *objUnit.BattleShip {
 }
 
 func (p *Panel) tabRects() (Rect, Rect) {
-	width := math.Min(96.0, (p.layout.Systems.W-8)/2)
-	return Rect{X: p.layout.Systems.X, Y: p.layout.Systems.Y, W: width, H: systemTabHeight},
-		Rect{X: p.layout.Systems.X + width + 8, Y: p.layout.Systems.Y, W: width, H: systemTabHeight}
+	area := p.layout.Systems
+	x := area.X + systemTabPad
+	innerW := area.W - systemTabPad*2
+	width := math.Min(96.0, (innerW-8)/2)
+	y := area.Y + systemTabPad
+	return Rect{X: x, Y: y, W: width, H: systemTabHeight},
+		Rect{X: x + width + 8, Y: y, W: width, H: systemTabHeight}
 }
 
 func (p *Panel) allWeaponsToggleRect() Rect {
-	return Rect{X: p.layout.Systems.X + p.layout.Systems.W - 36, Y: p.layout.Systems.Y + 34, W: 32, H: 32}
+	return Rect{X: p.layout.Systems.X + p.layout.Systems.W - 36, Y: p.systemsContentTop() + 4, W: 32, H: 32}
 }
 
 // weaponRowStep 返回固定的武器行步进；内容溢出交由滚动条处理，不再压缩行高。
@@ -369,12 +373,12 @@ func (p *Panel) weaponRowStep(_ int) float64 {
 // weaponToggleRect 返回第 index 个武器行左侧状态开关的点击区域（围绕状态圆点的小方块）。
 func (p *Panel) weaponToggleRect(index, rowCount int) Rect {
 	step := p.weaponRowStep(rowCount)
-	y := p.layout.Systems.Y + 66 + float64(index)*step
+	y := p.systemsContentTop() + 36 + float64(index)*step
 	return Rect{X: p.layout.Systems.X + 8, Y: y + 5, W: 32, H: 32}
 }
 
 func (p *Panel) aircraftToggleRect() Rect {
-	return Rect{X: p.layout.Systems.X + p.layout.Systems.W - 36, Y: p.layout.Systems.Y + 34, W: 32, H: 32}
+	return Rect{X: p.layout.Systems.X + p.layout.Systems.W - 36, Y: p.systemsContentTop() + 4, W: 32, H: 32}
 }
 
 func (p *Panel) previousFocusRect() Rect {

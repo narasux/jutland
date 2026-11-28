@@ -499,10 +499,15 @@ func calcLayout(screen layout.ScreenLayout, expanded bool, mapAspect float64) si
 		panelH = float64(screen.Height) * panelHeightRatio
 	}
 
-	// 把手挂在面板底缘；收起时面板高度为 0，把手贴着顶部作为「下拉」入口
+	// 把手骑在面板底缘（与教学步骤卡的收起把手同一风格）；收起时面板高度为 0，
+	// 把手保留在顶缘下方作为「下拉」入口。
+	handleY := panelY + panelH - handleH/2
+	if !expanded {
+		handleY = panelY + handleGap
+	}
 	handle := rect{
 		X: panelX + (panelW-handleW)/2,
-		Y: panelY + panelH + handleGap,
+		Y: handleY,
 		W: handleW,
 		H: handleH,
 	}
