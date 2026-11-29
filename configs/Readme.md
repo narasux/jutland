@@ -826,6 +826,9 @@ PYTHONPYCACHEPREFIX=/tmp/jutland_pycache python3 -m py_compile \
 
 ## 游戏设置配置（game_settings.json5）
 
+该文件属于用户数据：`make pack` 不会把它打进发布包，新安装首次启动时由 `LoadGameSettings`
+按默认值生成（`missionCategory` 默认 `tutorial`，即先进入教学分类）。
+
 ```json5
 {
   // 全局速度倍率；影响战舰、炮弹、鱼雷、飞机等移动/转向速度
