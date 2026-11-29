@@ -1,5 +1,6 @@
 // Package aigen 负责用大模型生成 Jutland 任务关卡：组装素材目录与提示词、
-// 调用 DeepSeek、解析并修复模型输出、落盘到独立配置文件，以及生成前的冒烟验证。
+// 调用 OpenAI 兼容端点、解析并修复模型输出、落盘到独立配置文件，以及生成前的冒烟验证。
+// 实现流程与系统提示词见 docs/ai-generation/README.md。
 package aigen
 
 import (
