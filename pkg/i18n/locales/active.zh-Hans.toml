@@ -813,3 +813,60 @@ other = "{{.Steps}} 个步骤 · 已完成"
 other = "重玩本章"
 [TutorialStuckHint]
 other = "还没完成？再试一次，或点「跳过」。"
+
+[MissionCategoryAI]
+other = "AI 生成"
+[AIGenerateTitle]
+other = "AI 生成关卡"
+[AIMap]
+other = "地图"
+[AIAllyNation]
+other = "我方国家"
+[AIEnemyNation]
+other = "敌方国家"
+[AIScale]
+other = "舰队规模"
+[AIScaleSmall]
+other = "小规模"
+[AIScaleMedium]
+other = "中规模"
+[AIScaleLarge]
+other = "大规模"
+[AIPrompt]
+other = "关卡需求描述"
+[AIInputHint]
+other = "非英文文字请点「多行输入」在系统编辑器中输入（可粘贴），英文可直接键入"
+[AINativeInput]
+other = "多行输入"
+[AIGenerate]
+other = "生成"
+[AIGenerating]
+other = "正在调用 DeepSeek 生成关卡…"
+[AIVerifying]
+other = "正在校验关卡…"
+[AINeedKey]
+other = "未设置 DEEPSEEK_API_KEY，无法生成"
+[AIFailed]
+other = "生成失败：{{.Error}}"
+[AIDone]
+other = "已生成"
+[AISave]
+other = "保存到本地"
+[AISaved]
+other = "已保存到 configs/missions_ai.json5"
+[AISaveFailed]
+other = "保存失败：{{.Error}}"
+[AIDelete]
+other = "删除"
+[AIDeleted]
+other = "已删除：{{.Name}}"
+[AIEntry]
+other = "AI 生成"
+[AIInputFailed]
+other = "无法完成输入：{{.Error}}"
+[AIDeleteConfirm]
+other = "再次点击「删除」确认删除该关卡"
+[AIEditorOpened]
+other = "已打开系统文本编辑器：编辑完成后保存（⌘S / Ctrl+S），游戏会自动读取"
+[AIEditorFailed]
+other = "无法打开文本编辑器：{{.Error}}"

@@ -34,3 +34,13 @@ func TestCenteredButtonTextYCentersEveryLanguage(t *testing.T) {
 		require.InDelta(t, buttonY+buttonH/2, got+(metrics.HAscent+metrics.HDescent)/2, 1e-9, string(lang))
 	}
 }
+
+// TestWrapTextSplitsExplicitNewlines 验证显式换行不会被当成同一行绘制。
+// 场景：多行输入框读回来的文本可能含 \n 或 \r\n；底层文本绘制不处理换行符，
+// 直接传多行字符串会出现回车回到行首、文字重叠。
+// 预期：\r\n 与 \n 都被拆成独立行，空行保留；失败意味着多行提示词又会叠在一起。
+// 覆盖：混合换行、连续空行两种输入，断言返回切片的元素与顺序。
+func TestWrapTextSplitsExplicitNewlines(t *testing.T) {
+	lines := wrapText("第一行\r\n第二行\n\n第四行", 1000, 18)
+	require.Equal(t, []string{"第一行", "第二行", "", "第四行"}, lines)
+}

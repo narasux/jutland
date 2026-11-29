@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"image"
 	"image/color"
+	"strings"
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
@@ -73,6 +74,7 @@ func (d *Drawer) drawMissionSelect(
 	category metadata.MissionCategory,
 	playerSide faction.Side,
 	states *objStates,
+	aiGen *aiGenState,
 ) {
 	screenW, screenH := float64(screen.Bounds().Dx()), float64(screen.Bounds().Dy())
 	isTutorial := category == metadata.MissionCategoryTutorial
@@ -94,8 +96,8 @@ func (d *Drawer) drawMissionSelect(
 
 	// 缩略地图（左侧）
 	abbrX, abbrY := 50.0, 45.0
-	// 高度从 abbrY 起算，底部预留页码、箭头和按钮区域。
-	abbrMaxWidth, abbrMaxHeight := screenW*0.48, screenH-abbrY-130
+	// 高度从 abbrY 起算，底部预留分类行与主操作行。
+	abbrMaxWidth, abbrMaxHeight := screenW*0.48, screenH-abbrY-110
 	abbrSrcW, abbrSrcH := float64(abbrMap.Bounds().Dx()), float64(abbrMap.Bounds().Dy())
 	abbrScale := min(abbrMaxWidth/abbrSrcW, abbrMaxHeight/abbrSrcH)
 	abbrW := abbrSrcW * abbrScale
@@ -139,6 +141,16 @@ func (d *Drawer) drawMissionSelect(
 	pad := 28.0
 	panelX := cardX + pad
 	curY := cardY + 32.0
+
+	// 关卡索引放在标题右侧，底部不再单独占一行。
+	missions := metadata.AvailableMissions(category)
+	idxText := ""
+	for i, m := range missions {
+		if m == curMission {
+			idxText = fmt.Sprintf("%d / %d", i+1, len(missions))
+			break
+		}
+	}
 
 	d.drawText(screen, misMD.DisplayName, panelX, curY, 36, font.LocalizedUI(font.Hang), titleClr)
 
@@ -195,24 +207,100 @@ func (d *Drawer) drawMissionSelect(
 		}
 		curY += float64(len(battleLines))*statsLineHeight + 14
 	}
-	// 描述区
+	// 描述区：按卡片剩余高度截断，给卡片底部的 AI 操作留位置，避免文字溢出卡片。
 	descFontSize := 18.0
 	descLineHeight := 28.0
 	descMaxWidth := cardW - 2*pad
-	for idx, line := range wrapText(misMD.Description, descMaxWidth, descFontSize) {
+	isAIMission := misMD.Category == metadata.MissionCategoryAI
+	actionBlockH := 0.0
+	if isAIMission {
+		actionBlockH = 62.0
+	}
+	descBottom := cardY + cardH - 18 - actionBlockH
+	descLines := wrapText(misMD.Description, descMaxWidth, descFontSize)
+	maxDescLines := int((descBottom - curY) / descLineHeight)
+	if maxDescLines < 1 {
+		maxDescLines = 1
+	}
+	if len(descLines) > maxDescLines {
+		descLines = descLines[:maxDescLines]
+		descLines[len(descLines)-1] += "…"
+	}
+	descFont := font.LocalizedUI(font.Kai)
+	for idx, line := range descLines {
 		d.drawText(
 			screen,
 			line,
 			panelX,
 			curY+float64(idx)*descLineHeight,
 			descFontSize,
-			font.LocalizedUI(font.Kai),
+			descFont,
 			bodyClr,
 		)
 	}
 
-	// 底部控件（卡片下方）
-	arrowSize := 36.0
+	// AI 操作收进详情卡片底部，不再占用底部主操作区。
+	var generateButton, saveButton, deleteButton clickableArea
+	if isAIMission {
+		actionY := cardY + cardH - 54
+		vector.StrokeLine(
+			screen,
+			float32(panelX), float32(actionY-12),
+			float32(cardX+cardW-pad), float32(actionY-12),
+			1, color.RGBA{R: 214, G: 201, B: 178, A: 120}, false,
+		)
+		actionFont := font.LocalizedUI(font.Hang)
+		actionFontSize := 18.0
+		drawCardAction := func(label string, x, minW float64) clickableArea {
+			textW := layout.CalcTextWidth(label, actionFontSize, actionFont)
+			button := clickableArea{X: x, Y: actionY, W: max(minW, textW+28), H: 36}
+			textColor, borderColor := bodyClr, subtitleClr
+			if isHoverArea(button) {
+				textColor, borderColor = colorx.White, colorx.SkyBlue
+			}
+			vector.StrokeRect(
+				screen,
+				float32(button.X), float32(button.Y), float32(button.W), float32(button.H),
+				1, borderColor, false,
+			)
+			d.drawText(
+				screen, label, button.X+(button.W-textW)/2,
+				centeredButtonTextY(label, button.Y, button.H, actionFontSize, actionFont),
+				actionFontSize, actionFont, textColor,
+			)
+			return button
+		}
+		actionX := panelX
+		generateButton = drawCardAction(i18n.Text(i18n.MsgAIGenerate), actionX, 88)
+		actionX = generateButton.X + generateButton.W + 8
+		saveButton = drawCardAction(i18n.Text(i18n.MsgAISave), actionX, 108)
+		actionX = saveButton.X + saveButton.W + 8
+		deleteButton = drawCardAction(i18n.Text(i18n.MsgAIDelete), actionX, 76)
+		actionX = deleteButton.X + deleteButton.W + 20
+
+		// 生成/保存结果放在操作行右侧，和按钮同一条基线。
+		if aiGen != nil && aiGen.notice != "" {
+			noticeColor := colorx.SkyBlue
+			if aiGen.noticeIsError {
+				noticeColor = colorx.Red
+			}
+			noticeFont := font.LocalizedUI(font.Kai)
+			noticeMaxW := max(cardX+cardW-pad-actionX, 120)
+			noticeLines := wrapText(aiGen.notice, noticeMaxW, 16)
+			noticeText := noticeLines[0]
+			if len(noticeLines) > 1 {
+				noticeText += "…"
+			}
+			noticeW := layout.CalcTextWidth(noticeText, 16, noticeFont)
+			d.drawText(
+				screen, noticeText, cardX+cardW-pad-noticeW,
+				centeredButtonTextY(noticeText, actionY, 36, 16, noticeFont),
+				16, noticeFont, noticeColor,
+			)
+		}
+	}
+
+	// 底部主操作区：开始/返回保持居中，阵营贴右。
 	startText := i18n.Text(i18n.MsgMissionStart)
 	if isTutorial {
 		startText = i18n.Text(i18n.MsgTutorialStart)
@@ -224,66 +312,35 @@ func (d *Drawer) drawMissionSelect(
 	backTW := layout.CalcTextWidth(backText, 22, backFont)
 	buttonW := max(150.0, max(startTW, backTW)+48)
 	buttonH := 40.0
-	controlY := screenH - 95
+	rowPrimaryY := screenH - 58
 
-	// 左箭头
-	leftX := screenW*0.38 - arrowSize/2
-	leftArrow := clickableArea{X: leftX, Y: controlY - arrowSize/2, W: arrowSize, H: arrowSize}
-	leftColor := colorx.Gray
-	if isHoverArea(leftArrow) {
-		leftColor = colorx.SkyBlue
-	}
-	d.drawText(screen, "<", leftX+4, controlY-12, 36, font.LocalizedUI(font.Hang), leftColor)
-
-	// 右箭头
-	rightX := screenW*0.62 - arrowSize/2
-	rightArrow := clickableArea{X: rightX, Y: controlY - arrowSize/2, W: arrowSize, H: arrowSize}
-	rightColor := colorx.Gray
-	if isHoverArea(rightArrow) {
-		rightColor = colorx.SkyBlue
-	}
-	d.drawText(screen, ">", rightX+4, controlY-12, 36, font.LocalizedUI(font.Hang), rightColor)
-
-	// 关卡索引
-	missions := metadata.AvailableMissions(category)
-	for i, m := range missions {
-		if m == curMission {
-			idxText := fmt.Sprintf("%d / %d", i+1, len(missions))
-			idxFont := font.LocalizedUI(font.Kai)
-			idxW := layout.CalcTextWidth(idxText, 22, idxFont)
-			d.drawText(screen, idxText, screenW/2-idxW/2, controlY-4, 22, idxFont, subtitleClr)
-		}
-	}
-
-	// 开始任务按钮
+	// 开始任务 / 返回：保持屏幕居中。
 	startX := screenW/2 - buttonW - 28
-	startY := controlY + 40
-	startBtn := clickableArea{X: startX, Y: startY, W: buttonW, H: buttonH}
+	startBtn := clickableArea{X: startX, Y: rowPrimaryY, W: buttonW, H: buttonH}
 	startColor := bodyClr
-	borderColor := subtitleClr
+	startBorderColor := subtitleClr
 	if isHoverArea(startBtn) {
 		startColor = colorx.White
-		borderColor = colorx.SkyBlue
+		startBorderColor = colorx.SkyBlue
 	}
 	vector.StrokeRect(
 		screen,
 		float32(startX),
-		float32(startY),
+		float32(rowPrimaryY),
 		float32(buttonW),
 		float32(buttonH),
 		1,
-		borderColor,
+		startBorderColor,
 		false,
 	)
 	d.drawText(
 		screen, startText, startX+(buttonW-startTW)/2,
-		centeredButtonTextY(startText, startY, buttonH, 22, startFont), 22, startFont, startColor,
+		centeredButtonTextY(startText, rowPrimaryY, buttonH, 22, startFont),
+		22, startFont, startColor,
 	)
 
-	// 返回按钮
 	backX := screenW/2 + 28
-	backY := startY
-	backBtn := clickableArea{X: backX, Y: backY, W: buttonW, H: buttonH}
+	backBtn := clickableArea{X: backX, Y: rowPrimaryY, W: buttonW, H: buttonH}
 	backColor := bodyClr
 	backBorderColor := subtitleClr
 	if isHoverArea(backBtn) {
@@ -293,7 +350,7 @@ func (d *Drawer) drawMissionSelect(
 	vector.StrokeRect(
 		screen,
 		float32(backX),
-		float32(backY),
+		float32(rowPrimaryY),
 		float32(buttonW),
 		float32(buttonH),
 		1,
@@ -302,11 +359,11 @@ func (d *Drawer) drawMissionSelect(
 	)
 	d.drawText(
 		screen, backText, backX+(buttonW-backTW)/2,
-		centeredButtonTextY(backText, backY, buttonH, 22, backFont), 22, backFont, backColor,
+		centeredButtonTextY(backText, rowPrimaryY, buttonH, 22, backFont),
+		22, backFont, backColor,
 	)
 
-	// 阵营选择：配置层选择 P1/P2，进入关卡后再映射到 HA/CA。
-	// 教学任务固定使用 P1，不展示阵营按钮。
+	// 阵营选择：放在主操作行最右侧。
 	var sideP1Button, sideP2Button clickableArea
 	if !isTutorial {
 		sideFont := font.LocalizedUI(font.Hang)
@@ -321,20 +378,14 @@ func (d *Drawer) drawMissionSelect(
 			sideSelectorW += sideLabelW + 12
 		}
 		sideX := screenW - sideSelectorW - 50
-		sideY := startY
+		sideY := rowPrimaryY
 
 		if showSideLabel {
 			d.drawText(
 				screen,
 				sideLabel,
 				sideX,
-				centeredButtonTextY(
-					sideLabel,
-					sideY,
-					buttonH,
-					sideFontSize,
-					sideFont,
-				),
+				centeredButtonTextY(sideLabel, sideY, buttonH, sideFontSize, sideFont),
 				sideFontSize,
 				sideFont,
 				labelClr,
@@ -380,60 +431,159 @@ func (d *Drawer) drawMissionSelect(
 		)
 	}
 
-	// 左下角任务分类切换
+	// 分类收成下拉框，位于主操作行左侧；菜单向上弹出，避免遮挡底部。
 	categoryFont := font.LocalizedUI(font.Hang)
 	categoryFontSize := 20.0
-	categoryY := startY
-	categoryButtonH := buttonH
-	drawCategoryButton := func(
-		text string,
-		buttonCategory metadata.MissionCategory,
-		x float64,
-	) clickableArea {
-		textW := layout.CalcTextWidth(text, categoryFontSize, categoryFont)
-		button := clickableArea{X: x, Y: categoryY, W: max(92, textW+34), H: categoryButtonH}
-		textColor, buttonBorderColor := bodyClr, subtitleClr
-		if buttonCategory == category {
-			vector.FillRect(
-				screen,
-				float32(button.X), float32(button.Y), float32(button.W), float32(button.H),
-				color.RGBA{R: 68, G: 116, B: 138, A: 90}, false,
-			)
-			textColor, buttonBorderColor = colorx.SkyBlue, colorx.SkyBlue
-		} else if isHoverArea(button) {
-			textColor, buttonBorderColor = colorx.White, colorx.SkyBlue
-		}
-		vector.StrokeRect(
-			screen,
-			float32(button.X), float32(button.Y), float32(button.W), float32(button.H),
-			1, buttonBorderColor, false,
+	categoryMenuWidth := 0.0
+	for _, menuCategory := range missionCategoryOrder {
+		labelW := layout.CalcTextWidth(
+			i18n.Text(categoryMessageID(menuCategory)), categoryFontSize, categoryFont,
 		)
-		d.drawText(
-			screen,
-			text,
-			button.X+(button.W-textW)/2,
-			centeredButtonTextY(text, button.Y, button.H, categoryFontSize, categoryFont),
-			categoryFontSize,
-			categoryFont,
-			textColor,
-		)
-		return button
+		categoryMenuWidth = max(categoryMenuWidth, labelW+48)
 	}
-	classicButton := drawCategoryButton(
-		i18n.Text(i18n.MsgMissionCategoryClassic),
-		metadata.MissionCategoryClassic,
-		50,
+	categoryMenuWidth = max(categoryMenuWidth, 104)
+	categoryButton := clickableArea{X: 50, Y: rowPrimaryY, W: categoryMenuWidth, H: buttonH}
+	categoryOpen := states != nil && states.MissionSelectCategoryOpen
+	categoryText := i18n.Text(categoryMessageID(category))
+	categoryTextColor, categoryBorderColor := bodyClr, subtitleClr
+	if categoryOpen {
+		vector.FillRect(
+			screen,
+			float32(categoryButton.X), float32(categoryButton.Y),
+			float32(categoryButton.W), float32(categoryButton.H),
+			color.RGBA{R: 68, G: 116, B: 138, A: 90}, false,
+		)
+		categoryTextColor, categoryBorderColor = colorx.SkyBlue, colorx.SkyBlue
+	} else if isHoverArea(categoryButton) {
+		categoryTextColor, categoryBorderColor = colorx.White, colorx.SkyBlue
+	}
+	vector.StrokeRect(
+		screen,
+		float32(categoryButton.X), float32(categoryButton.Y),
+		float32(categoryButton.W), float32(categoryButton.H),
+		1, categoryBorderColor, false,
 	)
-	tutorialButton := drawCategoryButton(
-		i18n.Text(i18n.MsgMissionCategoryTutorial),
-		metadata.MissionCategoryTutorial,
-		classicButton.X+classicButton.W+8,
+	d.drawText(
+		screen, categoryText, categoryButton.X+18,
+		centeredButtonTextY(categoryText, categoryButton.Y, categoryButton.H, categoryFontSize, categoryFont),
+		categoryFontSize, categoryFont, categoryTextColor,
 	)
-	testButton := drawCategoryButton(
-		i18n.Text(i18n.MsgMissionCategoryTest),
-		metadata.MissionCategoryTest,
-		tutorialButton.X+tutorialButton.W+8,
+	// 下拉箭头（两条线画出的 chevron，不依赖字体里是否有 ▼）。
+	chevronX := categoryButton.X + categoryButton.W - 16
+	chevronY := categoryButton.Y + categoryButton.H/2
+	vector.StrokeLine(
+		screen, float32(chevronX-6), float32(chevronY-3),
+		float32(chevronX), float32(chevronY+3), 2, categoryBorderColor, false,
 	)
+	vector.StrokeLine(
+		screen, float32(chevronX), float32(chevronY+3),
+		float32(chevronX+6), float32(chevronY-3), 2, categoryBorderColor, false,
+	)
+
+	// 翻页箭头紧挨分类下拉，和底部操作放在一起，不再放到地图两侧。
+	arrowSize := 30.0
+	navX := categoryButton.X + categoryButton.W + 22
+	leftArrow := clickableArea{
+		X: navX, Y: centerAlignY(arrowSize, rowPrimaryY, buttonH),
+		W: arrowSize, H: arrowSize,
+	}
+	idxFont := font.LocalizedUI(font.Kai)
+	idxW := layout.CalcTextWidth(idxText, 20, idxFont)
+	indexX := navX + arrowSize + 8
+	rightX := indexX + idxW + 8
+	if idxText == "" || rightX+arrowSize > startBtn.X-12 {
+		// 窄屏放不下页码时只保留箭头。
+		indexX = 0
+		rightX = navX + arrowSize + 10
+	}
+	rightArrow := clickableArea{
+		X: rightX, Y: leftArrow.Y, W: arrowSize, H: arrowSize,
+	}
+	drawNavArrow := func(area clickableArea, glyph string) {
+		textColor := colorx.Gray
+		if isHoverArea(area) {
+			textColor = colorx.SkyBlue
+		}
+		glyphW := layout.CalcTextWidth(glyph, 26, categoryFont)
+		d.drawText(
+			screen, glyph, area.X+(area.W-glyphW)/2,
+			centeredButtonTextY(glyph, area.Y, area.H, 26, categoryFont),
+			26, categoryFont, textColor,
+		)
+	}
+	// 极端窄屏：连箭头都放不下时隐藏翻页，避免压住主操作。
+	if rightArrow.X+rightArrow.W <= startBtn.X-8 {
+		drawNavArrow(leftArrow, "<")
+		drawNavArrow(rightArrow, ">")
+		if indexX > 0 {
+			d.drawText(
+				screen, idxText, indexX,
+				centeredButtonTextY(idxText, rowPrimaryY, buttonH, 20, idxFont),
+				20, idxFont, subtitleClr,
+			)
+		}
+	} else {
+		leftArrow = clickableArea{}
+		rightArrow = clickableArea{}
+	}
+
+	// 下拉菜单横向展开在按钮上方、卡片与主操作行之间的空档里，不覆盖地图。
+	var categoryItems []clickableArea
+	if categoryOpen {
+		itemH := 32.0
+		popupPad := 4.0
+		popupH := itemH + 2*popupPad
+		itemGap := 6.0
+		itemWidths := make([]float64, 0, len(missionCategoryOrder))
+		totalW := 2 * popupPad
+		for _, menuCategory := range missionCategoryOrder {
+			labelW := layout.CalcTextWidth(
+				i18n.Text(categoryMessageID(menuCategory)), 17, categoryFont,
+			)
+			itemWidths = append(itemWidths, max(56, labelW+22))
+			totalW += itemWidths[len(itemWidths)-1] + itemGap
+		}
+		totalW -= itemGap
+		popupX := categoryButton.X
+		popupY := categoryButton.Y - 8 - popupH
+		vector.FillRect(
+			screen, float32(popupX), float32(popupY),
+			float32(totalW), float32(popupH),
+			color.RGBA{R: 18, G: 18, B: 18, A: 235}, false,
+		)
+		vector.StrokeRect(
+			screen, float32(popupX), float32(popupY),
+			float32(totalW), float32(popupH),
+			1, cardBorderClr, false,
+		)
+		itemX := popupX + popupPad
+		for idx, menuCategory := range missionCategoryOrder {
+			item := clickableArea{
+				X: itemX, Y: popupY + popupPad,
+				W: itemWidths[idx], H: itemH,
+			}
+			label := i18n.Text(categoryMessageID(menuCategory))
+			textW := layout.CalcTextWidth(label, 17, categoryFont)
+			textColor := bodyClr
+			if menuCategory == category {
+				vector.FillRect(
+					screen, float32(item.X), float32(item.Y),
+					float32(item.W), float32(item.H),
+					color.RGBA{R: 68, G: 116, B: 138, A: 90}, false,
+				)
+				textColor = colorx.SkyBlue
+			} else if isHoverArea(item) {
+				textColor = colorx.White
+			}
+			d.drawText(
+				screen, label, item.X+(item.W-textW)/2,
+				centeredButtonTextY(label, item.Y, item.H, 17, categoryFont),
+				17, categoryFont, textColor,
+			)
+			categoryItems = append(categoryItems, item)
+			itemX += item.W + itemGap
+		}
+	}
 
 	// 同步 UI 点击热区（基于实际屏幕尺寸，避免与 ebiten.WindowSize() 不一致）
 	if states != nil {
@@ -444,10 +594,26 @@ func (d *Drawer) drawMissionSelect(
 			SideP2Button:   sideP2Button,
 			StartButton:    startBtn,
 			BackButton:     backBtn,
-			ClassicButton:  classicButton,
-			TutorialButton: tutorialButton,
-			TestButton:     testButton,
+			CategoryButton: categoryButton,
+			CategoryItems:  categoryItems,
+			GenerateButton: generateButton,
+			SaveButton:     saveButton,
+			DeleteButton:   deleteButton,
 		}
+	}
+}
+
+// categoryMessageID 返回任务分类对应的 i18n 文案 ID。
+func categoryMessageID(category metadata.MissionCategory) i18n.MessageID {
+	switch category {
+	case metadata.MissionCategoryTutorial:
+		return i18n.MsgMissionCategoryTutorial
+	case metadata.MissionCategoryTest:
+		return i18n.MsgMissionCategoryTest
+	case metadata.MissionCategoryAI:
+		return i18n.MsgMissionCategoryAI
+	default:
+		return i18n.MsgMissionCategoryClassic
 	}
 }
 
@@ -471,9 +637,27 @@ func (d *Drawer) getAbbrMap(curMission string) *ebiten.Image {
 	return abbrMap
 }
 
+// centerAlignY 把固定高度的元素在行内垂直居中。
+func centerAlignY(elementH, rowY, rowH float64) float64 {
+	return rowY + (rowH-elementH)/2
+}
+
+// wrapText 先按显式换行拆段，再按宽度折行；底层文本绘制不处理换行符，
+// 直接传多行字符串会出现  回到行首、文字重叠的问题。
 func wrapText(text string, maxWidth, fontSize float64) []string {
-	textFont := font.ForText(text, font.LocalizedUI(font.Kai))
-	return layout.WrapText(text, maxWidth, fontSize, textFont)
+	text = strings.ReplaceAll(text, "\r\n", "\n")
+	text = strings.ReplaceAll(text, "\r", "\n")
+	paragraphs := strings.Split(text, "\n")
+	lines := make([]string, 0, len(paragraphs))
+	for _, paragraph := range paragraphs {
+		if paragraph == "" {
+			lines = append(lines, "")
+			continue
+		}
+		textFont := font.ForText(paragraph, font.LocalizedUI(font.Kai))
+		lines = append(lines, layout.WrapText(paragraph, maxWidth, fontSize, textFont)...)
+	}
+	return lines
 }
 
 // 绘制游戏标题

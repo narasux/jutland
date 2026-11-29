@@ -23,22 +23,38 @@ func (g *Game) handleMissionSelect() error {
 		if ebiten.IsKeyPressed(ebiten.KeyShift) {
 			direction = -1
 		}
+		g.objStates.MissionSelectCategoryOpen = false
 		g.selectMissionCategory(nextMissionCategory(g.curMissionCategory, direction))
 		return nil
 	}
 
 	ui := g.objStates.MissionSelectUI
 	if ui != nil && isMouseButtonLeftJustPressed() {
-		if isHoverArea(ui.ClassicButton) {
-			g.selectMissionCategory(metadata.MissionCategoryClassic)
+		// 分类下拉展开时优先处理菜单项；点击菜单外只关闭菜单，避免误触主操作。
+		if g.objStates.MissionSelectCategoryOpen {
+			for idx, item := range ui.CategoryItems {
+				if isHoverArea(item) {
+					g.selectMissionCategoryFromMenu(missionCategoryOrder[idx])
+					return nil
+				}
+			}
+			g.objStates.MissionSelectCategoryOpen = false
 			return nil
 		}
-		if isHoverArea(ui.TutorialButton) {
-			g.selectMissionCategory(metadata.MissionCategoryTutorial)
+		if isHoverArea(ui.CategoryButton) {
+			g.objStates.MissionSelectCategoryOpen = true
 			return nil
 		}
-		if isHoverArea(ui.TestButton) {
-			g.selectMissionCategory(metadata.MissionCategoryTest)
+		if isHoverArea(ui.GenerateButton) {
+			g.openAIGenerate()
+			return nil
+		}
+		if isHoverArea(ui.SaveButton) {
+			g.saveCurrentAIMission()
+			return nil
+		}
+		if isHoverArea(ui.DeleteButton) {
+			g.deleteCurrentAIMission()
 			return nil
 		}
 		if g.curMissionCategory != metadata.MissionCategoryTutorial {
@@ -81,12 +97,21 @@ func (g *Game) handleMissionSelect() error {
 		}
 	}
 
+	if offset != 0 && g.aiGen != nil {
+		g.aiGen.notice = ""
+		g.aiGen.confirmDelete = ""
+	}
+	if offset != 0 {
+		g.objStates.MissionSelectCategoryOpen = false
+	}
 	g.curMission = cycleMission(missions, g.curMission, offset)
 	g.normalizeMissionPlayerSide()
 
-	// 确定：Enter 键或点击「开始任务」
+	// 确定：Enter 键或点击「开始任务」；分类下拉展开时 Enter 不触发开局。
 	if inpututil.IsKeyJustPressed(ebiten.KeyEnter) {
-		g.startMissionLoading()
+		if !g.objStates.MissionSelectCategoryOpen {
+			g.startMissionLoading()
+		}
 	} else if ui != nil && isHoverArea(ui.StartButton) && isMouseButtonLeftJustPressed() {
 		g.startMissionLoading()
 	} else if inpututil.IsKeyJustPressed(ebiten.KeyEscape) {
@@ -101,6 +126,7 @@ var missionCategoryOrder = []metadata.MissionCategory{
 	metadata.MissionCategoryClassic,
 	metadata.MissionCategoryTutorial,
 	metadata.MissionCategoryTest,
+	metadata.MissionCategoryAI,
 }
 
 // nextMissionCategory 按方向切换到下一个非空任务分类。
@@ -134,8 +160,25 @@ func cycleMission(missions []string, current string, offset int) string {
 	return missions[index]
 }
 
+// selectMissionCategoryFromMenu 处理分类下拉的选择：空分类且为 AI 时直接进生成页。
+func (g *Game) selectMissionCategoryFromMenu(category metadata.MissionCategory) {
+	if g.objStates != nil {
+		g.objStates.MissionSelectCategoryOpen = false
+	}
+	if len(metadata.AvailableMissions(category)) == 0 {
+		if category == metadata.MissionCategoryAI {
+			g.openAIGenerate()
+		}
+		return
+	}
+	g.selectMissionCategory(category)
+}
+
 // selectMissionCategory 切换任务分类，并落到该分类的第一关。
 func (g *Game) selectMissionCategory(category metadata.MissionCategory) bool {
+	if g.objStates != nil {
+		g.objStates.MissionSelectCategoryOpen = false
+	}
 	if category == g.curMissionCategory && g.curMission != "" {
 		return false
 	}
@@ -204,6 +247,13 @@ func (g *Game) createMissionManager() {
 
 // startMissionLoading 进入关卡加载状态，并重置加载界面与完成音效状态。
 func (g *Game) startMissionLoading() {
+	if g.objStates != nil {
+		g.objStates.MissionSelectCategoryOpen = false
+	}
+	if g.aiGen != nil {
+		g.aiGen.notice = ""
+		g.aiGen.confirmDelete = ""
+	}
 	g.closeDebugRecorder()
 	g.objStates.LoadingInterface.Reset()
 	if g.missionMgr != nil {

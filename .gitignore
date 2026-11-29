@@ -1,68 +1,73 @@
-# If you prefer the allow list template instead of the deny list, see community template:
-# https://github.com/github/gitignore/blob/main/community/Golang/Go.AllowList.gitignore
-#
-# Binaries for programs and plugins
+# ---------------------------------------------------------------------------
+# 只忽略本机生成物、工具配置和实验数据；源码、配置和素材正常提交。
+# ---------------------------------------------------------------------------
+
+# ---- Go 构建产物 ----
 *.exe
 *.exe~
 *.dll
 *.so
 *.dylib
-
-# Test binary, built with `go test -c`
+# go test -c 生成的测试二进制
 *.test
-
-# Output of the go coverage tool, specifically when used with LiteIDE
+# go coverage 覆盖率输出
 *.out
-
-# Dependency directories (remove the comment below to include it)
-# vendor/
-
-# Go workspace file
-go.work
-
-.idea
-
-.vscode
-
-# custom
-raw_resources/
-/scripts
-# local simulation helper scripts (keep only the documented ones)
-tools/*
-!tools/sim-ci.sh
-!tools/sim-periodic.sh
-!tools/sim-suite.sh
-!tools/sim-nightly.sh
-!tools/perf-gate.sh
-!tools/frame-gate.sh
-!tools/install-scheduler.sh
-!tools/sim-suite.sh
+# 本地构建输出目录
 bin/
 
-ideas.md
-
-.env
-.claude
-.codebuddy
-.gemini
-.specify
-.venv
-specs
-openspec
-
+# ---- 游戏二进制与日志 ----
+# make build 生成的游戏二进制
 jutland
+# 运行时日志
 jutland.log
+# 模拟 / 单挑 / 宏工具二进制
 /jutland-sim
 /jutland-duel
 /jutland-macro
 
+# ---- Go 工作区与依赖 ----
+# 依赖目录；如需把 vendor 一起提交，取消下面一行注释
+# vendor/
+go.work
+
+# ---- 编辑器 / IDE / Agent 配置 ----
+.idea
+.vscode
+.claude
+.codebuddy
+.gemini
+.specify
+
+# ---- Python / 本地环境与密钥 ----
+.venv
+.env
+
+# ---- 操作系统 ----
 .DS_Store
 
-# 本地计划文档
+# ---- 本地素材与脚本（体积大或仅本机使用） ----
+raw_resources/
+/scripts
+# tools/ 只保留纳入版本管理的脚本，其余本地脚本不提交
+tools/*
+!tools/frame-gate.sh
+!tools/install-scheduler.sh
+!tools/perf-gate.sh
+!tools/sim-ci.sh
+!tools/sim-nightly.sh
+!tools/sim-periodic.sh
+!tools/sim-suite.sh
+
+# ---- 本地文档、计划与规格 ----
+ideas.md
 plans/
+specs
+openspec
 
-# 本地模拟/平衡报告（生成物、体积大，不提交）
+# ---- 本地生成物（报告 / 模拟数据，体积大，不提交） ----
 /reports/
-
-# 本地模拟实验数据（场景/golden/基线），推荐放私有仓库并用 JUTLAND_SIM_HOME 指向
 /sim/
+
+# ---- AI 生成关卡 ----
+# 关卡保存在本地，生成后可试玩，但不提交到代码库
+configs/missions_ai.json5

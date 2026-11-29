@@ -47,7 +47,7 @@ func normalizeMissionCategory(raw string) (MissionCategory, error) {
 		return MissionCategoryClassic, nil
 	}
 	switch category {
-	case MissionCategoryClassic, MissionCategoryTutorial, MissionCategoryTest:
+	case MissionCategoryClassic, MissionCategoryTutorial, MissionCategoryTest, MissionCategoryAI:
 		return category, nil
 	default:
 		return "", fmt.Errorf("unknown mission category %q", raw)
@@ -86,7 +86,7 @@ type rawInitAirfieldMetadata struct {
 	// Enabled 配置级开关，缺省 true；false 时该机场不生成
 	Enabled     *bool   `json:"enabled"`
 	TakeOffTime float64 `json:"takeOffTime"`
-	// TakeoffPoints 跑道起飞点数：<=0 缺省（双点并行），1 = 单机串行起飞，
+	// TakeoffPoints 跑道起飞点数：<=0 缺省（双点并行），1 = 单机串行，
 	// >=2 = 双机并行（缺省值）。用于重轰炸机单架间隔起飞。
 	TakeoffPoints int                            `json:"takeoffPoints"`
 	PlaneGroups   []rawInitAirfieldGroupMetadata `json:"planeGroups"`
@@ -99,50 +99,65 @@ type rawInitAirfieldGroupMetadata struct {
 	InitCount int64 `json:"initCount"`
 }
 
-// parseMissionSide 校验任务配置中的中立阵营。
-func parseMissionSide(raw string, missionName string) faction.Side {
+// ParseIssue 描述任务数组中某一条配置的解析错误。
+type ParseIssue struct {
+	// Index 该任务在数组中的下标；-1 表示整个数组无法解析。
+	Index int
+	Name  string
+	Err   error
+}
+
+func (p ParseIssue) Error() string {
+	if p.Index < 0 {
+		return p.Err.Error()
+	}
+	return fmt.Sprintf("mission #%d %q: %v", p.Index, p.Name, p.Err)
+}
+
+// parseMissionSide 校验任务配置中的阵营。
+func parseMissionSide(raw string) (faction.Side, error) {
 	side := faction.Side(raw)
 	if !side.IsValid() {
-		log.Fatalf("invalid belongPlayer %q in mission %q", raw, missionName)
+		return "", fmt.Errorf("invalid belongPlayer %q", raw)
 	}
-	return side
+	return side, nil
 }
 
 // validateAirfieldMetadata 校验机场配置：位置必须落在陆地格、跑道长度为正、
-// 机队配置合法且跑道两端不越出地图边界；校验失败直接报错退出（与甲板模板校验一致）。
-func validateAirfieldMetadata(mapCfg *mapcfg.MapCfg, afMD rawInitAirfieldMetadata) {
+// 机队配置合法且跑道两端不越出地图边界。
+func validateAirfieldMetadata(mapCfg *mapcfg.MapCfg, afMD rawInitAirfieldMetadata) error {
 	if mapCfg == nil {
-		log.Fatalf("airfield pos %v: mission map not found", afMD.Pos)
+		return fmt.Errorf("airfield pos %v: mission map not found", afMD.Pos)
 	}
 	// 浮点坐标落格判断取包含该点的格（向下取整）
 	cellX, cellY := int(math.Floor(afMD.Pos[0])), int(math.Floor(afMD.Pos[1]))
 	if !mapCfg.Map.IsLand(cellX, cellY) {
-		log.Fatalf(
+		return fmt.Errorf(
 			"airfield pos (%.2f, %.2f) is not on land in map %s",
 			afMD.Pos[0], afMD.Pos[1], mapCfg.Name,
 		)
 	}
 	if afMD.RunwayLength <= 0 {
-		log.Fatalf("airfield runwayLength must be positive, got %f", afMD.RunwayLength)
+		return fmt.Errorf("airfield runwayLength must be positive, got %f", afMD.RunwayLength)
 	}
 	if afMD.RunwayWidth <= 0 {
-		log.Fatalf("airfield runwayWidth must be positive, got %f", afMD.RunwayWidth)
+		return fmt.Errorf("airfield runwayWidth must be positive, got %f", afMD.RunwayWidth)
 	}
 	if afMD.TakeoffPoints < 0 {
-		log.Fatalf("airfield takeoffPoints must be >= 0, got %d", afMD.TakeoffPoints)
+		return fmt.Errorf("airfield takeoffPoints must be >= 0, got %d", afMD.TakeoffPoints)
 	}
 	if len(afMD.PlaneGroups) == 0 {
-		log.Fatalf("airfield at %v must have at least one plane group", afMD.Pos)
+		return fmt.Errorf("airfield at %v must have at least one plane group", afMD.Pos)
 	}
 	for _, g := range afMD.PlaneGroups {
 		if g.Name == "" {
-			log.Fatalf("airfield at %v has a plane group with empty name", afMD.Pos)
+			return fmt.Errorf("airfield at %v has a plane group with empty name", afMD.Pos)
 		}
 		if g.MaxCount <= 0 {
-			log.Fatalf("airfield plane group %s maxCount must be positive", g.Name)
+			return fmt.Errorf("airfield plane group %s maxCount must be positive", g.Name)
 		}
 		if g.InitCount > g.MaxCount {
-			log.Fatalf(
+			return fmt.Errorf(
 				"airfield plane group %s initCount %d exceeds maxCount %d",
 				g.Name, g.InitCount, g.MaxCount,
 			)
@@ -156,12 +171,192 @@ func validateAirfieldMetadata(mapCfg *mapcfg.MapCfg, afMD rawInitAirfieldMetadat
 		endY := afMD.Pos[1] - math.Cos(radians)*halfLength*sign[1]
 		if endX < 0 || endY < 0 ||
 			endX > float64(mapCfg.Width-1) || endY > float64(mapCfg.Height-1) {
-			log.Fatalf(
+			return fmt.Errorf(
 				"airfield runway at %v (rotation %d, length %.2f) is out of map bounds",
 				afMD.Pos, afMD.Rotation, afMD.RunwayLength,
 			)
 		}
 	}
+	return nil
+}
+
+// buildMissionMetadata 把一条原始任务配置转换为运行期元数据。
+func buildMissionMetadata(md rawMissionMetadata) (MissionMetadata, error) {
+	if md.Name == "" {
+		return MissionMetadata{}, fmt.Errorf("mission name is required")
+	}
+	category, err := normalizeMissionCategory(md.Category)
+	if err != nil {
+		return MissionMetadata{}, fmt.Errorf("invalid category: %w", err)
+	}
+	mapCfg := mapcfg.GetByName(md.MapName)
+	if mapCfg == nil {
+		return MissionMetadata{}, fmt.Errorf("map %q not found", md.MapName)
+	}
+	// 战舰
+	initShips := []InitShipMetadata{}
+	for _, shipMD := range md.InitShips {
+		side, sideErr := parseMissionSide(shipMD.BelongSide)
+		if sideErr != nil {
+			return MissionMetadata{}, sideErr
+		}
+		initShips = append(initShips, InitShipMetadata{
+			ShipName:   shipMD.Name,
+			Pos:        objPos.New(shipMD.Pos[0], shipMD.Pos[1]),
+			Rotation:   float64(shipMD.Rotation),
+			BelongSide: side,
+		})
+	}
+	// 增援点
+	initReinforcePoints := []InitReinforcePointMetadata{}
+	for _, rpMD := range md.InitReinforcePoints {
+		side, sideErr := parseMissionSide(rpMD.BelongSide)
+		if sideErr != nil {
+			return MissionMetadata{}, sideErr
+		}
+		initReinforcePoints = append(initReinforcePoints, InitReinforcePointMetadata{
+			Pos:               objPos.New(rpMD.Pos[0], rpMD.Pos[1]),
+			Rotation:          float64(rpMD.Rotation),
+			RallyPos:          objPos.New(rpMD.RallyPos[0], rpMD.RallyPos[1]),
+			BelongSide:        side,
+			MaxOncomingShip:   rpMD.MaxOncomingShip,
+			ProvidedShipNames: rpMD.ProvidedShipNames,
+		})
+	}
+	// 油井
+	initOilPlatforms := []InitOilPlatformMetadata{}
+	for _, opMD := range md.InitOilPlatforms {
+		initOilPlatforms = append(initOilPlatforms, InitOilPlatformMetadata{
+			Pos:    objPos.New(opMD.Pos[0], opMD.Pos[1]),
+			Radius: opMD.Radius,
+			Yield:  opMD.Yield,
+		})
+	}
+	// 陆地机场（配置级开关 enabled 缺省 true，false 时不生成）
+	initAirfields := []InitAirfieldMetadata{}
+	for _, afMD := range md.InitAirfields {
+		if afMD.Enabled != nil && !*afMD.Enabled {
+			continue
+		}
+		if err := validateAirfieldMetadata(mapCfg, afMD); err != nil {
+			return MissionMetadata{}, err
+		}
+		side, sideErr := parseMissionSide(afMD.BelongSide)
+		if sideErr != nil {
+			return MissionMetadata{}, sideErr
+		}
+		groups := []InitAirfieldGroupMetadata{}
+		for _, gMD := range afMD.PlaneGroups {
+			initCount := gMD.InitCount
+			if initCount <= 0 {
+				initCount = gMD.MaxCount
+			}
+			groups = append(groups, InitAirfieldGroupMetadata{
+				Name: gMD.Name, MaxCount: gMD.MaxCount, InitCount: initCount,
+			})
+		}
+		initAirfields = append(initAirfields, InitAirfieldMetadata{
+			Pos:           objPos.NewR(afMD.Pos[0], afMD.Pos[1]),
+			Rotation:      float64(afMD.Rotation),
+			RunwayLength:  afMD.RunwayLength,
+			RunwayWidth:   afMD.RunwayWidth,
+			BelongSide:    side,
+			TakeOffTime:   afMD.TakeOffTime,
+			TakeoffPoints: afMD.TakeoffPoints,
+			PlaneGroups:   groups,
+		})
+	}
+	// 分阵营统计
+	sideStats := map[faction.Side]MissionSideStats{}
+	presentSides := map[faction.Side]bool{}
+	for _, s := range initShips {
+		stats := sideStats[s.BelongSide]
+		stats.ShipCount++
+		sideStats[s.BelongSide] = stats
+		presentSides[s.BelongSide] = true
+	}
+	totalSlots := 0
+	for _, rp := range initReinforcePoints {
+		stats := sideStats[rp.BelongSide]
+		stats.ReinforceCount++
+		sideStats[rp.BelongSide] = stats
+		presentSides[rp.BelongSide] = true
+		totalSlots += rp.MaxOncomingShip
+	}
+	for _, af := range initAirfields {
+		presentSides[af.BelongSide] = true
+	}
+	playerSides := make([]faction.Side, 0, 2)
+	for _, side := range []faction.Side{faction.SideP1, faction.SideP2} {
+		if presentSides[side] {
+			playerSides = append(playerSides, side)
+		}
+	}
+	initCameraPositions := map[faction.Side]objPos.MapPos{
+		faction.SideP1: objPos.New(md.InitCameraPos[0][0], md.InitCameraPos[0][1]),
+		faction.SideP2: objPos.New(md.InitCameraPos[1][0], md.InitCameraPos[1][1]),
+	}
+	return MissionMetadata{
+		Name:                md.Name,
+		DisplayName:         md.DisplayName,
+		Category:            category,
+		TutorialScript:      md.TutorialScript,
+		InitCameraPositions: initCameraPositions,
+		displayNames: map[i18n.Language]string{
+			i18n.LanguageZhHans:   md.DisplayName,
+			i18n.LanguageZhHant:   md.DisplayNameZhHant,
+			i18n.LanguageEnglish:  md.DisplayNameEn,
+			i18n.LanguageRussian:  md.DisplayNameRu,
+			i18n.LanguageJapanese: md.DisplayNameJa,
+		},
+		MaxShipCount: md.MaxShipCount,
+		InitFunds:    md.InitFunds,
+		MapCfg:       mapCfg,
+		Description:  md.Description,
+		descriptions: map[i18n.Language]string{
+			i18n.LanguageZhHans:   md.Description,
+			i18n.LanguageZhHant:   md.DescriptionZhHant,
+			i18n.LanguageEnglish:  md.DescriptionEn,
+			i18n.LanguageRussian:  md.DescriptionRu,
+			i18n.LanguageJapanese: md.DescriptionJa,
+		},
+		PlayerSides:         playerSides,
+		SideStats:           sideStats,
+		OilPlatformCount:    len(initOilPlatforms),
+		TotalReinforceSlots: totalSlots,
+		InitShips:           initShips,
+		InitReinforcePoints: initReinforcePoints,
+		InitOilPlatforms:    initOilPlatforms,
+		InitAirfields:       initAirfields,
+	}, nil
+}
+
+// ParseMissions 解析任务数组，逐条返回成功结果与失败原因。
+// 手写 missions.json5 与 AI 生成的 missions_ai.json5 共用同一套解析与校验逻辑。
+func ParseMissions(data []byte) ([]MissionMetadata, []ParseIssue) {
+	var raws []rawMissionMetadata
+	if err := json5.Unmarshal(data, &raws); err != nil {
+		return nil, []ParseIssue{{Index: -1, Err: err}}
+	}
+	missions := make([]MissionMetadata, 0, len(raws))
+	issues := []ParseIssue{}
+	seen := map[string]bool{}
+	for idx, raw := range raws {
+		md, err := buildMissionMetadata(raw)
+		if err != nil {
+			issues = append(issues, ParseIssue{Index: idx, Name: raw.Name, Err: err})
+			continue
+		}
+		if seen[md.Name] {
+			issues = append(issues, ParseIssue{
+				Index: idx, Name: raw.Name, Err: fmt.Errorf("duplicate mission name"),
+			})
+			continue
+		}
+		seen[md.Name] = true
+		missions = append(missions, md)
+	}
+	return missions, issues
 }
 
 func init() {
@@ -173,143 +368,15 @@ func init() {
 
 	bytes, _ := io.ReadAll(file)
 
-	var misMDs []rawMissionMetadata
-	if err = json5.Unmarshal(bytes, &misMDs); err != nil {
-		log.Fatal("failed to unmarshal missions.json5: ", err)
+	missions, issues := ParseMissions(bytes)
+	for _, issue := range issues {
+		log.Fatal(issue)
 	}
 
-	missionMetadata = make(map[string]MissionMetadata)
-	missionOrder = make([]string, 0, len(misMDs))
-
-	for _, md := range misMDs {
-		category, categoryErr := normalizeMissionCategory(md.Category)
-		if categoryErr != nil {
-			log.Fatalf("invalid category for mission %q: %v", md.Name, categoryErr)
-		}
-		// 战舰
-		initShips := []InitShipMetadata{}
-		for _, shipMD := range md.InitShips {
-			initShips = append(initShips, InitShipMetadata{
-				ShipName:   shipMD.Name,
-				Pos:        objPos.New(shipMD.Pos[0], shipMD.Pos[1]),
-				Rotation:   float64(shipMD.Rotation),
-				BelongSide: parseMissionSide(shipMD.BelongSide, md.Name),
-			})
-		}
-		// 增援点
-		initReinforcePoints := []InitReinforcePointMetadata{}
-		for _, rpMD := range md.InitReinforcePoints {
-			initReinforcePoints = append(initReinforcePoints, InitReinforcePointMetadata{
-				Pos:               objPos.New(rpMD.Pos[0], rpMD.Pos[1]),
-				Rotation:          float64(rpMD.Rotation),
-				RallyPos:          objPos.New(rpMD.RallyPos[0], rpMD.RallyPos[1]),
-				BelongSide:        parseMissionSide(rpMD.BelongSide, md.Name),
-				MaxOncomingShip:   rpMD.MaxOncomingShip,
-				ProvidedShipNames: rpMD.ProvidedShipNames,
-			})
-		}
-		// 油井
-		initOilPlatforms := []InitOilPlatformMetadata{}
-		for _, opMD := range md.InitOilPlatforms {
-			initOilPlatforms = append(initOilPlatforms, InitOilPlatformMetadata{
-				Pos:    objPos.New(opMD.Pos[0], opMD.Pos[1]),
-				Radius: opMD.Radius,
-				Yield:  opMD.Yield,
-			})
-		}
-		// 陆地机场（配置级开关 enabled 缺省 true，false 时不生成）
-		initAirfields := []InitAirfieldMetadata{}
-		mapCfg := mapcfg.GetByName(md.MapName)
-		for _, afMD := range md.InitAirfields {
-			if afMD.Enabled != nil && !*afMD.Enabled {
-				continue
-			}
-			validateAirfieldMetadata(mapCfg, afMD)
-			groups := []InitAirfieldGroupMetadata{}
-			for _, gMD := range afMD.PlaneGroups {
-				initCount := gMD.InitCount
-				if initCount <= 0 {
-					initCount = gMD.MaxCount
-				}
-				groups = append(groups, InitAirfieldGroupMetadata{
-					Name: gMD.Name, MaxCount: gMD.MaxCount, InitCount: initCount,
-				})
-			}
-			initAirfields = append(initAirfields, InitAirfieldMetadata{
-				Pos:           objPos.NewR(afMD.Pos[0], afMD.Pos[1]),
-				Rotation:      float64(afMD.Rotation),
-				RunwayLength:  afMD.RunwayLength,
-				RunwayWidth:   afMD.RunwayWidth,
-				BelongSide:    parseMissionSide(afMD.BelongSide, md.Name),
-				TakeOffTime:   afMD.TakeOffTime,
-				TakeoffPoints: afMD.TakeoffPoints,
-				PlaneGroups:   groups,
-			})
-		}
-		// 分阵营统计
-		sideStats := map[faction.Side]MissionSideStats{}
-		presentSides := map[faction.Side]bool{}
-		for _, s := range initShips {
-			stats := sideStats[s.BelongSide]
-			stats.ShipCount++
-			sideStats[s.BelongSide] = stats
-			presentSides[s.BelongSide] = true
-		}
-		totalSlots := 0
-		for _, rp := range initReinforcePoints {
-			stats := sideStats[rp.BelongSide]
-			stats.ReinforceCount++
-			sideStats[rp.BelongSide] = stats
-			presentSides[rp.BelongSide] = true
-			totalSlots += rp.MaxOncomingShip
-		}
-		for _, af := range initAirfields {
-			presentSides[af.BelongSide] = true
-		}
-		playerSides := make([]faction.Side, 0, 2)
-		for _, side := range []faction.Side{faction.SideP1, faction.SideP2} {
-			if presentSides[side] {
-				playerSides = append(playerSides, side)
-			}
-		}
-		initCameraPositions := map[faction.Side]objPos.MapPos{
-			faction.SideP1: objPos.New(md.InitCameraPos[0][0], md.InitCameraPos[0][1]),
-			faction.SideP2: objPos.New(md.InitCameraPos[1][0], md.InitCameraPos[1][1]),
-		}
-		// 元数据
-		missionMetadata[md.Name] = MissionMetadata{
-			Name:                md.Name,
-			DisplayName:         md.DisplayName,
-			Category:            category,
-			TutorialScript:      md.TutorialScript,
-			InitCameraPositions: initCameraPositions,
-			displayNames: map[i18n.Language]string{
-				i18n.LanguageZhHans:   md.DisplayName,
-				i18n.LanguageZhHant:   md.DisplayNameZhHant,
-				i18n.LanguageEnglish:  md.DisplayNameEn,
-				i18n.LanguageRussian:  md.DisplayNameRu,
-				i18n.LanguageJapanese: md.DisplayNameJa,
-			},
-			MaxShipCount: md.MaxShipCount,
-			InitFunds:    md.InitFunds,
-			MapCfg:       mapCfg,
-			Description:  md.Description,
-			descriptions: map[i18n.Language]string{
-				i18n.LanguageZhHans:   md.Description,
-				i18n.LanguageZhHant:   md.DescriptionZhHant,
-				i18n.LanguageEnglish:  md.DescriptionEn,
-				i18n.LanguageRussian:  md.DescriptionRu,
-				i18n.LanguageJapanese: md.DescriptionJa,
-			},
-			PlayerSides:         playerSides,
-			SideStats:           sideStats,
-			OilPlatformCount:    len(initOilPlatforms),
-			TotalReinforceSlots: totalSlots,
-			InitShips:           initShips,
-			InitReinforcePoints: initReinforcePoints,
-			InitOilPlatforms:    initOilPlatforms,
-			InitAirfields:       initAirfields,
-		}
+	missionMetadata = make(map[string]MissionMetadata, len(missions))
+	missionOrder = make([]string, 0, len(missions))
+	for _, md := range missions {
+		missionMetadata[md.Name] = md
 		missionOrder = append(missionOrder, md.Name)
 	}
 }

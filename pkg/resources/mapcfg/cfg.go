@@ -392,12 +392,16 @@ func abs(v int) int {
 	return v
 }
 
-var maps map[string]*MapCfg
+var (
+	maps     map[string]*MapCfg
+	mapOrder []string // 保留 maps.json5 中的书写顺序，供界面稳定遍历
+)
 
 func init() {
 	log.Println("loading map config...")
 
 	maps = make(map[string]*MapCfg)
+	mapOrder = []string{}
 
 	file, err := os.Open(filepath.Join(config.ConfigBaseDir, "maps.json5"))
 	if err != nil {
@@ -415,6 +419,7 @@ func init() {
 	for _, cfg := range mapConfigs {
 		cfg.initMapCells()
 		maps[cfg.Name] = &cfg
+		mapOrder = append(mapOrder, cfg.Name)
 	}
 
 	log.Println("map config loaded")
@@ -423,6 +428,13 @@ func init() {
 // GetByName 获取地图配置
 func GetByName(name string) *MapCfg {
 	return maps[name]
+}
+
+// MapNames 返回全部地图名称，顺序与 maps.json5 一致。
+func MapNames() []string {
+	names := make([]string, len(mapOrder))
+	copy(names, mapOrder)
+	return names
 }
 
 // GetAllMapSources 获取所有地图原始资源名称

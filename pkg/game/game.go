@@ -17,6 +17,7 @@ import (
 	"github.com/narasux/jutland/pkg/config"
 	"github.com/narasux/jutland/pkg/game/settings"
 	"github.com/narasux/jutland/pkg/i18n"
+	"github.com/narasux/jutland/pkg/mission/aigen"
 	"github.com/narasux/jutland/pkg/mission/faction"
 	"github.com/narasux/jutland/pkg/mission/manager"
 	"github.com/narasux/jutland/pkg/mission/metadata"
@@ -61,6 +62,8 @@ type Game struct {
 	settingUI *settings.UI
 	// 游戏图鉴界面
 	collectionUI *collection.UI
+	// AI 生成关卡界面状态
+	aiGen *aiGenState
 	// 全游戏唯一的 EbitenUI 主实例
 	ui          *ebitenui.UI
 	emptyUIRoot widget.Containerer
@@ -97,6 +100,10 @@ func New() *Game {
 	}
 	g.selectMissionCategory(initialCategory)
 	g.collectionUI = collection.New()
+	g.aiGen = newAIGenState()
+	for _, name := range aigen.LoadSaved() {
+		g.aiGen.saved[name] = true
+	}
 	g.init()
 	return g
 }
@@ -136,6 +143,8 @@ func (g *Game) Update() error {
 		return g.handleGameCollection()
 	case GameModeGameSetting:
 		return g.handleGameSetting()
+	case GameModeAIGenerate:
+		return g.handleAIGenerate()
 	case GameModeEnd:
 		return g.handleGameEnd()
 	default:
@@ -163,6 +172,7 @@ func (g *Game) Draw(screen *ebiten.Image) {
 			g.curMissionCategory,
 			g.currentMissionPlayerSide(),
 			g.objStates,
+			g.aiGen,
 		)
 	case GameModeMissionLoading:
 		g.drawer.drawBackground(screen, bgImg.MissionStart)
@@ -191,6 +201,8 @@ func (g *Game) Draw(screen *ebiten.Image) {
 		g.collectionUI.Draw(screen)
 	case GameModeGameSetting:
 		g.settingUI.Draw(screen)
+	case GameModeAIGenerate:
+		g.drawer.drawAIGenerate(screen, g.aiGen, g.objStates)
 	case GameModeEnd:
 		g.drawer.drawBackground(screen, bgImg.GameEnd)
 		g.drawer.drawCredits(screen)
@@ -249,6 +261,16 @@ func (g *Game) handleUIEscape() bool {
 		}
 		g.settingUI.Reset()
 		g.mode = GameModeMenuSelect
+		return true
+	case GameModeMissionSelect:
+		// 分类下拉展开时，Esc 只关闭菜单，不退出任务选择。
+		if g.objStates != nil && g.objStates.MissionSelectCategoryOpen {
+			g.objStates.MissionSelectCategoryOpen = false
+			return true
+		}
+		return false
+	case GameModeAIGenerate:
+		g.closeAIGenerate()
 		return true
 	default:
 		return false

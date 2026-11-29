@@ -23,6 +23,8 @@ const (
 	GameModeCollection
 	// 游戏设置
 	GameModeGameSetting
+	// AI 生成关卡
+	GameModeAIGenerate
 	// 游戏结束
 	GameModeEnd
 )

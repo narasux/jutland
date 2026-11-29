@@ -1010,6 +1010,49 @@ PYTHONPYCACHEPREFIX=/tmp/jutland_pycache python3 -m py_compile \
 ]
 ```
 
+## AI 生成关卡（missions_ai.json5）
+
+游戏内「AI 生成」用 DeepSeek 生成临时关卡；保存后写入独立文件 `configs/missions_ai.json5`，
+不修改手写 `missions.json5`，避免重写文件时丢失设计注释。该文件使用与 `missions.json5` 相同的字段，
+但 `category` 固定为 `"ai"`，在选关页的「AI 生成」分类中展示。
+
+```json5
+[
+  {
+    name: "AI_20261128_153000",
+    category: "ai",
+    displayName: "珍珠港夜战",
+    // displayNameZhHant / displayNameEn / displayNameRu / displayNameJa 同理
+    initFunds: 6000,
+    initCameraPos: [[64, 66], [101, 146]],
+    mapName: "pearl_harbor",
+    maxShipCount: 12,
+    description: "……",
+    initShips: [
+      { name: "nevada", pos: [68, 57], rotation: 225, belongPlayer: "P1" },
+      { name: "yamato", pos: [30, 150], rotation: 90, belongPlayer: "P2" }
+    ],
+    initReinforcePoints: [],
+    initOilPlatforms: [],
+    initAirfields: []
+  }
+]
+```
+
+生成与落盘规则：
+
+- 入口：选关页左下角分类下拉选择「AI 生成」；分类为空时直接进入生成页，已有 AI 关卡时在右侧详情卡底部点「生成」。
+- 生成界面选择地图、双方国家、舰队规模，并填写关卡需求描述（文字为主，地图/国家/规模是硬约束）。
+- 生成/保存/删除按钮和生成结果提示都在右侧详情卡底部同一行，底部主操作区只保留「开始任务 / 返回 / 阵营」。
+- 需要环境变量 `DEEPSEEK_API_KEY`，端点固定为 `https://api.deepseek.com/chat/completions`（`deepseek-chat`）。
+- Ebiten 没有输入法支持，游戏内文本框只能输入 ASCII；点「多行输入」会用系统文本编辑器打开一个提示词临时文件（macOS TextEdit / Windows 记事本 / Linux `$EDITOR` 或 `xdg-open`），可多行、可粘贴；保存后游戏自动读取。
+- 生成结果会先做本地校验与自动修复：落陆舰船吸附到最近可航行格、目录外舰名/机型丢弃、重算双方镜头质心、
+  收敛资金与舰队数量、把机场跑道缩短到地图范围内；无法修复时带错误反馈重试一次。
+- 修复后的关卡会先用无头模式跑约 4 秒真实更新，确认开局不 panic 才允许进入选关页。
+- 保存/删除只作用于 `missions_ai.json5`；保存会整体重写该文件（保留条目，但不保留手写注释）；
+  启动时逐关校验，坏关卡打印 `WARN` 并跳过，不影响正常启动。
+- 每次生成的提示词、模型原始响应、校验记录与最终 JSON 会留档到 `reports/ai-missions/<时间>_<地图>/`。
+
 ## 教学脚本（tutorials.json5）
 
 教学任务在 `missions.json5` 中使用 `category: "tutorial"` 和 `tutorialScript` 指向本文件；每个教学 mission 必须有对应脚本，否则启动期报错。

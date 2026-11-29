@@ -814,3 +814,60 @@ other = "{{.Steps}} steps · Completed"
 other = "Replay chapter"
 [TutorialStuckHint]
 other = "Stuck? Try again, or click Skip."
+
+[MissionCategoryAI]
+other = "AI Generate"
+[AIGenerateTitle]
+other = "AI Mission Generator"
+[AIMap]
+other = "Map"
+[AIAllyNation]
+other = "Ally Nation"
+[AIEnemyNation]
+other = "Enemy Nation"
+[AIScale]
+other = "Fleet Size"
+[AIScaleSmall]
+other = "Small"
+[AIScaleMedium]
+other = "Medium"
+[AIScaleLarge]
+other = "Large"
+[AIPrompt]
+other = "Mission Brief"
+[AIInputHint]
+other = "Non-English text: use \"Multi-line Input\" in the system editor (paste allowed); English can be typed directly"
+[AINativeInput]
+other = "Multi-line Input"
+[AIGenerate]
+other = "Generate"
+[AIGenerating]
+other = "Generating mission with DeepSeek…"
+[AIVerifying]
+other = "Validating mission…"
+[AINeedKey]
+other = "DEEPSEEK_API_KEY is not set"
+[AIFailed]
+other = "Generation failed: {{.Error}}"
+[AIDone]
+other = "Generated"
+[AISave]
+other = "Save to disk"
+[AISaved]
+other = "Saved to configs/missions_ai.json5"
+[AISaveFailed]
+other = "Save failed: {{.Error}}"
+[AIDelete]
+other = "Delete"
+[AIDeleted]
+other = "Deleted: {{.Name}}"
+[AIEntry]
+other = "AI Generate"
+[AIInputFailed]
+other = "Input failed: {{.Error}}"
+[AIDeleteConfirm]
+other = "Click \"Delete\" again to confirm"
+[AIEditorOpened]
+other = "System text editor opened: save (Cmd+S / Ctrl+S) when done; the game reads it automatically"
+[AIEditorFailed]
+other = "Failed to open the text editor: {{.Error}}"

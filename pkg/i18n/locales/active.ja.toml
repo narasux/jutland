@@ -813,3 +813,60 @@ other = "{{.Steps}} ステップ · 完了"
 other = "この章をやり直す"
 [TutorialStuckHint]
 other = "まだ？もう一度試すか「スキップ」を押してください。"
+
+[MissionCategoryAI]
+other = "AI生成"
+[AIGenerateTitle]
+other = "AIミッション生成"
+[AIMap]
+other = "マップ"
+[AIAllyNation]
+other = "味方の国"
+[AIEnemyNation]
+other = "敵の国"
+[AIScale]
+other = "艦隊規模"
+[AIScaleSmall]
+other = "小規模"
+[AIScaleMedium]
+other = "中規模"
+[AIScaleLarge]
+other = "大規模"
+[AIPrompt]
+other = "ミッション要件"
+[AIInputHint]
+other = "英語以外の文字は「複数行入力」でシステムのエディタに入力してください（貼り付け可）。英語は直接入力できます"
+[AINativeInput]
+other = "複数行入力"
+[AIGenerate]
+other = "生成"
+[AIGenerating]
+other = "DeepSeek でミッションを生成中…"
+[AIVerifying]
+other = "ミッションを検証中…"
+[AINeedKey]
+other = "DEEPSEEK_API_KEY が未設定です"
+[AIFailed]
+other = "生成に失敗しました：{{.Error}}"
+[AIDone]
+other = "生成しました"
+[AISave]
+other = "ローカルに保存"
+[AISaved]
+other = "configs/missions_ai.json5 に保存しました"
+[AISaveFailed]
+other = "保存に失敗しました：{{.Error}}"
+[AIDelete]
+other = "削除"
+[AIDeleted]
+other = "削除しました：{{.Name}}"
+[AIEntry]
+other = "AI生成"
+[AIInputFailed]
+other = "入力できませんでした：{{.Error}}"
+[AIDeleteConfirm]
+other = "もう一度「削除」を押すと確定します"
+[AIEditorOpened]
+other = "システムのテキストエディタを開きました。編集後に保存（⌘S / Ctrl+S）すると自動で読み込みます"
+[AIEditorFailed]
+other = "テキストエディタを開けませんでした：{{.Error}}"

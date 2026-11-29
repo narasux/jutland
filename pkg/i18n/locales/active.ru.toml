@@ -819,3 +819,60 @@ other = "Шагов: {{.Steps}} · Завершено"
 other = "Повторить главу"
 [TutorialStuckHint]
 other = "Не получается? Попробуйте ещё раз или нажмите «Пропустить»."
+
+[MissionCategoryAI]
+other = "ИИ-генерация"
+[AIGenerateTitle]
+other = "Генератор миссий"
+[AIMap]
+other = "Карта"
+[AIAllyNation]
+other = "Наша нация"
+[AIEnemyNation]
+other = "Нация противника"
+[AIScale]
+other = "Размер флота"
+[AIScaleSmall]
+other = "Малый"
+[AIScaleMedium]
+other = "Средний"
+[AIScaleLarge]
+other = "Большой"
+[AIPrompt]
+other = "Описание задачи"
+[AIInputHint]
+other = "Текст не на английском: используйте «Многострочный ввод» в системном редакторе (можно вставить); английский можно печатать напрямую"
+[AINativeInput]
+other = "Многострочный ввод"
+[AIGenerate]
+other = "Сгенерировать"
+[AIGenerating]
+other = "Генерация миссии через DeepSeek…"
+[AIVerifying]
+other = "Проверка миссии…"
+[AINeedKey]
+other = "DEEPSEEK_API_KEY не задан"
+[AIFailed]
+other = "Не удалось сгенерировать: {{.Error}}"
+[AIDone]
+other = "Сгенерировано"
+[AISave]
+other = "Сохранить на диск"
+[AISaved]
+other = "Сохранено в configs/missions_ai.json5"
+[AISaveFailed]
+other = "Не удалось сохранить: {{.Error}}"
+[AIDelete]
+other = "Удалить"
+[AIDeleted]
+other = "Удалено: {{.Name}}"
+[AIEntry]
+other = "ИИ-генерация"
+[AIInputFailed]
+other = "Не удалось получить ввод: {{.Error}}"
+[AIDeleteConfirm]
+other = "Нажмите «Удалить» ещё раз для подтверждения"
+[AIEditorOpened]
+other = "Открыт системный текстовый редактор: сохраните изменения (Cmd+S / Ctrl+S), игра прочитает их автоматически"
+[AIEditorFailed]
+other = "Не удалось открыть текстовый редактор: {{.Error}}"

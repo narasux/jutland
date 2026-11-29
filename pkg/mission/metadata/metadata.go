@@ -14,6 +14,8 @@ const (
 	MissionCategoryClassic  MissionCategory = "classic"
 	MissionCategoryTutorial MissionCategory = "tutorial"
 	MissionCategoryTest     MissionCategory = "test"
+	// MissionCategoryAI AI 生成的临时/自定义关卡，与手写关卡分开展示。
+	MissionCategoryAI MissionCategory = "ai"
 )
 
 // MissionMetadata 任务元配置
@@ -178,6 +180,30 @@ func AllMissions() []string {
 	names := make([]string, len(missionOrder))
 	copy(names, missionOrder)
 	return names
+}
+
+// Register 注册或覆盖一个运行期任务（例如 AI 生成关卡）。
+// 同名任务不会在顺序表中重复出现；已存在的任务保留原顺序并更新元数据。
+func Register(md MissionMetadata) {
+	if _, ok := missionMetadata[md.Name]; !ok {
+		missionOrder = append(missionOrder, md.Name)
+	}
+	missionMetadata[md.Name] = md
+}
+
+// Unregister 移除一个运行期任务，返回是否存在。仅用于 AI 生成关卡的删除操作。
+func Unregister(name string) bool {
+	if _, ok := missionMetadata[name]; !ok {
+		return false
+	}
+	delete(missionMetadata, name)
+	for idx, ordered := range missionOrder {
+		if ordered == name {
+			missionOrder = append(missionOrder[:idx], missionOrder[idx+1:]...)
+			break
+		}
+	}
+	return true
 }
 
 func availableMissions(

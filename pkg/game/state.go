@@ -12,6 +12,9 @@ type objStates struct {
 	MenuButton       *menuButtonStates
 	LoadingInterface *loadingInterface
 	MissionSelectUI  *missionSelectUI
+	AIGenerateUI     *aiGenerateUI
+	// MissionSelectCategoryOpen 表示选关页的分类下拉菜单是否展开。
+	MissionSelectCategoryOpen bool
 }
 
 type menuButtonStates struct {
@@ -113,6 +116,19 @@ func (i *loadingInterface) Reset() {
 	i.LoadedAudioPlayed = false
 }
 
+// aiGenerateUI 是 AI 生成界面的点击热区。
+type aiGenerateUI struct {
+	MapLeft, MapRight     clickableArea
+	AllyLeft, AllyRight   clickableArea
+	EnemyLeft, EnemyRight clickableArea
+	ScaleSmall            clickableArea
+	ScaleMedium           clickableArea
+	ScaleLarge            clickableArea
+	NativeInput           clickableArea
+	Generate              clickableArea
+	Back                  clickableArea
+}
+
 // 关卡选择界面 UI
 type missionSelectUI struct {
 	LeftArrow      clickableArea
@@ -121,9 +137,12 @@ type missionSelectUI struct {
 	SideP2Button   clickableArea
 	StartButton    clickableArea
 	BackButton     clickableArea
-	ClassicButton  clickableArea
-	TutorialButton clickableArea
-	TestButton     clickableArea
+	CategoryButton clickableArea
+	// CategoryItems 与 missionCategoryOrder 一一对应；菜单关闭时为空。
+	CategoryItems  []clickableArea
+	GenerateButton clickableArea
+	SaveButton     clickableArea
+	DeleteButton   clickableArea
 }
 
 type clickableArea struct {

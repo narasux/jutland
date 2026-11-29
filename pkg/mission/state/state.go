@@ -302,7 +302,16 @@ func fleetFrom(player faction.Player, ships []*objUnit.BattleShip) Fleet {
 
 // NewMissionState 创建任务状态，并把配置层 P1/P2 映射为运行时 HA/CA。
 func NewMissionState(mission string, playerSide faction.Side) *MissionState {
-	missionMD := metadata.Get(mission)
+	return newMissionState(mission, metadata.Get(mission), playerSide)
+}
+
+// NewMissionStateWithMetadata 用给定元数据创建任务状态。
+// 供运行时生成、尚未或无需写入全局注册表的关卡（如 AI 生成关卡的冒烟验证）使用。
+func NewMissionStateWithMetadata(missionMD metadata.MissionMetadata, playerSide faction.Side) *MissionState {
+	return newMissionState(missionMD.Name, missionMD, playerSide)
+}
+
+func newMissionState(mission string, missionMD metadata.MissionMetadata, playerSide faction.Side) *MissionState {
 	playerSide = missionMD.NormalizePlayerSide(playerSide)
 	misLayout := layout.NewScreenLayout()
 	// 初始化战舰 Uid 生成器
