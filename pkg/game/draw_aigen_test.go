@@ -15,13 +15,15 @@ import (
 // 场景：全屏 1920×1080 与 1280×720 两种窗口，俄语等长标签会把控件列右推，布局容易挤出屏幕。
 // 预期：所有热区都有正宽高、落在屏幕内，左右箭头/规模/输入/生成/返回按阅读顺序排列；
 // 失败意味着按钮重叠或出屏，玩家点不到生成或返回。
-// 覆盖：两种分辨率各绘制一次 ebiten 画布，遍历 AIGenerateUI 的 17 个热区做边界与顺序断言。
+// 覆盖：两种分辨率各绘制一次 ebiten 画布，遍历 AIGenerateUI 的 18 个固定热区与 3 个模型弹层项做边界与顺序断言。
 func TestDrawAIGenerateLaysOutControlsInsideScreen(t *testing.T) {
 	for _, size := range [][2]int{{1920, 1080}, {1280, 720}} {
 		t.Run(fmt.Sprintf("%dx%d", size[0], size[1]), func(t *testing.T) {
 			screen := ebiten.NewImage(size[0], size[1])
 			states := &objStates{}
 			state := newAIGenState()
+			state.modelList = []string{"deepseek-chat", "deepseek-reasoner", "gpt-4o-mini"}
+			state.modelListOpen = true
 			NewDrawer().drawAIGenerate(screen, state, states)
 
 			ui := states.AIGenerateUI
@@ -42,6 +44,7 @@ func TestDrawAIGenerateLaysOutControlsInsideScreen(t *testing.T) {
 				"key":            ui.KeyInput,
 				"key-paste":      ui.KeyPaste,
 				"model":          ui.ModelInput,
+				"model-fetch":    ui.ModelFetch,
 				"model-paste":    ui.ModelPaste,
 				"native-input":   ui.NativeInput,
 				"generate":       ui.Generate,
@@ -64,9 +67,18 @@ func TestDrawAIGenerateLaysOutControlsInsideScreen(t *testing.T) {
 			require.Less(t, ui.ModelInput.Y+ui.ModelInput.H, ui.NativeInput.Y+1)
 			require.Less(t, ui.EndpointInput.X+ui.EndpointInput.W, ui.EndpointPaste.X+1)
 			require.Less(t, ui.KeyInput.X+ui.KeyInput.W, ui.KeyPaste.X+1)
-			require.Less(t, ui.ModelInput.X+ui.ModelInput.W, ui.ModelPaste.X+1)
+			require.Less(t, ui.ModelInput.X+ui.ModelInput.W, ui.ModelFetch.X+1)
+			require.Less(t, ui.ModelFetch.X+ui.ModelFetch.W, ui.ModelPaste.X+1)
 			require.Less(t, ui.NativeInput.X+ui.NativeInput.W, ui.Generate.X+1)
 			require.Less(t, ui.Generate.X+ui.Generate.W, ui.Back.X+1)
+
+			// 模型弹层展示 3 项，落在模型输入框下方且不越出屏幕。
+			require.Len(t, ui.ModelItems, 3)
+			for idx, item := range ui.ModelItems {
+				require.GreaterOrEqual(t, item.Y, ui.ModelInput.Y+ui.ModelInput.H, idx)
+				require.LessOrEqual(t, item.X+item.W, width, idx)
+				require.LessOrEqual(t, item.Y+item.H, height, idx)
+			}
 		})
 	}
 }

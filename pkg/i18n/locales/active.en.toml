@@ -857,6 +857,12 @@ other = "Validating mission…"
 other = "API key is required"
 [AINeedEndpoint]
 other = "API endpoint is required"
+[AIModelsLoading]
+other = "Loading model list…"
+[AIModelsFailed]
+other = "Failed to load models: {{.Error}}"
+[AIModelsEmpty]
+other = "The server returned no models"
 [AIFailed]
 other = "Generation failed: {{.Error}}"
 [AIDone]

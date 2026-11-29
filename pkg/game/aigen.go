@@ -28,6 +28,10 @@ const (
 	aiModelMaxRunes    = 128
 	// aiGenerateTimeout 是单次生成的上下文超时（含一次重试）。
 	aiGenerateTimeout = 5 * time.Minute
+	// aiModelListRows 是模型弹层一屏显示的行数，超出的用滚轮滚动。
+	aiModelListRows = 8
+	// aiModelListTimeout 是拉取模型列表的超时。
+	aiModelListTimeout = 20 * time.Second
 )
 
 type aiGenStatus int
@@ -42,6 +46,12 @@ const (
 
 type aiGenResult struct {
 	result aigen.Result
+	err    error
+}
+
+// modelFetchResult 是拉取模型列表的异步结果。
+type modelFetchResult struct {
+	models []string
 	err    error
 }
 
@@ -69,6 +79,17 @@ type aiGenState struct {
 	apiModel    string
 	// focusField 是当前获得键盘焦点的 API 输入框；未聚焦时按键继续编辑提示词。
 	focusField aiGenFocus
+
+	// modelList / modelListOpen / modelListTop 是最近一次拉取的模型列表与弹层状态，只存在内存。
+	modelList     []string
+	modelListOpen bool
+	modelListTop  int
+	// modelListRows 是当前弹层实际显示的行数，由绘制按可用高度算出，滚轮用它限制滚动范围。
+	modelListRows int
+	// modelFetching 表示正在请求 /models；modelFetchCh 回传结果，modelFetchCancel 用于退出页面时取消。
+	modelFetching    bool
+	modelFetchCh     chan modelFetchResult
+	modelFetchCancel context.CancelFunc
 
 	prompt string
 	status aiGenStatus
@@ -239,6 +260,110 @@ func (s *aiGenState) pasteAPIField(field aiGenFocus, text string) {
 	s.focusField = field
 }
 
+// startModelFetch 拉取当前端点支持的模型列表；并发时忽略重复点击。
+func (g *Game) startModelFetch() {
+	if g.aiGen.modelFetching || g.aiGen.status == aiGenGenerating {
+		return
+	}
+	if strings.TrimSpace(g.aiGen.apiEndpoint) == "" {
+		g.aiGen.status = aiGenFailed
+		g.aiGen.message = i18n.Text(i18n.MsgAINeedEndpoint)
+		return
+	}
+	if strings.TrimSpace(g.aiGen.apiKey) == "" {
+		g.aiGen.status = aiGenFailed
+		g.aiGen.message = i18n.Text(i18n.MsgAINeedKey)
+		return
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), aiModelListTimeout)
+	g.aiGen.modelFetchCancel = cancel
+	g.aiGen.modelFetching = true
+	g.aiGen.modelListOpen = false
+	ch := make(chan modelFetchResult, 1)
+	g.aiGen.modelFetchCh = ch
+	api := aigen.APIConfig{Endpoint: g.aiGen.apiEndpoint, APIKey: g.aiGen.apiKey}
+	go func() {
+		models, err := aigen.ListModels(ctx, api)
+		ch <- modelFetchResult{models: models, err: err}
+	}()
+}
+
+// pollAIGenModels 收取模型列表结果；失败时在状态行提示，成功时打开弹层。
+func (g *Game) pollAIGenModels() {
+	if g.aiGen.modelFetchCh == nil {
+		return
+	}
+	select {
+	case res := <-g.aiGen.modelFetchCh:
+		if g.aiGen.modelFetchCancel != nil {
+			g.aiGen.modelFetchCancel()
+			g.aiGen.modelFetchCancel = nil
+		}
+		g.aiGen.modelFetchCh = nil
+		g.aiGen.modelFetching = false
+		g.applyModelFetch(res)
+	default:
+	}
+}
+
+// applyModelFetch 处理拉取结果：成功后打开列表，失败或空列表写入状态行。
+func (g *Game) applyModelFetch(res modelFetchResult) {
+	if res.err != nil {
+		g.aiGen.modelListOpen = false
+		g.aiGen.status = aiGenFailed
+		g.aiGen.message = i18n.Format(i18n.MsgAIModelsFailed, map[string]any{"Error": res.err.Error()})
+		return
+	}
+	if len(res.models) == 0 {
+		g.aiGen.modelListOpen = false
+		g.aiGen.status = aiGenFailed
+		g.aiGen.message = i18n.Text(i18n.MsgAIModelsEmpty)
+		return
+	}
+	g.aiGen.modelList = res.models
+	g.aiGen.modelListTop = 0
+	g.aiGen.modelListOpen = true
+	g.aiGen.status = aiGenIdle
+	g.aiGen.message = ""
+}
+
+// handleAIGenModelListClick 处理模型弹层与拉取按钮；返回 true 表示点击已被消费。
+func (g *Game) handleAIGenModelListClick(ui *aiGenerateUI) bool {
+	if g.aiGen.modelListOpen {
+		for idx, area := range ui.ModelItems {
+			if !isHoverArea(area) {
+				continue
+			}
+			index := g.aiGen.modelListTop + idx
+			if index >= 0 && index < len(g.aiGen.modelList) {
+				g.aiGen.apiModel = g.aiGen.modelList[index]
+				g.aiGen.focusField = aiFocusModel
+			}
+			g.aiGen.modelListOpen = false
+			return true
+		}
+	}
+	if isHoverArea(ui.ModelFetch) {
+		if g.aiGen.modelListOpen {
+			g.aiGen.modelListOpen = false
+			return true
+		}
+		g.startModelFetch()
+		return true
+	}
+	// 点模型输入框时先收起弹层，再交给输入框聚焦逻辑处理。
+	if g.aiGen.modelListOpen && isHoverArea(ui.ModelInput) {
+		g.aiGen.modelListOpen = false
+		return false
+	}
+	if g.aiGen.modelListOpen {
+		// 弹层打开时点其它位置只关闭弹层，避免误触下面的按钮。
+		g.aiGen.modelListOpen = false
+		return true
+	}
+	return false
+}
+
 // openAIGenerate 从选关页进入生成界面，并记住返回位置。
 func (g *Game) openAIGenerate() {
 	if g.aiGen == nil {
@@ -265,6 +390,13 @@ func (g *Game) closeAIGenerate() {
 		g.aiGen.cancel()
 		g.aiGen.cancel = nil
 	}
+	if g.aiGen.modelFetchCancel != nil {
+		g.aiGen.modelFetchCancel()
+		g.aiGen.modelFetchCancel = nil
+	}
+	g.aiGen.modelFetchCh = nil
+	g.aiGen.modelFetching = false
+	g.aiGen.modelListOpen = false
 	g.aiGen.status = aiGenIdle
 	g.aiGen.resultCh = nil
 	g.aiGen.confirmDelete = ""
@@ -295,6 +427,7 @@ func (g *Game) handleAIGenerate() error {
 	}
 	g.aiGen.frame++
 	g.pollAIGenResult()
+	g.pollAIGenModels()
 	g.pollPromptEditor()
 	g.handleAIGenInput()
 	return nil
@@ -349,6 +482,9 @@ func (g *Game) handleAIGenInput() {
 		return
 	}
 	if isMouseButtonLeftJustPressed() {
+		if g.handleAIGenModelListClick(ui) {
+			return
+		}
 		if g.handleAIGenAPIClick(ui) {
 			return
 		}
@@ -378,6 +514,18 @@ func (g *Game) handleAIGenInput() {
 			g.startAIGeneration()
 		case isHoverArea(ui.Back):
 			g.closeAIGenerate()
+		}
+	}
+	if g.aiGen.modelListOpen {
+		visible := g.aiGen.modelListRows
+		if visible <= 0 {
+			visible = aiModelListRows
+		}
+		if _, wheelY := ebiten.Wheel(); wheelY > 0 {
+			g.aiGen.modelListTop = max(0, g.aiGen.modelListTop-1)
+		} else if wheelY < 0 {
+			maxTop := max(0, len(g.aiGen.modelList)-visible)
+			g.aiGen.modelListTop = min(maxTop, g.aiGen.modelListTop+1)
 		}
 	}
 	if g.aiGen.status == aiGenGenerating {

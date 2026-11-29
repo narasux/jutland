@@ -862,6 +862,12 @@ other = "Проверка миссии…"
 other = "Укажите API-ключ"
 [AINeedEndpoint]
 other = "Укажите API-эндпоинт"
+[AIModelsLoading]
+other = "Загрузка списка моделей…"
+[AIModelsFailed]
+other = "Не удалось получить список моделей: {{.Error}}"
+[AIModelsEmpty]
+other = "Сервер не вернул ни одной модели"
 [AIFailed]
 other = "Не удалось сгенерировать: {{.Error}}"
 [AIDone]

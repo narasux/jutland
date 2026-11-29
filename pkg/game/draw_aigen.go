@@ -162,13 +162,23 @@ func (d *Drawer) drawAIGenerate(
 	// API 端点 / Key / 模型：单行输入框，右侧图标把剪贴板内容粘进来。
 	drawAPIInputRow := func(
 		label string, field aiGenFocus, masked bool, placeholder string, y float64,
-		input, paste *clickableArea,
+		input, paste, fetch *clickableArea,
 	) {
 		d.drawText(screen, label, labelX, y+6, labelSize, titleFont, labelClr)
 		pasteSize := arrowSize
-		inputW := contentRight - controlX - pasteSize - 8
+		icons := 1
+		if fetch != nil {
+			icons = 2
+		}
+		inputW := contentRight - controlX - float64(icons)*(pasteSize+8)
 		in := clickableArea{X: controlX, Y: y, W: inputW, H: pasteSize}
-		pa := clickableArea{X: controlX + inputW + 8, Y: y, W: pasteSize, H: pasteSize}
+		iconX := controlX + inputW + 8
+		var fa clickableArea
+		if fetch != nil {
+			fa = clickableArea{X: iconX, Y: y, W: pasteSize, H: pasteSize}
+			iconX += pasteSize + 8
+		}
+		pa := clickableArea{X: iconX, Y: y, W: pasteSize, H: pasteSize}
 		focused := state.focusField == field
 		borderClr := cardBorderClr
 		if focused || isHoverArea(in) {
@@ -198,6 +208,19 @@ func (d *Drawer) drawAIGenerate(
 			centeredButtonTextY(display, in.Y, in.H, 18, bodyFont), 18, bodyFont, textClr,
 		)
 
+		if fetch != nil {
+			fetchClr := cardBorderClr
+			if isHoverArea(fa) {
+				fetchClr = colorx.SkyBlue
+			}
+			vector.StrokeRect(
+				screen, float32(fa.X), float32(fa.Y), float32(fa.W), float32(fa.H),
+				1, fetchClr, false,
+			)
+			drawListGlyph(screen, fa, fetchClr)
+			*fetch = fa
+		}
+
 		pasteClr := cardBorderClr
 		if isHoverArea(pa) {
 			pasteClr = colorx.SkyBlue
@@ -212,17 +235,17 @@ func (d *Drawer) drawAIGenerate(
 
 	drawAPIInputRow(
 		i18n.Text(i18n.MsgAIEndpoint), aiFocusEndpoint, false, "", rowY,
-		&ui.EndpointInput, &ui.EndpointPaste,
+		&ui.EndpointInput, &ui.EndpointPaste, nil,
 	)
 	rowY += rowGap
 	drawAPIInputRow(
 		i18n.Text(i18n.MsgAIAPIKey), aiFocusKey, true, i18n.Text(i18n.MsgAIKeyPlaceholder),
-		rowY, &ui.KeyInput, &ui.KeyPaste,
+		rowY, &ui.KeyInput, &ui.KeyPaste, nil,
 	)
 	rowY += rowGap
 	drawAPIInputRow(
 		i18n.Text(i18n.MsgAIModel), aiFocusModel, false, "", rowY,
-		&ui.ModelInput, &ui.ModelPaste,
+		&ui.ModelInput, &ui.ModelPaste, &ui.ModelFetch,
 	)
 	rowY += rowGap
 
@@ -302,7 +325,13 @@ func (d *Drawer) drawAIGenerate(
 
 	// 状态行（仅在生成中/失败时展示；提示语已在标题下方）
 	statusY := buttonY + 42 + 22
-	if state.status == aiGenGenerating {
+	if state.modelFetching {
+		dots := strings.Repeat(".", int(state.frame/12)%4)
+		d.drawText(
+			screen, i18n.Text(i18n.MsgAIModelsLoading)+dots,
+			cardX+40, statusY, 18, bodyFont, colorx.SkyBlue,
+		)
+	} else if state.status == aiGenGenerating {
 		dots := strings.Repeat(".", int(state.frame/12)%4)
 		d.drawText(screen, state.message+dots, cardX+40, statusY, 18, bodyFont, colorx.SkyBlue)
 	} else if state.status == aiGenEditing {
@@ -320,6 +349,78 @@ func (d *Drawer) drawAIGenerate(
 			d.drawText(screen, line, cardX+40, statusY+float64(idx)*24, 18, bodyFont, colorx.Red)
 		}
 	}
+
+	drawModelList := func() {
+		if !state.modelListOpen || len(state.modelList) == 0 {
+			return
+		}
+		anchor := ui.ModelInput
+		rowH := 26.0
+		listW := anchor.W + 2*(arrowSize+8)
+		// 优先在输入框下方展开；下方不足 3 行改到上方，行数都按卡片内可用高度收缩。
+		below := cardY + cardH - (anchor.Y + anchor.H) - 16
+		above := anchor.Y - cardY - 16
+		rows := min(len(state.modelList), aiModelListRows)
+		listY := anchor.Y + anchor.H + 6
+		if rowsBelow := int((below - 12) / rowH); rowsBelow >= 3 {
+			rows = min(rows, rowsBelow)
+		} else {
+			rows = min(rows, max(1, int((above-12)/rowH)))
+			listY = anchor.Y - (float64(rows)*rowH + 12) - 6
+		}
+		top := min(max(state.modelListTop, 0), max(0, len(state.modelList)-rows))
+		rows = min(len(state.modelList)-top, rows)
+		state.modelListRows = rows
+		listH := float64(rows)*rowH + 12
+		listX := anchor.X
+		// 弹层用不透明底色，避免下面的提示词文字透出来干扰阅读。
+		vector.FillRect(
+			screen, float32(listX), float32(listY), float32(listW), float32(listH),
+			color.RGBA{R: 18, G: 18, B: 18, A: 255}, false,
+		)
+		vector.StrokeRect(
+			screen, float32(listX), float32(listY), float32(listW), float32(listH),
+			1, cardBorderClr, false,
+		)
+		for idx := 0; idx < rows; idx++ {
+			item := clickableArea{
+				X: listX + 4, Y: listY + 6 + float64(idx)*rowH, W: listW - 8, H: rowH,
+			}
+			label := state.modelList[top+idx]
+			textClr := bodyClr
+			if isHoverArea(item) {
+				vector.FillRect(
+					screen, float32(item.X), float32(item.Y), float32(item.W), float32(item.H),
+					color.RGBA{R: 68, G: 116, B: 138, A: 120}, false,
+				)
+				textClr = colorx.SkyBlue
+			}
+			label = fitSingleLine(label, item.W-16, 18, bodyFont)
+			d.drawText(
+				screen, label, item.X+8,
+				centeredButtonTextY(label, item.Y, item.H, 18, bodyFont), 18, bodyFont, textClr,
+			)
+			ui.ModelItems = append(ui.ModelItems, item)
+		}
+		// 模型多于可见行时画一条滚动条，提示可以用滚轮翻页。
+		if len(state.modelList) > rows {
+			trackX := listX + listW - 7
+			trackY := listY + 6
+			trackH := float64(rows) * rowH
+			vector.FillRect(
+				screen, float32(trackX), float32(trackY), 3, float32(trackH),
+				color.RGBA{R: 90, G: 90, B: 90, A: 160}, false,
+			)
+			thumbH := max(24.0, trackH*float64(rows)/float64(len(state.modelList)))
+			thumbY := trackY + (trackH-thumbH)*float64(top)/
+				float64(max(1, len(state.modelList)-rows))
+			vector.FillRect(
+				screen, float32(trackX), float32(thumbY), 3, float32(thumbH),
+				colorx.SkyBlue, false,
+			)
+		}
+	}
+	drawModelList()
 
 	if states != nil {
 		states.AIGenerateUI = ui
@@ -350,6 +451,18 @@ func maskSecret(value string) string {
 	}
 	hidden := min(len(runes)-4, 24)
 	return strings.Repeat("*", hidden) + string(runes[len(runes)-4:])
+}
+
+// drawListGlyph 画三横线图标，表示「拉取可用模型列表」。
+func drawListGlyph(screen *ebiten.Image, area clickableArea, clr color.Color) {
+	cx, cy := float32(area.X+area.W/2), float32(area.Y+area.H/2)
+	for idx, dy := range []float32{-6, 0, 6} {
+		width := float32(14)
+		if idx == 2 {
+			width = 9
+		}
+		vector.FillRect(screen, cx-width/2, cy+dy-1, width, 2, clr, false)
+	}
 }
 
 // drawPasteGlyph 画一个小剪贴板图标：底板描边 + 顶部夹子。

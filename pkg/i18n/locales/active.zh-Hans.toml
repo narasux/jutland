@@ -856,6 +856,12 @@ other = "正在校验关卡…"
 other = "请填写 API Key"
 [AINeedEndpoint]
 other = "请填写 API 端点"
+[AIModelsLoading]
+other = "正在获取模型列表…"
+[AIModelsFailed]
+other = "获取模型列表失败：{{.Error}}"
+[AIModelsEmpty]
+other = "服务端没有返回可用模型"
 [AIFailed]
 other = "生成失败：{{.Error}}"
 [AIDone]

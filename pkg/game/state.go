@@ -124,13 +124,15 @@ type aiGenerateUI struct {
 	ScaleSmall            clickableArea
 	ScaleMedium           clickableArea
 	ScaleLarge            clickableArea
-	// 三个 API 输入框及其右侧的粘贴按钮。
-	EndpointInput, EndpointPaste clickableArea
-	KeyInput, KeyPaste           clickableArea
-	ModelInput, ModelPaste       clickableArea
-	NativeInput                  clickableArea
-	Generate                     clickableArea
-	Back                         clickableArea
+	// 三个 API 输入框及其右侧的粘贴按钮；模型行还多一个拉取列表按钮。
+	EndpointInput, EndpointPaste       clickableArea
+	KeyInput, KeyPaste                 clickableArea
+	ModelInput, ModelFetch, ModelPaste clickableArea
+	// ModelItems 是模型弹层当前可见项的热区，与 modelListTop 对应。
+	ModelItems  []clickableArea
+	NativeInput clickableArea
+	Generate    clickableArea
+	Back        clickableArea
 }
 
 // 关卡选择界面 UI

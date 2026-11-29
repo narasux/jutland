@@ -1,6 +1,7 @@
 package game
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -200,4 +201,45 @@ func TestStartAIGenerationRequiresEndpointAndKey(t *testing.T) {
 	require.Equal(t, aiGenFailed, g.aiGen.status)
 	require.Equal(t, i18n.Text(i18n.MsgAINeedKey), g.aiGen.message)
 	require.Nil(t, g.aiGen.resultCh)
+}
+
+// TestApplyModelFetchOpensListAndReportsErrors 验证拉取模型的结果如何反映到界面状态。
+// 场景：服务端返回模型列表时打开弹层；返回 401 或空列表时不能打开空弹层。
+// 预期：成功时 modelList 赋值、modelListOpen=true、状态回 idle；失败时弹层关闭、状态 failed 且 message 带原因。
+// 覆盖：三次直接调用 applyModelFetch（成功/错误/空列表），断言列表内容、弹层开关与状态文案。
+func TestApplyModelFetchOpensListAndReportsErrors(t *testing.T) {
+	g := &Game{aiGen: &aiGenState{}}
+	g.applyModelFetch(modelFetchResult{models: []string{"deepseek-chat", "deepseek-reasoner"}})
+	require.True(t, g.aiGen.modelListOpen)
+	require.Equal(t, []string{"deepseek-chat", "deepseek-reasoner"}, g.aiGen.modelList)
+	require.Equal(t, aiGenIdle, g.aiGen.status)
+
+	g.applyModelFetch(modelFetchResult{err: errors.New("ai HTTP 401: invalid key")})
+	require.False(t, g.aiGen.modelListOpen)
+	require.Equal(t, aiGenFailed, g.aiGen.status)
+	require.Contains(t, g.aiGen.message, "401")
+
+	g = &Game{aiGen: &aiGenState{}}
+	g.applyModelFetch(modelFetchResult{})
+	require.False(t, g.aiGen.modelListOpen)
+	require.Equal(t, aiGenFailed, g.aiGen.status)
+	require.Equal(t, i18n.Text(i18n.MsgAIModelsEmpty), g.aiGen.message)
+}
+
+// TestStartModelFetchRequiresEndpointAndKey 验证缺端点或 Key 时拉取模型在本地被拦截。
+// 场景：玩家没填 Key 或清空了端点就点拉取模型图标。
+// 预期：不进入 fetching 状态、没有结果通道，status=failed 并给出对应提示。
+// 覆盖：两次构造只缺 Key/只缺端点 的 Game，调用 startModelFetch 后断言状态与通道。
+func TestStartModelFetchRequiresEndpointAndKey(t *testing.T) {
+	g := &Game{aiGen: &aiGenState{apiEndpoint: aigen.DefaultEndpoint}}
+	g.startModelFetch()
+	require.False(t, g.aiGen.modelFetching)
+	require.Nil(t, g.aiGen.modelFetchCh)
+	require.Equal(t, aiGenFailed, g.aiGen.status)
+	require.Equal(t, i18n.Text(i18n.MsgAINeedKey), g.aiGen.message)
+
+	g = &Game{aiGen: &aiGenState{apiKey: "k"}}
+	g.startModelFetch()
+	require.False(t, g.aiGen.modelFetching)
+	require.Equal(t, i18n.Text(i18n.MsgAINeedEndpoint), g.aiGen.message)
 }

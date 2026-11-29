@@ -856,6 +856,12 @@ other = "ミッションを検証中…"
 other = "API キーを入力してください"
 [AINeedEndpoint]
 other = "API エンドポイントを入力してください"
+[AIModelsLoading]
+other = "モデル一覧を取得中…"
+[AIModelsFailed]
+other = "モデル一覧の取得に失敗しました：{{.Error}}"
+[AIModelsEmpty]
+other = "利用可能なモデルが返されませんでした"
 [AIFailed]
 other = "生成に失敗しました：{{.Error}}"
 [AIDone]

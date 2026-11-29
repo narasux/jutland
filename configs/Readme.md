@@ -1049,6 +1049,7 @@ PYTHONPYCACHEPREFIX=/tmp/jutland_pycache python3 -m py_compile \
 - 生成/保存/删除按钮和生成结果提示都在右侧详情卡底部同一行，底部主操作区只保留「开始任务 / 返回 / 阵营」。
 - 生成界面预填 DeepSeek 官方端点 `https://api.deepseek.com/chat/completions` 与模型 `deepseek-chat`；API Key 启动时从 `DEEPSEEK_API_KEY` 读取，读不到时由玩家在界面填写。
 - 三个输入框（API 端点 / API Key / 模型）支持任意 OpenAI 兼容的 `chat/completions` 服务；服务端不支持 `response_format=json_object` 时会自动去掉该字段重试一次。
+- 模型输入框右侧的列表图标会请求 `GET <端点同源>/models`（Bearer 鉴权）并弹出可选模型：滚轮翻页、点击选中；服务端未实现该接口时在状态行提示错误。
 - 端点、Key 与模型只保存在当前进程内存里，不写入 `game_settings.json5`；每次重启都需要重新填写自定义值。输入框右侧的剪贴板图标可直接粘贴，Key 失焦时只显示末尾 4 位。
 - Ebiten 没有输入法支持，游戏内文本框只能输入 ASCII；点「多行输入」会用系统文本编辑器打开一个提示词临时文件（macOS TextEdit / Windows 记事本 / Linux `$EDITOR` 或 `xdg-open`），可多行、可粘贴；保存后游戏自动读取。
 - 生成结果会先做本地校验与自动修复：落陆舰船吸附到最近可航行格、目录外舰名/机型丢弃、重算双方镜头质心、
