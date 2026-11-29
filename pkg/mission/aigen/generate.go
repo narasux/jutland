@@ -34,7 +34,7 @@ func Generate(ctx context.Context, opts Options) (Result, error) {
 	var lastFixes []string
 	var usage Usage
 	for attempt := 1; attempt <= maxAttempts; attempt++ {
-		content, gotUsage, chatErr := chatCompletion(ctx, messages, 0.6, 8192)
+		content, gotUsage, chatErr := chatCompletion(ctx, opts.API, messages, 0.6, 8192)
 		if chatErr != nil {
 			return Result{}, chatErr
 		}
@@ -73,7 +73,7 @@ func Generate(ctx context.Context, opts Options) (Result, error) {
 		}
 		md := missions[0]
 		_ = os.WriteFile(filepath.Join(artifactDir, "mission.json5"), data, 0o644)
-		writeArtifactMeta(artifactDir, attempt, startedAt, usage, fixes, nil)
+		writeArtifactMeta(artifactDir, attempt, startedAt, opts.API.Normalize().Model, usage, fixes, nil)
 
 		return Result{
 			Mission:     md.Name,
@@ -86,7 +86,7 @@ func Generate(ctx context.Context, opts Options) (Result, error) {
 			GeneratedAt: startedAt,
 		}, nil
 	}
-	writeArtifactMeta(artifactDir, maxAttempts, startedAt, usage, lastFixes, lastErr)
+	writeArtifactMeta(artifactDir, maxAttempts, startedAt, opts.API.Normalize().Model, usage, lastFixes, lastErr)
 	return Result{}, fmt.Errorf("模型输出未通过校验（已重试 %d 次）：%w", maxAttempts-1, lastErr)
 }
 
@@ -128,11 +128,12 @@ func recordValidation(dir string, attempt int, fixes []string, err error) {
 	_ = os.WriteFile(filepath.Join(dir, fmt.Sprintf("validation-%d.json", attempt)), data, 0o644)
 }
 
+// writeArtifactMeta 记录本次生成的模型、耗时与用量；端点与 API key 属于敏感信息，不写入留档。
 func writeArtifactMeta(
-	dir string, attempt int, startedAt time.Time, usage Usage, fixes []string, err error,
+	dir string, attempt int, startedAt time.Time, model string, usage Usage, fixes []string, err error,
 ) {
 	payload := map[string]any{
-		"model":      deepSeekModel,
+		"model":      model,
 		"attempts":   attempt,
 		"startedAt":  startedAt.Format(time.RFC3339),
 		"durationMs": time.Since(startedAt).Milliseconds(),

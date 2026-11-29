@@ -832,6 +832,14 @@ other = "小規模"
 other = "中規模"
 [AIScaleLarge]
 other = "大規模"
+[AIEndpoint]
+other = "API 端點"
+[AIAPIKey]
+other = "API Key"
+[AIModel]
+other = "模型"
+[AIKeyPlaceholder]
+other = "未設定，請貼上 API Key"
 [AIPrompt]
 other = "關卡需求描述"
 [AIInputHint]
@@ -841,11 +849,13 @@ other = "多行輸入"
 [AIGenerate]
 other = "產生"
 [AIGenerating]
-other = "正在呼叫 DeepSeek 產生關卡…"
+other = "正在呼叫模型產生關卡…"
 [AIVerifying]
 other = "正在驗證關卡…"
 [AINeedKey]
-other = "未設定 DEEPSEEK_API_KEY，無法產生"
+other = "請填寫 API Key"
+[AINeedEndpoint]
+other = "請填寫 API 端點"
 [AIFailed]
 other = "產生失敗：{{.Error}}"
 [AIDone]

@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -18,8 +19,8 @@ import (
 // TestGenerateRetriesAfterInvalidResponse 验证模型返回非法 JSON 时会带错误反馈重试一次。
 // 场景：DeepSeek 第一次返回纯文本，第二次返回合法关卡；玩家选择珍珠港、美国对日本、小规模。
 // 预期：Generate 返回 Attempts=2 的合法关卡，任务名以 AI_ 开头，项目目录里留下 prompt 与两次响应。
-// 覆盖：httptest 模拟 DeepSeek，断言请求 model=deepseek-chat、response_format=json_object、
-// 第二次请求包含"未通过校验"反馈；ConfigBaseDir/BaseDir 指向临时目录并恢复。
+// 覆盖：httptest 模拟 OpenAI 兼容服务，断言请求带 Bearer key、自定义 model、response_format=json_object、
+// 第二次请求包含"未通过校验"反馈；meta.json 只记录 model 不记录端点与 key；BaseDir 指向临时目录。
 func TestGenerateRetriesAfterInvalidResponse(t *testing.T) {
 	cfg := mapCfg(t, "pearl_harbor")
 	seaX, seaY := findCell(t, cfg, false)
@@ -52,7 +53,7 @@ func TestGenerateRetriesAfterInvalidResponse(t *testing.T) {
 		require.Equal(t, "Bearer test-key", r.Header.Get("Authorization"))
 		var req chatRequest
 		require.NoError(t, json.NewDecoder(r.Body).Decode(&req))
-		require.Equal(t, deepSeekModel, req.Model)
+		require.Equal(t, "custom-model", req.Model)
 		require.Equal(t, "json_object", req.ResponseFormat.Type)
 		content := validObject
 		if requests == 1 {
@@ -67,10 +68,6 @@ func TestGenerateRetriesAfterInvalidResponse(t *testing.T) {
 		})
 	}))
 	defer server.Close()
-	oldEndpoint := deepSeekEndpoint
-	deepSeekEndpoint = server.URL
-	t.Cleanup(func() { deepSeekEndpoint = oldEndpoint })
-	t.Setenv("DEEPSEEK_API_KEY", "test-key")
 
 	oldBaseDir := config.BaseDir
 	config.BaseDir = t.TempDir()
@@ -78,6 +75,7 @@ func TestGenerateRetriesAfterInvalidResponse(t *testing.T) {
 
 	result, err := Generate(context.Background(), Options{
 		MapName: "pearl_harbor", AllyNation: "us", EnemyNation: "jp", Scale: ScaleSmall,
+		API: APIConfig{Endpoint: server.URL, APIKey: "test-key", Model: "custom-model"},
 	})
 	require.NoError(t, err)
 	require.Equal(t, 2, requests)
@@ -90,4 +88,11 @@ func TestGenerateRetriesAfterInvalidResponse(t *testing.T) {
 	entries, err := os.ReadDir(config.BaseDir + "/reports/ai-missions")
 	require.NoError(t, err)
 	require.Len(t, entries, 1)
+	metaPath := filepath.Join(config.BaseDir, "reports", "ai-missions", entries[0].Name(), "meta.json")
+	meta, err := os.ReadFile(metaPath)
+	require.NoError(t, err)
+	require.Contains(t, string(meta), `"model": "custom-model"`)
+	// 留档不能带出敏感信息：端点与 API key 都不允许出现。
+	require.NotContains(t, string(meta), server.URL)
+	require.NotContains(t, string(meta), "test-key")
 }

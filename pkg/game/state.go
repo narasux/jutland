@@ -124,9 +124,13 @@ type aiGenerateUI struct {
 	ScaleSmall            clickableArea
 	ScaleMedium           clickableArea
 	ScaleLarge            clickableArea
-	NativeInput           clickableArea
-	Generate              clickableArea
-	Back                  clickableArea
+	// 三个 API 输入框及其右侧的粘贴按钮。
+	EndpointInput, EndpointPaste clickableArea
+	KeyInput, KeyPaste           clickableArea
+	ModelInput, ModelPaste       clickableArea
+	NativeInput                  clickableArea
+	Generate                     clickableArea
+	Back                         clickableArea
 }
 
 // 关卡选择界面 UI

@@ -838,6 +838,14 @@ other = "Малый"
 other = "Средний"
 [AIScaleLarge]
 other = "Большой"
+[AIEndpoint]
+other = "API-эндпоинт"
+[AIAPIKey]
+other = "API-ключ"
+[AIModel]
+other = "Модель"
+[AIKeyPlaceholder]
+other = "Не задан — вставьте API-ключ"
 [AIPrompt]
 other = "Описание задачи"
 [AIInputHint]
@@ -847,11 +855,13 @@ other = "Многострочный ввод"
 [AIGenerate]
 other = "Сгенерировать"
 [AIGenerating]
-other = "Генерация миссии через DeepSeek…"
+other = "Генерация миссии моделью…"
 [AIVerifying]
 other = "Проверка миссии…"
 [AINeedKey]
-other = "DEEPSEEK_API_KEY не задан"
+other = "Укажите API-ключ"
+[AINeedEndpoint]
+other = "Укажите API-эндпоинт"
 [AIFailed]
 other = "Не удалось сгенерировать: {{.Error}}"
 [AIDone]

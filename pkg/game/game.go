@@ -267,6 +267,11 @@ func (g *Game) handleUIEscape() bool {
 		}
 		return false
 	case GameModeAIGenerate:
+		// 正在编辑 API 输入框时，Esc 只退出编辑，不关闭生成页。
+		if g.aiGen != nil && g.aiGen.focusField != aiFocusNone {
+			g.aiGen.focusField = aiFocusNone
+			return true
+		}
 		g.closeAIGenerate()
 		return true
 	default:

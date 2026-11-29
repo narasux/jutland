@@ -22,6 +22,10 @@ import (
 const (
 	// aiPromptMaxRunes 限制提示词长度，避免把整篇文档塞进请求。
 	aiPromptMaxRunes = 1000
+	// aiEndpointMaxRunes / aiKeyMaxRunes / aiModelMaxRunes 限制三个 API 输入框的长度。
+	aiEndpointMaxRunes = 512
+	aiKeyMaxRunes      = 512
+	aiModelMaxRunes    = 128
 	// aiGenerateTimeout 是单次生成的上下文超时（含一次重试）。
 	aiGenerateTimeout = 5 * time.Minute
 )
@@ -41,12 +45,30 @@ type aiGenResult struct {
 	err    error
 }
 
+// aiGenFocus 标识当前正在编辑的 API 输入框；零值表示没有输入框获得焦点。
+type aiGenFocus int
+
+const (
+	aiFocusNone aiGenFocus = iota
+	aiFocusEndpoint
+	aiFocusKey
+	aiFocusModel
+)
+
 // aiGenState 是 AI 生成界面的全部状态；生成/对话框都在 goroutine 里执行，这里只保存句柄。
 type aiGenState struct {
 	mapIndex   int
 	allyIndex  int
 	enemyIndex int
 	scaleIndex int
+
+	// apiEndpoint / apiKey / apiModel 是本次运行内的 OpenAI 兼容端点配置。
+	// 只保存在内存：不写 game_settings.json5，重新进生成页也不覆盖玩家改过的值。
+	apiEndpoint string
+	apiKey      string
+	apiModel    string
+	// focusField 是当前获得键盘焦点的 API 输入框；未聚焦时按键继续编辑提示词。
+	focusField aiGenFocus
 
 	prompt string
 	status aiGenStatus
@@ -106,8 +128,11 @@ func newAIGenState() *aiGenState {
 	}
 	return &aiGenState{
 		mapIndex: mapIndex, allyIndex: allyIndex, enemyIndex: enemyIndex, scaleIndex: scaleIndex,
-		pending: map[string]aigen.Result{},
-		saved:   map[string]bool{},
+		apiEndpoint: aigen.DefaultEndpoint,
+		apiKey:      strings.TrimSpace(os.Getenv("DEEPSEEK_API_KEY")),
+		apiModel:    aigen.DefaultModel,
+		pending:     map[string]aigen.Result{},
+		saved:       map[string]bool{},
 	}
 }
 
@@ -157,7 +182,61 @@ func (s *aiGenState) options() aigen.Options {
 		EnemyNation: string(s.enemyNation()),
 		Scale:       s.scale(),
 		Prompt:      strings.TrimSpace(s.prompt),
+		API: aigen.APIConfig{
+			Endpoint: s.apiEndpoint, APIKey: s.apiKey, Model: s.apiModel,
+		},
 	}
+}
+
+// apiField 返回输入框绑定的字段与长度上限；aiFocusNone 返回 nil。
+func (s *aiGenState) apiField(field aiGenFocus) (*string, int) {
+	switch field {
+	case aiFocusEndpoint:
+		return &s.apiEndpoint, aiEndpointMaxRunes
+	case aiFocusKey:
+		return &s.apiKey, aiKeyMaxRunes
+	case aiFocusModel:
+		return &s.apiModel, aiModelMaxRunes
+	default:
+		return nil, 0
+	}
+}
+
+// apiFieldText 返回输入框当前文本，供绘制使用。
+func (s *aiGenState) apiFieldText(field aiGenFocus) string {
+	value, _ := s.apiField(field)
+	if value == nil {
+		return ""
+	}
+	return *value
+}
+
+// appendAPIInput 把键入字符追加到当前聚焦的输入框，并按字符数截断。
+func (s *aiGenState) appendAPIInput(text string) {
+	value, limit := s.apiField(s.focusField)
+	if value == nil {
+		return
+	}
+	*value = limitRunes(*value+text, limit)
+}
+
+// dropAPIInput 删除当前聚焦输入框的最后一个字符。
+func (s *aiGenState) dropAPIInput() {
+	value, _ := s.apiField(s.focusField)
+	if value == nil {
+		return
+	}
+	*value = dropLastRune(*value)
+}
+
+// pasteAPIField 用剪贴板内容替换指定输入框，并把焦点移过去方便核对。
+func (s *aiGenState) pasteAPIField(field aiGenFocus, text string) {
+	value, limit := s.apiField(field)
+	if value == nil {
+		return
+	}
+	*value = limitRunes(singleLineText(text), limit)
+	s.focusField = field
 }
 
 // openAIGenerate 从选关页进入生成界面，并记住返回位置。
@@ -270,6 +349,10 @@ func (g *Game) handleAIGenInput() {
 		return
 	}
 	if isMouseButtonLeftJustPressed() {
+		if g.handleAIGenAPIClick(ui) {
+			return
+		}
+		g.aiGen.focusField = aiFocusNone
 		switch {
 		case isHoverArea(ui.MapLeft):
 			g.aiGen.cycleMap(-1)
@@ -300,6 +383,10 @@ func (g *Game) handleAIGenInput() {
 	if g.aiGen.status == aiGenGenerating {
 		return
 	}
+	if g.aiGen.focusField != aiFocusNone {
+		g.handleAIGenAPIKeyboard()
+		return
+	}
 	if chars := ebiten.AppendInputChars(nil); len(chars) > 0 {
 		printable := make([]rune, 0, len(chars))
 		for _, chr := range chars {
@@ -321,6 +408,53 @@ func (g *Game) handleAIGenInput() {
 	}
 }
 
+// handleAIGenAPIClick 处理三个 API 输入框与粘贴图标；返回 true 表示点击已被消费。
+// 点击其它区域由调用方清除焦点，避免键盘输入同时落到输入框和提示词上。
+func (g *Game) handleAIGenAPIClick(ui *aiGenerateUI) bool {
+	switch {
+	case isHoverArea(ui.EndpointInput):
+		g.aiGen.focusField = aiFocusEndpoint
+	case isHoverArea(ui.EndpointPaste):
+		g.aiGen.pasteAPIField(aiFocusEndpoint, readClipboard())
+	case isHoverArea(ui.KeyInput):
+		g.aiGen.focusField = aiFocusKey
+	case isHoverArea(ui.KeyPaste):
+		g.aiGen.pasteAPIField(aiFocusKey, readClipboard())
+	case isHoverArea(ui.ModelInput):
+		g.aiGen.focusField = aiFocusModel
+	case isHoverArea(ui.ModelPaste):
+		g.aiGen.pasteAPIField(aiFocusModel, readClipboard())
+	default:
+		return false
+	}
+	return true
+}
+
+// handleAIGenAPIKeyboard 把按键送进聚焦的 API 输入框；Enter 只退出编辑，不会误触发生成。
+func (g *Game) handleAIGenAPIKeyboard() {
+	if chars := ebiten.AppendInputChars(nil); len(chars) > 0 {
+		printable := make([]rune, 0, len(chars))
+		for _, chr := range chars {
+			if chr >= 0x20 && chr != 0x7f {
+				printable = append(printable, chr)
+			}
+		}
+		if len(printable) > 0 {
+			g.aiGen.appendAPIInput(string(printable))
+		}
+	}
+	if inpututil.IsKeyJustPressed(ebiten.KeyBackspace) {
+		g.aiGen.dropAPIInput()
+	}
+	if inpututil.IsKeyJustPressed(ebiten.KeyV) &&
+		(ebiten.IsKeyPressed(ebiten.KeyControl) || ebiten.IsKeyPressed(ebiten.KeyMeta)) {
+		g.aiGen.pasteAPIField(g.aiGen.focusField, readClipboard())
+	}
+	if inpututil.IsKeyJustPressed(ebiten.KeyEnter) {
+		g.aiGen.focusField = aiFocusNone
+	}
+}
+
 func (g *Game) startAIGeneration() {
 	if g.aiGen.status == aiGenGenerating {
 		return
@@ -332,11 +466,17 @@ func (g *Game) startAIGeneration() {
 			g.aiGen.status = aiGenIdle
 		}
 	}
-	if strings.TrimSpace(os.Getenv("DEEPSEEK_API_KEY")) == "" {
+	if strings.TrimSpace(g.aiGen.apiEndpoint) == "" {
+		g.aiGen.status = aiGenFailed
+		g.aiGen.message = i18n.Text(i18n.MsgAINeedEndpoint)
+		return
+	}
+	if strings.TrimSpace(g.aiGen.apiKey) == "" {
 		g.aiGen.status = aiGenFailed
 		g.aiGen.message = i18n.Text(i18n.MsgAINeedKey)
 		return
 	}
+	g.aiGen.focusField = aiFocusNone
 	opts := g.aiGen.options()
 	ctx, cancel := context.WithTimeout(context.Background(), aiGenerateTimeout)
 	g.aiGen.cancel = cancel

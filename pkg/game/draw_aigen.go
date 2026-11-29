@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/hajimehoshi/ebiten/v2"
+	"github.com/hajimehoshi/ebiten/v2/text/v2"
 	"github.com/hajimehoshi/ebiten/v2/vector"
 
 	"github.com/narasux/jutland/pkg/i18n"
@@ -16,7 +17,7 @@ import (
 )
 
 // drawAIGenerate 绘制 AI 生成界面，并同步点击热区。
-// 界面为表单：地图、双方国家、舰队规模、补充说明 + 系统输入框/粘贴/生成/返回。
+// 界面为表单：地图、双方国家、舰队规模、API 端点/Key/模型、补充说明 + 多行输入/生成/返回。
 func (d *Drawer) drawAIGenerate(
 	screen *ebiten.Image, state *aiGenState, states *objStates,
 ) {
@@ -43,15 +44,8 @@ func (d *Drawer) drawAIGenerate(
 	titleFont := font.LocalizedUI(font.Hang)
 	bodyFont := font.LocalizedUI(font.Kai)
 	d.drawText(screen, i18n.Text(i18n.MsgAIGenerateTitle), 60, 64, 40, titleFont, titleClr)
-	// 非英文输入提示可能较长（俄语/英语），最多折两行。
-	for idx, line := range wrapText(i18n.Text(i18n.MsgAIInputHint), screenW-120, 18) {
-		if idx >= 2 {
-			break
-		}
-		d.drawText(screen, line, 60, 108+float64(idx)*22, 18, bodyFont, subtitleClr)
-	}
 
-	cardX, cardY := 60.0, 150.0
+	cardX, cardY := 60.0, 120.0
 	cardW := screenW - 120
 	cardH := max(360.0, screenH-cardY-60)
 	vector.FillRect(screen, float32(cardX), float32(cardY), float32(cardW), float32(cardH), cardFillClr, false)
@@ -68,13 +62,15 @@ func (d *Drawer) drawAIGenerate(
 	for _, label := range []string{
 		i18n.Text(i18n.MsgAIMap), i18n.Text(i18n.MsgAIAllyNation),
 		i18n.Text(i18n.MsgAIEnemyNation), i18n.Text(i18n.MsgAIScale),
+		i18n.Text(i18n.MsgAIEndpoint), i18n.Text(i18n.MsgAIAPIKey), i18n.Text(i18n.MsgAIModel),
 		i18n.Text(i18n.MsgAIPrompt),
 	} {
 		labelWidth = max(labelWidth, layout.CalcTextWidth(label, labelSize, titleFont))
 	}
 	controlX := labelX + labelWidth + 24
 	arrowSize := 34.0
-	rowGap := min(max((cardH-250)/5, 44), 60)
+	// 地图、双方国家、规模、API 三行共 7 行控件；剩下的高度留给提示词区。
+	rowGap := min(max((cardH-250)/7, 44), 60)
 	rowY := cardY + 40
 
 	ui := &aiGenerateUI{}
@@ -161,6 +157,73 @@ func (d *Drawer) drawAIGenerate(
 		*item.area = button
 		scaleX += button.W + 10
 	}
+	rowY += rowGap
+
+	// API 端点 / Key / 模型：单行输入框，右侧图标把剪贴板内容粘进来。
+	drawAPIInputRow := func(
+		label string, field aiGenFocus, masked bool, placeholder string, y float64,
+		input, paste *clickableArea,
+	) {
+		d.drawText(screen, label, labelX, y+6, labelSize, titleFont, labelClr)
+		pasteSize := arrowSize
+		inputW := contentRight - controlX - pasteSize - 8
+		in := clickableArea{X: controlX, Y: y, W: inputW, H: pasteSize}
+		pa := clickableArea{X: controlX + inputW + 8, Y: y, W: pasteSize, H: pasteSize}
+		focused := state.focusField == field
+		borderClr := cardBorderClr
+		if focused || isHoverArea(in) {
+			borderClr = colorx.SkyBlue
+		}
+		vector.FillRect(
+			screen, float32(in.X), float32(in.Y), float32(in.W), float32(in.H),
+			color.RGBA{R: 10, G: 10, B: 10, A: 120}, false,
+		)
+		vector.StrokeRect(
+			screen, float32(in.X), float32(in.Y), float32(in.W), float32(in.H),
+			1, borderClr, false,
+		)
+
+		value := state.apiFieldText(field)
+		textClr := bodyClr
+		display := value
+		if masked && !focused && value != "" {
+			display = maskSecret(value)
+		}
+		if display == "" {
+			display, textClr = placeholder, subtitleClr
+		}
+		display = fitSingleLine(display, in.W-20, 18, bodyFont)
+		d.drawText(
+			screen, display, in.X+10,
+			centeredButtonTextY(display, in.Y, in.H, 18, bodyFont), 18, bodyFont, textClr,
+		)
+
+		pasteClr := cardBorderClr
+		if isHoverArea(pa) {
+			pasteClr = colorx.SkyBlue
+		}
+		vector.StrokeRect(
+			screen, float32(pa.X), float32(pa.Y), float32(pa.W), float32(pa.H),
+			1, pasteClr, false,
+		)
+		drawPasteGlyph(screen, pa, pasteClr)
+		*input, *paste = in, pa
+	}
+
+	drawAPIInputRow(
+		i18n.Text(i18n.MsgAIEndpoint), aiFocusEndpoint, false, "", rowY,
+		&ui.EndpointInput, &ui.EndpointPaste,
+	)
+	rowY += rowGap
+	drawAPIInputRow(
+		i18n.Text(i18n.MsgAIAPIKey), aiFocusKey, true, i18n.Text(i18n.MsgAIKeyPlaceholder),
+		rowY, &ui.KeyInput, &ui.KeyPaste,
+	)
+	rowY += rowGap
+	drawAPIInputRow(
+		i18n.Text(i18n.MsgAIModel), aiFocusModel, false, "", rowY,
+		&ui.ModelInput, &ui.ModelPaste,
+	)
 	rowY += rowGap
 
 	// 补充说明输入区
@@ -261,6 +324,39 @@ func (d *Drawer) drawAIGenerate(
 	if states != nil {
 		states.AIGenerateUI = ui
 	}
+}
+
+// fitSingleLine 在单行输入框内显示文本：超宽时从左侧截断并加省略号。
+func fitSingleLine(value string, maxWidth, fontSize float64, face *text.GoTextFaceSource) string {
+	if layout.CalcTextWidth(value, fontSize, face) <= maxWidth {
+		return value
+	}
+	runes := []rune(value)
+	for start := 1; start < len(runes); start++ {
+		candidate := "..." + string(runes[start:])
+		if layout.CalcTextWidth(candidate, fontSize, face) <= maxWidth {
+			return candidate
+		}
+	}
+	return ""
+}
+
+// maskSecret 用星号遮住密钥，只保留末尾 4 个字符方便核对。
+// 用 ASCII 星号而不是圆点：Kai/Hang 字体没有 U+2022，缺失字形会让遮罩显示成空白。
+func maskSecret(value string) string {
+	runes := []rune(value)
+	if len(runes) <= 4 {
+		return strings.Repeat("*", len(runes))
+	}
+	hidden := min(len(runes)-4, 24)
+	return strings.Repeat("*", hidden) + string(runes[len(runes)-4:])
+}
+
+// drawPasteGlyph 画一个小剪贴板图标：底板描边 + 顶部夹子。
+func drawPasteGlyph(screen *ebiten.Image, area clickableArea, clr color.Color) {
+	cx, cy := float32(area.X+area.W/2), float32(area.Y+area.H/2)
+	vector.StrokeRect(screen, cx-7, cy-6, 14, 18, 1, clr, false)
+	vector.FillRect(screen, cx-4, cy-9, 8, 6, clr, false)
 }
 
 func localizedMapName(name string) string {

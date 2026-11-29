@@ -56,6 +56,8 @@ type Options struct {
 	Scale Scale
 	// Prompt 玩家补充说明（可为空）。
 	Prompt string
+	// API 本次生成使用的 OpenAI 兼容端点；来自界面输入，只在内存里传递。
+	API APIConfig
 }
 
 // Result 是生成并通过校验后的关卡。

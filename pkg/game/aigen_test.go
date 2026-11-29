@@ -4,14 +4,18 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/narasux/jutland/pkg/i18n"
 	"github.com/narasux/jutland/pkg/mission/aigen"
 	objUnit "github.com/narasux/jutland/pkg/mission/object/unit"
+	"github.com/narasux/jutland/pkg/resources/font"
 	"github.com/narasux/jutland/pkg/resources/mapcfg"
+	"github.com/narasux/jutland/pkg/utils/layout"
 )
 
 // TestAIGenStateCyclesOptions 验证生成界面的地图/国家/规模选择会循环且能组装成请求参数。
@@ -126,4 +130,74 @@ func TestPromptEditorCommandPerOS(t *testing.T) {
 		require.NotEmpty(t, cmd.Args)
 		require.Equal(t, "/tmp/prompt.txt", cmd.Args[len(cmd.Args)-1])
 	}
+}
+
+// TestAIGenAPIFieldsDefaultAndEdit 验证 API 输入框的默认值、环境变量与编辑行为。
+// 场景：启动时环境变量里有 DEEPSEEK_API_KEY；玩家在端点/Key/模型输入框里追加、退格、粘贴后再次进入生成页。
+// 预期：默认预填官方端点与 deepseek-chat，Key 取环境变量；编辑只作用于聚焦字段并按字符截断；
+// 粘贴把多行剪贴板压成单行并替换字段；同一份 state 复用时保留玩家改过的值。失败意味着自定义配置会被重置。
+// 覆盖：t.Setenv 设置/清空 Key 各构造一次 state，再对三个字段做追加、退格、粘贴与读取断言。
+func TestAIGenAPIFieldsDefaultAndEdit(t *testing.T) {
+	t.Setenv("DEEPSEEK_API_KEY", "env-key")
+	state := newAIGenState()
+	require.Equal(t, aigen.DefaultEndpoint, state.apiEndpoint)
+	require.Equal(t, aigen.DefaultModel, state.apiModel)
+	require.Equal(t, "env-key", state.apiKey)
+	require.Equal(t, aiFocusNone, state.focusField)
+
+	state.focusField = aiFocusKey
+	state.appendAPIInput("-suffix")
+	require.Equal(t, "env-key-suffix", state.apiKey)
+	state.dropAPIInput()
+	require.Equal(t, "env-key-suffi", state.apiKey)
+
+	state.pasteAPIField(aiFocusEndpoint, " https://proxy.example/v1/chat/completions\n")
+	require.Equal(t, "https://proxy.example/v1/chat/completions", state.apiEndpoint)
+	require.Equal(t, aiFocusEndpoint, state.focusField)
+	require.Equal(t, "env-key-suffi", state.apiFieldText(aiFocusKey))
+
+	// 状态挂在 Game.aiGen 上复用：再次进页面不能把玩家填的值重置回默认。
+	require.Equal(t, "https://proxy.example/v1/chat/completions", state.apiFieldText(aiFocusEndpoint))
+	require.Equal(t, aigen.DefaultModel, state.apiFieldText(aiFocusModel))
+
+	t.Setenv("DEEPSEEK_API_KEY", "")
+	require.Equal(t, "", newAIGenState().apiKey)
+}
+
+// TestAIGenAPIPasteAndMaskHelpers 验证密钥遮罩、剪贴板单行化与单行截断。
+// 场景：Key 失焦时用 ASCII 星号遮住并只显示末尾 4 位；剪贴板内容常带换行与首尾空白；端点/模型可能比输入框宽。
+// 预期：maskSecret 对短 Key 全遮、长 Key 保留末 4 位；singleLineText 去换行与首尾空白；
+// fitSingleLine 对超宽文本从左侧截断并以 ... 开头，宽度不超过限制。
+// 覆盖：四个长度不同的 Key、带 CRLF 的 URL、200 字符长串，分别断言字符串与宽度。
+func TestAIGenAPIPasteAndMaskHelpers(t *testing.T) {
+	require.Equal(t, "****", maskSecret("abcd"))
+	require.Equal(t, strings.Repeat("*", 9)+"7890", maskSecret("sk-1234567890"))
+	require.Equal(t, "https://x/v1", singleLineText(" https://x/v1\r\n"))
+
+	face := font.LocalizedUI(font.Kai)
+	require.Equal(t, "short", fitSingleLine("short", 1000, 18, face))
+	fitted := fitSingleLine(strings.Repeat("a", 200), 120, 18, face)
+	require.True(t, strings.HasPrefix(fitted, "..."))
+	require.True(t, strings.HasSuffix(fitted, "a"))
+	require.LessOrEqual(t, layout.CalcTextWidth(fitted, 18, face), 120.0)
+}
+
+// TestStartAIGenerationRequiresEndpointAndKey 验证缺端点或 Key 时给出对应提示且不发起请求。
+// 场景：玩家清空端点或 API Key 就点生成；必须在本地拦截，不能起 goroutine。
+// 预期：状态变为 aiGenFailed，message 为对应 i18n 文案，resultCh 保持 nil。
+// 覆盖：两次构造只缺端点/只缺 Key 的 Game，调用 startAIGeneration 后断言状态、文案与 resultCh。
+func TestStartAIGenerationRequiresEndpointAndKey(t *testing.T) {
+	g := &Game{aiGen: &aiGenState{apiKey: "k", apiModel: aigen.DefaultModel}}
+	g.startAIGeneration()
+	require.Equal(t, aiGenFailed, g.aiGen.status)
+	require.Equal(t, i18n.Text(i18n.MsgAINeedEndpoint), g.aiGen.message)
+	require.Nil(t, g.aiGen.resultCh)
+
+	g = &Game{aiGen: &aiGenState{
+		apiEndpoint: aigen.DefaultEndpoint, apiKey: "  ", apiModel: aigen.DefaultModel,
+	}}
+	g.startAIGeneration()
+	require.Equal(t, aiGenFailed, g.aiGen.status)
+	require.Equal(t, i18n.Text(i18n.MsgAINeedKey), g.aiGen.message)
+	require.Nil(t, g.aiGen.resultCh)
 }

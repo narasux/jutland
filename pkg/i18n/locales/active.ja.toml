@@ -832,6 +832,14 @@ other = "小規模"
 other = "中規模"
 [AIScaleLarge]
 other = "大規模"
+[AIEndpoint]
+other = "API エンドポイント"
+[AIAPIKey]
+other = "API キー"
+[AIModel]
+other = "モデル"
+[AIKeyPlaceholder]
+other = "未設定です。API キーを貼り付けてください"
 [AIPrompt]
 other = "ミッション要件"
 [AIInputHint]
@@ -841,11 +849,13 @@ other = "複数行入力"
 [AIGenerate]
 other = "生成"
 [AIGenerating]
-other = "DeepSeek でミッションを生成中…"
+other = "モデルでミッションを生成中…"
 [AIVerifying]
 other = "ミッションを検証中…"
 [AINeedKey]
-other = "DEEPSEEK_API_KEY が未設定です"
+other = "API キーを入力してください"
+[AINeedEndpoint]
+other = "API エンドポイントを入力してください"
 [AIFailed]
 other = "生成に失敗しました：{{.Error}}"
 [AIDone]

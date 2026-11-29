@@ -15,7 +15,7 @@ import (
 // 场景：全屏 1920×1080 与 1280×720 两种窗口，俄语等长标签会把控件列右推，布局容易挤出屏幕。
 // 预期：所有热区都有正宽高、落在屏幕内，左右箭头/规模/输入/生成/返回按阅读顺序排列；
 // 失败意味着按钮重叠或出屏，玩家点不到生成或返回。
-// 覆盖：两种分辨率各绘制一次 ebiten 画布，遍历 AIGenerateUI 的 11 个热区做边界与顺序断言。
+// 覆盖：两种分辨率各绘制一次 ebiten 画布，遍历 AIGenerateUI 的 17 个热区做边界与顺序断言。
 func TestDrawAIGenerateLaysOutControlsInsideScreen(t *testing.T) {
 	for _, size := range [][2]int{{1920, 1080}, {1280, 720}} {
 		t.Run(fmt.Sprintf("%dx%d", size[0], size[1]), func(t *testing.T) {
@@ -28,18 +28,24 @@ func TestDrawAIGenerateLaysOutControlsInsideScreen(t *testing.T) {
 			require.NotNil(t, ui)
 			width, height := float64(size[0]), float64(size[1])
 			areas := map[string]clickableArea{
-				"map-left":     ui.MapLeft,
-				"map-right":    ui.MapRight,
-				"ally-left":    ui.AllyLeft,
-				"ally-right":   ui.AllyRight,
-				"enemy-left":   ui.EnemyLeft,
-				"enemy-right":  ui.EnemyRight,
-				"scale-small":  ui.ScaleSmall,
-				"scale-medium": ui.ScaleMedium,
-				"scale-large":  ui.ScaleLarge,
-				"native-input": ui.NativeInput,
-				"generate":     ui.Generate,
-				"back":         ui.Back,
+				"map-left":       ui.MapLeft,
+				"map-right":      ui.MapRight,
+				"ally-left":      ui.AllyLeft,
+				"ally-right":     ui.AllyRight,
+				"enemy-left":     ui.EnemyLeft,
+				"enemy-right":    ui.EnemyRight,
+				"scale-small":    ui.ScaleSmall,
+				"scale-medium":   ui.ScaleMedium,
+				"scale-large":    ui.ScaleLarge,
+				"endpoint":       ui.EndpointInput,
+				"endpoint-paste": ui.EndpointPaste,
+				"key":            ui.KeyInput,
+				"key-paste":      ui.KeyPaste,
+				"model":          ui.ModelInput,
+				"model-paste":    ui.ModelPaste,
+				"native-input":   ui.NativeInput,
+				"generate":       ui.Generate,
+				"back":           ui.Back,
 			}
 			for name, area := range areas {
 				require.Greater(t, area.W, 0.0, name)
@@ -52,6 +58,13 @@ func TestDrawAIGenerateLaysOutControlsInsideScreen(t *testing.T) {
 			require.Less(t, ui.MapLeft.X+ui.MapLeft.W, ui.MapRight.X+1)
 			require.Less(t, ui.ScaleSmall.X+ui.ScaleSmall.W, ui.ScaleMedium.X+1)
 			require.Less(t, ui.ScaleMedium.X+ui.ScaleMedium.W, ui.ScaleLarge.X+1)
+			// API 三行自上而下排列，粘贴图标紧跟输入框右侧。
+			require.Less(t, ui.EndpointInput.Y+ui.EndpointInput.H, ui.KeyInput.Y+1)
+			require.Less(t, ui.KeyInput.Y+ui.KeyInput.H, ui.ModelInput.Y+1)
+			require.Less(t, ui.ModelInput.Y+ui.ModelInput.H, ui.NativeInput.Y+1)
+			require.Less(t, ui.EndpointInput.X+ui.EndpointInput.W, ui.EndpointPaste.X+1)
+			require.Less(t, ui.KeyInput.X+ui.KeyInput.W, ui.KeyPaste.X+1)
+			require.Less(t, ui.ModelInput.X+ui.ModelInput.W, ui.ModelPaste.X+1)
 			require.Less(t, ui.NativeInput.X+ui.NativeInput.W, ui.Generate.X+1)
 			require.Less(t, ui.Generate.X+ui.Generate.W, ui.Back.X+1)
 		})

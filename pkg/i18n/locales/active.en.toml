@@ -833,6 +833,14 @@ other = "Small"
 other = "Medium"
 [AIScaleLarge]
 other = "Large"
+[AIEndpoint]
+other = "API Endpoint"
+[AIAPIKey]
+other = "API Key"
+[AIModel]
+other = "Model"
+[AIKeyPlaceholder]
+other = "Not set; paste an API key"
 [AIPrompt]
 other = "Mission Brief"
 [AIInputHint]
@@ -842,11 +850,13 @@ other = "Multi-line Input"
 [AIGenerate]
 other = "Generate"
 [AIGenerating]
-other = "Generating mission with DeepSeek…"
+other = "Generating mission with the model…"
 [AIVerifying]
 other = "Validating mission…"
 [AINeedKey]
-other = "DEEPSEEK_API_KEY is not set"
+other = "API key is required"
+[AINeedEndpoint]
+other = "API endpoint is required"
 [AIFailed]
 other = "Generation failed: {{.Error}}"
 [AIDone]
