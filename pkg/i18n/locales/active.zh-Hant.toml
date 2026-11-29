@@ -849,7 +849,7 @@ other = "多行輸入"
 [AIGenerate]
 other = "產生"
 [AIGenerating]
-other = "正在呼叫模型產生關卡…"
+other = "正在呼叫模型產生關卡"
 [AIVerifying]
 other = "正在驗證關卡…"
 [AINeedKey]
@@ -857,7 +857,7 @@ other = "請填寫 API Key"
 [AINeedEndpoint]
 other = "請填寫 API 端點"
 [AIModelsLoading]
-other = "正在取得模型清單…"
+other = "正在取得模型清單"
 [AIModelsFailed]
 other = "取得模型清單失敗：{{.Error}}"
 [AIModelsEmpty]

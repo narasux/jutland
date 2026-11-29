@@ -850,7 +850,7 @@ other = "Multi-line Input"
 [AIGenerate]
 other = "Generate"
 [AIGenerating]
-other = "Generating mission with the model…"
+other = "Generating mission with the model"
 [AIVerifying]
 other = "Validating mission…"
 [AINeedKey]
@@ -858,7 +858,7 @@ other = "API key is required"
 [AINeedEndpoint]
 other = "API endpoint is required"
 [AIModelsLoading]
-other = "Loading model list…"
+other = "Loading model list"
 [AIModelsFailed]
 other = "Failed to load models: {{.Error}}"
 [AIModelsEmpty]

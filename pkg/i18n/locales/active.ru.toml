@@ -855,7 +855,7 @@ other = "Многострочный ввод"
 [AIGenerate]
 other = "Сгенерировать"
 [AIGenerating]
-other = "Генерация миссии моделью…"
+other = "Генерация миссии моделью"
 [AIVerifying]
 other = "Проверка миссии…"
 [AINeedKey]
@@ -863,7 +863,7 @@ other = "Укажите API-ключ"
 [AINeedEndpoint]
 other = "Укажите API-эндпоинт"
 [AIModelsLoading]
-other = "Загрузка списка моделей…"
+other = "Загрузка списка моделей"
 [AIModelsFailed]
 other = "Не удалось получить список моделей: {{.Error}}"
 [AIModelsEmpty]

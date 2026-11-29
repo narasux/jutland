@@ -849,7 +849,7 @@ other = "複数行入力"
 [AIGenerate]
 other = "生成"
 [AIGenerating]
-other = "モデルでミッションを生成中…"
+other = "モデルでミッションを生成中"
 [AIVerifying]
 other = "ミッションを検証中…"
 [AINeedKey]
@@ -857,7 +857,7 @@ other = "API キーを入力してください"
 [AINeedEndpoint]
 other = "API エンドポイントを入力してください"
 [AIModelsLoading]
-other = "モデル一覧を取得中…"
+other = "モデル一覧を取得中"
 [AIModelsFailed]
 other = "モデル一覧の取得に失敗しました：{{.Error}}"
 [AIModelsEmpty]
