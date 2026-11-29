@@ -45,7 +45,7 @@
     "width": 1,
     "opacity": 1
   },
-  "missionCategory": "tutorial",
+  "missionCategory": "classic",
   "tutorialCompleted": [
     "TutorialBasicControls",
     "TutorialFormation",
