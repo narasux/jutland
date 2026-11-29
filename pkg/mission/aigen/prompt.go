@@ -24,6 +24,7 @@ const systemPrompt = `你是《Jutland》这款 2D 海战即时战略游戏的�
 11. 关卡要像一个可玩的战术场景：双方有明确起点、合理的编队间距、与规模匹配的初始资金；不要堆砌无关单位。
 12. initCameraPos 会被系统按双方舰队质心重新计算，可以先填 [[0,0],[0,0]]。
 13. initFunds 与规模匹配：小船队 3000~8000，中等 5000~15000，大舰队 8000~30000。
+14. 所有数值字段必须写成数字，不要写成字符串或数组：initFunds、maxShipCount、rotation、runwayLength、runwayWidth、takeOffTime、takeoffPoints、radius、yield、maxCount、initCount；坐标字段一律写成 [x, y] 两元素数组，不要写成 {x, y} 对象。
 
 输出字段：
 - name: 内部标识（英文 slug，可被系统覆盖）

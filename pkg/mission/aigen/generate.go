@@ -97,7 +97,8 @@ func appendCorrection(messages []chatMessage, content string, cause error) []cha
 		chatMessage{
 			Role: "user",
 			Content: fmt.Sprintf(
-				"上一次输出未通过校验：%v。请修正这些问题，仍然只输出一个完整的 JSON 对象。", cause,
+				"上一次输出未通过校验：%v。请修正这些问题，仍然只输出一个完整的 JSON 对象；"+
+					"所有数值字段必须是数字（不要写成字符串或数组），坐标必须是 [x, y] 两元素数组。", cause,
 			),
 		},
 	)

@@ -2,10 +2,7 @@ package aigen
 
 import (
 	"encoding/json"
-	"fmt"
 	"math"
-
-	"github.com/yosuke-furukawa/json5/encoding/json5"
 )
 
 // missionSpec 是模型输出的宽松表示：坐标允许浮点，阵营/分类等字符串按原样接收，
@@ -194,17 +191,4 @@ func specToJSON(spec missionSpec) ([]byte, error) {
 
 func toIntPair(p [2]float64) [2]int {
 	return [2]int{int(math.Round(p[0])), int(math.Round(p[1]))}
-}
-
-// decodeMissionSpec 把模型文本解析成 missionSpec：兼容 ```json 代码块和前后解释文字。
-func decodeMissionSpec(raw string) (missionSpec, error) {
-	body, err := extractJSONObject(raw)
-	if err != nil {
-		return missionSpec{}, err
-	}
-	var spec missionSpec
-	if err = json5.Unmarshal([]byte(body), &spec); err != nil {
-		return missionSpec{}, fmt.Errorf("parse mission json: %w", err)
-	}
-	return spec, nil
 }

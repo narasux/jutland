@@ -91,6 +91,7 @@
 11. 关卡要像一个可玩的战术场景：双方有明确起点、合理的编队间距、与规模匹配的初始资金；不要堆砌无关单位。
 12. initCameraPos 会被系统按双方舰队质心重新计算，可以先填 [[0,0],[0,0]]。
 13. initFunds 与规模匹配：小船队 3000~8000，中等 5000~15000，大舰队 8000~30000。
+14. 所有数值字段必须写成数字，不要写成字符串或数组：initFunds、maxShipCount、rotation、runwayLength、runwayWidth、takeOffTime、takeoffPoints、radius、yield、maxCount、initCount；坐标字段一律写成 [x, y] 两元素数组，不要写成 {x, y} 对象。
 
 输出字段：
 - name: 内部标识（英文 slug，可被系统覆盖）
@@ -129,7 +130,9 @@
 
 - `extractJSONObject`：从第一个 `{` 起按花括号深度截取，正确处理字符串内的 `{`/`}` 与转义；
   兼容 markdown 代码块围栏（json 标注）和前后解释文字。
-- `decodeMissionSpec`：用 JSON5 宽松反序列化到 `missionSpec`，坐标允许浮点、多余字段忽略。
+- `decodeMissionSpec`：先按 JSON5 宽松解析成对象，再按字段逐项转换：数字字符串（`"8000"`）、单元素数组（`[12]`）、
+  `{x, y}` 坐标、拍平或只给一对的相机坐标都会归一化；无法识别的值按零值交给修复逻辑。
+  这样模型偶尔的类型漂移不会让整次生成失败（旧实现会直接报 `cannot unmarshal array into ...` 并重试）。
 
 ### 5.2 自动修复（`repairSpec`）
 

@@ -3,6 +3,7 @@ package aigen
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -95,4 +96,61 @@ func TestGenerateRetriesAfterInvalidResponse(t *testing.T) {
 	// 留档不能带出敏感信息：端点与 API key 都不允许出现。
 	require.NotContains(t, string(meta), server.URL)
 	require.NotContains(t, string(meta), "test-key")
+}
+
+// TestGenerateToleratesDriftingFieldTypes 验证模型把数字写成字符串/单元素数组时仍能一次生成成功。
+// 场景：复杂需求下模型偶尔输出 "initFunds": "6000"、"maxShipCount": [2]、"rotation": "90" 这类类型漂移；
+// 旧实现会在 decode 阶段整次失败，只能靠重试碰运气。
+// 预期：Generate 不重试（HTTP 请求 1 次），返回 Attempts=1 的合法关卡，任务名仍是系统生成的 AI_ 前缀。
+// 覆盖：httptest 返回带类型漂移的珍珠港关卡（美日各一艘舰），BaseDir 指向临时目录，断言错误、请求次数与结果字段。
+func TestGenerateToleratesDriftingFieldTypes(t *testing.T) {
+	cfg := mapCfg(t, "pearl_harbor")
+	seaX, seaY := findCell(t, cfg, false)
+	secondX, secondY := findSecondSeaCell(t, cfg, seaX, seaY)
+	usShip := firstShipOfNation(t, objUnit.NationUS)
+	jpShip := firstShipOfNation(t, objUnit.NationJP)
+	drifted := map[string]any{
+		"name": "ai_drift", "category": "ai", "mapName": "pearl_harbor",
+		"displayName": "类型漂移测试", "displayNameZhHant": "類型漂移測試",
+		"displayNameEn": "Drift Test", "displayNameRu": "Тест", "displayNameJa": "テスト",
+		"description": "漂移字段", "descriptionZhHant": "漂移欄位", "descriptionEn": "Drift",
+		"descriptionRu": "Дрейф", "descriptionJa": "ドリフト",
+		"initFunds": "6000", "maxShipCount": []any{2},
+		"initCameraPos": [][2]any{{seaX, seaY}, {secondX, secondY}},
+		"initShips": []any{
+			map[string]any{
+				"name": usShip.Name, "pos": []any{fmt.Sprint(seaX), fmt.Sprint(seaY)},
+				"rotation": "90", "belongPlayer": "P1",
+			},
+			map[string]any{
+				"name": jpShip.Name, "pos": []any{secondX, secondY},
+				"rotation": 270, "belongPlayer": "P2",
+			},
+		},
+	}
+	payload, err := json.Marshal(drifted)
+	require.NoError(t, err)
+
+	requests := 0
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		requests++
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"choices": []any{map[string]any{"message": map[string]any{"content": string(payload)}}},
+			"usage":   map[string]any{"prompt_tokens": 10, "completion_tokens": 5, "total_tokens": 15},
+		})
+	}))
+	defer server.Close()
+
+	oldBaseDir := config.BaseDir
+	config.BaseDir = t.TempDir()
+	t.Cleanup(func() { config.BaseDir = oldBaseDir })
+
+	result, err := Generate(context.Background(), Options{
+		MapName: "pearl_harbor", AllyNation: "us", EnemyNation: "jp", Scale: ScaleSmall,
+		API: APIConfig{Endpoint: server.URL, APIKey: "test-key", Model: "custom-model"},
+	})
+	require.NoError(t, err)
+	require.Equal(t, 1, requests)
+	require.Equal(t, 1, result.Attempts)
+	require.True(t, strings.HasPrefix(result.Mission, "AI_"))
 }
