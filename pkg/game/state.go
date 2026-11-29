@@ -129,10 +129,13 @@ type aiGenerateUI struct {
 	KeyInput, KeyPaste                 clickableArea
 	ModelInput, ModelFetch, ModelPaste clickableArea
 	// ModelItems 是模型弹层当前可见项的热区，与 modelListTop 对应。
-	ModelItems  []clickableArea
-	NativeInput clickableArea
-	Generate    clickableArea
-	Back        clickableArea
+	ModelItems []clickableArea
+	// PromptArea 是提示词框热区；PromptMaxScroll 是内容超出可视行数后的最大滚动行数。
+	PromptArea      clickableArea
+	PromptMaxScroll int
+	NativeInput     clickableArea
+	Generate        clickableArea
+	Back            clickableArea
 }
 
 // 关卡选择界面 UI

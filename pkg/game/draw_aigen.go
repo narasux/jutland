@@ -273,14 +273,38 @@ func (d *Drawer) drawAIGenerate(
 	if maxLines < 1 {
 		maxLines = 1
 	}
-	if len(lines) > maxLines {
-		lines = lines[len(lines)-maxLines:]
+	maxScroll := max(0, len(lines)-maxLines)
+	// promptScroll 为 -1 时跟随内容底部，新输入的行始终可见。
+	scroll := maxScroll
+	if state.promptScroll >= 0 {
+		scroll = min(state.promptScroll, maxScroll)
 	}
-	for idx, line := range lines {
+	end := min(scroll+maxLines, len(lines))
+	for idx, line := range lines[scroll:end] {
 		d.drawText(
 			screen, line, promptX+12, promptY+14+float64(idx)*26, 18, bodyFont, bodyClr,
 		)
 	}
+	// 内容超出可视行数时画滚动条；鼠标在框内滚轮即可翻页。
+	if maxScroll > 0 {
+		trackX := promptX + promptW - 10
+		trackY := promptY + 10
+		trackH := promptH - 20
+		vector.FillRect(
+			screen, float32(trackX), float32(trackY), 4, float32(trackH),
+			color.RGBA{R: 90, G: 90, B: 90, A: 150}, false,
+		)
+		thumbH := max(28.0, trackH*float64(maxLines)/float64(len(lines)))
+		thumbY := trackY + (trackH-thumbH)*float64(scroll)/float64(maxScroll)
+		vector.FillRect(
+			screen, float32(trackX), float32(thumbY), 4, float32(thumbH),
+			color.RGBA{R: 214, G: 201, B: 178, A: 220}, false,
+		)
+	}
+	ui.PromptArea = clickableArea{
+		X: promptX - 4, Y: promptY - 4, W: promptW + 8, H: promptH + 8,
+	}
+	ui.PromptMaxScroll = maxScroll
 
 	// 操作按钮
 	drawButton := func(label string, x, y, minW float64) clickableArea {

@@ -86,6 +86,8 @@ type aiGenState struct {
 	modelListTop  int
 	// modelListRows 是当前弹层实际显示的行数，由绘制按可用高度算出，滚轮用它限制滚动范围。
 	modelListRows int
+	// promptScroll 是提示词框顶部显示的行号；-1 表示跟随内容底部（新输入自动可见）。
+	promptScroll int
 	// modelFetching 表示正在请求 /models；modelFetchCh 回传结果，modelFetchCancel 用于退出页面时取消。
 	modelFetching    bool
 	modelFetchCh     chan modelFetchResult
@@ -149,11 +151,12 @@ func newAIGenState() *aiGenState {
 	}
 	return &aiGenState{
 		mapIndex: mapIndex, allyIndex: allyIndex, enemyIndex: enemyIndex, scaleIndex: scaleIndex,
-		apiEndpoint: aigen.DefaultEndpoint,
-		apiKey:      strings.TrimSpace(os.Getenv("DEEPSEEK_API_KEY")),
-		apiModel:    aigen.DefaultModel,
-		pending:     map[string]aigen.Result{},
-		saved:       map[string]bool{},
+		apiEndpoint:  aigen.DefaultEndpoint,
+		apiKey:       strings.TrimSpace(os.Getenv("DEEPSEEK_API_KEY")),
+		apiModel:     aigen.DefaultModel,
+		promptScroll: -1,
+		pending:      map[string]aigen.Result{},
+		saved:        map[string]bool{},
 	}
 }
 
@@ -527,6 +530,10 @@ func (g *Game) handleAIGenInput() {
 			maxTop := max(0, len(g.aiGen.modelList)-visible)
 			g.aiGen.modelListTop = min(maxTop, g.aiGen.modelListTop+1)
 		}
+	} else if ui.PromptMaxScroll > 0 && isHoverArea(ui.PromptArea) {
+		if _, wheelY := ebiten.Wheel(); wheelY != 0 {
+			g.scrollAIGenPrompt(wheelY, ui.PromptMaxScroll)
+		}
 	}
 	if g.aiGen.status == aiGenGenerating {
 		return
@@ -545,11 +552,13 @@ func (g *Game) handleAIGenInput() {
 		if len(printable) > 0 {
 			g.aiGen.prompt = limitRunes(g.aiGen.prompt+string(printable), aiPromptMaxRunes)
 			g.aiGen.promptDirty = true
+			g.aiGen.promptScroll = -1
 		}
 	}
 	if inpututil.IsKeyJustPressed(ebiten.KeyBackspace) {
 		g.aiGen.prompt = dropLastRune(g.aiGen.prompt)
 		g.aiGen.promptDirty = true
+		g.aiGen.promptScroll = -1
 	}
 	if inpututil.IsKeyJustPressed(ebiten.KeyEnter) {
 		g.startAIGeneration()
@@ -603,6 +612,30 @@ func (g *Game) handleAIGenAPIKeyboard() {
 	}
 }
 
+// scrollAIGenPrompt 按滚轮方向滚动提示词框；滚到底部时恢复“跟随内容”的 -1 状态。
+func (g *Game) scrollAIGenPrompt(wheelY float64, maxScroll int) {
+	if maxScroll <= 0 {
+		g.aiGen.promptScroll = -1
+		return
+	}
+	scroll := g.aiGen.promptScroll
+	if scroll < 0 {
+		scroll = maxScroll
+	}
+	const promptWheelLines = 3
+	if wheelY > 0 {
+		scroll -= promptWheelLines
+	} else {
+		scroll += promptWheelLines
+	}
+	scroll = min(max(scroll, 0), maxScroll)
+	if scroll >= maxScroll {
+		g.aiGen.promptScroll = -1
+		return
+	}
+	g.aiGen.promptScroll = scroll
+}
+
 func (g *Game) startAIGeneration() {
 	if g.aiGen.status == aiGenGenerating {
 		return
@@ -610,6 +643,7 @@ func (g *Game) startAIGeneration() {
 	// 用户可能刚保存就点生成，这里同步一次编辑器内容，不依赖 0.5s 轮询。
 	if text, ok := readPromptFile(g.aiGen.editorPath); ok && !g.aiGen.promptDirty {
 		g.aiGen.prompt = text
+		g.aiGen.promptScroll = -1
 		if g.aiGen.status == aiGenEditing {
 			g.aiGen.status = aiGenIdle
 		}
@@ -686,6 +720,7 @@ func (g *Game) pollPromptEditor() {
 	}
 	g.aiGen.prompt = text
 	g.aiGen.promptDirty = false
+	g.aiGen.promptScroll = -1
 	g.aiGen.status = aiGenIdle
 	g.aiGen.message = ""
 }

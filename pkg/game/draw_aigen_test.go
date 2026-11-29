@@ -2,6 +2,7 @@ package game
 
 import (
 	"fmt"
+	"strings"
 	"testing"
 
 	"github.com/hajimehoshi/ebiten/v2"
@@ -71,6 +72,7 @@ func TestDrawAIGenerateLaysOutControlsInsideScreen(t *testing.T) {
 			require.Less(t, ui.ModelFetch.X+ui.ModelFetch.W, ui.ModelPaste.X+1)
 			require.Less(t, ui.NativeInput.X+ui.NativeInput.W, ui.Generate.X+1)
 			require.Less(t, ui.Generate.X+ui.Generate.W, ui.Back.X+1)
+			require.Greater(t, ui.PromptArea.W, 0.0)
 
 			// 模型弹层展示 3 项，落在模型输入框下方且不越出屏幕。
 			require.Len(t, ui.ModelItems, 3)
@@ -181,4 +183,27 @@ func requireNoOverlap(t *testing.T, nameA string, a clickableArea, nameB string,
 	t.Helper()
 	overlap := a.X < b.X+b.W && b.X < a.X+a.W && a.Y < b.Y+b.H && b.Y < a.Y+a.H
 	require.Falsef(t, overlap, "%s(%v) overlaps %s(%v)", nameA, a, nameB, b)
+}
+
+// TestDrawAIGeneratePromptScrollsLongInput 验证长需求描述会计算滚动范围并暴露提示词框热区。
+// 场景：玩家粘贴 20 行需求描述，1280×720 下提示词框只能显示少量行；没有滚动条就看不全。
+// 预期：PromptMaxScroll > 0（内容超出可视区），PromptArea 覆盖整个输入框且不越出屏幕；
+// 失败意味着滚轮无法定位到框内或无法翻到后面的行。像素级的滚动条外观只做手工截图验证。
+// 覆盖：构造 20 行 prompt、promptScroll=0 的 state，绘制一次后断言 maxScroll 与热区边界。
+func TestDrawAIGeneratePromptScrollsLongInput(t *testing.T) {
+	screen := ebiten.NewImage(1280, 720)
+	states := &objStates{}
+	state := newAIGenState()
+	state.prompt = strings.Repeat("这一行是较长的关卡需求描述。\n", 20)
+	state.promptScroll = 0
+	NewDrawer().drawAIGenerate(screen, state, states)
+
+	ui := states.AIGenerateUI
+	require.NotNil(t, ui)
+	require.Greater(t, ui.PromptMaxScroll, 0)
+	require.Greater(t, ui.PromptArea.W, 0.0)
+	require.GreaterOrEqual(t, ui.PromptArea.X, 0.0)
+	require.GreaterOrEqual(t, ui.PromptArea.Y, 0.0)
+	require.LessOrEqual(t, ui.PromptArea.X+ui.PromptArea.W, 1280.0)
+	require.LessOrEqual(t, ui.PromptArea.Y+ui.PromptArea.H, 720.0)
 }

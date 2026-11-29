@@ -243,3 +243,30 @@ func TestStartModelFetchRequiresEndpointAndKey(t *testing.T) {
 	require.False(t, g.aiGen.modelFetching)
 	require.Equal(t, i18n.Text(i18n.MsgAINeedEndpoint), g.aiGen.message)
 }
+
+// TestScrollAIGenPromptMovesAndClamps 验证提示词框滚轮的步进、边界与“跟随底部”状态。
+// 场景：需求描述有 10 行可滚动内容；玩家在框内向上翻、翻到顶、再向下翻到接近底部。
+// 预期：向上每格减 3 行到 0 为止；向下每格加 3 行；到达底部回到 -1（跟随内容）；不可滚动时为 -1。
+// 覆盖：直接调用 scrollAIGenPrompt 覆盖 6 次滚轮事件与 maxScroll=0 的兜底分支。
+func TestScrollAIGenPromptMovesAndClamps(t *testing.T) {
+	g := &Game{aiGen: &aiGenState{promptScroll: -1}}
+
+	g.scrollAIGenPrompt(1, 10)
+	require.Equal(t, 7, g.aiGen.promptScroll)
+	g.scrollAIGenPrompt(1, 10)
+	require.Equal(t, 4, g.aiGen.promptScroll)
+	g.scrollAIGenPrompt(1, 10)
+	require.Equal(t, 1, g.aiGen.promptScroll)
+	g.scrollAIGenPrompt(1, 10)
+	require.Equal(t, 0, g.aiGen.promptScroll)
+
+	g.scrollAIGenPrompt(-1, 10)
+	require.Equal(t, 3, g.aiGen.promptScroll)
+	g.aiGen.promptScroll = 8
+	g.scrollAIGenPrompt(-1, 10)
+	require.Equal(t, -1, g.aiGen.promptScroll)
+
+	g.aiGen.promptScroll = 5
+	g.scrollAIGenPrompt(1, 0)
+	require.Equal(t, -1, g.aiGen.promptScroll)
+}
