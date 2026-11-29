@@ -16,7 +16,7 @@ CPU / graphics card requirements are not very high, but too low will probably ca
 
 ### Game Guide
 
-The mission select screen has three categories: Classic, Tutorial, and Test. New players should start with Tutorial and follow the on-screen key prompts to learn basic controls, formations, submarines, aerial scouting, and reinforcements. See [docs/tutorial/README.md](docs/tutorial/README.md) for the design and config notes.
+The game ships with tutorial missions; new players should start there to learn the basics.
 
 ### Hacker
 

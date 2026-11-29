@@ -431,3 +431,36 @@ func TestTutorialCompletedLookup(t *testing.T) {
 	require.False(t, IsTutorialCompleted("TutorialFormation"))
 	require.False(t, IsTutorialCompleted("PearlHarbor1941"))
 }
+
+// TestMissionCategoryDefaultsToTutorialAndPersists 验证任务分类首次安装默认教学，切换后写回配置。
+// 场景：新安装没有 game_settings.json5；玩家在任务选择页切到 test 后关闭游戏，下次启动应仍停在 test；
+// 手改配置写入非法分类时不能让任务选择页停在空分类。
+// 预期：首次 LoadGameSettings 得到 tutorial；SetMissionCategory("test") 后重新 Load 仍为 test；
+// 手写 "bogus" 时回退 tutorial，且 SetMissionCategory 对非法值不改内存。
+// 覆盖：临时目录中依次执行 Load → SetMissionCategory → Load，再覆盖写非法值并 Load，断言分类字段与文件存在。
+func TestMissionCategoryDefaultsToTutorialAndPersists(t *testing.T) {
+	dir, cleanup := withTempConfigDir(t)
+	defer cleanup()
+
+	G = nil
+	LoadGameSettings()
+	require.Equal(t, MissionCategoryTutorial, G.MissionCategory)
+
+	require.NoError(t, SetMissionCategory(MissionCategoryTest))
+	require.Equal(t, MissionCategoryTest, G.MissionCategory)
+	_, err := os.Stat(filepath.Join(dir, "game_settings.json5"))
+	require.NoError(t, err)
+
+	G = nil
+	LoadGameSettings()
+	require.Equal(t, MissionCategoryTest, G.MissionCategory)
+
+	require.NoError(t, SetMissionCategory("bogus"))
+	require.Equal(t, MissionCategoryTest, G.MissionCategory)
+
+	settingsPath := filepath.Join(dir, "game_settings.json5")
+	require.NoError(t, os.WriteFile(settingsPath, []byte(`{"missionCategory":"bogus"}`), 0o644))
+	G = nil
+	LoadGameSettings()
+	require.Equal(t, MissionCategoryTutorial, G.MissionCategory)
+}

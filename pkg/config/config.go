@@ -122,6 +122,13 @@ func (w WakeTrailSettings) Normalize() WakeTrailSettings {
 	}
 }
 
+// 任务选择页停留的分类；首次安装默认教学。
+const (
+	MissionCategoryClassic  = "classic"
+	MissionCategoryTutorial = "tutorial"
+	MissionCategoryTest     = "test"
+)
+
 // GameSettings 游戏设置配置
 type GameSettings struct {
 	// SpeedMultiplier 全局速度倍率，影响战舰、炮弹、鱼雷、飞机等移动速度
@@ -161,7 +168,10 @@ type GameSettings struct {
 	ForceDisplayState bool `json:"forceDisplayState"`
 	// WakeTrail 战舰水面尾流的长度 / 宽度 / 浓度自定义参数。
 	WakeTrail WakeTrailSettings `json:"wakeTrail"`
-	// TutorialCompleted 已完成的教学任务名称；用于任务选择页标记和首次引导。
+	// MissionCategory 任务选择页停留的分类；首次安装默认 tutorial，玩家切换后写回。
+	// 可选值：classic / tutorial / test。
+	MissionCategory string `json:"missionCategory"`
+	// TutorialCompleted 已完成的教学任务名称；用于任务选择页标记。
 	TutorialCompleted []string `json:"tutorialCompleted"`
 }
 
@@ -181,6 +191,7 @@ func NewDefaultGameSettings() *GameSettings {
 		DisplayDamageNumber: true,
 		ForceDisplayState:   true,
 		WakeTrail:           DefaultWakeTrailSettings(),
+		MissionCategory:     MissionCategoryTutorial,
 		TutorialCompleted:   []string{},
 	}
 	settings.SetBGMVolume(DefaultAudioVolume)
@@ -269,8 +280,21 @@ func (s *GameSettings) validate() {
 		s.Language = "zh-Hans"
 	}
 	s.WakeTrail = s.WakeTrail.Normalize()
+	if !validMissionCategory(s.MissionCategory) {
+		s.MissionCategory = MissionCategoryTutorial
+	}
 	s.SetBGMVolume(s.ResolvedBGMVolume())
 	s.SetEffectsVolume(s.ResolvedEffectsVolume())
+}
+
+// validMissionCategory 判断分类是否是任务选择页可持久化的三分类之一。
+func validMissionCategory(category string) bool {
+	switch category {
+	case MissionCategoryClassic, MissionCategoryTutorial, MissionCategoryTest:
+		return true
+	default:
+		return false
+	}
 }
 
 // LoadGameSettings 加载游戏设置配置文件
@@ -342,6 +366,15 @@ func MarkTutorialCompleted(mission string) error {
 	return SaveGameSettings()
 }
 
+// SetMissionCategory 记录任务选择页停留的分类；非法值忽略，未变化时不重复写盘。
+func SetMissionCategory(category string) error {
+	if G == nil || !validMissionCategory(category) || G.MissionCategory == category {
+		return nil
+	}
+	G.MissionCategory = category
+	return SaveGameSettings()
+}
+
 // SaveGameSettings 保存游戏设置到配置文件
 // 使用临时文件+重命名保证原子性写入
 // 保存前会执行校验
@@ -386,6 +419,10 @@ func SaveGameSettings() error {
 	_, _ = file.WriteString(
 		"// wakeTrail: 战舰水面尾流参数，length 航迹长度 0.40~2.50、width 宽度 0.40~2.00、" +
 			"opacity 浓度 0.20~1.50，默认均为 1.00\n",
+	)
+	_, _ = file.WriteString(
+		"// missionCategory: 任务选择页停留的分类，首次安装默认 tutorial；" +
+			"可选 classic / tutorial / test\n",
 	)
 	_, _ = file.WriteString("// tutorialCompleted: 已完成的教学任务名称\n\n")
 

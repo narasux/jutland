@@ -873,7 +873,10 @@ PYTHONPYCACHEPREFIX=/tmp/jutland_pycache python3 -m py_compile \
     // 尾流浓度倍率，范围 0.20 ~ 1.50
     "opacity": 1.00
   },
-  // 已完成的教学任务名称；用于任务选择页标记和首次启动引导
+  // 任务选择页停留的分类；首次安装默认教学，玩家切换后自动写回
+  // 可选值: classic / tutorial / test
+  "missionCategory": "tutorial",
+  // 已完成的教学任务名称；用于任务选择页标记
   "tutorialCompleted": []
 }
 ```

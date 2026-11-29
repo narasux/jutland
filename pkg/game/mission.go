@@ -148,6 +148,25 @@ func nextMissionCategory(category metadata.MissionCategory, direction int) metad
 	return category
 }
 
+// initialMissionCategory 返回启动时停留的任务分类：优先上次保存的选择，
+// 该分类没有可用关卡时退回经典，再退回教学。
+func initialMissionCategory() metadata.MissionCategory {
+	category := metadata.MissionCategoryClassic
+	if config.G != nil && config.G.MissionCategory != "" {
+		category = metadata.MissionCategory(config.G.MissionCategory)
+	}
+	for _, candidate := range []metadata.MissionCategory{
+		category,
+		metadata.MissionCategoryClassic,
+		metadata.MissionCategoryTutorial,
+	} {
+		if len(metadata.AvailableMissions(candidate)) > 0 {
+			return candidate
+		}
+	}
+	return category
+}
+
 func cycleMission(missions []string, current string, offset int) string {
 	if len(missions) == 0 {
 		return current
@@ -189,6 +208,12 @@ func (g *Game) selectMissionCategory(category metadata.MissionCategory) bool {
 	g.curMissionCategory = category
 	g.curMission = missions[0]
 	g.normalizeMissionPlayerSide()
+	// 记住分类选择；AI 生成页只是入口，不作为下次启动停留的分类。
+	if category != metadata.MissionCategoryAI {
+		if err := config.SetMissionCategory(string(category)); err != nil {
+			log.Printf("[ERROR] Failed to save mission category: %v", err)
+		}
+	}
 	return true
 }
 

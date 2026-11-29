@@ -1,11 +1,14 @@
 package game
 
 import (
+	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/stretchr/testify/require"
 
 	"github.com/narasux/jutland/pkg/audio"
+	"github.com/narasux/jutland/pkg/config"
 	"github.com/narasux/jutland/pkg/mission/manager"
 	"github.com/narasux/jutland/pkg/mission/metadata"
 )
@@ -126,4 +129,48 @@ func TestCreateMissionManagerUsesActualScreenSize(t *testing.T) {
 	require.NotNil(t, g.missionMgr)
 	require.Equal(t, 1600, g.missionMgr.State().View.Layout.Width)
 	require.Equal(t, 900, g.missionMgr.State().View.Layout.Height)
+}
+
+// TestInitialMissionCategoryUsesSavedChoice 验证启动分类取上次保存的选择。
+// 场景：玩家上次停在 test 或 classic，配置里记住该分类；全局设置为 nil（配置尚未加载）时启动不能 panic。
+// 预期：G.MissionCategory 为 test/classic/tutorial 时分别返回同名分类；G=nil 时回退 classic。
+// 覆盖：临时替换 config.G 后调用 initialMissionCategory 四次，Cleanup 恢复原指针。
+func TestInitialMissionCategoryUsesSavedChoice(t *testing.T) {
+	previous := config.G
+	t.Cleanup(func() { config.G = previous })
+
+	config.G = config.NewDefaultGameSettings()
+	require.Equal(t, metadata.MissionCategoryTutorial, initialMissionCategory())
+
+	config.G.MissionCategory = config.MissionCategoryTest
+	require.Equal(t, metadata.MissionCategoryTest, initialMissionCategory())
+
+	config.G.MissionCategory = config.MissionCategoryClassic
+	require.Equal(t, metadata.MissionCategoryClassic, initialMissionCategory())
+
+	config.G = nil
+	require.Equal(t, metadata.MissionCategoryClassic, initialMissionCategory())
+}
+
+// TestSelectMissionCategoryPersistsChoice 验证玩家切换分类会写回 game_settings.json5。
+// 场景：新装配置默认停在教学，玩家用 Tab 或下拉切到 test；重启后应读回 test 而不是回到教学。
+// 预期：selectMissionCategory(test) 返回 true，G.MissionCategory=test，磁盘出现 game_settings.json5，
+// 重新 Load 后分类仍为 test；失败意味着每次启动都会被拉回教学。
+// 覆盖：临时目录替换 ConfigBaseDir，构造停在教学的 Game 切到 test 后断言内存值、文件存在与重新加载结果。
+func TestSelectMissionCategoryPersistsChoice(t *testing.T) {
+	previousDir, previousSettings := config.ConfigBaseDir, config.G
+	t.Cleanup(func() { config.ConfigBaseDir, config.G = previousDir, previousSettings })
+
+	config.ConfigBaseDir = t.TempDir()
+	config.G = config.NewDefaultGameSettings()
+
+	g := &Game{curMissionCategory: metadata.MissionCategoryTutorial, curMission: "TutorialBasicControls"}
+	require.True(t, g.selectMissionCategory(metadata.MissionCategoryTest))
+	require.Equal(t, config.MissionCategoryTest, config.G.MissionCategory)
+	_, err := os.Stat(filepath.Join(config.ConfigBaseDir, "game_settings.json5"))
+	require.NoError(t, err)
+
+	config.G = nil
+	config.LoadGameSettings()
+	require.Equal(t, config.MissionCategoryTest, config.G.MissionCategory)
 }

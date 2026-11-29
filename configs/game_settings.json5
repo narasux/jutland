@@ -16,6 +16,7 @@
 // DisplayDamageNumber: 是否显示命中伤害数字，默认开启
 // ForceDisplayState: 是否常显战舰状态（HP / 武器装填），默认开启；关闭后仅选中时显示
 // wakeTrail: 战舰水面尾流参数，length 航迹长度 0.40~2.50、width 宽度 0.40~2.00、opacity 浓度 0.20~1.50，默认均为 1.00
+// missionCategory: 任务选择页停留的分类，首次安装默认 tutorial；可选 classic / tutorial / test
 // tutorialCompleted: 已完成的教学任务名称
 
 {
@@ -44,6 +45,7 @@
     "width": 1,
     "opacity": 1
   },
+  "missionCategory": "tutorial",
   "tutorialCompleted": [
     "TutorialBasicControls",
     "TutorialFormation",
