@@ -69,7 +69,10 @@ func (d *Drawer) drawBattleReportEventLog(
 	)
 
 	log := d.battleReportEventLog(ms)
-	countText := i18n.Format(i18n.MsgBattleReportEventCount, map[string]any{"Count": len(log)})
+	// 撞击的反作用自伤并进命中行，条数与滚动范围按合并后的行数计算。
+	displayRows := battleReportVisibleRows(battleReportLogRows(log))
+	rowCount := len(displayRows)
+	countText := i18n.Format(i18n.MsgBattleReportEventCount, map[string]any{"Count": rowCount})
 	countRect := state.BattleReportRect{
 		X: panel.X + panel.W - pad - 220*scale, Y: titleRect.Y,
 		W: 220 * scale, H: titleRect.H,
@@ -94,7 +97,7 @@ func (d *Drawer) drawBattleReportEventLog(
 	listY := dividerY + 8*scale
 	listH := float64(rows) * rowH
 	scrollbar, hasScrollbar := state.BattleReportEventScrollbar(
-		panel, len(log), ms.UI.BattleReportEventScroll, scale,
+		panel, rowCount, ms.UI.BattleReportEventScroll, scale,
 	)
 	scroll := 0
 	if hasScrollbar {
@@ -110,7 +113,7 @@ func (d *Drawer) drawBattleReportEventLog(
 	lineX := contentLeft + 14*scale
 	lineW := contentRight - lineX
 
-	if len(log) == 0 {
+	if rowCount == 0 {
 		empty := i18n.Text(i18n.MsgBattleReportEventEmpty)
 		emptyRect := state.BattleReportRect{
 			X: contentLeft, Y: listY, W: contentRight - contentLeft, H: listH,
@@ -122,11 +125,12 @@ func (d *Drawer) drawBattleReportEventLog(
 		)
 	} else {
 		for row := 0; row < rows; row++ {
-			index := len(log) - 1 - (scroll + row)
+			index := rowCount - 1 - (scroll + row)
 			if index < 0 {
 				break
 			}
-			entry := log[index]
+			eventRow := displayRows[index]
+			entry := eventRow.entry
 			y := listY + float64(row)*rowH
 			dotX := panel.X + pad + 4*scale
 			dotY := y + rowH/2
@@ -145,7 +149,9 @@ func (d *Drawer) drawBattleReportEventLog(
 				screen, float32(dotX), float32(dotY), float32(max(2*scale, 2.5)), dotClr, false,
 			)
 
-			segments := battleReportEventSegments(entry, ms.Player.CurPlayer)
+			segments := battleReportEventSegmentsWithSelf(
+				entry, ms.Player.CurPlayer, eventRow.selfDamage,
+			)
 			line := battleReportSegmentsText(segments)
 			lineRect := state.BattleReportRect{
 				X: lineX, Y: y, W: lineW, H: rowH,
@@ -247,6 +253,9 @@ const battleReportActionMarker = "\x00"
 // 伤害数值占位符，用于把暴击伤害从整行里拆出来单独着色。
 const battleReportDamageMarker = "\x01"
 
+// 撞击关键词占位符：只把「撞击」与「承担反伤」染色，不再整行染色。
+const battleReportRamMarker = "\x02"
+
 // battleReportDamageColor 返回伤害数值的暴击配色，与浮动伤害数字保持一致。
 func battleReportDamageColor(critical objBullet.CriticalType) color.Color {
 	switch critical {
@@ -259,28 +268,121 @@ func battleReportDamageColor(critical objBullet.CriticalType) color.Color {
 	}
 }
 
-// appendBattleReportDamageSegments 把带伤害标记的文本拆成「普通 / 伤害」两种颜色。
-// baseColor 是普通文字的颜色，撞击行传入撞击色，其余行保持默认的正文色。
-func appendBattleReportDamageSegments(
-	segments []battleReportEventSegment, text string, damageColor, baseColor color.Color,
+// appendBattleReportMarkedSegments 把带「伤害 / 撞击」标记的文本拆成多段。
+// 伤害标记用暴击色，撞击标记用撞击色，其余文字保持正文色。
+func appendBattleReportMarkedSegments(
+	segments []battleReportEventSegment, text string, baseColor, damageColor, ramColor color.Color,
 ) []battleReportEventSegment {
-	for idx, part := range strings.Split(text, battleReportDamageMarker) {
-		if part == "" {
-			continue
+	mode := byte(0)
+	var builder strings.Builder
+	flush := func() {
+		if builder.Len() == 0 {
+			return
 		}
 		clr := baseColor
-		if idx%2 == 1 {
+		switch mode {
+		case 1:
 			clr = damageColor
+		case 2:
+			clr = ramColor
 		}
-		segments = append(segments, battleReportEventSegment{Text: part, Color: clr})
+		segments = append(segments, battleReportEventSegment{Text: builder.String(), Color: clr})
+		builder.Reset()
 	}
+	for idx := 0; idx < len(text); idx++ {
+		switch text[idx] {
+		case battleReportDamageMarker[0]:
+			flush()
+			if mode == 1 {
+				mode = 0
+			} else {
+				mode = 1
+			}
+		case battleReportRamMarker[0]:
+			flush()
+			if mode == 2 {
+				mode = 0
+			} else {
+				mode = 2
+			}
+		default:
+			builder.WriteByte(text[idx])
+		}
+	}
+	flush()
 	return segments
 }
 
-// battleReportIsRam 判断战况是否来自撞击：撞击命中、被撞击沉没与撞击反作用自伤都算。
-func battleReportIsRam(entry state.BattleLogEntry) bool {
-	return entry.Action == state.BattleLogShipSelfHit ||
-		entry.Hit.WeaponType == string(objBullet.TypeRam)
+// battleReportWeaponMarkedText 只在「撞击」武器文案两侧加撞击色标记，避免整行染色。
+func battleReportWeaponMarkedText(entry state.BattleLogEntry) string {
+	weapon := battleReportWeaponText(entry)
+	if weapon != "" && entry.Hit.WeaponType == string(objBullet.TypeRam) {
+		return battleReportRamMarker + weapon + battleReportRamMarker
+	}
+	return weapon
+}
+
+// battleReportRamImpact 判断条目是否是撞击命中或撞击击沉。
+func battleReportRamImpact(entry state.BattleLogEntry) bool {
+	if entry.Hit.WeaponType != string(objBullet.TypeRam) {
+		return false
+	}
+	return entry.Action == state.BattleLogShipHit || entry.Action == state.BattleLogShipSunk
+}
+
+// battleReportEventRow 是详情页的一行：撞击的反伤会并进同一行，不再单独占一行。
+type battleReportEventRow struct {
+	entry      state.BattleLogEntry
+	selfDamage float64
+	hidden     bool
+}
+
+// battleReportLogRows 把同一拍、同一攻击者的「撞击命中/击沉 + 反作用自伤」两条日志并成一行。
+// 日志顺序在命中场景是 hit→selfHit、击沉场景是 selfHit→sink，因此按 tick+actor 配对，
+// 不依赖相邻顺序；配不上的自伤仍按原样单独成行。
+func battleReportLogRows(log []state.BattleLogEntry) []battleReportEventRow {
+	rows := make([]battleReportEventRow, len(log))
+	key := func(entry state.BattleLogEntry) string {
+		return strconv.FormatInt(entry.Tick, 10) + "|" + entry.ActorName
+	}
+	candidates := map[string][]int{}
+	for idx, entry := range log {
+		rows[idx].entry = entry
+		if battleReportRamImpact(entry) {
+			candidates[key(entry)] = append(candidates[key(entry)], idx)
+		}
+	}
+	used := map[int]bool{}
+	for idx, entry := range log {
+		if entry.Action != state.BattleLogShipSelfHit {
+			continue
+		}
+		list := candidates[key(entry)]
+		for len(list) > 0 {
+			partner := list[0]
+			list = list[1:]
+			if used[partner] {
+				continue
+			}
+			used[partner] = true
+			rows[partner].selfDamage = entry.Hit.Damage
+			rows[idx].hidden = true
+			break
+		}
+		candidates[key(entry)] = list
+	}
+	return rows
+}
+
+// battleReportVisibleRows 过滤掉已并入撞击行的自伤日志。
+func battleReportVisibleRows(rows []battleReportEventRow) []battleReportEventRow {
+	visible := make([]battleReportEventRow, 0, len(rows))
+	for _, row := range rows {
+		if !row.hidden {
+			visible = append(visible, row)
+		}
+	}
+	return visible
 }
 
 // battleReportEventSegments 把一条战况拆成「前缀 / 动作 / 后缀」，
@@ -288,11 +390,14 @@ func battleReportIsRam(entry state.BattleLogEntry) bool {
 func battleReportEventSegments(
 	entry state.BattleLogEntry, ownPlayer faction.Player,
 ) []battleReportEventSegment {
-	// 撞击行整行用撞击色，和普通命中区分；伤害数字仍按暴击 / 普通档位单独着色。
+	return battleReportEventSegmentsWithSelf(entry, ownPlayer, 0)
+}
+
+// battleReportEventSegmentsWithSelf 在撞击命中行末尾追加同一拍的反伤。
+func battleReportEventSegmentsWithSelf(
+	entry state.BattleLogEntry, ownPlayer faction.Player, selfDamage float64,
+) []battleReportEventSegment {
 	baseColor := color.Color(battleReportValueClr)
-	if battleReportIsRam(entry) {
-		baseColor = battleReportRamClr
-	}
 	actor := battleReportCombatantText(entry.ActorName, entry.ActorType, entry.ActorIsPlane)
 	if entry.Action == state.BattleLogPlaneWithShip {
 		return []battleReportEventSegment{{
@@ -305,7 +410,7 @@ func battleReportEventSegments(
 		}}
 	}
 	if entry.Action == state.BattleLogShipSelfHit {
-		weapon := battleReportWeaponText(entry)
+		weapon := battleReportWeaponMarkedText(entry)
 		damage := battleReportDamageMarker +
 			battleReportDamageText(entry.Hit.Damage) + battleReportDamageMarker
 		text := i18n.Format(i18n.MsgBattleReportSelfHitRow, map[string]any{
@@ -314,8 +419,8 @@ func battleReportEventSegments(
 			"Weapon": weapon,
 			"Damage": damage,
 		})
-		return appendBattleReportDamageSegments(
-			nil, text, battleReportDamageColor(entry.Hit.Critical), baseColor,
+		return appendBattleReportMarkedSegments(
+			nil, text, baseColor, battleReportDamageColor(entry.Hit.Critical), battleReportRamClr,
 		)
 	}
 
@@ -339,7 +444,7 @@ func battleReportEventSegments(
 		action = i18n.Text(i18n.MsgBattleReportActionWithShip)
 	}
 
-	weapon := battleReportWeaponText(entry)
+	weapon := battleReportWeaponMarkedText(entry)
 	weaponPhrase := ""
 	if weapon != "" {
 		weaponPhrase = i18n.Format(i18n.MsgBattleReportEventUseWeapon, map[string]any{"Weapon": weapon})
@@ -356,6 +461,14 @@ func battleReportEventSegments(
 	if entry.TotalDamage > entry.Hit.Damage+0.5 {
 		damagePhrase += i18n.Format(i18n.MsgBattleReportEventTotalDamage, map[string]any{
 			"Damage": battleReportDamageText(entry.TotalDamage),
+		})
+	}
+	if selfDamage > 0 {
+		damagePhrase += i18n.Format(i18n.MsgBattleReportRamRecoilFormat, map[string]any{
+			"Label": battleReportRamMarker + i18n.Text(i18n.MsgBattleReportRamRecoilLabel) +
+				battleReportRamMarker,
+			"Damage": battleReportDamageMarker + battleReportDamageText(selfDamage) +
+				battleReportDamageMarker,
 		})
 	}
 
@@ -398,7 +511,7 @@ func battleReportEventSegments(
 	prefix, rest, ok := strings.Cut(row, battleReportActionMarker)
 	if !ok || action == "" {
 		row = strings.ReplaceAll(row, battleReportActionMarker, action)
-		return appendBattleReportDamageSegments(nil, row, damageColor, baseColor)
+		return appendBattleReportMarkedSegments(nil, row, baseColor, damageColor, battleReportRamClr)
 	}
 
 	actionColor := baseColor
@@ -406,10 +519,10 @@ func battleReportEventSegments(
 		entry.Action == state.BattleLogPlaneShotDown {
 		actionColor = battleReportKillClr
 	}
-	segments := make([]battleReportEventSegment, 0, 5)
-	segments = appendBattleReportDamageSegments(segments, prefix, damageColor, baseColor)
+	segments := make([]battleReportEventSegment, 0, 7)
+	segments = appendBattleReportMarkedSegments(segments, prefix, baseColor, damageColor, battleReportRamClr)
 	segments = append(segments, battleReportEventSegment{Text: action, Color: actionColor})
-	segments = appendBattleReportDamageSegments(segments, rest, damageColor, baseColor)
+	segments = appendBattleReportMarkedSegments(segments, rest, baseColor, damageColor, battleReportRamClr)
 	return segments
 }
 

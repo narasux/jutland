@@ -194,6 +194,10 @@ other = " for {{.Damage}} damage"
 other = " with {{.Weapon}}"
 [BattleReportSelfHitRow]
 other = "{{.Time}}  {{.Actor}} {{.Weapon}} self-damage {{.Damage}}"
+[BattleReportRamRecoilLabel]
+other = "recoil damage"
+[BattleReportRamRecoilFormat]
+other = ", taking {{.Damage}} {{.Label}}"
 [BattleReportOwnShips]
 other = "Our Ships"
 [BattleReportEnemyShips]

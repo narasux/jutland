@@ -394,6 +394,8 @@ const (
 	MsgBattleReportWithShipRow       MessageID = "BattleReportWithShipRow"
 	MsgBattleReportEventUseWeapon    MessageID = "BattleReportEventUseWeapon"
 	MsgBattleReportSelfHitRow        MessageID = "BattleReportSelfHitRow"
+	MsgBattleReportRamRecoilLabel    MessageID = "BattleReportRamRecoilLabel"
+	MsgBattleReportRamRecoilFormat   MessageID = "BattleReportRamRecoilFormat"
 	MsgBattleReportEventDamage       MessageID = "BattleReportEventDamage"
 	MsgBattleReportEventTotalDamage  MessageID = "BattleReportEventTotalDamage"
 	MsgBattleReportEventRepeat       MessageID = "BattleReportEventRepeat"

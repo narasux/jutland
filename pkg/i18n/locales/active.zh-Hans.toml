@@ -194,6 +194,10 @@ other = "，造成 {{.Damage}} 伤害"
 other = " 使用 {{.Weapon}}"
 [BattleReportSelfHitRow]
 other = "{{.Time}}  {{.Actor}} {{.Weapon}}反作用自伤 {{.Damage}}"
+[BattleReportRamRecoilLabel]
+other = "承担反伤"
+[BattleReportRamRecoilFormat]
+other = "，自身{{.Label}} {{.Damage}}"
 [BattleReportOwnShips]
 other = "我方舰艇"
 [BattleReportEnemyShips]

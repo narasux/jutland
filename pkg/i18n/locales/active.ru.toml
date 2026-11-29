@@ -194,6 +194,10 @@ other = ", урон {{.Damage}}"
 other = "{{.Weapon}}"
 [BattleReportSelfHitRow]
 other = "{{.Time}}  {{.Actor}} {{.Weapon}}: самоурон {{.Damage}}"
+[BattleReportRamRecoilLabel]
+other = "ответный урон"
+[BattleReportRamRecoilFormat]
+other = ", {{.Label}} {{.Damage}}"
 [BattleReportOwnShips]
 other = "Наши корабли"
 [BattleReportEnemyShips]

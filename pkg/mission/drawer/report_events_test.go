@@ -116,7 +116,7 @@ func TestBattleReportDepthChargeSinkShowsWeapon(t *testing.T) {
 	require.NotContains(t, text, i18n.Text(i18n.MsgBattleReportWeaponUnknown))
 }
 
-// TestBattleReportSelfHitRow 验证撞击反作用自伤在战况详情中单独成行。
+// TestBattleReportSelfHitRow 验证没有配对撞击记录的撞击自伤仍按原样成行。
 // 场景：中文语言下，Yamato 撞击后自伤 450，记录 Action=BattleLogShipSelfHit、
 // Hit.WeaponType=ram、Tick=60。
 // 预期：行文本含 Yamato、「自伤」与 450，且不出现「未知武器」；失败说明自伤仍只扣血不入详情。
@@ -145,12 +145,12 @@ func TestBattleReportSelfHitRow(t *testing.T) {
 	require.NotContains(t, text, i18n.Text(i18n.MsgBattleReportWeaponUnknown))
 }
 
-// TestBattleReportRamHitUsesRamColor 验证撞击命中行使用独立的撞击色，伤害数字仍按暴击档位着色。
-// 场景：中文下 Yamato 以 ram 命中 Monterey，造成 3420 伤害、非暴击；撞击行原本和普通命中行
-// 完全同色，长战报里很难确认撞击是否已经入账。
-// 预期：含「撞击」的普通文字段颜色为 battleReportRamClr，含 "3,420" 的伤害段为
-// battleReportValueClr；失败说明撞击行仍与普通命中同色，玩家无法区分。
-// 覆盖：battleReportEventSegments 的 baseColor 选色、伤害 marker 拆段与 battleReportSegmentsText 拼行。
+// TestBattleReportRamHitUsesRamColor 验证撞击命中行只把「撞击」关键词染成品红。
+// 场景：中文下 Yamato 以 ram 命中 Monterey，造成 3420 伤害、非暴击；旧实现整行品红，
+// 长战报里船名和普通文案也一起变色，可读性差。
+// 预期：含「撞击」的段为 battleReportRamClr，含 "3,420" 的伤害段为 battleReportValueClr，
+// 含船名的普通段恢复正文色；失败说明整行仍被染成撞击色。
+// 覆盖：battleReportEventSegments 的武器 marker 拆段、伤害档位与普通文字选色。
 func TestBattleReportRamHitUsesRamColor(t *testing.T) {
 	previousLanguage := i18n.CurrentLanguage()
 	i18n.SetLanguage(string(i18n.LanguageZhHans))
@@ -176,7 +176,7 @@ func TestBattleReportRamHitUsesRamColor(t *testing.T) {
 	require.Contains(t, text, i18n.Text(i18n.MsgBattleReportWeaponRam))
 	require.Contains(t, text, "3,420")
 
-	weaponClr, damageClr := false, false
+	weaponClr, damageClr, actorClr := false, false, false
 	for _, segment := range segments {
 		if strings.Contains(segment.Text, i18n.Text(i18n.MsgBattleReportWeaponRam)) {
 			require.Equal(t, battleReportRamClr, segment.Color)
@@ -186,16 +186,21 @@ func TestBattleReportRamHitUsesRamColor(t *testing.T) {
 			require.Equal(t, battleReportValueClr, segment.Color)
 			damageClr = true
 		}
+		if strings.Contains(segment.Text, "Yamato") {
+			require.Equal(t, battleReportValueClr, segment.Color)
+			actorClr = true
+		}
 	}
 	require.True(t, weaponClr, "撞击武器文案应出现在某一段里")
 	require.True(t, damageClr, "撞击伤害数字应单独成段")
+	require.True(t, actorClr, "普通船名不应被整行染成品红")
 }
 
-// TestBattleReportRamSinkKeepsKillColor 验证撞击击沉行的普通文字仍是撞击色，只有动作词保留击沉红。
+// TestBattleReportRamSinkKeepsKillColor 验证撞击击沉行只染「撞击」与「击沉」，其余回正文色。
 // 场景：中文下 Yamato 以 ram 击沉 Monterey，单发 3420、累计 4084、吨位 4084。
-// 预期：含「撞击」与「monterey 显示名」的段为 battleReportRamClr，动作词「击沉」为
-// battleReportKillClr；失败说明撞击击沉行整行退化成普通文字色或整行被染红。
-// 覆盖：battleReportEventSegments 的撞击选色与击杀动作覆盖规则、吨位后缀拼行。
+// 预期：「撞击」为 battleReportRamClr，动作词「击沉」为 battleReportKillClr，
+// 船名等普通文字为 battleReportValueClr；失败说明整行仍被染红或丢失击杀色。
+// 覆盖：battleReportEventSegments 的武器 marker、击杀动作覆盖与吨位后缀拼行。
 func TestBattleReportRamSinkKeepsKillColor(t *testing.T) {
 	previousLanguage := i18n.CurrentLanguage()
 	i18n.SetLanguage(string(i18n.LanguageZhHans))
@@ -288,4 +293,91 @@ func TestBattleReportASWRocketShowsASWRocket(t *testing.T) {
 		}}
 		require.Equal(t, i18n.Text(tc.want), battleReportWeaponText(entry))
 	}
+}
+
+// TestBattleReportLogRowsMergeRamSelfDamage 验证撞击命中与反作用自伤在展示层并成一行。
+// 场景：非击沉时日志顺序是 hit→selfHit，击沉时是 selfHit→sink；两种顺序都必须配对成功。
+// 预期：命中行 selfDamage=3423 且自伤行隐藏；selfHit 在前时反伤并到 sink 行；
+// 没有配对撞击记录的自伤仍保持可见。失败意味着详情页仍出现 4 行或反伤被吞掉。
+// 覆盖：三段日志组合（命中+自伤、自伤+击沉、单独自伤），断言可见行数与 selfDamage。
+func TestBattleReportLogRowsMergeRamSelfDamage(t *testing.T) {
+	hit := state.BattleLogEntry{
+		Tick: 60, ActorName: "Yamato", Action: state.BattleLogShipHit,
+		Hit: objUnit.HitInfo{WeaponType: string(objBullet.TypeRam), Damage: 16291},
+	}
+	self := state.BattleLogEntry{
+		Tick: 60, ActorName: "Yamato", Action: state.BattleLogShipSelfHit,
+		Hit: objUnit.HitInfo{WeaponType: string(objBullet.TypeRam), Damage: 3423},
+	}
+
+	rows := battleReportVisibleRows(battleReportLogRows([]state.BattleLogEntry{hit, self}))
+	require.Len(t, rows, 1)
+	require.Equal(t, 3423.0, rows[0].selfDamage)
+	require.Equal(t, state.BattleLogShipHit, rows[0].entry.Action)
+
+	sink := state.BattleLogEntry{
+		Tick: 61, ActorName: "Bismarck", Action: state.BattleLogShipSunk,
+		Hit: objUnit.HitInfo{WeaponType: string(objBullet.TypeRam), Damage: 10384},
+	}
+	selfBismarck := state.BattleLogEntry{
+		Tick: 61, ActorName: "Bismarck", Action: state.BattleLogShipSelfHit,
+		Hit: objUnit.HitInfo{WeaponType: string(objBullet.TypeRam), Damage: 2794},
+	}
+	rows = battleReportVisibleRows(battleReportLogRows([]state.BattleLogEntry{selfBismarck, sink}))
+	require.Len(t, rows, 1)
+	require.Equal(t, 2794.0, rows[0].selfDamage)
+	require.Equal(t, state.BattleLogShipSunk, rows[0].entry.Action)
+
+	rows = battleReportVisibleRows(battleReportLogRows([]state.BattleLogEntry{self}))
+	require.Len(t, rows, 1)
+	require.Equal(t, state.BattleLogShipSelfHit, rows[0].entry.Action)
+}
+
+// TestBattleReportMergedRamRowShowsRecoil 验证合并后的撞击行只给关键词和反伤标签上色。
+// 场景：中文下 Yamato 撞击 Bismarck，造成 16,291 伤害，自身承担 3,423 反伤。
+// 预期：文本同时含「撞击」「承担反伤」「16,291」「3,423」；「撞击」「承担反伤」为撞击色，
+// 反伤数字为数值色，船名等普通文字为正文色；失败说明整行仍被染红或反伤没拼进同一行。
+// 覆盖：battleReportEventSegmentsWithSelf 的武器 marker、反伤格式与伤害 marker 拆段。
+func TestBattleReportMergedRamRowShowsRecoil(t *testing.T) {
+	previousLanguage := i18n.CurrentLanguage()
+	i18n.SetLanguage(string(i18n.LanguageZhHans))
+	t.Cleanup(func() { i18n.SetLanguage(string(previousLanguage)) })
+
+	entry := state.BattleLogEntry{
+		Tick:         60,
+		ActorPlayer:  faction.HumanAlpha,
+		ActorName:    "Yamato",
+		ActorType:    string(objUnit.ShipTypeBattleShip),
+		TargetPlayer: faction.ComputerAlpha,
+		TargetName:   "bismarck",
+		TargetType:   string(objUnit.ShipTypeBattleShip),
+		Action:       state.BattleLogShipHit,
+		Count:        1,
+		Hit:          objUnit.HitInfo{WeaponType: string(objBullet.TypeRam), Damage: 16291},
+	}
+	segments := battleReportEventSegmentsWithSelf(entry, faction.HumanAlpha, 3423)
+	text := battleReportSegmentsText(segments)
+	require.Contains(t, text, i18n.Text(i18n.MsgBattleReportWeaponRam))
+	require.Contains(t, text, i18n.Text(i18n.MsgBattleReportRamRecoilLabel))
+	require.Contains(t, text, "16,291")
+	require.Contains(t, text, "3,423")
+
+	ramClr, damageClr, actorClr := false, false, false
+	for _, segment := range segments {
+		switch {
+		case strings.Contains(segment.Text, i18n.Text(i18n.MsgBattleReportWeaponRam)) ||
+			strings.Contains(segment.Text, i18n.Text(i18n.MsgBattleReportRamRecoilLabel)):
+			require.Equal(t, battleReportRamClr, segment.Color)
+			ramClr = true
+		case strings.Contains(segment.Text, "3,423"):
+			require.Equal(t, battleReportValueClr, segment.Color)
+			damageClr = true
+		case strings.Contains(segment.Text, "Yamato"):
+			require.Equal(t, battleReportValueClr, segment.Color)
+			actorClr = true
+		}
+	}
+	require.True(t, ramClr, "撞击与承担反伤应为撞击色")
+	require.True(t, damageClr, "反伤数字应为数值色")
+	require.True(t, actorClr, "普通船名应保持正文色")
 }
