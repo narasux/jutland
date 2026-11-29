@@ -172,9 +172,13 @@ func (p *Plane) FinishTakeoff() {
 	p.Flight.VisualScaleEnd = 1
 }
 
-// IsOnGround 返回飞机是否处于地面（跑道/甲板滑跑阶段），可被投弹等地面攻击。
+// IsOnGround 返回飞机是否还在跑道 / 甲板上滑跑，可被投弹等地面攻击。
+// 离舰后的爬升段已经在空中，不再算地面；手工构造的实例没有滑跑长度时按地面处理。
 func (p *Plane) IsOnGround() bool {
-	return p.Flight.Phase == PlaneFlightPhaseTakingOff
+	if p.Flight.Phase != PlaneFlightPhaseTakingOff {
+		return false
+	}
+	return p.Takeoff.runLength <= 0 || p.Takeoff.distance < p.Takeoff.runLength
 }
 
 // UpdateTakeoff 分两段推进：滑跑段绑定甲板沿弹射线加速，基地移动或转向时

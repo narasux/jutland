@@ -545,8 +545,10 @@ func (p *Plane) HurtBy(bullet *objBullet.Bullet) {
 		if bullet.Type != objBullet.TypeRam {
 			realDamage = min(realDamage, p.TotalHP*0.6)
 		}
-	} else {
-		// 空对空：飞机比较脆，所以伤害要再额外乘以 3
+	} else if bullet.Type != objBullet.TypeBomb {
+		// 空对空：飞机比较脆，所以伤害要再额外乘以 3。
+		// 航空炸弹本身就是反舰弹药，炸到飞机上按基础伤害结算，不能套空对空倍率，
+		// 否则 500kg / 2000kg 炸弹会打出上千点伤害，战报与伤害统计都会失真。
 		realDamage *= 3
 	}
 

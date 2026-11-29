@@ -87,6 +87,32 @@ func (m *MissionManager) damageGroundPlanesNear(bt *objBullet.Bullet, excludeUid
 	return hit
 }
 
+// damageGroundPlanesFromShipHit 炸弹命中舰体时结算正在起飞的飞机：
+// 本舰甲板上的飞机不论滑跑到哪一段都会被爆炸掀翻，邻近舰船的滑跑飞机
+// 按 bombBlastRadius 波及。这是历史交战里最典型的飞机损失来源。
+func (m *MissionManager) damageGroundPlanesFromShipHit(bt *objBullet.Bullet, ship *objUnit.BattleShip) bool {
+	if ship == nil || bt.Type != objBullet.TypeBomb || ship.Submerged() {
+		return false
+	}
+	bt.HitKind = "blast"
+	hit := false
+	for _, plane := range m.state.Arena.OrderedPlanes() {
+		if plane.CurHP <= 0 || !plane.IsOnGround() {
+			continue
+		}
+		if !m.state.UI.GameOpts.FriendlyFire && bt.BelongPlayer == plane.BelongPlayer {
+			continue
+		}
+		// 本舰甲板上的飞机整条甲板都算命中；其他舰船上的飞机只吃 1 格爆炸半径。
+		if plane.BelongShip != ship.Uid && bt.CurPos.Distance(plane.CurPos) > bombBlastRadius {
+			continue
+		}
+		m.hurtPlane(plane, bt)
+		hit = true
+	}
+	return hit
+}
+
 // 更新战舰武器开火相关状态
 func (m *MissionManager) updateShipWeaponFire() {
 	m.rebuildCombatBuckets()
@@ -836,6 +862,8 @@ func (m *MissionManager) updateShotBullets() {
 				}
 				m.hurtShip(ship, bt)
 				bt.HitObjType = object.TypeShip
+				// 炸弹在舰体上爆炸：甲板上正在起飞的飞机同样会被掀翻。
+				m.damageGroundPlanesFromShipHit(bt, ship)
 				return true
 			})
 		case object.TypePlane:
@@ -846,6 +874,10 @@ func (m *MissionManager) updateShotBullets() {
 						return false
 					}
 					if !m.state.UI.GameOpts.FriendlyFire && bt.BelongPlayer == plane.BelongPlayer {
+						return false
+					}
+					// 航空炸弹只炸还在地面滑跑的飞机；投弹后目标已经离舰爬升就落空。
+					if bt.Type == objBullet.TypeBomb && !plane.IsOnGround() {
 						return false
 					}
 					if bt.ShooterObjType == object.TypeShip {

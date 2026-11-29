@@ -73,3 +73,27 @@ func TestPlaneHurtByAircraftBulletKeepsTripleDamage(t *testing.T) {
 		t.Fatalf("air-to-air damage = %.4f, want 0.375", lost)
 	}
 }
+
+// TestPlaneHurtByBombSkipsAirToAirMultiplier 验证航空炸弹命中飞机不再套用空对空 3 倍伤害。
+// 场景：满血 B6N2（TotalHP=50、减伤 0.5）被 500kg 炸弹命中（Damage=800、CriticalRate=0、
+// ShooterObjType=TypePlane、Type=TypeBomb）；炸弹是反舰弹药，历史上一枚落在甲板上就足以摧毁
+// 飞机，但伤害应按基础值结算，不能按「空对空」再乘 3 打出 1200。
+// 预期：实扣按 800×(1-0.5)=400 结算，子弹累计伤害 RealDamage=400（血量只到 0），
+// CurHP 归零；失败说明战报会再次出现上千伤害。
+// 覆盖：构造 TypeBomb 的飞机投放弹药调用 HurtBy，断言 CurHP 与 RealDamage。
+func TestPlaneHurtByBombSkipsAirToAirMultiplier(t *testing.T) {
+	b6n2 := &Plane{TotalHP: 50, CurHP: 50, DamageReduction: 0.5}
+	bomb := &objBullet.Bullet{
+		Type: objBullet.TypeBomb, Damage: 800, CriticalRate: 0,
+		ShooterObjType: object.TypePlane, TargetObjType: object.TypePlane,
+	}
+
+	b6n2.HurtBy(bomb)
+
+	if math.Abs(bomb.RealDamage-400) > 1e-9 {
+		t.Fatalf("recorded damage = %.2f, want 400 without air-to-air multiplier", bomb.RealDamage)
+	}
+	if b6n2.CurHP != 0 {
+		t.Fatalf("HP = %.2f, want 0, a 500kg bomb on deck should still destroy the plane", b6n2.CurHP)
+	}
+}

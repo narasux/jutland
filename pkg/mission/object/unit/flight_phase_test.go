@@ -218,3 +218,37 @@ func TestTakeoffRunStaysOnDeckWhileCarrierTurns(t *testing.T) {
 		t.Fatalf("flight phase = %s, want %s", plane.Flight.Phase, PlaneFlightPhaseCruising)
 	}
 }
+
+// TestPlaneIsOnGroundOnlyWhileRolling 验证飞机离舰进入爬升后不再算地面目标。
+// 场景：起飞阶段滑跑距离 0.4（仍在甲板）与 1.0（刚到滑跑长度、已离舰）、巡航阶段，
+// 以及手工构造、没有滑跑长度的起飞实例；炸弹只能命中还在地面滑跑的飞机。
+// 预期：依次为 true、false、false、true；否则爬升中的飞机会继续被炸弹点名。
+// 覆盖：直接设置 Flight.Phase 与 Takeoff.runLength/distance，表驱动断言 IsOnGround 四个输入。
+func TestPlaneIsOnGroundOnlyWhileRolling(t *testing.T) {
+	rolling := &Plane{
+		Flight:  FlightState{Phase: PlaneFlightPhaseTakingOff},
+		Takeoff: TakeoffState{runLength: 1, distance: 0.4},
+	}
+	climbing := &Plane{
+		Flight:  FlightState{Phase: PlaneFlightPhaseTakingOff},
+		Takeoff: TakeoffState{runLength: 1, distance: 1},
+	}
+	cruising := &Plane{Flight: FlightState{Phase: PlaneFlightPhaseCruising}}
+	handmade := &Plane{Flight: FlightState{Phase: PlaneFlightPhaseTakingOff}}
+
+	cases := []struct {
+		name  string
+		plane *Plane
+		want  bool
+	}{
+		{"rolling on deck", rolling, true},
+		{"climbing after liftoff", climbing, false},
+		{"cruising", cruising, false},
+		{"handmade taking-off instance without run length", handmade, true},
+	}
+	for _, tc := range cases {
+		if got := tc.plane.IsOnGround(); got != tc.want {
+			t.Errorf("%s: IsOnGround = %v, want %v", tc.name, got, tc.want)
+		}
+	}
+}
