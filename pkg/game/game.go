@@ -217,6 +217,10 @@ func (g *Game) Draw(screen *ebiten.Image) {
 	if g.mode == GameModeCollection {
 		g.collectionUI.DrawOverlay(screen)
 	}
+	if g.mode == GameModeGameSetting {
+		// 设置页下拉箭头与展开描边要画在共享 EbitenUI 之上，否则会被按钮盖住。
+		g.settingUI.DrawOverlay(screen)
+	}
 
 	ebitenutil.DebugPrint(screen, g.fpsText())
 }

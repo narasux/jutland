@@ -1,8 +1,11 @@
 package settings
 
 import (
+	stdimg "image"
+	"math"
 	"testing"
 
+	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
 	"github.com/stretchr/testify/require"
 
@@ -54,6 +57,88 @@ func TestClosedControlsShareTheWidestLabel(t *testing.T) {
 	if got := closedControlWidth(comboFace, 22); got != want {
 		t.Fatalf("closed width = %d, want %d (widest label + padding)", got, want)
 	}
+}
+
+// TestMenuPopoverHugsLongestEntry 验证下拉菜单按最长选项自适应宽度，而不是铺满整个按钮。
+// 场景：语言选项里最长的是「繁體中文」；菜单若跟 230px 的触发按钮同宽，文字两侧会留出大片空白，
+// 和下面的布尔开关排在一起显得又重又空。
+// 预期：行宽 = 文字宽 + 2×12（行内边距）+ 约 1.5 字符（settingsMenuExtraPad），
+// 卡片再各加 1px 外框与 2px 行内边距后仍明显小于按钮宽度 230px。
+// 覆盖：用繁中字体量出「繁體中文」的实际宽度，断言行宽、额外留白与卡片宽度都按文案走。
+func TestMenuPopoverHugsLongestEntry(t *testing.T) {
+	face := *newFace(22, font.OpenHuninn)
+	textWidth := int(text.Advance("繁體中文", face) + 0.5)
+
+	extraPad := settingsMenuExtraPad(22)
+	require.Equal(t, int(math.Round(1.5*22)), extraPad)
+
+	rowWidth := settingsMenuRowWidth(textWidth, 22)
+	require.Equal(t, textWidth+2*menuRowTextPadX+extraPad, rowWidth)
+
+	cardWidth := rowWidth + 2*settingsMenuFrame + 2*settingsMenuPadX
+	require.Less(t, cardWidth, 230)
+	require.Equal(t, 6, settingsMenuGap)
+	require.Equal(t, 4, settingsMenuExtraGap)
+}
+
+// TestSwitchGeometryKeepsKnobInsideTrack 验证布尔开关的几何：轨道在点击热区内居中、圆点左右对称、半径留边。
+// 场景：开关热区由透明按钮撑开，轨道与圆点按 scale 自绘；圆点必须落在胶囊内，关/开分别贴住左右半圆中心，
+// 否则点击时会看到圆点压线或跑出轨道。
+// 预期：scale=1 时轨道 48×24、热区 48×36；热区 (100,100)-(148,136) 时轨道 (100,106)-(148,130)；
+// 关/开圆心 x 分别为 112 / 136（关于轨道中心 124 对称），y 都是 118，半径 9。
+// 覆盖：switchMetricsFor、centeredRect、switchKnobCenter、switchKnobRadius 四个纯函数，断言尺寸与对称关系。
+func TestSwitchGeometryKeepsKnobInsideTrack(t *testing.T) {
+	trackW, trackH, hitW, hitH := switchMetricsFor(1)
+	require.Equal(t, switchTrackWidth, trackW)
+	require.Equal(t, switchTrackHeight, trackH)
+	require.Equal(t, trackW+2*switchTrackPadX, hitW)
+	require.Equal(t, trackH+2*switchTrackPadY, hitH)
+
+	hit := stdimg.Rect(100, 100, 100+hitW, 100+hitH)
+	track := centeredRect(hit, trackW, trackH)
+	require.Equal(t, stdimg.Rect(100, 106, 148, 130), track)
+
+	offX, offY := switchKnobCenter(track, false)
+	onX, onY := switchKnobCenter(track, true)
+	require.Equal(t, 112.0, offX)
+	require.Equal(t, 136.0, onX)
+	require.Equal(t, 118.0, offY)
+	require.Equal(t, offY, onY)
+	// 圆心关于轨道中心对称，两端各留 3px。
+	require.Equal(t, float64(track.Min.X)+float64(track.Dx())/2, (offX+onX)/2)
+	require.Equal(t, float64(track.Dy())/2-3, switchKnobRadius(track))
+}
+
+// TestSettingsPopoverSitsCenteredBelowTheButton 验证菜单在按钮下方水平居中，并保持 6px 间隙。
+// 场景：ComboButton 固定把内容放在按钮左下角 (button.Min.X, button.Max.Y+2)，而菜单按文案自适应
+// 后比按钮窄；浮层需要自己补横向居中与纵向 4px 偏移（加上 ComboButton 的 2px 共 6px）。
+// 预期：按钮 (100,100)-(330,136)、菜单宽 166 时，浮层落在 (132,142)-(298,142+h)；
+// PreferredSize 高度比卡片多 4px；失败说明菜单又贴回按钮左缘或间隙不够。
+// 覆盖：用 100px 文案宽构造两行菜单按钮 → newSettingsPopover → 模拟 ComboButton 内容矩形，断言 rect。
+func TestSettingsPopoverSitsCenteredBelowTheButton(t *testing.T) {
+	const boxWidth, boxHeight = 230, 36
+	rowWidth := settingsMenuRowWidth(100, 24)
+	rows := []*widget.Button{
+		widget.NewButton(
+			widget.ButtonOpts.WidgetOpts(widget.WidgetOpts.MinSize(rowWidth, boxHeight)),
+			widget.ButtonOpts.Image(menuRowImage(false)),
+		),
+		widget.NewButton(
+			widget.ButtonOpts.WidgetOpts(widget.WidgetOpts.MinSize(rowWidth, boxHeight)),
+			widget.ButtonOpts.Image(menuRowImage(true)),
+		),
+	}
+	popover := newSettingsPopover(rows, boxWidth)
+	menuW, menuH := popover.PreferredSize()
+
+	buttonRect := stdimg.Rect(100, 100, 100+boxWidth, 100+boxHeight)
+	// ComboButton 把内容矩形放在按钮下方 2px，浮层再自己下移 4px。
+	popover.SetLocation(stdimg.Rect(buttonRect.Min.X, buttonRect.Max.Y+2, buttonRect.Max.X, buttonRect.Max.Y+2+menuH))
+	got := popover.GetWidget().Rect
+
+	require.Equal(t, 166, menuW)
+	require.Equal(t, menuH-settingsMenuExtraGap, got.Dy())
+	require.Equal(t, stdimg.Rect(132, 142, 132+menuW, 142+got.Dy()), got)
 }
 
 // TestLanguageNameFaceUsesNativeFont 验证语言自称按语言选字体，中日文使用对应字体。

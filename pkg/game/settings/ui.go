@@ -11,6 +11,7 @@ import (
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
+	"github.com/hajimehoshi/ebiten/v2/vector"
 
 	"github.com/narasux/jutland/pkg/audio"
 	"github.com/narasux/jutland/pkg/config"
@@ -19,6 +20,7 @@ import (
 	bgImg "github.com/narasux/jutland/pkg/resources/images/background"
 	"github.com/narasux/jutland/pkg/utils/colorx"
 	"github.com/narasux/jutland/pkg/utils/layout"
+	"github.com/narasux/jutland/pkg/utils/theme"
 )
 
 var (
@@ -28,12 +30,40 @@ var (
 	colorAccent  = color.RGBA{R: 212, G: 180, B: 112, A: 255}
 	colorMuted   = color.RGBA{R: 190, G: 180, B: 160, A: 255}
 	colorSelBg   = color.RGBA{R: 190, G: 157, B: 92, A: 255}
+	// colorMenuBg 下拉浮层底色；比设置行更深，配合金色描边把浮层从背景里压出来。
+	colorMenuBg = color.RGBA{R: 11, G: 13, B: 16, A: 252}
+	// colorMenuFrame 下拉浮层最外圈 1px 黑色描边，模拟投影，避免浮层边缘和纸面糊在一起。
+	colorMenuFrame = color.RGBA{R: 0, G: 0, B: 0, A: 170}
+
+	// 布尔开关：关=深灰轨道 + 灰圆点；开=与页签/保存按钮同款金色轨道 + 深色圆点。
+	colorSwitchOffBg   = color.RGBA{R: 34, G: 37, B: 42, A: 255}
+	colorSwitchOffEdge = color.RGBA{R: 84, G: 90, B: 98, A: 255}
+	colorSwitchOnBg    = color.RGBA{R: 212, G: 180, B: 112, A: 255}
+	colorSwitchOnEdge  = color.RGBA{R: 236, G: 214, B: 160, A: 255}
+	colorSwitchKnobOff = color.RGBA{R: 132, G: 139, B: 147, A: 255}
+	colorSwitchKnobOn  = color.RGBA{R: 26, G: 22, B: 16, A: 255}
 )
 
 // 固定排版常量。
 const (
 	controlPadX   = 36
 	strategyCount = 5
+
+	// 下拉浮层：按菜单最长文案自适应宽度，在按钮下方居中，与按钮留 6px 透明间隙；
+	// 1px 黑色外框 + 2px 金色描边 + 深色底，行背景从卡片外缘内缩 2px 让描边露出来。
+	settingsMenuGap      = 6
+	settingsMenuExtraGap = settingsMenuGap - 2
+	settingsMenuFrame    = 1
+	settingsMenuPadX     = 2
+	settingsMenuPadY     = 4
+	// menuRowTextPadX 是菜单行文字的左右内边距：菜单按文案自适应宽度，比按钮的 18px 更紧凑。
+	menuRowTextPadX = 12
+	// 布尔开关：轨道 48×24；横向不留热区边距，轨道右缘与下拉按钮右缘对齐，
+	// 纵向各留 6px 让点击热区撑到整行控制高度。
+	switchTrackWidth  = 48
+	switchTrackHeight = 24
+	switchTrackPadX   = 0
+	switchTrackPadY   = 6
 
 	// gameSettingsRows 是游戏页的设置行数；新增/删除行时必须同步，
 	// 否则卡片高度仍按旧行数计算，最后一行会和页脚一起溢出。
@@ -46,22 +76,11 @@ type speedOption struct {
 	Value float64
 }
 
-type toggleOption struct {
-	Label i18n.MessageID
-	Value bool
-}
-
 // 速度选项定义
 var speedOptions = []speedOption{
 	{i18n.MsgSpeedSlow, config.SpeedSlowMultiplier},
 	{i18n.MsgSpeedNormal, config.SpeedStandardMultiplier},
 	{i18n.MsgSpeedFast, config.SpeedFastMultiplier},
-}
-
-// 开/关选项，关在前，便于默认关闭的选项显示为关。
-var toggleOptions = []toggleOption{
-	{i18n.MsgSettingsOff, false},
-	{i18n.MsgSettingsOn, true},
 }
 
 type settingsTab int
@@ -208,6 +227,12 @@ type UI struct {
 	localShipState     bool
 	// 尾流长度 / 宽度 / 浓度自定义参数
 	localWake config.WakeTrailSettings
+
+	// combos 记录本帧构建出的下拉按钮与浮层，供 DrawOverlay 在共享 EbitenUI 画完后
+	// 补画箭头、展开描边，并跳过被展开菜单盖住的按钮。
+	combos []settingsCombo
+	// switches 记录本帧构建出的布尔开关：点击热区是透明按钮，轨道与圆点由 DrawOverlay 绘制。
+	switches []settingsSwitch
 
 	pendingRebuild bool
 	backPressed    bool
@@ -381,6 +406,8 @@ func newWrappedLabel(value string, face *text.Face, clr color.Color, maxWidth fl
 
 func (s *UI) buildUI() {
 	s.metrics = newSettingsMetrics(layout.NewScreenLayout(), maxSettingsRows)
+	s.combos = s.combos[:0]
+	s.switches = s.switches[:0]
 
 	titleFace := newFace(s.metrics.titleSize, font.LocalizedUI(font.Hang))
 	labelFace := newFace(s.metrics.labelSize, font.LocalizedUI(font.Kai))
@@ -603,26 +630,14 @@ func (s *UI) buildRows(
 		rows.AddChild(
 			s.settingRow(
 				i18n.MsgSettingsHitEffects,
-				s.toggleCombo(
-					s.localHitEffects,
-					func(v bool) { s.localHitEffects = v },
-					comboFace,
-					boxWidth,
-					boxHeight,
-				),
+				s.switchControl(&s.localHitEffects),
 				labelFace,
 			),
 		)
 		rows.AddChild(
 			s.settingRow(
 				i18n.MsgSettingsDamageNumbers,
-				s.toggleCombo(
-					s.localDamageNumbers,
-					func(v bool) { s.localDamageNumbers = v },
-					comboFace,
-					boxWidth,
-					boxHeight,
-				),
+				s.switchControl(&s.localDamageNumbers),
 				labelFace,
 			),
 		)
@@ -674,59 +689,48 @@ func (s *UI) buildRows(
 			s.settingRow(i18n.MsgSettingsLanguage, s.languageCombo(boxWidth, boxHeight), labelFace),
 		)
 		rows.AddChild(
+			s.settingRow(i18n.MsgSettingsAI, s.strategyCombo(comboFace, boxWidth, boxHeight), labelFace),
+		)
+		// 布尔开关连成一组放在下拉之后，避免单个开关夹在两个下拉中间。
+		rows.AddChild(
 			s.settingRow(
 				i18n.MsgSettingsLandAirfield,
-				s.toggleCombo(s.localLand, func(v bool) { s.localLand = v }, comboFace, boxWidth, boxHeight),
+				s.switchControl(&s.localLand),
 				labelFace,
 			),
 		)
 		rows.AddChild(
-			s.settingRow(i18n.MsgSettingsAI, s.strategyCombo(comboFace, boxWidth, boxHeight), labelFace),
-		)
-		rows.AddChild(
 			s.settingRow(
 				i18n.MsgSettingsFogOfWar,
-				s.toggleCombo(s.localFog, func(v bool) { s.localFog = v }, comboFace, boxWidth, boxHeight),
+				s.switchControl(&s.localFog),
 				labelFace,
 			),
 		)
 		rows.AddChild(
 			s.settingRow(
 				i18n.MsgSettingsMinimap,
-				s.toggleCombo(s.localMinimap, func(v bool) { s.localMinimap = v }, comboFace, boxWidth, boxHeight),
+				s.switchControl(&s.localMinimap),
 				labelFace,
 			),
 		)
 		rows.AddChild(
 			s.settingRow(
 				i18n.MsgSettingsShipCollision,
-				s.toggleCombo(
-					s.localShipCollision,
-					func(v bool) { s.localShipCollision = v },
-					comboFace,
-					boxWidth,
-					boxHeight,
-				),
+				s.switchControl(&s.localShipCollision),
 				labelFace,
 			),
 		)
 		rows.AddChild(
 			s.settingRow(
 				i18n.MsgSettingsRamming,
-				s.toggleCombo(s.localRam, func(v bool) { s.localRam = v }, comboFace, boxWidth, boxHeight),
+				s.switchControl(&s.localRam),
 				labelFace,
 			),
 		)
 		rows.AddChild(
 			s.settingRow(
 				i18n.MsgSettingsShipState,
-				s.toggleCombo(
-					s.localShipState,
-					func(v bool) { s.localShipState = v },
-					comboFace,
-					boxWidth,
-					boxHeight,
-				),
+				s.switchControl(&s.localShipState),
 				labelFace,
 			),
 		)
@@ -764,87 +768,55 @@ func (s *UI) settingRow(
 	return row
 }
 
-func (s *UI) speedCombo(face *text.Face, boxWidth, boxHeight int) *widget.ListComboButton {
+func (s *UI) speedCombo(face *text.Face, boxWidth, boxHeight int) *widget.ComboButton {
 	selectedIndex := s.speedOptionIndex()
 	if selectedIndex < 0 {
 		selectedIndex = 1
 	}
-	speedEntries := make([]any, len(speedOptions))
-	for idx := range speedOptions {
-		speedEntries[idx] = speedOptions[idx]
+	entries := make([]settingsMenuEntry, len(speedOptions))
+	for idx, option := range speedOptions {
+		entries[idx] = settingsMenuEntry{
+			label:    i18n.Text(option.Label),
+			selected: idx == selectedIndex,
+		}
 	}
-	return newSettingsCombo(
-		speedEntries,
-		speedOptions[selectedIndex],
+	return s.newSettingsCombo(
+		i18n.Text(speedOptions[selectedIndex].Label),
 		face,
+		entries,
 		boxWidth,
 		boxHeight,
-		func(entry any) string { return i18n.Text(entry.(speedOption).Label) },
-		func(entry any) string { return i18n.Text(entry.(speedOption).Label) },
-		func(entry any) { s.selectSpeed(entry.(speedOption).Value) },
+		func(idx int) string {
+			s.selectSpeed(speedOptions[idx].Value)
+			return i18n.Text(speedOptions[idx].Label)
+		},
 	)
 }
 
+// languageCombo 构建语言下拉；每一行和关闭态都使用该语言自己的字体，避免繁中 / 日文缺字。
 func (s *UI) languageCombo(boxWidth, boxHeight int) *widget.ComboButton {
-	border := colorAccent
-	buttonImage := &widget.ButtonImage{
-		Idle:    image.NewBorderedNineSliceColor(color.RGBA{R: 20, G: 22, B: 25, A: 250}, border, 2),
-		Hover:   image.NewBorderedNineSliceColor(color.RGBA{R: 45, G: 42, B: 35, A: 255}, colorx.Silver, 2),
-		Pressed: image.NewBorderedNineSliceColor(color.RGBA{R: 12, G: 14, B: 17, A: 255}, colorx.Silver, 2),
-	}
-	textColor := &widget.ButtonTextColor{
-		Idle: colorx.White, Hover: colorx.White, Pressed: colorx.White,
-		Disabled: colorMuted,
-	}
-	menu := widget.NewContainer(
-		widget.ContainerOpts.BackgroundImage(
-			image.NewBorderedNineSliceColor(color.RGBA{R: 13, G: 15, B: 18, A: 255}, border, 2),
-		),
-		widget.ContainerOpts.Layout(widget.NewRowLayout(
-			widget.RowLayoutOpts.Direction(widget.DirectionVertical),
-			widget.RowLayoutOpts.Padding(&widget.Insets{Top: 4, Bottom: 4}),
-		)),
-	)
-	var combo *widget.ComboButton
-	for _, lang := range i18n.SupportedLanguages() {
-		lang := lang
-		selected := lang == s.localLanguage
-		rowColor := &widget.ButtonTextColor{
-			Idle: colorx.White, Hover: colorx.Gold, Pressed: colorx.Gold,
-			Disabled: colorMuted,
+	langs := i18n.SupportedLanguages()
+	entries := make([]settingsMenuEntry, len(langs))
+	for idx, lang := range langs {
+		entries[idx] = settingsMenuEntry{
+			label:    lang.NativeName(),
+			face:     s.languageNameFace(lang),
+			selected: lang == s.localLanguage,
 		}
-		if selected {
-			rowColor.Idle = colorx.Gold
-		}
-		row := widget.NewButton(
-			widget.ButtonOpts.WidgetOpts(widget.WidgetOpts.MinSize(boxWidth, boxHeight)),
-			widget.ButtonOpts.Image(menuRowImage(selected)),
-			widget.ButtonOpts.Text(lang.NativeName(), s.languageNameFace(lang), rowColor),
-			widget.ButtonOpts.TextPadding(&widget.Insets{Left: 18, Right: 18, Top: 8, Bottom: 8}),
-			widget.ButtonOpts.ClickedHandler(func(*widget.ButtonClickedEventArgs) {
-				s.selectLanguage(lang)
-				if combo != nil {
-					combo.ContentVisible = false
-				}
-				s.pendingRebuild = true
-			}),
-		)
-		menu.AddChild(row)
 	}
-	combo = widget.NewComboButton(
-		widget.ComboButtonOpts.MaxContentHeight(boxHeight*5),
-		widget.ComboButtonOpts.Content(menu),
-		widget.ComboButtonOpts.ButtonOpts(
-			widget.ButtonOpts.WidgetOpts(
-				widget.WidgetOpts.MinSize(boxWidth, boxHeight),
-				widget.WidgetOpts.LayoutData(widget.RowLayoutData{MaxWidth: boxWidth, MaxHeight: boxHeight}),
-			),
-			widget.ButtonOpts.Image(buttonImage),
-			widget.ButtonOpts.Text(s.localLanguage.NativeName(), s.languageNameFace(s.localLanguage), textColor),
-			widget.ButtonOpts.TextPadding(&widget.Insets{Left: 18, Right: 18, Top: 8, Bottom: 8}),
-		),
+	return s.newSettingsCombo(
+		s.localLanguage.NativeName(),
+		s.languageNameFace(s.localLanguage),
+		entries,
+		boxWidth,
+		boxHeight,
+		func(idx int) string {
+			s.selectLanguage(langs[idx])
+			// 语言切换要重建整页字体，菜单不必原地刷新。
+			s.pendingRebuild = true
+			return langs[idx].NativeName()
+		},
 	)
-	return combo
 }
 
 // languageNameFace 返回语言自称应使用的字体：简体中文楷体、繁体中文 jf open 粉圓、英文 JetBrains、俄文 Golos、日文 Zen Kaku。
@@ -852,30 +824,24 @@ func (s *UI) languageNameFace(lang i18n.Language) *text.Face {
 	return newFace(s.metrics.buttonSize, font.ForLanguage(lang, font.Kai))
 }
 
-func (s *UI) toggleCombo(
-	selected bool,
-	apply func(bool),
-	face *text.Face,
-	boxWidth, boxHeight int,
-) *widget.ListComboButton {
-	choice := toggleOptions[0]
-	if selected {
-		choice = toggleOptions[1]
-	}
-	entries := make([]any, len(toggleOptions))
-	for idx := range toggleOptions {
-		entries[idx] = toggleOptions[idx]
-	}
-	return newSettingsCombo(
-		entries,
-		choice,
-		face,
-		boxWidth,
-		boxHeight,
-		func(entry any) string { return i18n.Text(entry.(toggleOption).Label) },
-		func(entry any) string { return i18n.Text(entry.(toggleOption).Label) },
-		func(entry any) { apply(entry.(toggleOption).Value) },
+// switchControl 构建布尔开关：透明点击热区负责单击切换，轨道与圆点由 DrawOverlay 画在
+// 共享 EbitenUI 之上，保证展开其他下拉时不会被盖住。
+func (s *UI) switchControl(flag *bool) *widget.Button {
+	_, _, hitW, hitH := switchMetricsFor(s.metrics.scale)
+	transparent := image.NewNineSliceColor(color.RGBA{})
+	button := widget.NewButton(
+		widget.ButtonOpts.WidgetOpts(widget.WidgetOpts.MinSize(hitW, hitH)),
+		widget.ButtonOpts.Image(&widget.ButtonImage{
+			Idle: transparent, Hover: transparent, Pressed: transparent,
+		}),
+		widget.ButtonOpts.ClickedHandler(func(*widget.ButtonClickedEventArgs) {
+			if flag != nil {
+				*flag = !*flag
+			}
+		}),
 	)
+	s.switches = append(s.switches, settingsSwitch{button: button, on: flag})
+	return button
 }
 
 func (s *UI) valueSlider(
@@ -1187,6 +1153,7 @@ func closedControlWidth(comboFace text.Face, buttonSize int) int {
 	return widest + controlPadX
 }
 
+// strategyCombo 构建 AI 策略多选面板：每行独立开关，菜单保持展开，关闭态显示已启用的策略数。
 func (s *UI) strategyCombo(face *text.Face, boxWidth, boxHeight int) *widget.ComboButton {
 	options := []strategyOption{
 		{i18n.MsgAIStrategyAttack, &s.localAI.Attack},
@@ -1195,70 +1162,46 @@ func (s *UI) strategyCombo(face *text.Face, boxWidth, boxHeight int) *widget.Com
 		{i18n.MsgAIStrategyRaid, &s.localAI.Raid},
 		{i18n.MsgAIStrategyScout, &s.localAI.Scout},
 	}
-	border := colorAccent
-	buttonImage := &widget.ButtonImage{
-		Idle:    image.NewBorderedNineSliceColor(color.RGBA{R: 20, G: 22, B: 25, A: 250}, border, 2),
-		Hover:   image.NewBorderedNineSliceColor(color.RGBA{R: 45, G: 42, B: 35, A: 255}, colorx.Silver, 2),
-		Pressed: image.NewBorderedNineSliceColor(color.RGBA{R: 12, G: 14, B: 17, A: 255}, colorx.Silver, 2),
+	widest := 0
+	for _, option := range options {
+		widest = max(widest, int(text.Advance(i18n.Text(option.label), *face)+0.5))
 	}
-	textColor := &widget.ButtonTextColor{
-		Idle: colorx.White, Hover: colorx.White, Pressed: colorx.White,
-		Disabled: colorMuted,
-	}
-	rowOff := menuRowImage(false)
-	rowOn := menuRowImage(true)
-	menu := widget.NewContainer(
-		widget.ContainerOpts.BackgroundImage(
-			image.NewBorderedNineSliceColor(color.RGBA{R: 13, G: 15, B: 18, A: 255}, border, 2),
-		),
-		widget.ContainerOpts.Layout(widget.NewRowLayout(
-			widget.RowLayoutOpts.Direction(widget.DirectionVertical),
-			widget.RowLayoutOpts.Padding(&widget.Insets{Top: 4, Bottom: 4}),
-		)),
-	)
+	rowWidth := settingsMenuRowWidth(widest, s.metrics.buttonSize)
+	rows := make([]*widget.Button, 0, len(options))
 	var combo *widget.ComboButton
 	for _, option := range options {
 		option := option
-		rowColor := &widget.ButtonTextColor{
-			Idle: colorx.White, Hover: colorx.Gold, Pressed: colorx.Gold,
-			Disabled: colorMuted,
-		}
+		rowColor := menuRowTextColor(*option.flag)
 		var row *widget.Button
 		row = widget.NewButton(
-			widget.ButtonOpts.WidgetOpts(widget.WidgetOpts.MinSize(boxWidth, boxHeight)),
+			widget.ButtonOpts.WidgetOpts(
+				widget.WidgetOpts.MinSize(rowWidth, boxHeight),
+			),
 			widget.ButtonOpts.Image(menuRowImage(*option.flag)),
 			widget.ButtonOpts.Text(i18n.Text(option.label), face, rowColor),
-			widget.ButtonOpts.TextPadding(&widget.Insets{Left: 18, Right: 18, Top: 8, Bottom: 8}),
+			widget.ButtonOpts.TextPadding(&widget.Insets{
+				Left: menuRowTextPadX, Right: menuRowTextPadX, Top: 8, Bottom: 8,
+			}),
 			widget.ButtonOpts.ClickedHandler(func(*widget.ButtonClickedEventArgs) {
 				*option.flag = !*option.flag
+				row.SetImage(menuRowImage(*option.flag))
+				rowColor.Idle = colorx.White
 				if *option.flag {
-					row.SetImage(rowOn)
 					rowColor.Idle = colorx.Gold
-				} else {
-					row.SetImage(rowOff)
-					rowColor.Idle = colorx.White
 				}
-				combo.SetLabel(s.strategySummary())
+				if combo != nil {
+					combo.SetLabel(s.strategySummary())
+				}
 			}),
 		)
-		if *option.flag {
-			rowColor.Idle = colorx.Gold
-		}
-		menu.AddChild(row)
+		rows = append(rows, row)
 	}
+	menu := newSettingsPopover(rows, boxWidth)
 	combo = widget.NewComboButton(
-		widget.ComboButtonOpts.MaxContentHeight(boxHeight*5),
 		widget.ComboButtonOpts.Content(menu),
-		widget.ComboButtonOpts.ButtonOpts(
-			widget.ButtonOpts.WidgetOpts(
-				widget.WidgetOpts.MinSize(boxWidth, boxHeight),
-				widget.WidgetOpts.LayoutData(widget.RowLayoutData{MaxWidth: boxWidth, MaxHeight: boxHeight}),
-			),
-			widget.ButtonOpts.Image(buttonImage),
-			widget.ButtonOpts.Text(s.strategySummary(), face, textColor),
-			widget.ButtonOpts.TextPadding(&widget.Insets{Left: 18, Right: 18, Top: 12, Bottom: 12}),
-		),
+		widget.ComboButtonOpts.ButtonOpts(newComboButtonOpts(s.strategySummary(), face, boxWidth, boxHeight)...),
 	)
+	s.combos = append(s.combos, settingsCombo{button: combo, popover: menu})
 	return combo
 }
 
@@ -1288,87 +1231,344 @@ func menuRowImage(selected bool) *widget.ButtonImage {
 	return &widget.ButtonImage{Idle: idle, Hover: hover, Pressed: hover}
 }
 
-func newSettingsCombo(
-	entries []any,
-	selected any,
-	face *text.Face,
-	boxWidth, boxHeight int,
-	buttonLabel func(any) string,
-	entryLabel func(any) string,
-	selectedHandler func(any),
-) *widget.ListComboButton {
-	border := colorAccent
-	buttonImage := &widget.ButtonImage{
-		Idle:    image.NewBorderedNineSliceColor(color.RGBA{R: 20, G: 22, B: 25, A: 250}, border, 2),
-		Hover:   image.NewBorderedNineSliceColor(color.RGBA{R: 45, G: 42, B: 35, A: 255}, colorx.Silver, 2),
-		Pressed: image.NewBorderedNineSliceColor(color.RGBA{R: 12, G: 14, B: 17, A: 255}, colorx.Silver, 2),
+// settingsCombo 记录一个下拉按钮和它的浮层，绘制层据此判断按钮是否被展开的菜单盖住。
+type settingsCombo struct {
+	button  *widget.ComboButton
+	popover *settingsPopover
+}
+
+// settingsMenuEntry 是下拉菜单的一行；face 为空时沿用关闭态字体（语言行需要各自语言的字体）。
+type settingsMenuEntry struct {
+	label    string
+	face     *text.Face
+	selected bool
+}
+
+// settingsMenuRowWidth 返回菜单行宽度：最长选项文字宽 + 行内边距 + 约一个半字符的额外留白。
+func settingsMenuRowWidth(textWidth, textSize int) int {
+	return textWidth + 2*menuRowTextPadX + settingsMenuExtraPad(textSize)
+}
+
+// settingsMenuExtraPad 返回菜单在最长文案之外额外留出的宽度（约一个半字符）。
+func settingsMenuExtraPad(textSize int) int {
+	return int(math.Round(1.5 * float64(textSize)))
+}
+
+// settingsMenuRowWidthFor 量出这批选项里最宽的文案，返回菜单行宽度；没有可量字体的行跳过。
+func settingsMenuRowWidthFor(entries []settingsMenuEntry, face *text.Face, textSize int) int {
+	widest := 0
+	for _, entry := range entries {
+		entryFace := face
+		if entry.face != nil {
+			entryFace = entry.face
+		}
+		if entryFace == nil {
+			continue
+		}
+		widest = max(widest, int(text.Advance(entry.label, *entryFace)+0.5))
 	}
-	textColor := &widget.ButtonTextColor{
-		Idle: colorx.White, Hover: colorx.White, Pressed: colorx.White,
+	return settingsMenuRowWidth(widest, textSize)
+}
+
+// settingsPopover 是下拉浮层的定位包装：菜单按文案自适应宽度，在按钮下方水平居中，
+// 并在 ComboButton 自带的 2px 基础上再下移 4px，凑成 6px 间隙。
+type settingsPopover struct {
+	*widget.Container
+	// anchorWidth 是触发按钮宽度，用来把比按钮窄的菜单居中挂在按钮下方。
+	anchorWidth int
+}
+
+// PreferredSize 用卡片实际尺寸加额外间隙，交给 ComboButton 计算内容矩形。
+// 行高由字体和 TextPadding 决定（可能比 boxHeight 高），这里不写死公式。
+func (p *settingsPopover) PreferredSize() (int, int) {
+	w, h := p.Container.PreferredSize()
+	return w, h + settingsMenuExtraGap
+}
+
+// SetLocation 把卡片摆到按钮下方并水平居中；菜单比按钮宽时向两侧对称伸出。
+func (p *settingsPopover) SetLocation(rect stdimg.Rectangle) {
+	w, h := p.Container.PreferredSize()
+	min := stdimg.Point{
+		X: rect.Min.X + (p.anchorWidth-w)/2,
+		Y: rect.Min.Y + settingsMenuExtraGap,
+	}
+	p.Container.SetLocation(stdimg.Rectangle{
+		Min: min,
+		Max: min.Add(stdimg.Point{X: w, Y: h}),
+	})
+}
+
+// newSettingsPopover 构建统一下拉浮层：1px 黑色外框 + 2px 金色描边 + 深色底，
+// 行按垂直列表排布，左右各留 2px 露出描边。
+func newSettingsPopover(rows []*widget.Button, anchorWidth int) *settingsPopover {
+	card := widget.NewContainer(
+		widget.ContainerOpts.BackgroundImage(
+			image.NewBorderedNineSliceColor(colorMenuBg, colorAccent, 2),
+		),
+		widget.ContainerOpts.Layout(widget.NewRowLayout(
+			widget.RowLayoutOpts.Direction(widget.DirectionVertical),
+			widget.RowLayoutOpts.Padding(&widget.Insets{
+				Left: settingsMenuPadX, Right: settingsMenuPadX,
+				Top: settingsMenuPadY, Bottom: settingsMenuPadY,
+			}),
+		)),
+	)
+	for _, row := range rows {
+		card.AddChild(row)
+	}
+	frame := widget.NewContainer(
+		widget.ContainerOpts.BackgroundImage(image.NewNineSliceColor(colorMenuFrame)),
+		// 1px 黑色外框用布局内边距留出来：PreferredSize 会把这段算进去，
+		// 卡片不会被外框裁掉 2px。
+		widget.ContainerOpts.Layout(widget.NewAnchorLayout(
+			widget.AnchorLayoutOpts.Padding(&widget.Insets{
+				Left: settingsMenuFrame, Top: settingsMenuFrame,
+				Right: settingsMenuFrame, Bottom: settingsMenuFrame,
+			}),
+		)),
+	)
+	frame.AddChild(card)
+	card.GetWidget().LayoutData = widget.AnchorLayoutData{
+		HorizontalPosition: widget.AnchorLayoutPositionStart,
+		VerticalPosition:   widget.AnchorLayoutPositionStart,
+		StretchHorizontal:  true,
+		StretchVertical:    true,
+	}
+	return &settingsPopover{Container: frame, anchorWidth: anchorWidth}
+}
+
+// newSettingsCombo 构建统一风格的单选下拉：关闭态显示 label，展开后是浮层菜单。
+// pick 返回选择后的关闭态文案；返回空串表示由调用方自行更新（语言切换会整页重建）。
+func (s *UI) newSettingsCombo(
+	label string,
+	face *text.Face,
+	entries []settingsMenuEntry,
+	boxWidth, boxHeight int,
+	pick func(idx int) string,
+) *widget.ComboButton {
+	type menuRow struct {
+		button *widget.Button
+		color  *widget.ButtonTextColor
+	}
+	rowWidth := settingsMenuRowWidthFor(entries, face, s.metrics.buttonSize)
+	rows := make([]*widget.Button, 0, len(entries))
+	handles := make([]menuRow, 0, len(entries))
+	var combo *widget.ComboButton
+	for idx := range entries {
+		idx := idx
+		entry := entries[idx]
+		rowFace := face
+		if entry.face != nil {
+			rowFace = entry.face
+		}
+		rowColor := menuRowTextColor(entry.selected)
+		row := widget.NewButton(
+			widget.ButtonOpts.WidgetOpts(widget.WidgetOpts.MinSize(rowWidth, boxHeight)),
+			widget.ButtonOpts.Image(menuRowImage(entry.selected)),
+			widget.ButtonOpts.Text(entry.label, rowFace, rowColor),
+			widget.ButtonOpts.TextPadding(&widget.Insets{
+				Left: menuRowTextPadX, Right: menuRowTextPadX, Top: 8, Bottom: 8,
+			}),
+			widget.ButtonOpts.ClickedHandler(func(*widget.ButtonClickedEventArgs) {
+				if combo != nil {
+					combo.ContentVisible = false
+				}
+				// 不重建整页时也要把选中行的高亮挪到新选项，否则下次展开还指着旧值。
+				for ridx := range handles {
+					on := ridx == idx
+					handles[ridx].button.SetImage(menuRowImage(on))
+					handles[ridx].color.Idle = colorx.White
+					if on {
+						handles[ridx].color.Idle = colorx.Gold
+					}
+				}
+				if pick == nil {
+					return
+				}
+				if next := pick(idx); next != "" && combo != nil {
+					combo.SetLabel(next)
+				}
+			}),
+		)
+		rows = append(rows, row)
+		handles = append(handles, menuRow{button: row, color: rowColor})
+	}
+	menu := newSettingsPopover(rows, boxWidth)
+	combo = widget.NewComboButton(
+		widget.ComboButtonOpts.Content(menu),
+		widget.ComboButtonOpts.ButtonOpts(newComboButtonOpts(label, face, boxWidth, boxHeight)...),
+	)
+	s.combos = append(s.combos, settingsCombo{button: combo, popover: menu})
+	return combo
+}
+
+// newComboButtonOpts 返回所有下拉按钮共用的外观：同款三态描边、文字内边距和最小尺寸。
+func newComboButtonOpts(label string, face *text.Face, boxWidth, boxHeight int) []widget.ButtonOpt {
+	return []widget.ButtonOpt{
+		widget.ButtonOpts.WidgetOpts(
+			widget.WidgetOpts.MinSize(boxWidth, boxHeight),
+			widget.WidgetOpts.LayoutData(widget.RowLayoutData{MaxWidth: boxWidth, MaxHeight: boxHeight}),
+		),
+		widget.ButtonOpts.Image(&widget.ButtonImage{
+			Idle: image.NewBorderedNineSliceColor(
+				color.RGBA{R: 20, G: 22, B: 25, A: 250}, colorAccent, 2,
+			),
+			Hover: image.NewBorderedNineSliceColor(
+				color.RGBA{R: 45, G: 42, B: 35, A: 255}, colorx.Silver, 2,
+			),
+			Pressed: image.NewBorderedNineSliceColor(
+				color.RGBA{R: 12, G: 14, B: 17, A: 255}, colorx.Silver, 2,
+			),
+		}),
+		widget.ButtonOpts.Text(label, face, &widget.ButtonTextColor{
+			Idle: colorx.White, Hover: colorx.White, Pressed: colorx.White,
+			Disabled: colorMuted,
+		}),
+		widget.ButtonOpts.TextPadding(&widget.Insets{Left: 18, Right: 18, Top: 8, Bottom: 8}),
+	}
+}
+
+// menuRowTextColor 返回菜单行文字颜色：选中行金色，其余白色，悬停统一提亮成金色。
+func menuRowTextColor(selected bool) *widget.ButtonTextColor {
+	idle := colorx.White
+	if selected {
+		idle = colorx.Gold
+	}
+	return &widget.ButtonTextColor{
+		Idle: idle, Hover: colorx.Gold, Pressed: colorx.Gold,
 		Disabled: colorMuted,
 	}
-	listImage := &widget.ScrollContainerImage{
-		Idle: image.NewBorderedNineSliceColor(color.RGBA{R: 13, G: 15, B: 18, A: 255}, border, 2),
-		Mask: image.NewNineSliceColor(colorx.White),
-	}
+}
 
-	// 选项数量少无需滚动条，配置透明滑块使其不可见
-	transparent := image.NewNineSliceColor(color.RGBA{A: 0})
-	sliderHandleImg := &widget.ButtonImage{
-		Idle:    transparent,
-		Hover:   transparent,
-		Pressed: transparent,
+// DrawOverlay 在共享 EbitenUI 绘制之后补画开关与展开态描边。
+// 有下拉菜单展开时，被菜单盖住的按钮不再补画，否则会画到浮层上面。
+func (s *UI) DrawOverlay(screen *ebiten.Image) {
+	if s.confirmWindow != nil {
+		return
 	}
-	sliderTrackImg := &widget.SliderTrackImage{
-		Idle:  transparent,
-		Hover: transparent,
+	openRects := make([]stdimg.Rectangle, 0, 1)
+	for _, combo := range s.combos {
+		if combo.button == nil || !combo.button.ContentVisible {
+			continue
+		}
+		if combo.popover != nil {
+			openRects = append(openRects, combo.popover.GetWidget().Rect)
+		}
+		rect := combo.button.GetWidget().Rect
+		if rect.Dx() <= 0 || rect.Dy() <= 0 {
+			continue
+		}
+		vector.StrokeRect(
+			screen,
+			float32(rect.Min.X), float32(rect.Min.Y),
+			float32(rect.Dx()), float32(rect.Dy()),
+			1.5, colorx.Silver, false,
+		)
 	}
-	fixedHandleSize := 0
+	for _, sw := range s.switches {
+		if sw.button == nil {
+			continue
+		}
+		rect := sw.button.GetWidget().Rect
+		if rect.Dx() <= 0 || rect.Dy() <= 0 || coveredByRects(rect, openRects) {
+			continue
+		}
+		s.drawSwitch(screen, sw)
+	}
+}
 
-	return widget.NewListComboButton(
-		widget.ListComboButtonOpts.WidgetOpts(
-			widget.WidgetOpts.MinSize(boxWidth, boxHeight),
-		),
-		widget.ListComboButtonOpts.Entries(entries),
-		widget.ListComboButtonOpts.InitialEntry(selected),
-		widget.ListComboButtonOpts.ButtonParams(&widget.ButtonParams{
-			Image:       buttonImage,
-			TextPadding: &widget.Insets{Left: 18, Right: 18, Top: 8, Bottom: 8},
-			MinSize:     &stdimg.Point{X: boxWidth, Y: boxHeight},
-		}),
-		widget.ListComboButtonOpts.Text(face, nil, textColor),
-		widget.ListComboButtonOpts.ListParams(&widget.ListParams{
-			MinSize:              &stdimg.Point{X: boxWidth, Y: 0},
-			ScrollContainerImage: listImage,
-			ScrollContainerPadding: &widget.Insets{
-				Left: 2, Right: 2, Top: 2, Bottom: 2,
-			},
-			EntryFace: face,
-			EntryColor: &widget.ListEntryColor{
-				Unselected:                 colorx.White,
-				Selected:                   colorx.Silver,
-				DisabledUnselected:         colorx.Gray,
-				DisabledSelected:           colorx.Gray,
-				SelectingBackground:        color.RGBA{R: 76, G: 65, B: 47, A: 255},
-				SelectedBackground:         color.RGBA{R: 48, G: 43, B: 34, A: 255},
-				FocusedBackground:          color.RGBA{R: 58, G: 51, B: 40, A: 255},
-				SelectingFocusedBackground: color.RGBA{R: 88, G: 73, B: 50, A: 255},
-				SelectedFocusedBackground:  color.RGBA{R: 65, G: 56, B: 42, A: 255},
-				DisabledSelectedBackground: color.RGBA{R: 28, G: 28, B: 27, A: 255},
-			},
-			EntryTextPadding: &widget.Insets{Left: 18, Right: 18, Top: 10, Bottom: 10},
-			Slider: &widget.SliderParams{
-				HandleImage:     sliderHandleImg,
-				TrackImage:      sliderTrackImg,
-				FixedHandleSize: &fixedHandleSize,
-			},
-		}),
-		widget.ListComboButtonOpts.EntryLabelFunc(buttonLabel, entryLabel),
-		widget.ListComboButtonOpts.EntrySelectedHandler(
-			func(args *widget.ListComboButtonEntrySelectedEventArgs) {
-				selectedHandler(args.Entry)
-			},
-		),
-		widget.ListComboButtonOpts.MaxContentHeight(boxHeight*5),
+// settingsSwitch 记录一个布尔开关：透明按钮负责点击，轨道与圆点由 DrawOverlay 绘制。
+type settingsSwitch struct {
+	button *widget.Button
+	on     *bool
+}
+
+// switchMetricsFor 返回开关轨道与点击热区的像素尺寸。
+func switchMetricsFor(scale float64) (trackW, trackH, hitW, hitH int) {
+	scale = max(scale, 0.1)
+	trackW = int(math.Round(switchTrackWidth * scale))
+	trackH = int(math.Round(switchTrackHeight * scale))
+	hitW = trackW + 2*int(math.Round(switchTrackPadX*scale))
+	hitH = trackH + 2*int(math.Round(switchTrackPadY*scale))
+	return
+}
+
+// centeredRect 返回在 outer 内居中的 sizeW×sizeH 矩形；outer 更小时退回 outer。
+func centeredRect(outer stdimg.Rectangle, sizeW, sizeH int) stdimg.Rectangle {
+	if sizeW > outer.Dx() {
+		sizeW = outer.Dx()
+	}
+	if sizeH > outer.Dy() {
+		sizeH = outer.Dy()
+	}
+	min := stdimg.Point{
+		X: outer.Min.X + (outer.Dx()-sizeW)/2,
+		Y: outer.Min.Y + (outer.Dy()-sizeH)/2,
+	}
+	return stdimg.Rect(min.X, min.Y, min.X+sizeW, min.Y+sizeH)
+}
+
+// switchKnobCenter 返回圆点圆心：关在轨道左端半圆中心，开在右端半圆中心。
+func switchKnobCenter(track stdimg.Rectangle, on bool) (float64, float64) {
+	centerY := float64(track.Min.Y) + float64(track.Dy())/2
+	if on {
+		return float64(track.Max.X) - float64(track.Dy())/2, centerY
+	}
+	return float64(track.Min.X) + float64(track.Dy())/2, centerY
+}
+
+// switchKnobRadius 返回圆点半径：轨道高度的一半再留 3px 边距。
+func switchKnobRadius(track stdimg.Rectangle) float64 {
+	return max(float64(track.Dy())/2-3, 1)
+}
+
+// drawSwitch 绘制一个开关：胶囊轨道 + 圆点；悬停提亮描边，按下时圆点略缩。
+func (s *UI) drawSwitch(screen *ebiten.Image, sw settingsSwitch) {
+	if sw.button == nil {
+		return
+	}
+	hit := sw.button.GetWidget().Rect
+	if hit.Dx() <= 0 || hit.Dy() <= 0 {
+		return
+	}
+	trackW, trackH, _, _ := switchMetricsFor(s.metrics.scale)
+	track := centeredRect(hit, trackW, trackH)
+	on := sw.on != nil && *sw.on
+
+	cursorX, cursorY := ebiten.CursorPosition()
+	hovered := stdimg.Pt(cursorX, cursorY).In(hit)
+	pressed := hovered && ebiten.IsMouseButtonPressed(ebiten.MouseButtonLeft)
+
+	fill, edge, knob := colorSwitchOffBg, colorSwitchOffEdge, colorSwitchKnobOff
+	if on {
+		fill, edge, knob = colorSwitchOnBg, colorSwitchOnEdge, colorSwitchKnobOn
+	}
+	if hovered {
+		edge = colorx.White
+	}
+	theme.FillRoundedRect(
+		screen,
+		float64(track.Min.X), float64(track.Min.Y),
+		float64(track.Dx()), float64(track.Dy()),
+		float64(track.Dy())/2,
+		fill, edge, 1.5,
 	)
+	radius := switchKnobRadius(track)
+	if pressed {
+		radius = max(radius-1, 1)
+	}
+	centerX, centerY := switchKnobCenter(track, on)
+	vector.DrawFilledCircle(
+		screen, float32(centerX), float32(centerY), float32(radius), knob, true,
+	)
+}
+
+// coveredByRects 判断按钮矩形是否与任一浮层矩形相交。
+func coveredByRects(rect stdimg.Rectangle, rects []stdimg.Rectangle) bool {
+	for _, r := range rects {
+		if rect.Overlaps(r) {
+			return true
+		}
+	}
+	return false
 }
