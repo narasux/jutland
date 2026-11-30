@@ -101,7 +101,7 @@ python3 utils/turret_marker/server.py \
 - 航母：正规航母（`CV`/`CVB`）→ 轻母 `CVL` → 护航航母 `CVE` → 商船航母 `MAC` → 水上飞机母舰 `AV` → 训练航母 `IX`。
 - 重巡洋舰：`CB`（大型巡洋舰）排在 `CA` 之前。
 - 轻巡洋舰：段内**统一按舰级代际逆序**，不要把防空巡洋舰 `CLAA`、布雷巡洋舰 `CM`、导弹巡洋舰 `CGN` 固定排在段首或段尾。例：美国 `long_beach（CGN 1961）→ uss_worcester_1958 → fargo → charlotte（CL-154 1945 方案）→ atlanta（1941）→ st_louis（1939）→ brooklyn（1937）`。
-- 战列巡洋舰 `BC`（如 `lexington`、`kongo`、`hood`、`tiger`、`scharnhorst`）没有独立舰种，按设计年代插进该国战列舰线内。
+- 战列巡洋舰 `BC`（如 `lexington_bc`、`kongo`、`hood`、`tiger`、`scharnhorst`）没有独立舰种，按设计年代插进该国战列舰线内。
 - 实操方法：先读该「国家 × 舰种」小节**现有条目的先后**（多数小节按代际由旧到新书写），再决定新舰插在哪两艘之间；不要按 `typeAbbr` 另立子段规则，除非该小节原本就这么分段（如航母的 CVL/CVE/MAC/AV 子段）。
 
 分组横幅注释必须同步：

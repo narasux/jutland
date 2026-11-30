@@ -6543,7 +6543,50 @@
   {
     name: "lexington",
     displayName: "レキシントン",
-    type: "戦艦",
+    type: "空母",
+    armaments: [
+      {
+        label: "両用砲",
+        value: "12x1 127mm/38 Mk12",
+      },
+      {
+        label: "対空砲",
+        value: "11x4 40mm/60 Bofors",
+      },
+      {
+        label: "対空砲",
+        value: "20x2 20mm/70 Mk24",
+      },
+      {
+        label: "戦闘機",
+        value: "36× F4F-3",
+      },
+      {
+        label: "急降下爆撃機",
+        value: "40× SBD-3",
+      },
+      {
+        label: "雷撃機",
+        value: "20× TBD-1",
+      },
+    ],
+    description: "USS レキシントン（CV-2）はレキシントン級の一番艦で、巡洋戦艦として起工されたが、ワシントン海軍軍縮条約により航空母艦として完成した。1942 年 5 月の珊瑚海海戦で日本軍機の攻撃を受け大破し、航行不能となって駆逐艦フィルプスにより処分された。米海軍が第二次世界大戦で失った最初の空母である。",
+    author: "midnike",
+    links: [
+      {
+        name: "USN Aircraft Carrier LEXINGTON",
+        url: "https://www.deviantart.com/midnike/art/USN-Aircraft-Carrier-LEXINGTON-CV-2-563330163",
+      },
+      {
+        name: "ウィキペディア — レキシントン",
+        url: "https://ja.wikipedia.org/wiki/%E3%83%AC%E3%82%AD%E3%82%B7%E3%83%B3%E3%83%88%E3%83%B3_(%E7%A9%BA%E6%AF%8D)",
+      },
+    ],
+  },
+  {
+    name: "lexington_bc",
+    displayName: "レキシントン（巡洋戦艦）",
+    type: "巡洋戦艦",
     armaments: [
       {
         label: "主砲",
@@ -8412,49 +8455,6 @@
       {
         name: "ウィキペディア — S-100",
         url: "https://en.wikipedia.org/wiki/E-boat",
-      },
-    ],
-  },
-  {
-    name: "saratoga",
-    displayName: "サラトガ",
-    type: "空母",
-    armaments: [
-      {
-        label: "両用砲",
-        value: "12x1 127mm/38 Mk12",
-      },
-      {
-        label: "対空砲",
-        value: "11x4 40mm/60 Bofors",
-      },
-      {
-        label: "対空砲",
-        value: "20x2 20mm/70 Mk24",
-      },
-      {
-        label: "戦闘機",
-        value: "36× F4F-3",
-      },
-      {
-        label: "急降下爆撃機",
-        value: "40× SBD-3",
-      },
-      {
-        label: "雷撃機",
-        value: "20× TBD-1",
-      },
-    ],
-    description: "USS サラトガ（CV-3）はレキシントン級巡洋戦艦として起工され、ワシントン海軍軍縮条約により航空母艦へ改造された。太平洋戦争を通じて戦い、複数回の雷撃にも生き残った。戦後はクロスロード作戦の標的艦となり、水中核実験ベーカーで沈没した。",
-    author: "midnike",
-    links: [
-      {
-        name: "USN Aircraft Carrier LEXINGTON",
-        url: "https://www.deviantart.com/midnike/art/USN-Aircraft-Carrier-LEXINGTON-CV-2-563330163",
-      },
-      {
-        name: "ウィキペディア — サラトガ",
-        url: "https://en.wikipedia.org/wiki/USS%20Saratoga%20%28CV-3%29",
       },
     ],
   },

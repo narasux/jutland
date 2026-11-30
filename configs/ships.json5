@@ -5751,9 +5751,9 @@
       ]
     }
   },
-  // 萨拉托加
+  // 列克星敦
   {
-    name: "saratoga",
+    name: "lexington",
     nation: "us",
     type: "aircraft_carrier",
     typeAbbr: "CV",
@@ -10662,9 +10662,9 @@
       ]
     }
   },
-  // 列克星敦
+  // 列克星敦（战巡）
   {
-    name: "lexington",
+    name: "lexington_bc",
     nation: "us",
     type: "battleship",
     typeAbbr: "BC",
@@ -11145,7 +11145,7 @@
     },
     // 弹射起飞的水上侦察机：开迷雾时由此起飞搜索，玩家也可以手动派出去点灯
     aircraft: {
-      deck: "USCatapult_lexington",
+      deck: "USCatapult_lexington_bc",
       takeOffTime: 8,
       groups: [
         {

@@ -334,8 +334,8 @@ func TestCombatPowerHeaderPositionsKeepLabelAndValueSeparated(t *testing.T) {
 }
 
 // TestShipBlueprintUsesSharedScaleAndKeepsCarrierLengthOrder 验证统一蓝图倍率保留航母相对舰长。
-// 场景：临时放入 saratoga/yorktown/essex 三艘美航母，1100×360 蓝图区共用同一像素比例。
-// 预期：yorktown 短于 essex 且比值≈247/266，saratoga/essex≈275/266（容差 0.02）。
+// 场景：临时放入 lexington/yorktown/essex 三艘美航母，1100×360 蓝图区共用同一像素比例。
+// 预期：yorktown 短于 essex 且比值≈247/266，lexington/essex≈275/266（容差 0.02）。
 // 覆盖：替换 ShipMap / AllShipNames 并在 Cleanup 还原，按 GetTop 图像高度乘共享倍率断言。
 func TestShipBlueprintUsesSharedScaleAndKeepsCarrierLengthOrder(t *testing.T) {
 	previousShipMap := objUnit.ShipMap
@@ -346,22 +346,22 @@ func TestShipBlueprintUsesSharedScaleAndKeepsCarrierLengthOrder(t *testing.T) {
 	})
 
 	objUnit.ShipMap = map[string]*objUnit.BattleShip{
-		"saratoga": {Name: "saratoga", Nation: objUnit.NationUS, Type: objUnit.ShipTypeAircraftCarrier},
-		"yorktown": {Name: "yorktown", Nation: objUnit.NationUS, Type: objUnit.ShipTypeAircraftCarrier},
-		"essex":    {Name: "essex", Nation: objUnit.NationUS, Type: objUnit.ShipTypeAircraftCarrier},
+		"lexington": {Name: "lexington", Nation: objUnit.NationUS, Type: objUnit.ShipTypeAircraftCarrier},
+		"yorktown":  {Name: "yorktown", Nation: objUnit.NationUS, Type: objUnit.ShipTypeAircraftCarrier},
+		"essex":     {Name: "essex", Nation: objUnit.NationUS, Type: objUnit.ShipTypeAircraftCarrier},
 	}
-	objUnit.AllShipNames = []string{"saratoga", "yorktown", "essex"}
+	objUnit.AllShipNames = []string{"lexington", "yorktown", "essex"}
 
 	scale := collectionShipBlueprintScale(image.Rect(0, 0, 1100, 360))
 	require.Positive(t, scale)
 
-	saratogaLength := float64(shipImg.GetTop("saratoga", 4).Bounds().Dy()) * scale
+	lexingtonLength := float64(shipImg.GetTop("lexington", 4).Bounds().Dy()) * scale
 	yorktownLength := float64(shipImg.GetTop("yorktown", 4).Bounds().Dy()) * scale
 	essexLength := float64(shipImg.GetTop("essex", 4).Bounds().Dy()) * scale
 
 	require.Less(t, yorktownLength, essexLength)
 	require.InDelta(t, 247.0/266.0, yorktownLength/essexLength, 0.02)
-	require.InDelta(t, 275.0/266.0, saratogaLength/essexLength, 0.02)
+	require.InDelta(t, 275.0/266.0, lexingtonLength/essexLength, 0.02)
 }
 
 // TestShipBlueprintWideTopViewDoesNotShrinkSharedScale 验证超宽俯视图只缩小自身、不拖低全局倍率。

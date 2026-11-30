@@ -2214,11 +2214,11 @@
     ],
     mapName: "peleliu",
     maxShipCount: 24,
-    description: "1944 年 9 月，美军发动「僵持行动」——目标是夺取帕劳群岛的佩莱利乌岛和安加尔岛，佩莱利乌战役成为太平洋战争中最为惨烈的两栖攻坚战之一，美军预计四天攻克，实际激战两个多月本关为海战剧本：美军约克城号、萨拉托加号双航母特混编队从西侧逼近帕劳群岛，麾下南达科他号、衣阿华号战列舰及大量巡洋舰、驱逐舰组成强大水面火力集群日本联合舰队大凤号、飞龙号双航母机动部队从东南方向迂回，大和号、扶桑号超级战列舰率领巡洋舰队护卫两翼，意图截断美军补给线两支重兵集团即将在帕劳海域展开大规模航母对决——胜负将决定菲律宾战役的走向与太平洋战场的力量天平。",
-    descriptionEn: "In September 1944, Operation Stalemate targeted Peleliu and Angaur in the Palau Islands. This naval scenario shifts the campaign offshore: Yorktown and Saratoga approach from the west with South Dakota, Iowa, cruisers, and destroyers, while Taihō and Hiryū lead a Japanese carrier force around the southeast. Yamato and Fusō cover the flanks with heavy surface units. The battle for Palau will decide control of the sea lanes toward the Philippines.",
-    descriptionRu: "В сентябре 1944 года целью операции «Стейлмейт» стали острова Пелелиу и Ангаур в архипелаге Палау. В этом морском варианте кампании «Йорктаун» и «Саратога» подходят с запада вместе с линкорами «Саут Дакота» и «Айова», крейсерами и эсминцами. На юго-востоке японское авианосное соединение ведут «Тайхо» и «Хирю», а его фланги прикрывают тяжёлые силы с «Ямато» и «Фусо». Исход боя за Палау определит контроль над морскими путями к Филиппинам.",
-    descriptionJa: "1944年9月、ステイルメイト作戦はパラオ諸島のペリリュー島とアンガウル島を目標として開始された。本作戦では戦場を沖合へ移し、ヨークタウンとサラトガがサウスダコタ、アイオワ、巡洋艦、駆逐艦を伴って西方から接近する。南東では大鳳と飛龍が日本空母部隊を率い、大和と扶桑を含む水上部隊が両翼を援護する。パラオ沖海戦の勝敗がフィリピンへ続く海上交通路の支配を決する。",
-    descriptionZhHant: "1944 年 9 月，美軍發動「僵持行動」——目標是奪取帛琉群島的佩萊利烏島和安加爾島，佩萊利烏戰役成為太平洋戰爭中最為慘烈的兩棲攻堅戰之一，美軍預計四天攻克，實際激戰兩個多月本關為海戰劇本：美軍約克城號、薩拉託加號雙航艦特混編隊從西側逼近帛琉群島，麾下南達科他號、愛荷華號戰列艦及大量巡洋艦、驅逐艦組成強大水面火力叢集日本聯合艦隊大鳳號、飛龍號雙航艦機動部隊從東南方向迂迴，大和號、扶桑號超級戰列艦率領巡洋艦隊護衛兩翼，意圖截斷美軍補給線兩支重兵集團即將在帛琉海域展開大規模航艦對決——勝負將決定菲律賓戰役的走向與太平洋戰場的力量天平。",
+    description: "1944 年 9 月，美军发动「僵持行动」——目标是夺取帕劳群岛的佩莱利乌岛和安加尔岛，佩莱利乌战役成为太平洋战争中最为惨烈的两栖攻坚战之一，美军预计四天攻克，实际激战两个多月本关为海战剧本：美军约克城号、列克星敦号双航母特混编队从西侧逼近帕劳群岛，麾下南达科他号、衣阿华号战列舰及大量巡洋舰、驱逐舰组成强大水面火力集群日本联合舰队大凤号、飞龙号双航母机动部队从东南方向迂回，大和号、扶桑号超级战列舰率领巡洋舰队护卫两翼，意图截断美军补给线两支重兵集团即将在帕劳海域展开大规模航母对决——胜负将决定菲律宾战役的走向与太平洋战场的力量天平。",
+    descriptionEn: "In September 1944, Operation Stalemate targeted Peleliu and Angaur in the Palau Islands. This naval scenario shifts the campaign offshore: Yorktown and Lexington approach from the west with South Dakota, Iowa, cruisers, and destroyers, while Taihō and Hiryū lead a Japanese carrier force around the southeast. Yamato and Fusō cover the flanks with heavy surface units. The battle for Palau will decide control of the sea lanes toward the Philippines.",
+    descriptionRu: "В сентябре 1944 года целью операции «Стейлмейт» стали острова Пелелиу и Ангаур в архипелаге Палау. В этом морском варианте кампании «Йорктаун» и «Лексингтон» подходят с запада вместе с линкорами «Саут Дакота» и «Айова», крейсерами и эсминцами. На юго-востоке японское авианосное соединение ведут «Тайхо» и «Хирю», а его фланги прикрывают тяжёлые силы с «Ямато» и «Фусо». Исход боя за Палау определит контроль над морскими путями к Филиппинам.",
+    descriptionJa: "1944年9月、ステイルメイト作戦はパラオ諸島のペリリュー島とアンガウル島を目標として開始された。本作戦では戦場を沖合へ移し、ヨークタウンとレキシントンがサウスダコタ、アイオワ、巡洋艦、駆逐艦を伴って西方から接近する。南東では大鳳と飛龍が日本空母部隊を率い、大和と扶桑を含む水上部隊が両翼を援護する。パラオ沖海戦の勝敗がフィリピンへ続く海上交通路の支配を決する。",
+    descriptionZhHant: "1944 年 9 月，美軍發動「僵持行動」——目標是奪取帛琉群島的佩萊利烏島和安加爾島，佩萊利烏戰役成為太平洋戰爭中最為慘烈的兩棲攻堅戰之一，美軍預計四天攻克，實際激戰兩個多月本關為海戰劇本：美軍約克城號、列克星敦號雙航艦特混編隊從西側逼近帛琉群島，麾下南達科他號、愛荷華號戰列艦及大量巡洋艦、驅逐艦組成強大水面火力叢集日本聯合艦隊大鳳號、飛龍號雙航艦機動部隊從東南方向迂迴，大和號、扶桑號超級戰列艦率領巡洋艦隊護衛兩翼，意圖截斷美軍補給線兩支重兵集團即將在帛琉海域展開大規模航艦對決——勝負將決定菲律賓戰役的走向與太平洋戰場的力量天平。",
     initReinforcePoints: [
       {
         pos: [1, 42],
@@ -2304,7 +2304,7 @@
         belongPlayer: "P1"
       },
       {
-        name: "saratoga",
+        name: "lexington",
         pos: [22, 54],
         rotation: 90,
         belongPlayer: "P1"
@@ -2779,7 +2779,7 @@
           "kentucky_bb66",
           "enterprise",
           "yorktown",
-          "saratoga",
+          "lexington",
           "essex",
           "princeton",
           "card",
@@ -2835,7 +2835,7 @@
         providedShipNames: [
           "montana",
           "lowa",
-          "lexington",
+          "lexington_bc",
           "south_dakota",
           "washington",
           "west_virginia",
@@ -3855,7 +3855,7 @@
         belongPlayer: "P1"
       },
       {
-        name: "saratoga",
+        name: "lexington",
         pos: [32, 49],
         rotation: 90,
         belongPlayer: "P1"
@@ -3922,7 +3922,7 @@
         belongPlayer: "P1"
       },
       {
-        name: "lexington",
+        name: "lexington_bc",
         pos: [35, 49],
         rotation: 90,
         belongPlayer: "P1"
@@ -4699,7 +4699,7 @@
       },
       // 南方（正下方）
       {
-        name: "saratoga",
+        name: "lexington",
         pos: [62, 120],
         rotation: 0,
         belongPlayer: "P2"
@@ -4712,7 +4712,7 @@
       },
       // 西南方
       {
-        name: "saratoga",
+        name: "lexington",
         pos: [23, 120],
         rotation: 21,
         belongPlayer: "P2"
@@ -4725,7 +4725,7 @@
       },
       // 西方（正左方）
       {
-        name: "saratoga",
+        name: "lexington",
         pos: [5, 18],
         rotation: 90,
         belongPlayer: "P2"
@@ -4738,7 +4738,7 @@
       },
       // 西北方
       {
-        name: "saratoga",
+        name: "lexington",
         pos: [23, 3],
         rotation: 114,
         belongPlayer: "P2"
@@ -5438,7 +5438,7 @@
 
       // === 美国电脑舰队：东南角，舰首 315°，向西北进入中央 ===
       {
-        name: "saratoga",
+        name: "lexington",
         pos: [215, 217],
         rotation: 315,
         belongPlayer: "P2"
@@ -6358,7 +6358,7 @@
       },
 
       // === 同盟国航母队列（P1，距右边缘 81 格，舰首 270° 向西，队列质心 [174, 128]） ===
-      // 美国 11 艘：america(CV)、midway(CVB)、kentucky_bb66(CV)、illinois(CV)、essex(CV)、yorktown(CV)、saratoga(CV)、langley(CV)、princeton(CVL)、card(CVE)、wolverine(IX)；英国 15 艘：implacable(CV)、victorious(CV)、ark_royal(CV)、courageous(CV)、eagle(CV)、hermes(CV)、argus(CV)、vengeance(CVL)、unicorn(CVL)、bicorn(CVL)、queen(CVE)、biter(CVE)、empire_maccoll(MAC)、empire_macrae(MAC)、albatross(AV)；法国 5 艘：clemenceau_pa28(CV)、joffre(CV)、neptune(CV)、bearn(CV)、commandant_teste(AV)
+      // 美国 11 艘：america(CV)、midway(CVB)、kentucky_bb66(CV)、illinois(CV)、essex(CV)、yorktown(CV)、lexington(CV)、langley(CV)、princeton(CVL)、card(CVE)、wolverine(IX)；英国 15 艘：implacable(CV)、victorious(CV)、ark_royal(CV)、courageous(CV)、eagle(CV)、hermes(CV)、argus(CV)、vengeance(CVL)、unicorn(CVL)、bicorn(CVL)、queen(CVE)、biter(CVE)、empire_maccoll(MAC)、empire_macrae(MAC)、albatross(AV)；法国 5 艘：clemenceau_pa28(CV)、joffre(CV)、neptune(CV)、bearn(CV)、commandant_teste(AV)
       {
         name: "america",
         pos: [175, 111],
@@ -6396,7 +6396,7 @@
         belongPlayer: "P1"
       },
       {
-        name: "saratoga",
+        name: "lexington",
         pos: [175, 119],
         rotation: 270,
         belongPlayer: "P1"

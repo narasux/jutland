@@ -639,9 +639,9 @@
       approachLength: 3
     }
   },
-  // lexington：舰尾两舷各 1，横向弹射，返航舰侧水面回收
+  // lexington_bc：舰尾两舷各 1，横向弹射，返航舰侧水面回收
   {
-    name: "USCatapult_lexington",
+    name: "USCatapult_lexington_bc",
     takeoffPoints: [
       {
         forward: 0.923,

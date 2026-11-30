@@ -143,8 +143,8 @@
     ],
   },
   {
-    name: "saratoga",
-    displayName: "薩拉托加",
+    name: "lexington",
+    displayName: "列克星敦",
     type: "航空母艦",
     armaments: [
       {
@@ -172,7 +172,7 @@
         value: "20x 蹂躪者（TBD-1）",
       },
     ],
-    description: "薩拉托加號（CV-3）美國海軍列克星敦航空母艦級的二號艦。原計劃中其為戰列巡洋艦，但受《華盛頓海軍條約》所限，而改為重型航空母艦。該艦是美國海軍少數在二戰之前就已造好，最後安然度過戰火的航空母艦之一。戰後由於參與比基尼環礁的 “十字路口” 核武器試驗，被原子彈破壞並沉沒。",
+    description: "列克星敦號（CV-2）美國海軍列克星敦級航空母艦的首艦。原計劃為戰列巡洋艦，受《華盛頓海軍條約》所限而改建為重型航空母艦，1927 年服役。1942 年 5 月珊瑚海海戰中，該艦遭日軍艦載機重創，大火失控且無法拖帶，最終由美軍驅逐艦以魚雷擊沉，成為美國海軍在二戰中損失的第一艘航空母艦。",
     author: "midnike",
     links: [
       {
@@ -180,8 +180,8 @@
         url: "https://www.deviantart.com/midnike/art/USN-Aircraft-Carrier-LEXINGTON-CV-2-563330163",
       },
       {
-        name: "維基百科 - 薩拉托加號",
-        url: "https://zh.wikipedia.org/wiki/%E8%96%A9%E6%8B%89%E6%89%98%E5%8A%A0%E8%99%9F%E8%88%AA%E7%A9%BA%E6%AF%8D%E8%89%A6_(CV-3)",
+        name: "維基百科 - 列克星敦號航空母艦",
+        url: "https://zh.wikipedia.org/wiki/%E5%88%97%E5%85%8B%E6%98%9F%E6%95%A6%E8%99%9F%E8%88%AA%E7%A9%BA%E6%AF%8D%E8%89%A6_(CV-2)",
       },
     ],
   },
@@ -2417,9 +2417,9 @@
     ],
   },
   {
-    name: "lexington",
-    displayName: "列克星敦",
-    type: "戰列艦",
+    name: "lexington_bc",
+    displayName: "列克星敦（戰巡）",
+    type: "戰列巡洋艦",
     armaments: [
       {
         label: "主炮",
@@ -2452,6 +2452,10 @@
       {
         name: "現實架空 - 列克星敦級戰列巡洋艦",
         url: "https://www.bilibili.com/opus/920994748118859845",
+      },
+      {
+        name: "維基百科 - 列克星敦級戰列巡洋艦",
+        url: "https://zh.wikipedia.org/wiki/%E5%88%97%E5%85%8B%E6%98%9F%E6%95%A6%E7%B4%9A%E6%88%B0%E5%88%97%E5%B7%A1%E6%B4%8B%E8%89%A6",
       },
     ],
   },
