@@ -104,8 +104,11 @@ pack:
 	# copy configs files
 	cp -r ./configs ./jutland-${VERSION}/configs
 	# keep user settings out of the package: first launch writes defaults (tutorial first)
+	# game_settings_local.json5 is a gitignored local override; never ship it
 	rm -f ./jutland-${VERSION}/configs/game_settings.json5 \
-		./jutland-${VERSION}/configs/game_settings.json5.tmp
+		./jutland-${VERSION}/configs/game_settings.json5.tmp \
+		./jutland-${VERSION}/configs/game_settings_local.json5 \
+		./jutland-${VERSION}/configs/game_settings_local.json5.tmp
 
 	# build executable binary
 	GOOS=${GOOS} GOARCH=${GOARCH} go build -ldflags ${LDFLAGS} -o ./jutland-${VERSION}/${BINARY_NAME} ./main.go

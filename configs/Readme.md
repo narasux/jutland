@@ -829,6 +829,11 @@ PYTHONPYCACHEPREFIX=/tmp/jutland_pycache python3 -m py_compile \
 该文件属于用户数据：`make pack` 不会把它打进发布包，新安装首次启动时由 `LoadGameSettings`
 按默认值生成（`missionCategory` 默认 `tutorial`，即先进入教学分类）。
 
+本地测试时不要直接改这份文件（它会随仓库提交）。把 `configs/game_settings.json5` 复制成
+`configs/game_settings_local.json5` 即可：该文件被 `.gitignore` 排除，`LoadGameSettings` 发现它存在
+就完全改用它（不再读 `game_settings.json5`），设置页的保存也只写它，仓库里的默认文件不会被动到。
+它是完整替代而不是合并，缺的字段按默认值处理；删掉这个文件就回到默认配置。
+
 ```json5
 {
   // 全局速度倍率；影响战舰、炮弹、鱼雷、飞机等移动/转向速度

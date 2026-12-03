@@ -250,6 +250,64 @@ func TestSaveGameSettingsRoundTripsAndRemovesTemp(t *testing.T) {
 	require.False(t, G.ForceDisplayState)
 }
 
+// TestLoadGameSettingsPrefersLocalFile 验证存在本地覆盖文件时只读它，不再看默认文件。
+// 场景：开发者为了本地测试新建 game_settings_local.json5，仓库里的 game_settings.json5 仍是他人的配置；
+// 两份文件给同一字段写不同值，用来区分到底读了哪一份。
+// 预期：本地文件存在时 G 取本地的速度/语言（0.50 / ja）；删掉本地文件后再 Load 回到默认文件的（2.00 / en）。
+// 覆盖：临时目录写默认文件 2.0/en 与本地文件 0.5/ja，Load 后逐字段断言；os.Remove 本地文件后再次 Load 断言切换回默认文件。
+func TestLoadGameSettingsPrefersLocalFile(t *testing.T) {
+	dir, cleanup := withTempConfigDir(t)
+	defer cleanup()
+
+	basePath := filepath.Join(dir, "game_settings.json5")
+	localPath := filepath.Join(dir, "game_settings_local.json5")
+	require.NoError(t, os.WriteFile(basePath, []byte(`{"speedMultiplier":2.0,"language":"en"}`), 0o644))
+	require.NoError(t, os.WriteFile(localPath, []byte(`{"speedMultiplier":0.5,"language":"ja"}`), 0o644))
+
+	G = nil
+	LoadGameSettings()
+	require.NotNil(t, G)
+	require.Equal(t, SpeedSlowMultiplier, G.SpeedMultiplier)
+	require.Equal(t, "ja", G.Language)
+
+	require.NoError(t, os.Remove(localPath))
+	G = nil
+	LoadGameSettings()
+	require.Equal(t, SpeedFastMultiplier, G.SpeedMultiplier)
+	require.Equal(t, "en", G.Language)
+}
+
+// TestSaveGameSettingsWritesLocalFileWhenPresent 验证本地覆盖存在时保存只写本地文件，默认文件一个字节都不变。
+// 场景：开发者用本地文件试玩并在设置页改了速度/语言；随仓库提交的 game_settings.json5 必须保持原样，
+// 否则下一次提交会把测试值带进主配置。
+// 预期：本地文件里出现新的速度/语言（重新 Load 得到 2.00 / ru），默认文件内容与保存前逐字节相同，且不留 .tmp。
+// 覆盖：临时目录写入默认文件标记内容与空的本地文件，改 G 后 Save；ReadFile 对比默认文件字节，os.Stat 断言 .tmp 已重命名，再 Load 断言本地值生效。
+func TestSaveGameSettingsWritesLocalFileWhenPresent(t *testing.T) {
+	dir, cleanup := withTempConfigDir(t)
+	defer cleanup()
+
+	basePath := filepath.Join(dir, "game_settings.json5")
+	localPath := filepath.Join(dir, "game_settings_local.json5")
+	baseContent := []byte(`{"speedMultiplier":1.0,"language":"zh-Hans"}`)
+	require.NoError(t, os.WriteFile(basePath, baseContent, 0o644))
+	require.NoError(t, os.WriteFile(localPath, []byte(`{}`), 0o644))
+
+	G = &GameSettings{SpeedMultiplier: SpeedFastMultiplier, Language: "ru"}
+	require.NoError(t, SaveGameSettings())
+
+	saved, err := os.ReadFile(basePath)
+	require.NoError(t, err)
+	require.Equal(t, baseContent, saved, "tracked settings file must stay untouched")
+
+	_, err = os.Stat(filepath.Join(dir, "game_settings_local.json5.tmp"))
+	require.True(t, os.IsNotExist(err), "tmp file should be renamed away")
+
+	G = nil
+	LoadGameSettings()
+	require.Equal(t, SpeedFastMultiplier, G.SpeedMultiplier)
+	require.Equal(t, "ru", G.Language)
+}
+
 // TestWakeTrailSettingsDefaultAndClamp 验证尾流参数缺省为 1.0，非法值按范围夹紧。
 // 场景：旧 game_settings.json5 没有 wakeTrail 节，或玩家手写 0、NaN、超大倍率。
 // 预期：零值/NaN 三项都回退 1.0；0.1 与 9.0 分别被夹到 Length/Width/Opacity 的上下限。

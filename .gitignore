@@ -25,6 +25,10 @@ jutland.log
 /jutland-duel
 /jutland-macro
 
+# ---- 本地游戏设置覆盖 ----
+# 存在时替代 game_settings.json5，游戏内保存也只写这一份；只用于本地测试，不提交
+configs/game_settings_local.json5
+
 # ---- Go 工作区与依赖 ----
 # 依赖目录；如需把 vendor 一起提交，取消下面一行注释
 # vendor/

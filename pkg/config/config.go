@@ -32,6 +32,25 @@ const (
 // DefaultAudioVolume 默认音频音量，1.0 表示不衰减。
 const DefaultAudioVolume = 1.00
 
+const (
+	// gameSettingsFile 是随仓库提交的默认设置文件。
+	gameSettingsFile = "game_settings.json5"
+	// gameSettingsLocalFile 是本地测试用的设置文件：存在时完全替代默认文件。
+	// 它被 .gitignore 排除，加载与保存都只走它，所以游戏内的改动不会写进仓库里的默认文件。
+	gameSettingsLocalFile = "game_settings_local.json5"
+)
+
+// gameSettingsPath 返回当前生效的设置文件路径。
+// 本地覆盖文件存在时优先使用它，否则使用默认文件；加载和保存共用这条规则，
+// 保证本地测试时游戏内存档写入不会落到随仓库提交的 game_settings.json5。
+func gameSettingsPath() string {
+	localPath := filepath.Join(ConfigBaseDir, gameSettingsLocalFile)
+	if _, err := os.Stat(localPath); err == nil {
+		return localPath
+	}
+	return filepath.Join(ConfigBaseDir, gameSettingsFile)
+}
+
 var BaseDir = detectBaseDir()
 
 // detectBaseDir 兼容从仓库子目录启动的 Go 测试，同时保留从可执行文件旁加载资源的能力。
@@ -298,14 +317,20 @@ func validMissionCategory(category string) bool {
 }
 
 // LoadGameSettings 加载游戏设置配置文件
+// 存在 game_settings_local.json5 时优先加载它（本地测试覆盖，不写入仓库文件）
 // 如果配置文件不存在则创建默认配置
 // 如果加载失败则使用默认配置
 func LoadGameSettings() {
-	settingsPath := filepath.Join(ConfigBaseDir, "game_settings.json5")
+	settingsPath := gameSettingsPath()
+	// 日志里带上实际生效的文件名，避免本地覆盖开着却以为在改默认配置。
+	fileName := filepath.Base(settingsPath)
+	if fileName == gameSettingsLocalFile {
+		log.Println("[INFO] game_settings_local.json5 found, using it instead of game_settings.json5")
+	}
 
 	// 检查配置文件是否存在
 	if _, err := os.Stat(settingsPath); os.IsNotExist(err) {
-		log.Println("[INFO] game_settings.json5 not found, creating default configuration")
+		log.Printf("[INFO] %s not found, creating default configuration", fileName)
 		G = NewDefaultGameSettings()
 		if err = SaveGameSettings(); err != nil {
 			log.Printf("[ERROR] Failed to save default game settings: %v", err)
@@ -316,7 +341,7 @@ func LoadGameSettings() {
 	// 读取配置文件
 	file, err := os.Open(settingsPath)
 	if err != nil {
-		log.Printf("[ERROR] Failed to open game_settings.json5: %v, using default settings", err)
+		log.Printf("[ERROR] Failed to open %s: %v, using default settings", fileName, err)
 		G = NewDefaultGameSettings()
 		return
 	}
@@ -326,7 +351,7 @@ func LoadGameSettings() {
 	settings := *NewDefaultGameSettings()
 	decoder := json5.NewDecoder(file)
 	if err = decoder.Decode(&settings); err != nil {
-		log.Printf("[ERROR] Failed to parse game_settings.json5: %v, using default settings", err)
+		log.Printf("[ERROR] Failed to parse %s: %v, using default settings", fileName, err)
 		G = NewDefaultGameSettings()
 		return
 	}
@@ -375,7 +400,8 @@ func SetMissionCategory(category string) error {
 	return SaveGameSettings()
 }
 
-// SaveGameSettings 保存游戏设置到配置文件
+// SaveGameSettings 保存游戏设置到当前生效的配置文件
+// 存在 game_settings_local.json5 时写入它，避免本地测试改动仓库里的默认配置
 // 使用临时文件+重命名保证原子性写入
 // 保存前会执行校验
 func SaveGameSettings() error {
@@ -386,7 +412,7 @@ func SaveGameSettings() error {
 	// 保存前校验
 	G.validate()
 
-	settingsPath := filepath.Join(ConfigBaseDir, "game_settings.json5")
+	settingsPath := gameSettingsPath()
 	tempPath := settingsPath + ".tmp"
 
 	// 创建临时文件
