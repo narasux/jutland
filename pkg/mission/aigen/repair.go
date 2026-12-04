@@ -155,6 +155,8 @@ func (r *repairer) repairShips(spec *missionSpec) {
 		return
 	}
 
+	r.ensureSubmarineCounter(spec, perSide)
+
 	anchors := map[string][2]int{}
 	for _, side := range []string{"P1", "P2"} {
 		anchors[side] = r.fleetAnchor(perSide[side])
@@ -819,4 +821,139 @@ func abs(value int) int {
 		return -value
 	}
 	return value
+}
+
+// ensureSubmarineCounter 保证任何面对潜艇的一方都有反潜手段。
+// 手写关卡缺反潜舰只会让玩家难受；AI 关卡是当场生成的，直接补一艘同国反潜舰，
+// 比让模型重试更可靠。
+func (r *repairer) ensureSubmarineCounter(spec *missionSpec, perSide map[string][]fleetEntry) {
+	for _, side := range []string{"P1", "P2"} {
+		enemy := "P1"
+		if side == "P1" {
+			enemy = "P2"
+		}
+		if !fleetHasSubmarines(perSide[enemy]) && !specSideHasReinforcementSubs(spec, enemy) {
+			continue
+		}
+		if fleetHasAntiSub(perSide[side]) || specSideHasReinforcementASW(spec, side) ||
+			specSideHasASWPlanes(spec, side) {
+			continue
+		}
+		nation := r.ally
+		if side == "P2" {
+			nation = r.enemy
+		}
+		used := map[string]bool{}
+		for _, entry := range perSide[side] {
+			used[entry.spec.Name] = true
+		}
+		name, ok := r.pickASWEscort(nation, used)
+		if !ok {
+			r.fix("%s 方面对潜艇却没有可用反潜舰，目录里也补不出", side)
+			continue
+		}
+		model, _ := lookupShip(name)
+		pos := perSide[side][0].spec.Pos
+		perSide[side] = append(perSide[side], fleetEntry{
+			model: model,
+			spec: shipSpec{
+				Name: name, Pos: pos, Rotation: 90, BelongSide: side,
+			},
+			category: shipCategory(model),
+		})
+		r.fix("%s 方面对潜艇但没有反潜手段，补充反潜舰 %s", side, name)
+	}
+}
+
+func fleetHasSubmarines(entries []fleetEntry) bool {
+	for _, entry := range entries {
+		if entry.model.Type == objUnit.ShipTypeSubmarine {
+			return true
+		}
+	}
+	return false
+}
+
+func fleetHasAntiSub(entries []fleetEntry) bool {
+	for _, entry := range entries {
+		if entry.model.Weapon.HasAntiSubWeapon {
+			return true
+		}
+	}
+	return false
+}
+
+func specSideHasReinforcementSubs(spec *missionSpec, side string) bool {
+	for _, point := range spec.InitReinforcePoints {
+		if normalizeSide(point.BelongSide) != side {
+			continue
+		}
+		for _, name := range point.ProvidedShipNames {
+			if model, ok := lookupShip(name); ok && model.Type == objUnit.ShipTypeSubmarine {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+func specSideHasReinforcementASW(spec *missionSpec, side string) bool {
+	for _, point := range spec.InitReinforcePoints {
+		if normalizeSide(point.BelongSide) != side {
+			continue
+		}
+		for _, name := range point.ProvidedShipNames {
+			if model, ok := lookupShip(name); ok && model.Weapon.HasAntiSubWeapon {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+func specSideHasASWPlanes(spec *missionSpec, side string) bool {
+	for _, field := range spec.InitAirfields {
+		if normalizeSide(field.BelongSide) != side {
+			continue
+		}
+		for _, group := range field.PlaneGroups {
+			if plane, ok := lookupPlane(group.Name); ok && plane.HasAntiSubWeapon() {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// pickASWEscort 从同国目录里挑一艘最早出现的反潜舰，优先驱逐舰、其次护卫舰。
+// 按名字排序，保证同一输入每次修复结果一致。
+func (r *repairer) pickASWEscort(nation objUnit.Nation, used map[string]bool) (string, bool) {
+	type option struct {
+		name string
+		rank int
+	}
+	var options []option
+	for name, model := range objUnit.ShipMap {
+		if model.Nation != nation || used[name] || !model.Weapon.HasAntiSubWeapon {
+			continue
+		}
+		rank := 2
+		switch model.Type {
+		case objUnit.ShipTypeDestroyer:
+			rank = 0
+		case objUnit.ShipTypeFrigate:
+			rank = 1
+		}
+		options = append(options, option{name: name, rank: rank})
+	}
+	if len(options) == 0 {
+		return "", false
+	}
+	sort.Slice(options, func(i, j int) bool {
+		if options[i].rank != options[j].rank {
+			return options[i].rank < options[j].rank
+		}
+		return options[i].name < options[j].name
+	})
+	return options[0].name, true
 }

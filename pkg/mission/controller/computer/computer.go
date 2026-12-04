@@ -86,14 +86,17 @@ type ComputerDecisionHandler struct {
 	routes map[string]routeMemory
 	// asw 是这一轮被指派去猎潜的反潜舰（uid）。只影响编组，不写任务状态。
 	asw map[string]bool
+	// subSearch 缓存迷雾下每艘 AI 潜艇的搜索点，避免每个决策拍都扫全图。
+	subSearch map[string]subSearchMemo
 }
 
 // NewHandler ...
 func NewHandler(player faction.Player) *ComputerDecisionHandler {
 	return &ComputerDecisionHandler{
-		player:   player,
-		retreats: map[string]objPos.MapPos{},
-		routes:   map[string]routeMemory{},
+		player:    player,
+		retreats:  map[string]objPos.MapPos{},
+		routes:    map[string]routeMemory{},
+		subSearch: map[string]subSearchMemo{},
 	}
 }
 

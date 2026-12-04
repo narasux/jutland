@@ -8,6 +8,7 @@ import (
 	"github.com/narasux/jutland/pkg/mission/faction"
 	instr "github.com/narasux/jutland/pkg/mission/instruction"
 	objUnit "github.com/narasux/jutland/pkg/mission/object/unit"
+	"github.com/narasux/jutland/pkg/mission/state"
 )
 
 // TestSnapshotSeparatesSubmarines 验证潜艇不进水面编队与水面择敌，走独立潜艇通道。
@@ -276,5 +277,28 @@ func TestSubmarineAIDivesWhenSurfacedEvenWithoutEnemy(t *testing.T) {
 
 	require.Contains(t, out, instr.GenInstrUid(instr.NameShipDive, sub.Uid),
 		"即使无敌情，AI 潜艇也应主动回到水下")
+	require.NotContains(t, out, instr.GenInstrUid(instr.NameShipSurface, sub.Uid))
+}
+
+// TestSubmarineAISearchesWhenFogHidesEveryEnemy 验证迷雾下没有可见目标时潜艇会主动搜索。
+// 场景：开迷雾、ComputerAlpha 视野里没有敌舰，潜艇在 (5,5)，视野图 64×64 全未探索。
+// 预期：下发一条移动航路（而不是原地待机）；否则玩家清完水面舰后只能满图找潜航艇。
+// 覆盖：构造 FogOfWar + 空 FactionVision，snapshot 后调用 submarineInstructions，断言
+// ShipMovePath 指令存在且没有误触发上浮。
+func TestSubmarineAISearchesWhenFogHidesEveryEnemy(t *testing.T) {
+	sub := makeShip("sub", faction.ComputerAlpha, objUnit.ShipTypeSubmarine, 5, 5)
+	sub.Submarine.DiveState = objUnit.DiveStateSubmerged
+	sub.Weapon.HasTorpedo = true
+
+	ms := newMission(0, []*objUnit.BattleShip{sub}, nil)
+	ms.Core.FogOfWar = true
+	ms.Player.CurPlayer = faction.HumanAlpha
+	ms.Player.Visions = map[faction.Player]*state.FactionVision{
+		faction.ComputerAlpha: state.NewFactionVision(64, 64),
+	}
+	handler := NewHandler(faction.ComputerAlpha)
+	out := handler.submarineInstructions(handler.snapshot(ms), 0)
+	require.Contains(t, out, instr.GenInstrUid(instr.NameShipMovePath, sub.Uid),
+		"看不见敌人时应向未探索海面搜索")
 	require.NotContains(t, out, instr.GenInstrUid(instr.NameShipSurface, sub.Uid))
 }

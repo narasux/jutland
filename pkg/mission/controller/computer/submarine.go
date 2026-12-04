@@ -23,7 +23,16 @@ const (
 	aswFallbackEngageRange = 4.0
 	// aswSearchMemorySeconds 失去接触后继续搜索最后位置的时间
 	aswSearchMemorySeconds = 30.0
+
+	// subSearchCacheTicks 迷雾搜索点的复用时长，避免每拍扫描全图
+	subSearchCacheTicks int64 = 120
 )
+
+// subSearchMemo 是一艘 AI 潜艇在迷雾下的搜索点缓存。
+type subSearchMemo struct {
+	pos   objPos.MapPos
+	until int64
+}
 
 // subContact 是反潜舰可用的潜艇接触：live 表示当前仍被声呐点亮，
 // 否则是搜索窗口内的最后已知位置。
@@ -74,8 +83,8 @@ func (h *ComputerDecisionHandler) shouldIssueRoute(
 }
 
 // submarineInstructions 驱动 AI 潜艇：全程保持水下接敌，进鱼雷射程后攻击，
-// 被点亮或残血时保持深度撤离。上浮只保留给玩家手动操作（用于赶路），
-// AI 潜艇不会为了转场主动出水。
+// 被点亮或残血时保持深度撤离。上浮会直接暴露在反潜火力下，AI 不会为了赶路或
+// 换气出水。迷雾下没有可见目标时向接触/未探索海面搜索。
 func (h *ComputerDecisionHandler) submarineInstructions(
 	snap *battleSnapshot, tick int64,
 ) map[string]instr.Instruction {
@@ -121,6 +130,14 @@ func (h *ComputerDecisionHandler) submarineInstructions(
 			}
 		}
 
+		// 迷雾下没有可见目标时不要原地待机：向最后的接触点或未探索海面搜索。
+		if !hasDest && nearest == nil {
+			if pos, ok := h.subSearchTarget(snap, sub, tick); ok {
+				dest = pos
+				hasDest = true
+			}
+		}
+
 		if targetUID != "" {
 			sub.AttackTarget = targetUID
 		} else if !detected {
@@ -144,6 +161,36 @@ func (h *ComputerDecisionHandler) submarineInstructions(
 		}
 	}
 	return out
+}
+
+// subSearchTarget 给迷雾下没有可见目标的 AI 潜艇选一个搜索点：
+// 最近的未过期接触 → 未探索海面重心 → 地图中心。
+// 后两级都用缓存，避免在 8 拍一次的决策里反复扫全图。
+func (h *ComputerDecisionHandler) subSearchTarget(
+	snap *battleSnapshot, sub *objUnit.BattleShip, tick int64,
+) (objPos.MapPos, bool) {
+	if memo, ok := h.subSearch[sub.Uid]; ok && tick < memo.until {
+		return memo.pos, true
+	}
+	if snap == nil || snap.misState == nil {
+		return objPos.MapPos{}, false
+	}
+	vision := snap.misState.Player.Visions[h.player]
+	if vision == nil {
+		return objPos.MapPos{}, false
+	}
+	pos, ok := nearestContact(vision, sub.CurPos, tick)
+	if !ok {
+		if centroid, found := vision.UnexploredCentroid(); found {
+			pos, ok = centroid, true
+		}
+	}
+	if !ok {
+		// 全图探明且没有任何接触：向地图中心搜索，不用逐圈扫前线（开销太大）。
+		pos, ok = objPos.New(vision.Width/2, vision.Height/2), true
+	}
+	h.subSearch[sub.Uid] = subSearchMemo{pos: pos, until: tick + subSearchCacheTicks}
+	return pos, true
 }
 
 // selectASWHunters 从当前没有编组任务的舰里挑出反潜猎手。

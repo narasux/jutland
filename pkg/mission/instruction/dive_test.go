@@ -80,7 +80,7 @@ func TestShipDiveInstructionExecSetsSubmarineState(t *testing.T) {
 }
 
 // TestShipSurfaceInstructionExecSetsSubmarineState 验证上浮指令执行后潜艇进入 Surfacing。
-// 场景：水下潜艇需要上浮换气/规避；ShipSurface 执行后应开始上浮过渡，而不是停留在 Submerged。
+// 场景：水下潜艇需要上浮规避/赶路；ShipSurface 执行后应开始上浮过渡，而不是停留在 Submerged。
 // 预期：Exec 返回 nil、Executed=true、DiveState=Surfacing。
 // 覆盖：构造 DiveStateSubmerged 的潜艇，调用 NewShipSurface("sub").Exec 后断言状态与 UID。
 func TestShipSurfaceInstructionExecSetsSubmarineState(t *testing.T) {

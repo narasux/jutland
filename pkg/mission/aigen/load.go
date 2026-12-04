@@ -81,7 +81,70 @@ func validateSavedMission(md metadata.MissionMetadata) error {
 			}
 		}
 	}
+	for _, side := range []string{"P1", "P2"} {
+		enemy := "P1"
+		if side == "P1" {
+			enemy = "P2"
+		}
+		if missionSideHasSubmarines(md, enemy) && !missionSideHasASW(md, side) {
+			return errNoASW
+		}
+	}
 	return nil
+}
+
+func missionSideHasSubmarines(md metadata.MissionMetadata, side string) bool {
+	for _, ship := range md.InitShips {
+		if string(ship.BelongSide) != side {
+			continue
+		}
+		if model, ok := objUnit.ShipMap[ship.ShipName]; ok && model.Type == objUnit.ShipTypeSubmarine {
+			return true
+		}
+	}
+	for _, point := range md.InitReinforcePoints {
+		if string(point.BelongSide) != side {
+			continue
+		}
+		for _, name := range point.ProvidedShipNames {
+			if model, ok := objUnit.ShipMap[name]; ok && model.Type == objUnit.ShipTypeSubmarine {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+func missionSideHasASW(md metadata.MissionMetadata, side string) bool {
+	for _, ship := range md.InitShips {
+		if string(ship.BelongSide) != side {
+			continue
+		}
+		if model, ok := objUnit.ShipMap[ship.ShipName]; ok && model.Weapon.HasAntiSubWeapon {
+			return true
+		}
+	}
+	for _, point := range md.InitReinforcePoints {
+		if string(point.BelongSide) != side {
+			continue
+		}
+		for _, name := range point.ProvidedShipNames {
+			if model, ok := objUnit.ShipMap[name]; ok && model.Weapon.HasAntiSubWeapon {
+				return true
+			}
+		}
+	}
+	for _, field := range md.InitAirfields {
+		if string(field.BelongSide) != side {
+			continue
+		}
+		for _, group := range field.PlaneGroups {
+			if plane, ok := objUnit.PlaneMap[group.Name]; ok && plane.HasAntiSubWeapon() {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // 用 fmt.Errorf 逐条构造，避免在 load.go 里散落大量字符串拼接。
@@ -92,4 +155,5 @@ func errShipOnLand(name string) error   { return fmt.Errorf("ship %q is on land"
 var (
 	errNoMap   = fmt.Errorf("mission map not found")
 	errNoShips = fmt.Errorf("mission must have ships on both sides")
+	errNoASW   = fmt.Errorf("mission has submarines but the opposing side has no anti-submarine weapon")
 )
