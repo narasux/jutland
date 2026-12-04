@@ -15,7 +15,7 @@
 在仓库根目录执行：
 
 ```bash
-python3 utils/turret_marker/server.py resources/images/ships/top/battleship/bretagne.png
+python3 tools/turret_marker/server.py resources/images/ships/top/battleship/bretagne.png
 ```
 
 也可以通过 Makefile：
@@ -27,7 +27,7 @@ make turret-marker IMAGE=resources/images/ships/top/battleship/bretagne.png
 浏览器会自动打开类似 `http://127.0.0.1:8765/` 的地址。若不想自动打开浏览器：
 
 ```bash
-python3 utils/turret_marker/server.py path/to/top.png --no-open
+python3 tools/turret_marker/server.py path/to/top.png --no-open
 ```
 
 如果纵向俯视图过长，可以在浏览器中顺时针横置预览，源图片不会被改写：
@@ -48,7 +48,7 @@ make turret-marker \
 只检查图片边界，不启动服务：
 
 ```bash
-python3 utils/turret_marker/server.py path/to/top.png --check
+python3 tools/turret_marker/server.py path/to/top.png --check
 ```
 
 ## 使用流程
@@ -95,7 +95,7 @@ python3 utils/turret_marker/server.py path/to/top.png --check
 也可以用清单文件批量启动，顺带给每张图各自的预期数量（界面显示“已标/应有”）：
 
 ```bash
-python3 utils/turret_marker/server.py --batch utils/turret_marker/catapult_batch.json
+python3 tools/turret_marker/server.py --batch tools/turret_marker/catapult_batch.json
 ```
 
 清单格式（严格 JSON，不含注释；`_` 开头的字段只作备注，不计入预期数量；图片相对路径按当前工作目录解析）：

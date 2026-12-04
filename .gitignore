@@ -52,7 +52,7 @@ go.work
 # ---- 本地素材与脚本（体积大或仅本机使用） ----
 raw_resources/
 /scripts
-# tools/ 只保留纳入版本管理的脚本，其余本地脚本不提交
+# tools/ 只保留纳入版本管理的脚本与 turret_marker，其余本地脚本不提交
 tools/*
 !tools/frame-gate.sh
 !tools/install-scheduler.sh
@@ -61,6 +61,8 @@ tools/*
 !tools/sim-nightly.sh
 !tools/sim-periodic.sh
 !tools/sim-suite.sh
+!tools/turret_marker/
+!tools/turret_marker/**
 
 # ---- 本地文档、计划与规格 ----
 ideas.md

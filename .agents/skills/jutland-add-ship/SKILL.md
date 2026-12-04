@@ -18,7 +18,7 @@ description: Add or update a Jutland ship from user-confirmed transparent source
 - 图鉴：`configs/references.json5`｜测试任务：`configs/missions.json5` 的 `TestAll`
 - 正式图片：`resources/images/ships/{top,side}/<type>/<name>.png`
 - 原尺寸备份：`raw_resources/<ship name> side.png`、`raw_resources/<ship name> top.png`
-- 脚本：`scripts/resize_ship_image.py`；炮塔标记页 `utils/turret_marker/server.py`
+- 脚本：`scripts/resize_ship_image.py`；炮塔标记页 `tools/turret_marker/server.py`
 
 `type` 必须匹配 `pkg/resources/images/ship/ship.go` 扫描的现有目录：`aircraft_carrier`、`battleship`、`cruiser`、`destroyer`、`frigate`、`torpedo_boat`、`cargo`、`hospital`、`repair`。
 
@@ -60,11 +60,11 @@ python3 .agents/skills/jutland-add-ship/scripts/resize_ship_image.py \
 
 ### 4. 浏览器确认武器位置
 
-- 正式俯视图缩放完成后、写入 `ships.json5` 前，必须启动 `utils/turret_marker/server.py` 让用户在浏览器中确认所有武器挂点；不得仅凭侧视图或俯视图目测填写 `posPercent`。
+- 正式俯视图缩放完成后、写入 `ships.json5` 前，必须启动 `tools/turret_marker/server.py` 让用户在浏览器中确认所有武器挂点；不得仅凭侧视图或俯视图目测填写 `posPercent`。
 - 标记页使用未旋转的横向俯视图（舰艏朝右）并保持默认 `--rotate 0` 直接让用户点击；不要把游戏资源中的竖向俯视图传给标记页，也不要靠标记参数改变方向。
 
 ```bash
-python3 utils/turret_marker/server.py \
+python3 tools/turret_marker/server.py \
   '/tmp/example top bow-right.png' \
   --bow right \
   --types 'main:5,secondary:14,aa75:8'

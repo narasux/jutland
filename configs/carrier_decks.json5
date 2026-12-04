@@ -1,6 +1,6 @@
 [
   // 注：USCatapult_<舰名> / JPCatapult_<舰名> / DECatapult_<舰名> / UKCatapult_<舰名> / SUCatapult_<舰名>
-  // 这些模板的弹射点坐标是逐舰在战舰俯视图上标注出来的（工具见 utils/turret_marker，清单
+  // 这些模板的弹射点坐标是逐舰在战舰俯视图上标注出来的（工具见 tools/turret_marker，清单
   // catapult_batch.json（美军）/ catapult_batch_jp.json（日军）/ catapult_batch_eu.json（德军 + 英军）
   // / catapult_batch_su.json（苏军）），所以每艘主力舰一个模板、不共用；
   // 美军弹射方向统一为相对舰艏 60° 外偏，日军按史实：中线单台向舰尾 180°，两舷并排向舷外 ±90°
