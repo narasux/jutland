@@ -11,8 +11,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/narasux/jutland/internal/cliutil"
 	"github.com/narasux/jutland/pkg/mission/sim"
+	"github.com/narasux/jutland/pkg/utils/cliutil"
 	"github.com/narasux/jutland/pkg/version"
 )
 

@@ -7,11 +7,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/narasux/jutland/internal/cliutil"
 	_ "github.com/narasux/jutland/pkg/mission/object/initialize"
 	"github.com/narasux/jutland/pkg/mission/sim"
 	"github.com/narasux/jutland/pkg/mission/sim/duel"
 	"github.com/narasux/jutland/pkg/mission/sim/macro"
+	"github.com/narasux/jutland/pkg/utils/cliutil"
 )
 
 func main() {

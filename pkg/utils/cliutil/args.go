@@ -1,5 +1,5 @@
-// Package cliutil contains small CLI argument helpers shared by jutland-sim,
-// jutland-duel and jutland-macro.
+// Package cliutil contains small CLI argument helpers shared by the jutland-*
+// command-line tools (sim, suite, duel and macro).
 package cliutil
 
 import "strings"
