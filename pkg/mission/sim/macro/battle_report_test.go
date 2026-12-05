@@ -7,6 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/narasux/jutland/pkg/mission/faction"
+	objBullet "github.com/narasux/jutland/pkg/mission/object/bullet"
 	objUnit "github.com/narasux/jutland/pkg/mission/object/unit"
 	"github.com/narasux/jutland/pkg/mission/sim"
 	"github.com/narasux/jutland/pkg/mission/state"
@@ -162,4 +163,33 @@ func TestBattleWeaponAndDamageTextStable(t *testing.T) {
 	require.Equal(t, "0.52", battleDamageText(0.52))
 	require.Equal(t, "30,000", battleDamageText(30000))
 	require.True(t, strings.Contains(battleDamageText(1234.4), "1,234"))
+}
+
+// TestBattleWeaponTextFritzXUsesName 验证 F3 战报不再把 Fritz X 显示成泛化的「1400kg 炸弹」。
+// 场景：Do217K 投放的制导弹 WeaponType 仍是 bomb，Weight 仍为 1400；旧逻辑只按重量拼「1400kg 炸弹」，
+// 战报无法区分 Fritz X 与普通 1400kg 炸弹。
+// 预期：WeaponName 含 FritzX（或旧战报的 PC1400X）时返回 "Fritz X"；普通 1400kg 炸弹仍返回 "1400kg 炸弹"。
+// 覆盖：直接构造 Bomb 类型的 BattleLogEntry，分别带 Fritz X 发射器名与普通炸弹发射器名，断言两个展示分支。
+func TestBattleWeaponTextFritzXUsesName(t *testing.T) {
+	fritz := state.BattleLogEntry{
+		Hit: objUnit.HitInfo{
+			WeaponType: string(objBullet.TypeBomb),
+			WeaponName: "GER/FritzX/1",
+			Weight:     1400,
+		},
+	}
+	if got := battleWeaponText(fritz); got != "Fritz X" {
+		t.Fatalf("Fritz X weapon text = %q, want Fritz X", got)
+	}
+
+	ordinary := state.BattleLogEntry{
+		Hit: objUnit.HitInfo{
+			WeaponType: string(objBullet.TypeBomb),
+			WeaponName: "GER/BB/1400/LB/SC1400",
+			Weight:     1400,
+		},
+	}
+	if got := battleWeaponText(ordinary); got != "1400kg 炸弹" {
+		t.Fatalf("ordinary bomb weapon text = %q, want 1400kg 炸弹", got)
+	}
 }

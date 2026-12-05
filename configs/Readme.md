@@ -167,7 +167,7 @@ PYTHONPYCACHEPREFIX=/tmp/jutland_pycache python3 -m py_compile \
     // 制导参数（可选）：不写＝普通直线弹药
     // mode: pursuit 纯追踪（追尾）——每拍把弹头转向目标当前位置
     // turnRate: 最大转向角速度（度/秒，60 拍基准），1x/2x 速度下自动换算
-    // 目前只有鱼雷使用；制导鱼雷的寿命会按射程放宽 1.5 倍（转弯会绕路）
+    // 目前用于制导鱼雷与机载制导炸弹（Fritz X）；制导弹药的寿命会按射程放宽 1.5 倍（转弯会绕路）
     guidance: { mode: "pursuit", turnRate: 150 }
   }
 ]
@@ -829,10 +829,10 @@ PYTHONPYCACHEPREFIX=/tmp/jutland_pycache python3 -m py_compile \
 该文件属于用户数据：`make pack` 不会把它打进发布包，新安装首次启动时由 `LoadGameSettings`
 按默认值生成（`missionCategory` 默认 `tutorial`，即先进入教学分类）。
 
-本地测试时不要直接改这份文件（它会随仓库提交）。把 `configs/game_settings.json5` 复制成
-`configs/game_settings_local.json5` 即可：该文件被 `.gitignore` 排除，`LoadGameSettings` 发现它存在
-就完全改用它（不再读 `game_settings.json5`），设置页的保存也只写它，仓库里的默认文件不会被动到。
-它是完整替代而不是合并，缺的字段按默认值处理；删掉这个文件就回到默认配置。
+本地测试时不要直接改这份文件（它会随仓库提交）。开发仓库首次 `LoadGameSettings` 时，如果
+`configs/game_settings_local.json5` 不存在，会自动把默认文件复制成它；该文件被 `.gitignore` 排除，
+之后加载和设置页保存都只走它，仓库里的默认文件不会被动到。
+它是完整替代而不是合并，缺的字段按默认值处理；删掉这个文件后，下次启动会从默认文件重新生成。
 
 ```json5
 {

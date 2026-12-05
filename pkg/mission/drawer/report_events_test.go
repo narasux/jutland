@@ -381,3 +381,42 @@ func TestBattleReportMergedRamRowShowsRecoil(t *testing.T) {
 	require.True(t, damageClr, "反伤数字应为数值色")
 	require.True(t, actorClr, "普通船名应保持正文色")
 }
+
+// TestBattleReportFritzXBombShowsName 验证游戏内战报把 Fritz X 显示为型号名，而不是泛化的「1400kg 炸弹」。
+// 场景：Do217K 投放的 Fritz X 仍是 bomb 类型、Weight=1400；旧展示只按类型/重量输出，玩家无法从战报区分它和普通 1400kg 炸弹。
+// 预期：WeaponName 为 GER/FritzX/1 时返回 Fritz X；普通 1400kg 炸弹仍返回本地化的「1400kg 炸弹」。
+// 覆盖：表驱动构造两类 Bomb BattleLogEntry，切换 zh-Hans 后调用 battleReportWeaponText，逐项比较 i18n 文案。
+func TestBattleReportFritzXBombShowsName(t *testing.T) {
+	previousLanguage := i18n.CurrentLanguage()
+	i18n.SetLanguage(string(i18n.LanguageZhHans))
+	t.Cleanup(func() { i18n.SetLanguage(string(previousLanguage)) })
+
+	cases := []struct {
+		name       string
+		weaponName string
+		want       string
+	}{
+		{
+			name:       "Fritz X",
+			weaponName: "GER/FritzX/1",
+			want:       i18n.Text(i18n.MsgBattleReportWeaponFritzX),
+		},
+		{
+			name:       "ordinary 1400kg bomb",
+			weaponName: "GER/BB/1400/LB/SC1400",
+			want:       i18n.Format(i18n.MsgBattleReportWeaponBomb, map[string]any{"Weight": 1400}),
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			entry := state.BattleLogEntry{
+				Hit: objUnit.HitInfo{
+					WeaponType: string(objBullet.TypeBomb),
+					WeaponName: tc.weaponName,
+					Weight:     1400,
+				},
+			}
+			require.Equal(t, tc.want, battleReportWeaponText(entry))
+		})
+	}
+}

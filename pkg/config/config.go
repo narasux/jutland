@@ -36,9 +36,30 @@ const (
 	// gameSettingsFile 是随仓库提交的默认设置文件。
 	gameSettingsFile = "game_settings.json5"
 	// gameSettingsLocalFile 是本地测试用的设置文件：存在时完全替代默认文件。
+	// 开发仓库里默认文件存在但 local 缺失时，LoadGameSettings 会自动复制一份；
 	// 它被 .gitignore 排除，加载与保存都只走它，所以游戏内的改动不会写进仓库里的默认文件。
 	gameSettingsLocalFile = "game_settings_local.json5"
 )
+
+// ensureLocalSettings 在开发仓库里自动把默认设置复制成本地覆盖文件。
+// 发布包不含 game_settings.json5，因此没有默认文件时不会创建 local，首次启动仍写默认文件；
+// 开发仓库里默认文件存在时自动迁移到 local，避免本地试玩直接改动随仓库提交的设置。
+func ensureLocalSettings() {
+	defaultPath := filepath.Join(ConfigBaseDir, gameSettingsFile)
+	localPath := filepath.Join(ConfigBaseDir, gameSettingsLocalFile)
+	if _, err := os.Stat(localPath); err == nil {
+		return
+	}
+	data, err := os.ReadFile(defaultPath)
+	if err != nil {
+		return
+	}
+	if err := os.WriteFile(localPath, data, 0o644); err != nil {
+		log.Printf("[ERROR] Failed to create %s: %v", gameSettingsLocalFile, err)
+		return
+	}
+	log.Printf("[INFO] Created %s from %s for local testing", gameSettingsLocalFile, gameSettingsFile)
+}
 
 // gameSettingsPath 返回当前生效的设置文件路径。
 // 本地覆盖文件存在时优先使用它，否则使用默认文件；加载和保存共用这条规则，
@@ -321,6 +342,7 @@ func validMissionCategory(category string) bool {
 // 如果配置文件不存在则创建默认配置
 // 如果加载失败则使用默认配置
 func LoadGameSettings() {
+	ensureLocalSettings()
 	settingsPath := gameSettingsPath()
 	// 日志里带上实际生效的文件名，避免本地覆盖开着却以为在改默认配置。
 	fileName := filepath.Base(settingsPath)
@@ -391,9 +413,11 @@ func MarkTutorialCompleted(mission string) error {
 	return SaveGameSettings()
 }
 
-// SetMissionCategory 记录任务选择页停留的分类；非法值忽略，未变化时不重复写盘。
+// SetMissionCategory 记录任务选择页停留的分类；非法值忽略。
+// 即使内存中的值已经相同也写盘：游戏设置文件可能被测试、其他实例或手动编辑改回旧值，
+// 此时跳过写入会让玩家下次启动又回到旧分类（例如明明选了 test 却回到 tutorial）。
 func SetMissionCategory(category string) error {
-	if G == nil || !validMissionCategory(category) || G.MissionCategory == category {
+	if G == nil || !validMissionCategory(category) {
 		return nil
 	}
 	G.MissionCategory = category

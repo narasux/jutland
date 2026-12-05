@@ -3247,7 +3247,7 @@
     ],
   },
   {
-    name: "GER/BB/1400/LB/PC1400X",
+    name: "GER/FritzX/1",
     displayName: "1400kg PC 1400 X (Fritz X) Guided Bomb",
     type: "Weapon",
     armaments: [],

@@ -129,11 +129,13 @@
     range: 4.5,
     bulletSpeed: 30,
   },
-  // 德国空军 PC 1400 X（Fritz X）无线电制导炸弹；暂用水平投放近似
+  // 德国空军 PC 1400 X（Fritz X）无线电制导炸弹：投放后追踪目标舰，纯追踪修正航向。
+  // 射程 6.5 格：载机可在 40mm 轻高炮与 88mm 中口径高炮外投放，但仍会进入 100mm/127mm 重高炮范围，
+  // 保留被拦截风险；游戏内为自动追踪，投放后即可脱离，不需要载机持续照射。
   {
-    name: "GER/BB/1400/LB/PC1400X",
+    name: "GER/FritzX/1",
     bulletName: "GER/BB/1400/1943",
-    range: 4.5,
+    range: 6.5,
     bulletSpeed: 30,
   },
   // 德国空军 1000kg SC 1000 "Hermann" 航空炸弹（水平投弹）

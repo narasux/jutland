@@ -172,6 +172,8 @@ other = "対潜ロケット"
 other = "爆弾"
 [BattleReportWeaponBomb]
 other = "{{.Weight}}kg 爆弾"
+[BattleReportWeaponFritzX]
+other = "Fritz X"
 [BattleReportWeaponTorpedo]
 other = "{{.Diameter}}mm 魚雷"
 [BattleReportWeaponAAGun]

@@ -91,7 +91,7 @@ func countAirAttackers(t *testing.T, m *MissionManager) (attackers, patrolling i
 // TestAirTargetCapSendsSurplusFightersOnPatrol 验证同一架敌机最多被 maxAirAttackersPerTarget=4 架追击，多出的战斗机转巡逻。
 // 场景：基地队列只有 1 架可见敌机，7 架（4+3）己方战斗机同处 (5,5) 巡航，跑一帧 updatePlaneAttackOrReturn。
 // 预期：4 架拿到 PlaneAttack 指令，3 架拿到 PlanePatrol 指令。
-// 覆盖：nextTargetUIDForPlane 的 airTargetHasSlotFor 名额检查，以及无目标战斗机挂 PlanePatrol 的分支。
+// 覆盖：nextTargetUIDForPlane 的 targetHasSlotFor 名额检查，以及无目标战斗机挂 PlanePatrol 的分支。
 func TestAirTargetCapSendsSurplusFightersOnPatrol(t *testing.T) {
 	const surplus = 3
 	manager, _ := newAirCapTestManager(t, maxAirAttackersPerTarget+surplus)
@@ -110,7 +110,7 @@ func TestAirTargetCapSendsSurplusFightersOnPatrol(t *testing.T) {
 // TestUpdatePlaneAttackOrReturnReleasesSurplusAttackers 验证已经围在同一架敌机上的超编飞机要拆开重新分配。
 // 场景：5 架战斗机全部 CurAttackTarget=enemy 且已挂 PlaneAttack 指令（模拟旧存档 20+ 架围殴一架侦察机的围攻，此处用 5 架触发上限），跑一帧 updatePlaneAttackOrReturn。
 // 预期：attackers 回落到 maxAirAttackersPerTarget=4，patrolling=1（多出那架转巡逻）。
-// 覆盖：releaseSurplusAirAttackers 按 airAttackerCounts 回收名额，Remove 指令并清空 CurAttackTarget 后重新分配。
+// 覆盖：releaseSurplusAirAttackers 按 targetAttackerCounts 回收名额，Remove 指令并清空 CurAttackTarget 后重新分配。
 func TestUpdatePlaneAttackOrReturnReleasesSurplusAttackers(t *testing.T) {
 	const fighters = 5
 	manager, enemyUid := newAirCapTestManager(t, fighters)
@@ -257,7 +257,7 @@ func TestSurplusAirAttackerReleaseKeepsTakingOffFightersMoving(t *testing.T) {
 				takingOff = append(takingOff, plane)
 			}
 
-			manager.releaseSurplusAirAttackers(manager.airAttackerCounts())
+			manager.releaseSurplusAirAttackers(manager.targetAttackerCounts())
 
 			for _, plane := range takingOff {
 				if !manager.instructionSet.Exists(instr.GenInstrUid(instr.NamePlaneAttack, plane.Uid)) {

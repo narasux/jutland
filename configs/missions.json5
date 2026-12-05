@@ -7036,4 +7036,107 @@
       { name: "i_168", pos: [76, 95], rotation: 90, belongPlayer: "P2" }
     ]
   },
+  // 弗里茨 X 专用测试场：纯测试关卡，不复原历史。
+  // 中途岛右侧机场沿用 MidwayAllTypesDuelTest 的坐标、朝向和跑道长度；
+  // 只驻 Do 217 K-2，海面只放一艘「樫野」运输舰作为靶舰，避免其他舰机干扰观察。
+  {
+    name: "FritzXTest",
+    category: "test",
+    displayName: "弗里茨 X 测试场",
+    displayNameEn: "Fritz X Test Range",
+    displayNameRu: "Полигон Fritz X",
+    displayNameJa: "Fritz X 試験場",
+    displayNameZhHant: "弗里茨 X 測試場",
+    initFunds: 10000,
+    initCameraPos: [
+      // 例外：玩家方只有机场与四角医疗船，镜头对准机场（起飞操作中心）而非舰队质心。
+      // P1：中途岛右侧机场
+      [161, 166],
+      // P2：靶舰
+      [145, 178]
+    ],
+    mapName: "midway",
+    maxShipCount: 16,
+    description: "纯测试关卡，不复原历史。中途岛右侧机场驻 16 架 Do 217 K-2，每 2 秒一波、每波最多起飞 2 架；海面按 20–54 格分散部署 6 艘靶舰：3 艘运输舰（樫野、间宫、伊良湖）、驱逐舰 Maury、巡洋舰 Baltimore、战列舰 Warspite，彼此间隔至少 29 格。另在靶区附近部署 3 艘 Atlanta 级防空巡洋舰，用 127mm 高平炮提供真正的对空压力。点击机场派出 Do 217 K-2，起飞后右键任意靶舰，飞机将在约 6.5 格投放 2 枚 Fritz X，两枚间隔 5 秒，炸弹随后以纯追踪滑翔修正。可分别观察投放距离、追踪弹道、伤害数字与不同舰型的装甲效果；运输舰对空火力弱，驱逐舰/巡洋舰/战列舰和 Atlanta 会还击。场外四角各有一艘不还击的大型医疗船「仁慈」号，用于吸引 P2 舰艇持续机动。开场镜头在机场，按 M 可看全图；无增援、无油井。",
+    descriptionEn: "A pure test scenario, not a historical reconstruction. The right Midway airfield hosts 16 Do 217 K-2 bombers, launching at most two every 2 seconds. Six targets are dispersed 20–54 tiles from the airfield: three transports (Kashino, Mamiya, Irako), the destroyer Maury, the cruiser Baltimore, and the battleship Warspite, with at least 29 tiles between them. Three Atlanta-class anti-aircraft cruisers screen the target area with 127mm dual-purpose guns, providing real AA pressure. Select the airfield to launch a Do 217 K-2, then right-click any target: it releases two Fritz X about 5 seconds apart at about 6.5 tiles, and the bombs glide toward the locked ship. Use it to compare release distance, homing path, damage numbers, and armour effects across ship types; the transports have weak AA, while the destroyer, cruiser, battleship, and Atlantas will shoot back. Four large hospital ships (Mercy) wait in the corners; they do not shoot back, but give the P2 ships a reason to keep manoeuvring throughout the test. The camera starts on the airfield; press M for the full map. No reinforcements or oil platforms.",
+    descriptionRu: "Чисто испытательный сценарий, а не историческая реконструкция. Правый аэродром Мидуэя вмещает 16 бомбардировщиков Do 217 K-2; взлёт не более двух машин каждые 2 секунды. Шесть целей разнесены на 20–54 клетки от аэродрома: три транспорта («Касино», «Мамия», «Ирако»), эсминец Maury, крейсер Baltimore и линкор Warspite, с интервалом не менее 29 клеток. Три крейсера ПВО типа Atlanta прикрывают район цели 127-мм универсальными орудиями и создают реальное противодействие авиации. Выберите аэродром, чтобы поднять Do 217 K-2, затем щёлкните правой кнопкой по любой цели: он сбросит две Fritz X с интервалом 5 секунд примерно с 6,5 клетки, после чего бомбы будут планировать к захваченному кораблю. Так можно сравнить дистанцию сброса, траекторию самонаведения, урон и эффект брони разных типов кораблей; у транспортов слабая ПВО, а эсминец, крейсер, линкор и Atlanta откроют ответный огонь. В четырёх углах стоят крупные госпитальные суда «Мерси»; они не стреляют, но заставляют корабли P2 постоянно маневрировать. Камера стартует на аэродроме; нажмите M для просмотра всей карты. Подкреплений и нефтяных платформ нет.",
+    descriptionJa: "史実再現ではなく純粋な試験シナリオである。中途島右側の飛行場には Do 217 K-2 を16機配置し、2秒ごとに最大2機ずつ発進させる。海上には飛行場から20～54マス離して6隻の標的を分散配置する：輸送船3隻（樫野、間宮、伊良湖）、駆逐艦 Maury、巡洋艦 Baltimore、戦艦 Warspite。標的間は最低29マス離す。さらに Atlanta 級防空巡洋艦3隻を目標海域に配置し、127mm 両用砲で本格的な対空圧力をかける。飛行場を選択して Do 217 K-2 を発進させ、任意の標的を右クリックすると、約6.5マスで Fritz X を2発、5秒間隔で投下し、爆弾は目標へ滑空しながら追尾する。投下距離、追尾軌道、与ダメージ、艦種ごとの装甲効果を個別に確認できる。輸送船の対空火力は弱く、駆逐艦・巡洋艦・戦艦・Atlanta は反撃する。四隅に大型病院船「マーシー」を置く。攻撃はしないが、P2 艦艇が試験中ずっと機動し続けるための目標になる。開始時のカメラは飛行場にあり、M キーで全体図を表示できる。増援と油井はない。",
+    descriptionZhHant: "純測試關卡，不復原歷史。中途島右側機場駐 16 架 Do 217 K-2，每 2 秒一波、每波最多起飛 2 架；海面按 20–54 格分散部署 6 艘靶艦：3 艘運輸艦（樫野、間宮、伊良湖）、驅逐艦 Maury、巡洋艦 Baltimore、戰列艦 Warspite，彼此間隔至少 29 格。另在靶區附近部署 3 艘 Atlanta 級防空巡洋艦，用 127mm 高平炮提供真正的對空壓力。點擊機場派出 Do 217 K-2，起飛後右鍵任意靶艦，飛機將在約 6.5 格投放 2 枚 Fritz X，兩枚間隔 5 秒，炸彈隨後以純追蹤滑翔修正。可分別觀察投放距離、追蹤彈道、傷害數字與不同艦型的裝甲效果；運輸艦對空火力弱，驅逐艦/巡洋艦/戰列艦和 Atlanta 會還擊。場外四角各有一艘不還擊的大型醫療船「仁慈」號，用於吸引 P2 艦艇持續機動。開場鏡頭在機場，按 M 可看全圖；無增援、無油井。",
+    initReinforcePoints: [],
+    initOilPlatforms: [],
+    initAirfields: [
+      {
+        // 中途岛右侧机场：坐标、rotation 274、跑道 15×0.8 均沿用
+        // MidwayAllTypesDuelTest；只保留 Do 217 K-2，避免其他机型抢目标。
+        pos: [161, 166],
+        rotation: 274,
+        runwayLength: 15,
+        runwayWidth: 0.8,
+        belongPlayer: "P1",
+        takeoffPoints: 2,
+        takeOffTime: 2.0,
+        planeGroups: [
+          { name: "Do217K", maxCount: 16 },
+        ],
+      },
+    ],
+    initShips: [
+      // P1 医疗船：四个角落各一艘最大的医疗船「仁慈」号（mercy，70,473 HP）。
+      // 它们不还击，但会给 P2 舰艇提供持续的水面目标，让敌舰在测试过程中保持机动；
+      // 放在四角是为了把敌舰往不同方向拉开，而不是全部挤向同一个点。
+      { name: "mercy", pos: [30, 30], rotation: 135, belongPlayer: "P1" },
+      { name: "mercy", pos: [225, 30], rotation: 225, belongPlayer: "P1" },
+      { name: "mercy", pos: [30, 225], rotation: 45, belongPlayer: "P1" },
+      { name: "mercy", pos: [225, 225], rotation: 315, belongPlayer: "P1" },
+      // === P2 靶舰：6 艘，按类型分散在机场周围 20–54 格，彼此间隔至少 29 格 ===
+      // 运输舰 A：樫野，距机场 20 格，最近；对空火力只有 13mm（1 格），适合先做无干扰测试。
+      {
+        name: "kashino",
+        pos: [145, 178],
+        rotation: 90,
+        belongPlayer: "P2"
+      },
+      // 运输舰 B：间宫，距机场 54 格，位于西侧远海；15,820 HP，无装甲减伤。
+      {
+        name: "mamiya",
+        pos: [110, 185],
+        rotation: 90,
+        belongPlayer: "P2"
+      },
+      // 运输舰 C：伊良湖，距机场 44 格，位于南侧远海；11,100 HP，无装甲减伤。
+      {
+        name: "irako",
+        pos: [165, 210],
+        rotation: 0,
+        belongPlayer: "P2"
+      },
+      // 驱逐舰：Maury，距机场 45 格，东南方向；2,286 HP，适合验证小目标过杀。
+      {
+        name: "maury",
+        pos: [195, 195],
+        rotation: 90,
+        belongPlayer: "P2"
+      },
+      // 巡洋舰：Baltimore，距机场 49 格，正东方向；17,031 HP，水平减伤 0.35 / 垂直 0.18。
+      {
+        name: "baltimore",
+        pos: [210, 170],
+        rotation: 270,
+        belongPlayer: "P2"
+      },
+      // 战列舰：Warspite，距机场 51 格，正北方向；37,000 HP，水平减伤 0.3 / 垂直 0.2。
+      {
+        name: "warspite",
+        pos: [161, 115],
+        rotation: 180,
+        belongPlayer: "P2"
+      },
+      // === P2 防空巡洋舰：3 艘 Atlanta，分别贴着 Warspite / 樫野 / Maury 部署 ===
+      // 127mm/38 高平炮射程 9 格，能在轰炸机 6.5 格投放时真正开火；
+      // 它们本身也是有效目标，但 7,400 HP 会先被打掉，不会像医疗船一样永久吸引火力。
+      { name: "atlanta", pos: [168, 118], rotation: 180, belongPlayer: "P2" },
+      { name: "atlanta", pos: [140, 185], rotation: 90, belongPlayer: "P2" },
+      { name: "atlanta", pos: [200, 190], rotation: 90, belongPlayer: "P2" },
+    ]
+  },
 ]

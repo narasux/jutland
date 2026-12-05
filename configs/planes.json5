@@ -4122,21 +4122,24 @@
           leftFiringArc: [180, 260]
         }
       ],
+      // Fritz X 通过无线电遥控滑翔，投放不需要机头精确对准目标；
+      // 前半球（机头左右各 90°）均可释放，避免投完第一枚后为了找角度反复盘旋。
       bombs: [
         {
-          name: "GER/BB/1400/LB/PC1400X",
+          name: "GER/FritzX/1",
           posPercent: 0.3,
-          rightFiringArc: [0, 20],
-          leftFiringArc: [340, 360]
+          rightFiringArc: [0, 90],
+          leftFiringArc: [270, 360]
         },
         {
-          name: "GER/BB/1400/LB/PC1400X",
+          name: "GER/FritzX/1",
           posPercent: 0.3,
-          rightFiringArc: [0, 20],
-          leftFiringArc: [340, 360]
+          rightFiringArc: [0, 90],
+          leftFiringArc: [270, 360]
         }
       ],
-      releaseInterval: 0.2
+      // Fritz X 需要人工遥控，两枚不能在同一轮齐投；间隔 5 秒给第一枚制导与观察留出时间。
+      releaseInterval: 5.0
     }
   },
   {

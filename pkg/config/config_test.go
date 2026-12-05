@@ -516,9 +516,64 @@ func TestMissionCategoryDefaultsToTutorialAndPersists(t *testing.T) {
 	require.NoError(t, SetMissionCategory("bogus"))
 	require.Equal(t, MissionCategoryTest, G.MissionCategory)
 
-	settingsPath := filepath.Join(dir, "game_settings.json5")
+	// 自动迁移启用后当前生效文件可能是 local；把手写坏值写到实际读取的那一份。
+	settingsPath := gameSettingsPath()
 	require.NoError(t, os.WriteFile(settingsPath, []byte(`{"missionCategory":"bogus"}`), 0o644))
 	G = nil
 	LoadGameSettings()
 	require.Equal(t, MissionCategoryTutorial, G.MissionCategory)
+}
+
+// TestSetMissionCategoryRepairsStaleDisk 验证内存分类未变但磁盘被改回旧值时仍会重新落盘。
+// 场景：玩家已经选过 test，随后 game_settings.json5 被测试进程、另一个实例或手动编辑改回 tutorial；
+// 内存里的 G.MissionCategory 仍是 test，玩家再次选择 test 时不能因为“值没变”而跳过写入。
+// 预期：SetMissionCategory("test") 返回 nil 后重新 Load，磁盘分类为 test 而不是 tutorial。
+// 覆盖：临时 ConfigBaseDir 中先写 tutorial 文件，令 G.MissionCategory=test，调用 SetMissionCategory(test)，
+// 再清空 G 重新 Load；失败意味着早退分支仍会让磁盘旧值在下次启动覆盖玩家选择。
+func TestSetMissionCategoryRepairsStaleDisk(t *testing.T) {
+	dir, cleanup := withTempConfigDir(t)
+	defer cleanup()
+
+	settingsPath := filepath.Join(dir, "game_settings.json5")
+	require.NoError(t, os.WriteFile(settingsPath, []byte(`{"missionCategory":"tutorial"}`), 0o644))
+	G = NewDefaultGameSettings()
+	G.MissionCategory = MissionCategoryTest
+
+	require.NoError(t, SetMissionCategory(MissionCategoryTest))
+
+	G = nil
+	LoadGameSettings()
+	require.Equal(t, MissionCategoryTest, G.MissionCategory)
+}
+
+// TestLoadGameSettingsMigratesDefaultToLocalOverride 验证开发仓库首次加载会把默认设置复制成本地覆盖。
+// 场景：开发者没有手动创建 game_settings_local.json5，但仓库里的 game_settings.json5 存在；
+// 旧逻辑会直接读写默认文件，本地试玩的分类/音量改动因此污染随仓库提交的配置。
+// 预期：LoadGameSettings 自动创建 local 并读取它；修改 G 后 Save 只改 local，默认文件字节不变；重新 Load 仍读 local。
+// 覆盖：临时目录写默认文件（missionCategory=test），Load 后断言 local 存在且分类为 test；
+// 改为 classic 并 Save，对比默认文件原始字节，再清空 G 重新 Load 断言 classic。
+func TestLoadGameSettingsMigratesDefaultToLocalOverride(t *testing.T) {
+	dir, cleanup := withTempConfigDir(t)
+	defer cleanup()
+
+	defaultPath := filepath.Join(dir, "game_settings.json5")
+	localPath := filepath.Join(dir, "game_settings_local.json5")
+	original := []byte(`{"missionCategory":"test","speedMultiplier":2.00}`)
+	require.NoError(t, os.WriteFile(defaultPath, original, 0o644))
+
+	G = nil
+	LoadGameSettings()
+	require.FileExists(t, localPath)
+	require.Equal(t, MissionCategoryTest, G.MissionCategory)
+
+	G.MissionCategory = MissionCategoryClassic
+	require.NoError(t, SaveGameSettings())
+
+	afterDefault, err := os.ReadFile(defaultPath)
+	require.NoError(t, err)
+	require.Equal(t, original, afterDefault)
+
+	G = nil
+	LoadGameSettings()
+	require.Equal(t, MissionCategoryClassic, G.MissionCategory)
 }

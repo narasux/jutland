@@ -72,3 +72,67 @@ func TestAerialTorpedoCanAttackShorelineTargetWithoutRunningFarPastIt(t *testing
 		t.Fatalf("torpedo max travel = %.2f, reaches land at %.2f", maxTravel, landDistance)
 	}
 }
+
+// TestGuidedBombRecordsTargetAndHomingLife 验证机载制导炸弹投放时写入目标与追踪点，并按绕路系数放宽寿命。
+// 场景：投放者位于 (10,10) 朝北，静止靶舰在正南 4 格的 (10,14)；释放器射程 4.5、弹速 0.05 格/拍，弹药带 pursuit 制导。
+// 预期：只生成 1 枚炸弹，IsGuided() 为真，TargetShipUid 指向靶舰，GuidePos 等于投放时的提前量落点，Life = int(4.5/0.05×1.5)+5 = 140。
+// 覆盖：Releaser.Fire 的制导炸弹分支与普通炸弹分支的分界，直接断言弹体运行时字段与寿命；失败意味着机载制导没有接上目标或寿命仍按直线计算。
+func TestGuidedBombRecordsTargetAndHomingLife(t *testing.T) {
+	oldSettings := config.G
+	config.G = config.NewDefaultGameSettings()
+	t.Cleanup(func() { config.G = oldSettings })
+
+	const bulletName = "test-guided-bomb"
+	oldBullet, hadBullet := objBullet.Map[bulletName]
+	objBullet.Map[bulletName] = &objBullet.Bullet{
+		Type:     objBullet.TypeBomb,
+		Damage:   100,
+		Guidance: &objBullet.Guidance{Mode: objBullet.GuidanceModePursuit, TurnRate: 60},
+	}
+	t.Cleanup(func() {
+		if hadBullet {
+			objBullet.Map[bulletName] = oldBullet
+		} else {
+			delete(objBullet.Map, bulletName)
+		}
+	})
+
+	releaser := &Releaser{
+		BulletName:     bulletName,
+		Range:          4.5,
+		BulletSpeed:    0.05,
+		RightFiringArc: FiringArc{Start: 90, End: 270},
+	}
+	plane := &Plane{
+		Uid:          "bomber",
+		CurHP:        100,
+		CurPos:       objPos.NewR(10, 10),
+		CurRotation:  0,
+		BelongPlayer: faction.HumanAlpha,
+	}
+	target := &BattleShip{
+		Uid:          "target",
+		CurHP:        100,
+		CurPos:       objPos.NewR(10, 14),
+		BelongPlayer: faction.ComputerAlpha,
+	}
+
+	bullets := releaser.Fire(plane, target)
+	if len(bullets) != 1 {
+		t.Fatalf("released bombs = %d, want 1", len(bullets))
+	}
+	bt := bullets[0]
+	if !bt.IsGuided() {
+		t.Fatal("bomb is not guided")
+	}
+	if bt.TargetShipUid != target.Uid {
+		t.Fatalf("target uid = %q, want %q", bt.TargetShipUid, target.Uid)
+	}
+	if bt.GuidePos != bt.TargetPos {
+		t.Fatalf("guide pos = %v, want launch aim point %v", bt.GuidePos, bt.TargetPos)
+	}
+	wantLife := int(releaser.Range/releaser.BulletSpeed*homingLifeRatio) + 5
+	if bt.Life != wantLife {
+		t.Fatalf("bomb life = %d, want %d", bt.Life, wantLife)
+	}
+}

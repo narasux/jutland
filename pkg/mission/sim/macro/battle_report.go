@@ -404,6 +404,12 @@ func battleWeaponText(entry state.BattleLogEntry) string {
 			return caliber + "mm 鱼雷"
 		}
 	case string(objBullet.TypeBomb):
+		// Fritz X 是制导武器，按重量显示会把型号抹成「1400kg 炸弹」。
+		// PC1400X 兼容重放旧战报里的历史挂架名。
+		if strings.Contains(entry.Hit.WeaponName, "FritzX") ||
+			strings.Contains(entry.Hit.WeaponName, "PC1400X") {
+			return "Fritz X"
+		}
 		if entry.Hit.Weight > 0 {
 			return strconv.Itoa(entry.Hit.Weight) + "kg 炸弹"
 		}

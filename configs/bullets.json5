@@ -698,13 +698,18 @@
     damage: 6000,
     criticalRate: 0.12
   },
-  // Fritz X (PC 1400) 无线电制导炸弹；游戏暂以普通水平炸弹近似
+  // Fritz X (PC 1400) 无线电制导炸弹：投放时锁定目标舰，随后以纯追踪滑翔修正航向。
+  // 转向率刻意压低，让急转目标仍有甩脱窗口；Do 217 K-2 挂载 2 枚。
+  // 口径取实际弹径 852mm，单独使用 852.png，避免占用 850mm 的通用炸弹贴图。
+  // 制导让投弹更准，criticalRate 从 0.15 提到 0.30：3 倍暴击 27%，10 倍“弹药库命中”3%；
+  // 不新增穿甲/殉爆机制，只把“命中要害”表达为概率。
   {
     name: "GER/BB/1400/1943",
     type: "bomb",
-    diameter: 850,
+    diameter: 852,
     damage: 5000,
-    criticalRate: 0.15
+    criticalRate: 0.30,
+    guidance: { mode: "pursuit", turnRate: 60 }
   },
   {
     name: "GER/BB/1000/1941",

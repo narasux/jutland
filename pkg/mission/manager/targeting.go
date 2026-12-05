@@ -364,8 +364,9 @@ func (m *MissionManager) nextTargetUID(baseUID string, targetType object.Type) (
 // 整舱投给残血目标可以减少过量伤害；没有合适目标时回退到游标轮转顺序。
 func (m *MissionManager) nextTargetUIDForPlane(plane *objUnit.Plane, attackers map[string]int) (string, bool) {
 	targetType := plane.AttackObjType()
+	payload := payloadDamage(plane)
 	accept := func(uid string) bool {
-		if !m.airTargetHasSlotFor(targetType, uid, attackers) ||
+		if !m.targetHasSlotFor(targetType, uid, attackers, payload) ||
 			!m.targetReachableByPlane(plane, uid, targetType) {
 			return false
 		}
@@ -379,7 +380,7 @@ func (m *MissionManager) nextTargetUIDForPlane(plane *objUnit.Plane, attackers m
 	}
 	var prefer func(string) bool
 	if targetType == object.TypeShip {
-		prefer = m.oneSalvoKillablePrefer(payloadDamage(plane))
+		prefer = m.oneSalvoKillablePrefer(payload)
 	}
 	idx, uid, ok := m.findTargetAtCursorWhere(plane.BelongShip, targetType, accept, prefer)
 	if !ok {
@@ -389,14 +390,46 @@ func (m *MissionManager) nextTargetUIDForPlane(plane *objUnit.Plane, attackers m
 	return uid, true
 }
 
-// airTargetHasSlotFor 判断这个目标还能不能再分给一架飞机。
-// 只有空中目标有名额限制：敌机在迷雾下常常只有一两架可见，
-// 不限制的话整个 CAP 会一起扑向同一架飞机。
-func (m *MissionManager) airTargetHasSlotFor(targetType object.Type, uid string, attackers map[string]int) bool {
-	if targetType != object.TypePlane || attackers == nil {
+// targetHasSlotFor 判断这个目标还能不能再分给一架飞机。
+// 空中目标用固定名额，避免迷雾下整个 CAP 围殴一两架可见敌机；
+// 对舰目标按「当前 HP / 单机载弹」动态计算名额，避免所有轰炸机都去追
+// 一艘一波就能带走的低血量驱逐舰造成伤害溢出。
+func (m *MissionManager) targetHasSlotFor(
+	targetType object.Type, uid string, attackers map[string]int, payload float64,
+) bool {
+	if attackers == nil {
 		return true
 	}
-	return attackers[uid] < maxAirAttackersPerTarget
+	switch targetType {
+	case object.TypePlane:
+		return attackers[uid] < maxAirAttackersPerTarget
+	case object.TypeShip:
+		target := m.state.Arena.Ships[uid]
+		return target != nil && attackers[uid] < shipAttackerLimit(target, payload)
+	default:
+		return true
+	}
+}
+
+// shipAttackerLimit 返回一艘敌舰当前还能同时接几架飞机。
+// 以目标当前 HP 除以单机载弹伤害向下取整，至少 1、至多 maxShipAttackersPerTarget：
+// 2000 HP 的驱逐舰只接 1 架，11000 HP 的运输舰接 1 架，37000 HP 的战列舰接 3 架。
+// 这样既不会 8 架全扑向残血目标，也不会把大舰锁死到无法集火。
+func shipAttackerLimit(target *objUnit.BattleShip, payload float64) int {
+	if target == nil || target.CurHP <= 0 {
+		return 0
+	}
+	if payload <= 0 {
+		return 1
+	}
+	limit := int(target.CurHP / payload)
+	if limit < 1 {
+		limit = 1
+	}
+	if limit > maxShipAttackersPerTarget {
+		limit = maxShipAttackersPerTarget
+	}
+	return limit
 }
 
 // findTargetAtCursor 从基地游标开始查找第一个仍然存在的目标。
@@ -594,12 +627,13 @@ func (m *MissionManager) takeOffFromBase(
 		aircraft := base.BaseAircraft()
 		requiredRange := 0.0
 		// 起飞目标同样优先「一波能带走」的敌舰，与在空飞机的重新分配保持一致
+		payload := maxGroupPayloadDamage(aircraft, targetType)
 		var prefer func(string) bool
 		if targetType == object.TypeShip {
-			prefer = m.oneSalvoKillablePrefer(maxGroupPayloadDamage(aircraft, targetType))
+			prefer = m.oneSalvoKillablePrefer(payload)
 		}
 		targetUID, ok := m.peekTargetUIDWhere(baseUID, targetType, func(uid string) bool {
-			if !m.airTargetHasSlotFor(targetType, uid, attackers) {
+			if !m.targetHasSlotFor(targetType, uid, attackers, payload) {
 				return false
 			}
 			distance, exists := m.targetDistanceFrom(base.BasePos(), uid, targetType)

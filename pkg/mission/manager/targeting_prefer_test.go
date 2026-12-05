@@ -1,6 +1,7 @@
 package manager
 
 import (
+	"fmt"
 	"testing"
 
 	"github.com/narasux/jutland/pkg/config"
@@ -245,5 +246,94 @@ func TestNextTargetUIDForPlaneSkipsSurfaceTargetWithoutPayload(t *testing.T) {
 	}
 	if uid, ok := manager.nextTargetUIDForPlane(bombPlane, map[string]int{}); !ok || uid == "" {
 		t.Fatal("bomber with a droppable bomb should still receive a surface target")
+	}
+}
+
+// TestShipTargetSlotsSpreadBombers 验证多架轰炸机不会全部堆向同一艘低血量敌舰。
+// 场景：测试轰炸机载弹 500；wounded 100 HP、transport 900 HP、bb 2000 HP，目标队列 [wounded, transport, bb]；
+// 连续为 6 架飞机调用 nextTargetUIDForPlane，并像真实分配链路一样同步累加 attackers。
+// 预期：wounded 只分到 1 架（100/500 向下取整后至少 1）、transport 分到 1 架（900/500=1）、
+// bb 分到 4 架（2000/500=4，达到 maxShipAttackersPerTarget 上限）；失败意味着对舰目标仍没有容量限制，
+// 或 oneSalvoKillablePrefer 会绕过容量检查继续把所有飞机导向 wounded。
+// 覆盖：targetHasSlotFor 的 TypeShip 分支、shipAttackerLimit 的下取整/下限/上限，以及 prefer 与游标轮转的配合。
+func TestShipTargetSlotsSpreadBombers(t *testing.T) {
+	registerPreferTestBomber(t)
+	wounded := &objUnit.BattleShip{
+		Uid: "wounded", CurHP: 100, TotalHP: 100,
+		CurPos: objPos.NewR(60, 50), BelongPlayer: faction.ComputerAlpha,
+	}
+	transport := &objUnit.BattleShip{
+		Uid: "transport", CurHP: 900, TotalHP: 900,
+		CurPos: objPos.NewR(70, 50), BelongPlayer: faction.ComputerAlpha,
+	}
+	bb := &objUnit.BattleShip{
+		Uid: "bb", CurHP: 2000, TotalHP: 2000,
+		CurPos: objPos.NewR(80, 50), BelongPlayer: faction.ComputerAlpha,
+	}
+	manager := &MissionManager{
+		state: &state.MissionState{
+			Arena: state.MissionArenaState{
+				Ships: map[string]*objUnit.BattleShip{
+					wounded.Uid: wounded, transport.Uid: transport, bb.Uid: bb,
+				},
+			},
+		},
+		targetingPlan: targeting.Plan{
+			BaseQueues: map[string]map[object.Type][]targeting.TargetRef{
+				"base": {object.TypeShip: {{UID: "wounded"}, {UID: "transport"}, {UID: "bb"}}},
+			},
+		},
+		targetingCursors: map[string]map[object.Type]int{},
+	}
+
+	attackers := map[string]int{}
+	counts := map[string]int{}
+	for i := 0; i < 6; i++ {
+		plane := &objUnit.Plane{
+			Uid:          fmt.Sprintf("bomber-%d", i),
+			Name:         preferTestPlaneName,
+			Type:         objUnit.PlaneTypeDiveBomber,
+			BelongShip:   "base",
+			BelongPlayer: faction.HumanAlpha,
+			CurPos:       objPos.NewR(50, 50),
+			RemainRange:  1000,
+			Weapon:       objUnit.PlaneWeapon{Bombs: []*objUnit.Releaser{{BulletName: preferTestBulletName}}},
+		}
+		uid, ok := manager.nextTargetUIDForPlane(plane, attackers)
+		if !ok {
+			t.Fatalf("bomber %d got no target", i)
+		}
+		attackers[uid]++
+		counts[uid]++
+	}
+
+	if counts["wounded"] != 1 || counts["transport"] != 1 || counts["bb"] != 4 {
+		t.Fatalf("target counts = %v, want wounded=1 transport=1 bb=4", counts)
+	}
+}
+
+// TestShipAttackerLimitMatchesMissionTargets 验证对舰名额按真实测试关的 HP/载弹计算。
+// 场景：Do217K 单机载弹 2×5000=10000；cargo 11468、destroyer 2286、cruiser 17031、battleship 37000。
+// 预期：cargo/destroyer/cruiser 各 1 架，battleship 3 架；超大 HP 目标也不会超过 maxShipAttackersPerTarget=4。
+// 覆盖：shipAttackerLimit 的下取整、最少 1 架、最多 4 架三条边界；失败意味着仍会出现多架轰炸机
+// 同时锁定一艘低血量舰，或大舰被无上限堆机。
+func TestShipAttackerLimitMatchesMissionTargets(t *testing.T) {
+	cases := []struct {
+		name string
+		hp   float64
+		want int
+	}{
+		{"destroyer", 2286, 1},
+		{"cargo", 11468, 1},
+		{"cruiser", 17031, 1},
+		{"battleship", 37000, 3},
+		{"super battleship", 200000, maxShipAttackersPerTarget},
+		{"nearly dead", 1, 1},
+	}
+	for _, tc := range cases {
+		ship := &objUnit.BattleShip{Uid: tc.name, CurHP: tc.hp, TotalHP: tc.hp}
+		if got := shipAttackerLimit(ship, 10000); got != tc.want {
+			t.Fatalf("%s limit = %d, want %d", tc.name, got, tc.want)
+		}
 	}
 }

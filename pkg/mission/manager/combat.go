@@ -31,6 +31,11 @@ const bombBlastRadius = 1.0
 // 放宽到 4 后同样局面可接战约 188 架，仍保留「不整队围殴一架」的初衷。
 const maxAirAttackersPerTarget = 4
 
+// maxShipAttackersPerTarget 同一艘敌舰同时最多被几架飞机锁定。
+// 具体名额还会按「目标当前 HP / 单机载弹伤害」收缩，避免 8 架轰炸机全扑向
+// 一艘 2000 HP 的驱逐舰；上限只用于防止大机群把同一艘战列舰堆到几十架。
+const maxShipAttackersPerTarget = 4
+
 // 舰对空弹药的单发命中率（每结算帧独立判定，数值为平衡用常数）：
 //   - 小口径速射防空炮（≤40mm）：弹幕密集，命中率最高；
 //   - 中口径高平两用炮（≤155mm）：76~155mm 弹靠少量直击与近炸破片；
@@ -320,9 +325,9 @@ func primaryTargetScore(ship *objUnit.BattleShip) float64 {
 // updatePlaneAttackOrReturn 负责飞机出动、目标重分配和返航决策。
 // 出动机型由基地队列决定；已经锁定有效目标的飞机保持目标粘性。
 func (m *MissionManager) updatePlaneAttackOrReturn() {
-	// 空中追击名额：同一架敌机最多被 maxAirAttackersPerTarget 架飞机追击。
-	// 名额在出动、改派和下面拆超编三处共用，避免同一帧里过量分配。
-	attackers := m.airAttackerCounts()
+	// 目标名额：空中目标受 maxAirAttackersPerTarget 限制，水面舰艇按
+	// 「当前 HP / 单机载弹」动态计算名额；名额在出动、改派和下面拆超编三处共用。
+	attackers := m.targetAttackerCounts()
 	m.releaseSurplusAirAttackers(attackers)
 
 	for _, ship := range m.state.Arena.OrderedShips() {
@@ -344,18 +349,20 @@ func (m *MissionManager) updatePlaneAttackOrReturn() {
 			}
 			// 加入到对局飞机数据集中
 			m.state.Arena.PutPlane(plane)
+			// 先写入目标，下一阶段重算名额时能看到这架刚起飞的飞机
+			plane.CurAttackTarget = target.ID()
 			// 给飞机下达攻击指令
 			m.instructionSet.Add(instr.NewPlaneAttack(plane.Uid, object.TypeShip, target.ID()))
+			attackers[target.ID()]++
 			continue
 		}
 
 		plane, targetType, targetUID, ok := m.takeOffFromBase(ship, attackers)
 		if ok {
 			m.state.Arena.PutPlane(plane)
+			plane.CurAttackTarget = targetUID
 			m.instructionSet.Add(instr.NewPlaneAttack(plane.Uid, targetType, targetUID))
-			if targetType == object.TypePlane {
-				attackers[targetUID]++
-			}
+			attackers[targetUID]++
 		}
 	}
 
@@ -421,26 +428,18 @@ func (m *MissionManager) updatePlaneAttackOrReturn() {
 		if patrolling {
 			m.instructionSet.Remove(patrolUid)
 		}
+		plane.CurAttackTarget = targetUID
 		m.instructionSet.Add(instr.NewPlaneAttack(plane.Uid, targetType, targetUID))
-		if targetType == object.TypePlane {
-			attackers[targetUID]++
-		}
+		attackers[targetUID]++
 	}
 }
 
-// airAttackerCounts 统计当前各架敌机已经被多少架飞机锁定为空中目标。
-// 只有追击空中目标的飞机占名额；对舰飞机的目标是敌舰，不参与这里的统计。
-// 滑跑中的飞机已经认领目标，也计入名额，避免同一架敌机在它起飞的几秒里被反复超额分配。
-func (m *MissionManager) airAttackerCounts() map[string]int {
+// targetAttackerCounts 统计每个目标已被多少架飞机锁定（敌机与敌舰共用一张表）。
+// 滑跑中的飞机已经认领目标，也计入名额，避免同一目标在起飞几秒里被反复超额分配。
+func (m *MissionManager) targetAttackerCounts() map[string]int {
 	counts := make(map[string]int)
 	for _, plane := range m.state.Arena.OrderedPlanes() {
-		if plane.CurHP <= 0 || plane.CurAttackTarget == "" || !plane.IsCruising() {
-			continue
-		}
-		if plane.AttackObjType() != object.TypePlane {
-			continue
-		}
-		if m.state.Arena.Planes[plane.CurAttackTarget] == nil {
+		if plane.CurHP <= 0 || plane.CurAttackTarget == "" {
 			continue
 		}
 		counts[plane.CurAttackTarget]++
@@ -472,7 +471,7 @@ func (m *MissionManager) releaseSurplusAirAttackers(attackers map[string]int) {
 // updateAirfieldAlertLaunch 机场警戒起飞：不设警戒范围，从异步目标计划中
 // 消费对空 / 对舰基地队列。无计划时保持待命，不在主循环扫描全场敌人。
 func (m *MissionManager) updateAirfieldAlertLaunch() {
-	attackers := m.airAttackerCounts()
+	attackers := m.targetAttackerCounts()
 	for _, af := range m.state.Arena.OrderedAirfields() {
 		if !af.CanAlertLaunch() {
 			continue
@@ -483,10 +482,9 @@ func (m *MissionManager) updateAirfieldAlertLaunch() {
 				break
 			}
 			m.state.Arena.PutPlane(plane)
+			plane.CurAttackTarget = targetUID
 			m.instructionSet.Add(instr.NewPlaneAttack(plane.Uid, targetType, targetUID))
-			if targetType == object.TypePlane {
-				attackers[targetUID]++
-			}
+			attackers[targetUID]++
 		}
 	}
 }
@@ -1159,6 +1157,11 @@ func (m *MissionManager) guideBullet(bt *objBullet.Bullet) {
 		if m.state.CanSeeShip(bt.BelongPlayer, target) {
 			bt.GuidePos = target.CurPos
 		}
+	}
+	// 制导炸弹的落点判定仍参考 TargetPos；目标机动后必须把瞄准点跟到当前追踪点，
+	// 否则旧的提前量落点会让「越过瞄准点」提前成立，炸弹在追上目标前就落水。
+	if bt.Type == objBullet.TypeBomb {
+		bt.TargetPos = bt.GuidePos
 	}
 	bt.SteerTowards(bt.GuidePos, homingTurnPerTick(bt.Guidance.TurnRate))
 }

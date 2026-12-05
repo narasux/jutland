@@ -249,6 +249,13 @@ func (r *Releaser) Fire(shooter Attacker, enemy Hurtable) (bullets []*objBullet.
 	if r.Range > 0 {
 		bt.FireRangeRatio = distance / r.Range
 	}
+	// 机载制导炸弹记录目标身份与初始追踪点，寿命按绕路系数放宽。
+	// 航空鱼雷若将来接制导，必须先改上面的距离寿命公式（见该处注释）。
+	if bt.IsGuided() && bt.Type == objBullet.TypeBomb && enemy.ObjType() == object.TypeShip {
+		bt.TargetShipUid = enemy.ID()
+		bt.GuidePos = targetPos
+		bt.Life = int(r.Range/bulletSpeed*homingLifeRatio) + 5
+	}
 	return []*objBullet.Bullet{bt}
 }
 

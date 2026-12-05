@@ -172,6 +172,8 @@ other = " противолодочной ракетой"
 other = " бомбой"
 [BattleReportWeaponBomb]
 other = " {{.Weight}}-кг бомбой"
+[BattleReportWeaponFritzX]
+other = "Fritz X"
 [BattleReportWeaponTorpedo]
 other = " {{.Diameter}}-мм торпедой"
 [BattleReportWeaponAAGun]

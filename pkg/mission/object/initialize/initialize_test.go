@@ -634,3 +634,70 @@ func TestEveryConfiguredShellHasImage(t *testing.T) {
 		}
 	}
 }
+
+// TestFritzXGuidedBombConfig 验证 Fritz X 在配置中显式开启 pursuit 制导，普通水平炸弹保持无制导。
+// 场景：Do 217 K-2 挂载的 GER/BB/1400/1943 是游戏里第一枚机载制导炸弹，转向率调低以保留规避窗口；对照 GER/BB/1800/1942 不得被误加制导。
+// 预期：Fritz X 存在、弹径 852 且有对应贴图、IsGuided()、Guidance.Mode=GuidanceModePursuit、TurnRate=60、CriticalRate=0.30；Do217K 恰好挂 2 枚指向该弹、名为 GER/FritzX/1 的释放器，左右射界为前半球 [270,360]/[0,90]，投放间隔 5 秒；1800kg 炸弹若存在则 IsGuided() 为 false。
+// 覆盖：查 objBullet.Map 逐字段断言弹径与制导参数，查 GetBomb 确认 852.png 已加载，遍历 PlaneMap["Do217K"].Weapon.Bombs 统计挂载，并用同国别普通炸弹做反例检查。
+func TestFritzXGuidedBombConfig(t *testing.T) {
+	bt := objBullet.Map["GER/BB/1400/1943"]
+	if bt == nil {
+		t.Fatal("bullet \"GER/BB/1400/1943\" not found")
+	}
+	if bt.Type != objBullet.TypeBomb {
+		t.Fatalf("Fritz X type = %q, want bomb", bt.Type)
+	}
+	if bt.Diameter != 852 {
+		t.Fatalf("Fritz X diameter = %d, want 852", bt.Diameter)
+	}
+	if img := bulletImg.GetBomb(bt.Diameter); img == bulletImg.NotFount {
+		t.Fatal("Fritz X diameter 852 has no image asset")
+	}
+	if !bt.IsGuided() {
+		t.Fatal("Fritz X is not guided")
+	}
+	if bt.Guidance.Mode != objBullet.GuidanceModePursuit {
+		t.Fatalf("Fritz X mode = %q, want pursuit", bt.Guidance.Mode)
+	}
+	if bt.Guidance.TurnRate != 60 {
+		t.Fatalf("Fritz X turnRate = %v, want 60", bt.Guidance.TurnRate)
+	}
+	if bt.CriticalRate != 0.30 {
+		t.Fatalf("Fritz X criticalRate = %v, want 0.30", bt.CriticalRate)
+	}
+
+	plane := objUnit.PlaneMap["Do217K"]
+	if plane == nil {
+		t.Fatal("plane Do217K not found")
+	}
+	carried := 0
+	for _, releaser := range plane.Weapon.Bombs {
+		if releaser.BulletName != "GER/BB/1400/1943" {
+			continue
+		}
+		carried++
+		if releaser.Name != "GER/FritzX/1" {
+			t.Fatalf("Do217K releaser name = %q, want GER/FritzX/1", releaser.Name)
+		}
+		if releaser.RightFiringArc.Start != 0 || releaser.RightFiringArc.End != 90 ||
+			releaser.LeftFiringArc.Start != 270 || releaser.LeftFiringArc.End != 360 {
+			t.Fatalf(
+				"Do217K releaser arcs = right%v left%v, want right[0,90] left[270,360]",
+				releaser.RightFiringArc, releaser.LeftFiringArc,
+			)
+		}
+		if bullet := objBullet.Map[releaser.BulletName]; bullet == nil || !bullet.IsGuided() {
+			t.Fatalf("Do217K releaser %q points to an unguided bullet", releaser.Name)
+		}
+	}
+	if carried != 2 {
+		t.Fatalf("Do217K carries %d Fritz X, want 2", carried)
+	}
+	if plane.Weapon.ReleaseInterval != 5.0 {
+		t.Fatalf("Do217K releaseInterval = %v, want 5.0", plane.Weapon.ReleaseInterval)
+	}
+
+	if ordinary := objBullet.Map["GER/BB/1800/1942"]; ordinary != nil && ordinary.IsGuided() {
+		t.Fatal("GER/BB/1800/1942 should stay unguided")
+	}
+}

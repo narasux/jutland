@@ -213,3 +213,82 @@ func TestLongBeachGuidedTorpedoHitsCrossingTarget(t *testing.T) {
 			fired, target.CurHP, startHP)
 	}
 }
+
+// newGuidedBombTestManager 造一枚从 (10,10) 朝正东、目标在 (14,10) 的机载炸弹。
+// guided 为真时写入 pursuit 制导、目标 uid 与初始追踪点，用于对比有/无制导的弹道。
+func newGuidedBombTestManager(guided bool) (*MissionManager, *objUnit.BattleShip, *objBullet.Bullet) {
+	target := &objUnit.BattleShip{
+		Uid:          "target",
+		TotalHP:      100,
+		CurHP:        100,
+		Length:       128,
+		Width:        32,
+		CurPos:       objPos.NewR(14, 10),
+		BelongPlayer: faction.ComputerAlpha,
+	}
+	bt := &objBullet.Bullet{
+		Type:          objBullet.TypeBomb,
+		Damage:        10,
+		TargetObjType: object.TypeShip,
+		Shooter:       "bomber",
+		BelongPlayer:  faction.HumanAlpha,
+		CurPos:        objPos.NewR(10, 10),
+		TargetPos:     objPos.NewR(14, 10),
+		Rotation:      90,
+		Speed:         0.05,
+		Life:          400,
+		Plunge:        1,
+	}
+	if guided {
+		bt.Guidance = &objBullet.Guidance{
+			Mode:     objBullet.GuidanceModePursuit,
+			TurnRate: 120,
+		}
+		bt.TargetShipUid = target.Uid
+		bt.GuidePos = target.CurPos
+	}
+	m := &MissionManager{state: &state.MissionState{
+		Arena: state.MissionArenaState{
+			Ships:             map[string]*objUnit.BattleShip{target.Uid: target},
+			ForwardingBullets: []*objBullet.Bullet{bt},
+		},
+		Core: state.MissionCoreState{
+			MissionMD: metadata.MissionMetadata{MapCfg: &mapcfg.MapCfg{}},
+		},
+	}}
+	return m, target, bt
+}
+
+// TestGuidedBombTracksDriftingTarget 验证制导炸弹能跟随横向漂移的目标修正弹道并命中。
+// 场景：炸弹从 (10,10) 朝正东飞向 (14,10)，靶舰以 0.02 格/拍持续向北漂移；pursuit 制导、TurnRate=120°/s、速度 0.05、寿命 400。
+// 预期：target.CurHP 从 100 降到 90；失败意味着机载制导没有每拍更新 GuidePos，或转向量没有生效。
+// 覆盖：guideBullet 的制导炸弹分支（含 TargetPos 跟随追踪点）与命中结算。
+func TestGuidedBombTracksDriftingTarget(t *testing.T) {
+	m, target, _ := newGuidedBombTestManager(true)
+
+	for tick := 0; tick < 400 && len(m.state.Arena.ForwardingBullets) > 0; tick++ {
+		target.CurPos = objPos.NewR(14, 10-0.02*float64(tick))
+		m.updateShotBullets()
+	}
+
+	if target.CurHP >= target.TotalHP {
+		t.Fatalf("guided bomb missed: HP = %.1f, want less than %.1f", target.CurHP, target.TotalHP)
+	}
+}
+
+// TestUnguidedBombMissesDriftingTarget 验证没有 Guidance 的普通炸弹保持直线，打不中已经漂移的目标。
+// 场景：与制导用例相同的 (10,10)→(14,10) 投弹与 0.02 格/拍向北漂移靶舰，但弹药 Guidance=nil。
+// 预期：target.CurHP 保持 100；失败意味着普通炸弹被误接入制导，或命中判定把漂移目标算进了旧提前量落点。
+// 覆盖：guideBullet 对 !IsGuided 的早退，以及普通炸弹按固定 TargetPos 的直航弹道。
+func TestUnguidedBombMissesDriftingTarget(t *testing.T) {
+	m, target, _ := newGuidedBombTestManager(false)
+
+	for tick := 0; tick < 400 && len(m.state.Arena.ForwardingBullets) > 0; tick++ {
+		target.CurPos = objPos.NewR(14, 10-0.02*float64(tick))
+		m.updateShotBullets()
+	}
+
+	if target.CurHP != target.TotalHP {
+		t.Fatalf("unguided bomb hit a drifting target: HP = %.1f, want %.1f", target.CurHP, target.TotalHP)
+	}
+}

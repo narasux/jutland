@@ -73,7 +73,7 @@ func TestNormalizeMissionCategory(t *testing.T) {
 
 // TestConfiguredMissionOrder 验证 missions.json5 初始化后的关卡分类与顺序稳定。
 // 场景：包 init 加载配置后，分别调用 AvailableMissions(classic)、tutorial 与 test。
-// 预期：classic 返回 10 关，tutorial 返回 TutorialBasicControls 等 6 关，test 返回 TestAll 等 7 关。
+// 预期：classic 返回 10 关，tutorial 返回 TutorialBasicControls 等 6 关，test 返回 TestAll 等 8 关。
 // 覆盖：三组完整切片相等断言，防止配置顺序被改、关卡误分类或漏注册。
 func TestConfiguredMissionOrder(t *testing.T) {
 	require.Equal(t, []string{
@@ -104,6 +104,7 @@ func TestConfiguredMissionOrder(t *testing.T) {
 		"ASWTest",
 		"SubmarineTest",
 		"RamTest",
+		"FritzXTest",
 	}, AvailableMissions(MissionCategoryTest))
 }
 
@@ -143,4 +144,41 @@ func TestStatsForPlayerSideSplitsAllyAndEnemy(t *testing.T) {
 			require.Equal(t, tc.enemy, enemy)
 		})
 	}
+}
+
+// TestFritzXTestMissionConfig 验证 Fritz X 测试关的机场、六艘靶舰与双方舰船统计完整。
+// 场景：新增的 FritzXTest 需要让玩家有可起飞的 16 架 Do217K 机场、四角四艘不还击的医疗船
+// （否则开局即判负，且 P2 舰艇没有持续机动目标），以及分别代表运输舰/驱逐舰/巡洋舰/战列舰的 6 艘 P2 靶舰。
+// 预期：分类 test、地图 midway；P1 机场含 16 架 Do217K、2 秒起飞间隔；P1 有 4 艘 mercy、P2 有 6 艘靶舰和 3 艘 Atlanta；
+// 前 4 艘为 mercy，第 5 艘为 kashino，靶舰序列包含 mamiya/irako/maury/baltimore/warspite，末 3 艘为 atlanta；P1 镜头在机场 [161,166]。
+// 覆盖：Get 后逐项断言分类、地图、机场机型/数量/起飞间隔、InitShips 计数与舰名、SideStats 与镜头坐标。
+func TestFritzXTestMissionConfig(t *testing.T) {
+	md := Get("FritzXTest")
+	require.Equal(t, MissionCategoryTest, md.Category)
+	require.Equal(t, "midway", md.MapCfg.Name)
+	require.Len(t, md.InitAirfields, 1)
+	require.Equal(t, faction.SideP1, md.InitAirfields[0].BelongSide)
+	require.Len(t, md.InitAirfields[0].PlaneGroups, 1)
+	require.Equal(t, "Do217K", md.InitAirfields[0].PlaneGroups[0].Name)
+	require.Equal(t, int64(16), md.InitAirfields[0].PlaneGroups[0].MaxCount)
+	require.Equal(t, 2.0, md.InitAirfields[0].TakeOffTime)
+
+	require.Equal(t, 4, md.SideStats[faction.SideP1].ShipCount)
+	require.Equal(t, 9, md.SideStats[faction.SideP2].ShipCount)
+	require.Len(t, md.InitShips, 13)
+	for idx := 0; idx < 4; idx++ {
+		require.Equal(t, "mercy", md.InitShips[idx].ShipName)
+		require.Equal(t, faction.SideP1, md.InitShips[idx].BelongSide)
+	}
+	targets := []string{"kashino", "mamiya", "irako", "maury", "baltimore", "warspite"}
+	for idx, name := range targets {
+		require.Equal(t, name, md.InitShips[idx+4].ShipName)
+		require.Equal(t, faction.SideP2, md.InitShips[idx+4].BelongSide)
+	}
+	for idx := 10; idx < 13; idx++ {
+		require.Equal(t, "atlanta", md.InitShips[idx].ShipName)
+		require.Equal(t, faction.SideP2, md.InitShips[idx].BelongSide)
+	}
+	require.Equal(t, 161, md.InitCameraPositions[faction.SideP1].MX)
+	require.Equal(t, 166, md.InitCameraPositions[faction.SideP1].MY)
 }
