@@ -46,8 +46,12 @@ type TorpedoLauncher struct {
 	BulletCount int `json:"bulletCount"`
 	// 发射间隔（单位: s）
 	ShotInterval float64 `json:"shotInterval"`
-	// 装填时间（单位: s）
+	// 装填时间（单位: s）；没有快速装填能力时，每一轮都按这个时间装填。
 	ReloadTime float64 `json:"reloadTime"`
+	// 快速装填时间（单位: s）；0 表示没有快速装填能力。
+	FastReloadTime float64 `json:"fastReloadTime"`
+	// 快速装填轮数：模板默认值，舰船装配时可在挂载项里覆盖。
+	FastReloadRounds int `json:"fastReloadRounds"`
 	// 射程
 	Range float64 `json:"range"`
 	// 鱼雷速度
@@ -75,6 +79,8 @@ type TorpedoLauncher struct {
 	LatestFireAt int64
 	// 本次装填鱼雷已发射数量
 	ShotCountBeforeReload int
+	// 已经开始的装填轮次（从 1 开始），用于判断本轮走快速还是正常装填
+	ReloadRound int
 
 	// FanTrack 本发射器在所属扇形组里的序号（组内第几座发射器）
 	FanTrack int `json:"-"`
@@ -92,9 +98,28 @@ type TorpedoLauncher struct {
 
 var _ AttackWeapon = (*TorpedoLauncher)(nil)
 
+// reloadSeconds 返回当前这一轮装填应使用的时间。
+// 第 1..FastReloadRounds 轮使用快速装填，之后回落到 ReloadTime（正常/慢装填）。
+func (lc *TorpedoLauncher) reloadSeconds() float64 {
+	if lc.FastReloadTime > 0 && lc.ReloadRound <= lc.FastReloadRounds {
+		return lc.FastReloadTime
+	}
+	return lc.ReloadTime
+}
+
+// EffectiveReloadTime 返回持续输出评估用的平均装填时间：
+// 按“FastReloadRounds 轮快速 + 其后每轮慢速”折算，避免只取快速时间高估持续火力。
+func (lc *TorpedoLauncher) EffectiveReloadTime() float64 {
+	if lc.FastReloadTime <= 0 || lc.FastReloadRounds <= 0 {
+		return lc.ReloadTime
+	}
+	rounds := float64(lc.FastReloadRounds)
+	return (lc.FastReloadTime*rounds + lc.ReloadTime) / (rounds + 1)
+}
+
 // Reloaded 是否在重新装填 / 发射间隔
 func (lc *TorpedoLauncher) Reloaded() bool {
-	if !ticksReady(lc.ReloadStartTick, lc.ReloadTime) {
+	if !ticksReady(lc.ReloadStartTick, lc.reloadSeconds()) {
 		return false
 	}
 	if !ticksReady(lc.LatestFireTick, lc.ShotInterval) {
@@ -179,6 +204,7 @@ func (lc *TorpedoLauncher) Fire(shooter Attacker, enemy Hurtable) (bullets []*ob
 	// 弹药打完了，重新装填
 	if lc.ShotCountBeforeReload >= lc.BulletCount {
 		lc.ShotCountBeforeReload = 0
+		lc.ReloadRound++
 		lc.ReloadStartTick = lc.LatestFireTick
 	}
 
@@ -393,10 +419,11 @@ var TorpedoLauncherMap = map[string]*TorpedoLauncher{}
 // NewTorpedoLauncher 从模板创建独立发射器实例，并设置安装位置、左右射界和所属扇形组。
 // fanTrack / fanStride / fanTracks 由初始化阶段按舷别分组后给出：同一舷的发射器共用
 // 一张以瞄准线为中心的扇面，中轴、左舷、右舷各自成组。
+// fastReloadRounds 是这艘舰实际装配时的快速装填轮数，会覆盖模板默认值。
 func NewTorpedoLauncher(
 	name string, posPercent float64,
 	leftFireArc, rightFireArc FiringArc,
-	fanTrack, fanStride, fanTracks int,
+	fanTrack, fanStride, fanTracks, fastReloadRounds int,
 ) *TorpedoLauncher {
 	launcher, ok := TorpedoLauncherMap[name]
 	if !ok {
@@ -409,5 +436,6 @@ func NewTorpedoLauncher(
 	lc.FanTrack = max(fanTrack, 0)
 	lc.FanStride = max(fanStride, 1)
 	lc.FanTracks = max(fanTracks, 1)
+	lc.FastReloadRounds = max(fastReloadRounds, 0)
 	return &lc
 }

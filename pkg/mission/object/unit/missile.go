@@ -57,6 +57,8 @@ type MissileLauncher struct {
 	LatestFireTick int64
 	// 本次装填周期内已发射数量
 	ShotCountBeforeReload int
+	// SpareAmmo 弹库中尚未装入发射架的导弹数；必须是弹仓容量的整数倍
+	SpareAmmo int
 }
 
 var _ AttackWeapon = (*MissileLauncher)(nil)
@@ -88,6 +90,29 @@ func (m *MissileLauncher) magazineSize() int {
 		return m.BulletCount
 	}
 	return 1
+}
+
+// MagazineSize 返回弹仓容量，供初始化阶段校验备弹是否为整架装填的整数倍。
+func (m *MissileLauncher) MagazineSize() int {
+	return m.magazineSize()
+}
+
+// AmmoLeft 返回本发射架剩余导弹总数（含管内待发和正在装填的一批）。
+func (m *MissileLauncher) AmmoLeft() int {
+	return max(0, m.SpareAmmo+m.magazineSize()-m.ShotCountBeforeReload)
+}
+
+// startReload 在弹仓打空后从弹库补一整架导弹。
+// 备弹按整架装填校验，弹库不足一架时返回 false，发射架保持空仓。
+func (m *MissileLauncher) startReload() bool {
+	size := m.magazineSize()
+	if m.SpareAmmo < size {
+		return false
+	}
+	m.SpareAmmo -= size
+	m.ShotCountBeforeReload = 0
+	m.ReloadStartTick = m.LatestFireTick
+	return true
 }
 
 // Reloaded 是否可以发射下一发：弹仓还有待发弹、装填完成、且满足弹仓内发射间隔。
@@ -253,8 +278,7 @@ func (m *MissileLauncher) Fire(shooter Attacker, enemy Hurtable) (bullets []*obj
 		m.LatestFireTick = 1
 	}
 	if m.ShotCountBeforeReload >= m.magazineSize() {
-		m.ShotCountBeforeReload = 0
-		m.ReloadStartTick = m.LatestFireTick
+		m.startReload()
 	}
 	return []*objBullet.Bullet{bt}
 }
@@ -262,8 +286,11 @@ func (m *MissileLauncher) Fire(shooter Attacker, enemy Hurtable) (bullets []*obj
 // MissileLauncherMap 保存全局导弹发射装置模板。
 var MissileLauncherMap = map[string]*MissileLauncher{}
 
-// NewMissileLauncher 基于模板创建带舰体位置与射界的导弹发射装置实例
-func NewMissileLauncher(name string, posPercent float64, leftFireArc, rightFireArc FiringArc) *MissileLauncher {
+// NewMissileLauncher 基于模板创建带舰体位置与射界的导弹发射装置实例。
+// ammo 是该发射架的总备弹（含初始装入的一批），必须是弹仓容量的正整数倍。
+func NewMissileLauncher(
+	name string, posPercent float64, leftFireArc, rightFireArc FiringArc, ammo int,
+) *MissileLauncher {
 	launcher, ok := MissileLauncherMap[name]
 	if !ok {
 		log.Fatalf("missile launcher %s no found", name)
@@ -272,5 +299,13 @@ func NewMissileLauncher(name string, posPercent float64, leftFireArc, rightFireA
 	m.PosPercent = posPercent
 	m.LeftFiringArc = leftFireArc
 	m.RightFiringArc = rightFireArc
+	size := m.magazineSize()
+	if ammo <= 0 || ammo%size != 0 {
+		log.Fatalf(
+			"missile launcher %s ammo %d must be a positive multiple of %d",
+			name, ammo, size,
+		)
+	}
+	m.SpareAmmo = ammo - size
 	return &m
 }

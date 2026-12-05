@@ -195,6 +195,15 @@ func initTorpedoLauncherMap() {
 	for _, lc := range torpedoLaunchers {
 		lc.Range /= 2
 		lc.BulletSpeed /= 600
+		if lc.FastReloadTime < 0 || lc.FastReloadRounds < 0 {
+			log.Fatalf("torpedo launcher %s has negative fast reload config", lc.Name)
+		}
+		if lc.FastReloadTime > 0 && lc.FastReloadTime >= lc.ReloadTime {
+			log.Fatalf(
+				"torpedo launcher %s fast reload %v must be shorter than reload %v",
+				lc.Name, lc.FastReloadTime, lc.ReloadTime,
+			)
+		}
 		// 弹药本身是反潜鱼雷（Mk44 等）：水面舰也能攻击下潜潜艇
 		lc.AntiSubmarine = objBullet.CanHitSubmergedByName(lc.BulletName)
 		objUnit.TorpedoLauncherMap[lc.Name] = &lc
@@ -486,10 +495,25 @@ func initShipMap() {
 		s.Weapon.HasRocket = len(s.Weapon.Rockets) > 0
 		// 导弹发射装置
 		for _, missileMD := range s.Weapon.MissilesMD {
+			if missileMD.Ammo == nil {
+				log.Fatalf("ship %q missile %s ammo is required", s.Name, missileMD.Name)
+			}
+			ammo := *missileMD.Ammo
+			launcher, ok := objUnit.MissileLauncherMap[missileMD.Name]
+			if !ok {
+				log.Fatalf("missile launcher %s no found", missileMD.Name)
+			}
+			if size := launcher.MagazineSize(); ammo <= 0 || ammo%size != 0 {
+				log.Fatalf(
+					"ship %q missile %s ammo %d must be a positive multiple of %d",
+					s.Name, missileMD.Name, ammo, size,
+				)
+			}
 			s.Weapon.Missiles = append(s.Weapon.Missiles, objUnit.NewMissileLauncher(
 				missileMD.Name, missileMD.PosPercent,
 				objUnit.FiringArc{Start: missileMD.LeftFiringArc[0], End: missileMD.LeftFiringArc[1]},
 				objUnit.FiringArc{Start: missileMD.RightFiringArc[0], End: missileMD.RightFiringArc[1]},
+				ammo,
 			))
 		}
 		s.Weapon.HasMissile = len(s.Weapon.Missiles) > 0
@@ -705,10 +729,27 @@ func newTorpedoLaunchers(mds []objUnit.WeaponMetadata) []*objUnit.TorpedoLaunche
 				objUnit.FiringArc{Start: md.LeftFiringArc[0], End: md.LeftFiringArc[1]},
 				objUnit.FiringArc{Start: md.RightFiringArc[0], End: md.RightFiringArc[1]},
 				track, len(group.launchers), group.tracks,
+				torpedoFastReloadRounds(md),
 			)
 		}
 	}
 	return out
+}
+
+// torpedoFastReloadRounds 返回这座发射器实际可快速装填的轮数：
+// 挂载项显式配置时优先，否则沿用发射管模板默认值。
+func torpedoFastReloadRounds(md objUnit.WeaponMetadata) int {
+	launcher, ok := objUnit.TorpedoLauncherMap[md.Name]
+	if !ok {
+		log.Fatalf("torpedo launcher %s no found", md.Name)
+	}
+	if md.FastReloadRounds == nil {
+		return launcher.FastReloadRounds
+	}
+	if *md.FastReloadRounds < 0 {
+		log.Fatalf("torpedo launcher %s fastReloadRounds must be >= 0", md.Name)
+	}
+	return *md.FastReloadRounds
 }
 
 func initCombatPower() {

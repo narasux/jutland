@@ -66,6 +66,7 @@ func TestMissileLauncherFireRecordsPlaneTarget(t *testing.T) {
 		AntiAircraft:   true,
 		RightFiringArc: FiringArc{Start: 0, End: 180},
 		LeftFiringArc:  FiringArc{Start: 180, End: 360},
+		SpareAmmo:      1,
 	}
 
 	bullets := launcher.Fire(shooter, target)
@@ -121,6 +122,7 @@ func TestMissileLauncherRejectsShipTargetWhenAntiAircraftOnly(t *testing.T) {
 		AntiAircraft:   true,
 		RightFiringArc: FiringArc{Start: 0, End: 180},
 		LeftFiringArc:  FiringArc{Start: 180, End: 360},
+		SpareAmmo:      1,
 	}
 
 	if got := launcher.Fire(shooter, enemyShip); len(got) != 0 {
@@ -170,6 +172,7 @@ func TestMissileLauncherClampsLaunchBearingToArc(t *testing.T) {
 		ReloadTime: 20, Range: 18, BulletSpeed: 0.2, AntiAircraft: true,
 		RightFiringArc: FiringArc{Start: 0, End: 0},
 		LeftFiringArc:  FiringArc{Start: 90, End: 180},
+		SpareAmmo:      1,
 	}
 
 	bullets := launcher.Fire(shooter, target)
@@ -222,6 +225,7 @@ func TestMissileLauncherWaitsForNinetyPercentRange(t *testing.T) {
 		ReloadTime: 20, Range: 18, BulletSpeed: 0.2, AntiAircraft: true,
 		RightFiringArc: FiringArc{Start: 0, End: 180},
 		LeftFiringArc:  FiringArc{Start: 180, End: 360},
+		SpareAmmo:      1,
 	}
 
 	if bullets := launcher.Fire(shooter, target); len(bullets) != 0 {
@@ -281,6 +285,7 @@ func TestMissileLauncherMagazineFiresAllBeforeReload(t *testing.T) {
 			Range: 18, BulletSpeed: 0.2, AntiAircraft: true,
 			RightFiringArc: FiringArc{Start: 0, End: 180},
 			LeftFiringArc:  FiringArc{Start: 180, End: 360},
+			SpareAmmo:      capacity,
 		}
 		for i := 0; i < capacity; i++ {
 			if got := launcher.Fire(shooter, target); len(got) != 1 {
@@ -311,6 +316,94 @@ func TestMissileLauncherMagazineFiresAllBeforeReload(t *testing.T) {
 		if !launcher.Reloaded() {
 			t.Fatalf("capacity %d not reloaded after full reload time", capacity)
 		}
+	}
+}
+
+// TestMissileLauncherFiniteAmmoStopsAfterLastBatch 验证导弹发射架的有限备弹：
+// 每轮从弹库补满一整架，弹库耗尽后不再装填。
+// 场景：双联装发射架总备弹 6 发（初始 2 发 + 弹库 4 发），打空三轮后弹库归零；
+// 旧实现每次打空都按 2 发无限装填，导弹巡洋舰的弹库永远不会见底。
+// 预期：三轮各发射 2 发，AmmoLeft 依次为 6→4→2→0；最后一发后 Reloaded=false，
+// 再 Fire 返回 0 发，ReloadStatus 报 Ammo=0、Empty=true。
+// 覆盖：Fixed SimTick 驱动 Fire 的整架补弹、AmmoLeft、Reloaded 与 ReloadStatus 的
+// 有限备弹聚合。
+func TestMissileLauncherFiniteAmmoStopsAfterLastBatch(t *testing.T) {
+	oldSettings := config.G
+	config.G = config.NewDefaultGameSettings()
+	t.Cleanup(func() { config.G = oldSettings })
+	oldTick := SimTick()
+	t.Cleanup(func() { SetSimTick(oldTick) })
+
+	const bulletName = "test-finite-ammo-missile"
+	oldBullet, hadBullet := objBullet.Map[bulletName]
+	objBullet.Map[bulletName] = &objBullet.Bullet{
+		Type:     objBullet.TypeMissile,
+		Damage:   120,
+		Guidance: &objBullet.Guidance{Mode: objBullet.GuidanceModePursuit, TurnRate: 240},
+	}
+	t.Cleanup(func() {
+		if hadBullet {
+			objBullet.Map[bulletName] = oldBullet
+		} else {
+			delete(objBullet.Map, bulletName)
+		}
+	})
+
+	shooter := &BattleShip{
+		Uid: "shooter", CurHP: 100, Length: 128, Width: 12.8,
+		CurPos: objPos.NewR(10, 10), BelongPlayer: faction.HumanAlpha,
+	}
+	target := &BattleShip{
+		Uid: "target", Type: ShipTypeDestroyer, CurHP: 100,
+		CurPos: objPos.NewR(10, 4), BelongPlayer: faction.ComputerAlpha,
+	}
+	launcher := &MissileLauncher{
+		Name: "test-finite", BulletName: bulletName,
+		BulletCount: 2, ShotInterval: 0, ReloadTime: 5,
+		Range: 18, BulletSpeed: 0.2, AntiShip: true,
+		RightFiringArc: FiringArc{Start: 0, End: 180},
+		LeftFiringArc:  FiringArc{Start: 180, End: 360},
+		SpareAmmo:      4,
+	}
+
+	SetSimTick(100)
+	if got := launcher.AmmoLeft(); got != 6 {
+		t.Fatalf("initial ammo = %d, want 6", got)
+	}
+	for cycle := 0; cycle < 3; cycle++ {
+		for shot := 0; shot < 2; shot++ {
+			if got := launcher.Fire(shooter, target); len(got) != 1 {
+				t.Fatalf("cycle %d shot %d fired %d, want 1", cycle, shot+1, len(got))
+			}
+		}
+		if cycle < 2 {
+			if launcher.Reloaded() {
+				t.Fatalf("cycle %d ready before the reload finished", cycle)
+			}
+			if got := launcher.AmmoLeft(); got != 6-(cycle+1)*2 {
+				t.Fatalf("cycle %d ammo = %d, want %d", cycle, got, 6-(cycle+1)*2)
+			}
+			SetSimTick(100 + int64(cycle+1)*ReloadTicks(5))
+			if !launcher.Reloaded() {
+				t.Fatalf("cycle %d did not reload the next batch", cycle)
+			}
+		}
+	}
+	if launcher.Reloaded() {
+		t.Fatal("launcher ready after the last batch with an empty magazine")
+	}
+	if got := launcher.AmmoLeft(); got != 0 {
+		t.Fatalf("ammo after last batch = %d, want 0", got)
+	}
+	if got := launcher.Fire(shooter, target); len(got) != 0 {
+		t.Fatalf("launcher fired %d rounds with empty magazine", len(got))
+	}
+
+	status := (&ShipWeapon{Missiles: []*MissileLauncher{launcher}}).ReloadStatus(
+		WeaponTypeMissile, SimTick(),
+	)
+	if status.Ammo != 0 || !status.Empty || status.Ready != 0 {
+		t.Fatalf("empty status = %+v, want ammo=0 empty=true ready=0", status)
 	}
 }
 
@@ -369,6 +462,7 @@ func TestMissileLauncherSizesBoosterJettisonByRange(t *testing.T) {
 		AntiAircraft:   true,
 		RightFiringArc: FiringArc{Start: 0, End: 180},
 		LeftFiringArc:  FiringArc{Start: 180, End: 360},
+		SpareAmmo:      1,
 	}
 
 	bullets := launcher.Fire(shooter, target)

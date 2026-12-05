@@ -917,7 +917,7 @@ func (d *Drawer) drawBattleShips(screen *ebiten.Image, ms *state.MissionState) {
 			// 绘制导弹发射装置状态
 			if s.Weapon.HasMissile {
 				status := weaponImg.WeaponStatusReloading
-				if s.Weapon.MissileDisabled {
+				if s.Weapon.MissileDisabled || s.Weapon.MissileAmmoLeft() == 0 {
 					status = weaponImg.WeaponStatusDisabled
 				} else if s.Weapon.MissileLauncherReloaded() {
 					status = weaponImg.WeaponStatusLoaded

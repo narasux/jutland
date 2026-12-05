@@ -126,3 +126,37 @@ func speedRowValue(t *testing.T, groups []infoGroup) string {
 	t.Fatalf("speed row %q not found", label)
 	return ""
 }
+
+// TestWeaponRowsReportFiniteMissileAmmo 验证单位面板的导弹行会汇总有限备弹，
+// 并在弹库打空且没有装填计时时标记 Empty、把进度条压到 0。
+// 场景：单舰一座双联装导弹架，弹库剩 3 发（总 5 发）；随后弹库耗尽，发射架无弹可装。
+// 预期：有弹时 Ammo=6、Ready=1；空弹时 Ammo=0、Ready=0、Empty=true、Progress=0。
+// 覆盖：直接构造 MissileLauncher 的 SpareAmmo/ShotCountBeforeReload 两种状态，调用 weaponRows 断言聚合字段。
+func TestWeaponRowsReportFiniteMissileAmmo(t *testing.T) {
+	loaded := &objUnit.MissileLauncher{
+		BulletCount: 2, ReloadTime: 15, SpareAmmo: 4,
+	}
+	ship := &objUnit.BattleShip{
+		Uid: "a", CurHP: 1,
+		Weapon: objUnit.ShipWeapon{Missiles: []*objUnit.MissileLauncher{loaded}},
+	}
+	rows := weaponRows(panelTestState(ship), 0)
+	if len(rows) != 1 || rows[0].Type != objUnit.WeaponTypeMissile {
+		t.Fatalf("rows = %+v, want one missile row", rows)
+	}
+	if rows[0].Ammo != 6 || rows[0].Ready != 1 || rows[0].Empty {
+		t.Fatalf("loaded missile row = %+v, want ammo=6 ready=1 empty=false", rows[0])
+	}
+
+	empty := &objUnit.MissileLauncher{
+		BulletCount: 2, ReloadTime: 15, SpareAmmo: 0, ShotCountBeforeReload: 2,
+	}
+	ship = &objUnit.BattleShip{
+		Uid: "b", CurHP: 1,
+		Weapon: objUnit.ShipWeapon{Missiles: []*objUnit.MissileLauncher{empty}},
+	}
+	rows = weaponRows(panelTestState(ship), 0)
+	if rows[0].Ammo != 0 || rows[0].Ready != 0 || !rows[0].Empty || rows[0].Progress != 0 {
+		t.Fatalf("empty missile row = %+v, want ammo=0 ready=0 empty=true progress=0", rows[0])
+	}
+}

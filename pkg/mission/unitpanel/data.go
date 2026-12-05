@@ -106,6 +106,9 @@ type weaponRow struct {
 	Progress        float64
 	RemainingMillis int64
 	Toggle          toggleState
+	// Ammo 为剩余备弹总数（-1 表示不适用）；Empty 表示该组武器已无弹可装。
+	Ammo  int
+	Empty bool
 }
 
 // selectedShips 返回仍存活的选中舰，并按展示名称和 Uid 稳定排序。
@@ -200,7 +203,10 @@ func weaponRows(ms *state.MissionState, nowMillis int64) []weaponRow {
 	ships := selectedShips(ms)
 	rows := make([]weaponRow, 0, 6)
 	for _, weaponType := range equippedWeaponTypes(ships) {
-		row := weaponRow{Type: weaponType, Progress: 1}
+		row := weaponRow{Type: weaponType, Progress: 1, Ammo: -1}
+		if weaponType == objUnit.WeaponTypeMissile {
+			row.Ammo = 0
+		}
 		disabledCount, applicableCount := 0, 0
 		nextRemaining := int64(0)
 		for _, ship := range ships {
@@ -211,6 +217,7 @@ func weaponRows(ms *state.MissionState, nowMillis int64) []weaponRow {
 			status := ship.Weapon.ReloadStatus(weaponType, nowMillis)
 			row.Equipped += status.Equipped
 			row.Ready += status.Ready
+			row.Empty = row.Empty || status.Empty
 			if status.Disabled {
 				disabledCount++
 			}
@@ -219,6 +226,12 @@ func weaponRows(ms *state.MissionState, nowMillis int64) []weaponRow {
 				row.RemainingMillis = status.RemainingMillis
 				row.Progress = status.Progress
 			}
+			if weaponType == objUnit.WeaponTypeMissile {
+				row.Ammo += status.Ammo
+			}
+		}
+		if row.Empty && row.Ready == 0 && row.RemainingMillis == 0 {
+			row.Progress = 0
 		}
 		switch {
 		case disabledCount == 0:

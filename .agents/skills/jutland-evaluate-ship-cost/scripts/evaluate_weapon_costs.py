@@ -72,12 +72,22 @@ def round_to_step(value, step):
     return int(math.floor(value / step + 0.5) * step)
 
 
+def torpedo_effective_reload(launcher):
+    """平均装填时间：前 N 轮快装、之后慢装，按轮次折算。"""
+    slow = launcher.get("reloadTime", 1)
+    fast = launcher.get("fastReloadTime", 0)
+    rounds = launcher.get("fastReloadRounds", 0)
+    if fast <= 0 or rounds <= 0:
+        return slow
+    return (fast * rounds + slow) / (rounds + 1)
+
+
 def launcher_cycle(launcher, count_key, weapon_type):
     count = launcher.get(count_key, 1)
     if weapon_type == "gun":
         return launcher.get("reloadTime", 1)
     if weapon_type == "torpedo":
-        return launcher.get("reloadTime", 1) + max(
+        return torpedo_effective_reload(launcher) + max(
             0, count - 1
         ) * launcher.get("shotInterval", 0)
 

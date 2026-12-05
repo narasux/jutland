@@ -480,11 +480,13 @@ func gunBurst(gun *objUnit.Gun, bullets map[string]*objBullet.Bullet) float64 {
 }
 
 func torpedoDPS(launcher *objUnit.TorpedoLauncher, bullets map[string]*objBullet.Bullet) float64 {
-	// 鱼雷按首发装填 + 连发间隔计算完整发射周期。
+	// 鱼雷按平均装填时间 + 连发间隔计算完整发射周期。
+	// 有快速装填能力的发射管只在前几轮快装，持续输出要用快慢轮次折算后的均值。
 	if launcher == nil || launcher.BulletCount <= 0 {
 		return 0
 	}
-	cycle := launcher.ReloadTime + float64(max(0, launcher.BulletCount-1))*launcher.ShotInterval
+	cycle := launcher.EffectiveReloadTime() +
+		float64(max(0, launcher.BulletCount-1))*launcher.ShotInterval
 	if cycle <= 0 {
 		return 0
 	}

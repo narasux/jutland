@@ -188,3 +188,34 @@ func TestRocketReloadStatusKeepsUnfiredLaunchersReady(t *testing.T) {
 		t.Fatalf("status = %+v, want ready launcher", status)
 	}
 }
+
+// TestTorpedoReloadStatusUsesCurrentRoundDuration 验证鱼雷面板的进度和倒计时
+// 使用当前装填轮次的时长：第一轮是快速装填，备雷用完后切到慢装填。
+// 场景：同一座发射器先处于第 1 轮（快装 10s）的 50%，再进入第 2 轮（慢装 40s）的 50%；
+// 面板若始终用 ReloadTime，会把第二轮 20 秒的等待显示成 5 秒。
+// 预期：第 1 轮 Progress=0.5、RemainingMillis=5000；第 2 轮 Progress=0.5、RemainingMillis=20000。
+// 覆盖：构造 ReloadRound=1/2、FastReloadTime=10、ReloadTime=40 的发射器，
+// 分别调用 ReloadStatus 并断言聚合后的进度与剩余毫秒。
+func TestTorpedoReloadStatusUsesCurrentRoundDuration(t *testing.T) {
+	oldSettings := config.G
+	config.G = config.NewDefaultGameSettings()
+	t.Cleanup(func() { config.G = oldSettings })
+
+	launcher := &TorpedoLauncher{
+		ReloadStartTick: 1_000, LatestFireTick: 1_000, ShotInterval: 0,
+		ReloadTime: 40, FastReloadTime: 10, FastReloadRounds: 1,
+		ReloadRound: 1, BulletCount: 4,
+	}
+	weapon := ShipWeapon{Torpedoes: []*TorpedoLauncher{launcher}}
+
+	fast := weapon.ReloadStatus(WeaponTypeTorpedo, 1_000+ReloadTicks(5))
+	if math.Abs(fast.Progress-0.5) > 1e-9 || fast.RemainingMillis != 5_000 {
+		t.Fatalf("fast round status = %+v, want progress 0.5 / remaining 5000", fast)
+	}
+
+	launcher.ReloadRound = 2
+	slow := weapon.ReloadStatus(WeaponTypeTorpedo, 1_000+ReloadTicks(20))
+	if math.Abs(slow.Progress-0.5) > 1e-9 || slow.RemainingMillis != 20_000 {
+		t.Fatalf("slow round status = %+v, want progress 0.5 / remaining 20000", slow)
+	}
+}

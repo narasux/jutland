@@ -8,18 +8,23 @@ import (
 
 // WeaponReloadStatus 汇总一种舰载武器在指定时刻的装填与启停状态。
 // Progress 表示下一座武器可发射前的进度，取值范围为 [0, 1]。
+// Ammo 为剩余备弹总数，-1 表示不适用；Empty 表示该组武器已没有可装填弹药。
 type WeaponReloadStatus struct {
 	Equipped        int
 	Ready           int
 	Progress        float64
 	RemainingMillis int64
 	Disabled        bool
+	Ammo            int
+	Empty           bool
 }
 
 type reloadGate struct {
 	startAt   int64
 	duration  int64
 	tickClock bool
+	// empty 表示该发射架没有备弹可装填，不参与就绪/倒计时统计。
+	empty bool
 }
 
 func (g reloadGate) readyAt() int64 {
@@ -68,7 +73,7 @@ func torpedoReloadGate(launcher *TorpedoLauncher) reloadGate {
 		if launcher.ReloadStartTick > 0 {
 			reload = reloadGate{
 				startAt:   launcher.ReloadStartTick,
-				duration:  ReloadTicks(launcher.ReloadTime),
+				duration:  ReloadTicks(launcher.reloadSeconds()),
 				tickClock: true,
 			}
 		}
@@ -86,7 +91,7 @@ func torpedoReloadGate(launcher *TorpedoLauncher) reloadGate {
 	if launcher.ReloadStartAt > 0 {
 		reload = reloadGate{
 			startAt:  launcher.ReloadStartAt,
-			duration: int64(launcher.ReloadTime * 1e3),
+			duration: int64(launcher.reloadSeconds() * 1e3),
 		}
 	}
 	interval := reloadGate{}
@@ -149,6 +154,10 @@ func rocketReloadGate(launcher *RocketLauncher) reloadGate {
 }
 
 func missileReloadGate(launcher *MissileLauncher) reloadGate {
+	// 备弹打完后，发射架不会再进入装填；不要把上一次装填的旧计时当成“就绪”。
+	if launcher.AmmoLeft() <= 0 {
+		return reloadGate{empty: true}
+	}
 	if launcher.ReloadStartTick > 0 {
 		return reloadGate{
 			startAt:   launcher.ReloadStartTick,
@@ -164,6 +173,7 @@ func aggregateReloadStatus(disabled bool, gates []reloadGate, now int64) WeaponR
 		Equipped: len(gates),
 		Progress: 1,
 		Disabled: disabled,
+		Ammo:     -1,
 	}
 	if len(gates) == 0 {
 		return status
@@ -171,6 +181,10 @@ func aggregateReloadStatus(disabled bool, gates []reloadGate, now int64) WeaponR
 
 	nextRemaining := int64(math.MaxInt64)
 	for _, gate := range gates {
+		if gate.empty {
+			status.Empty = true
+			continue
+		}
 		remaining := gate.remainingMillis(now)
 		if remaining == 0 {
 			status.Ready++
@@ -224,8 +238,10 @@ func (w *ShipWeapon) ReloadStatus(weaponType WeaponType, nowMillis int64) Weapon
 		for _, launcher := range w.Missiles {
 			gates = append(gates, missileReloadGate(launcher))
 		}
-		return aggregateReloadStatus(w.MissileDisabled, gates, nowMillis)
+		status := aggregateReloadStatus(w.MissileDisabled, gates, nowMillis)
+		status.Ammo = w.MissileAmmoLeft()
+		return status
 	default:
-		return WeaponReloadStatus{}
+		return WeaponReloadStatus{Ammo: -1}
 	}
 }

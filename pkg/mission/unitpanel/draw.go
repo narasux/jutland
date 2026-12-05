@@ -571,9 +571,12 @@ func (p *Panel) drawWeaponRow(screen *ebiten.Image, row weaponRow, index, rowCou
 
 	p.drawToggleDot(screen, p.weaponToggleRect(index, rowCount), row.Toggle)
 
-	// 第一行：武器名（左）+ 就绪数（右对齐）。
+	// 第一行：武器名（左）+ 就绪数（右对齐）。有限备弹时在就绪数后附剩余弹量。
 	p.drawText(screen, p.weaponLabel(row.Type), area.X+44, y+5, fontSize, theme.Body(), colorx.White)
 	ready := fmt.Sprintf("%d/%d", row.Ready, row.Equipped)
+	if row.Ammo >= 0 {
+		ready = fmt.Sprintf("%d/%d (%d)", row.Ready, row.Equipped, row.Ammo)
+	}
 	readyFont := font.ForText(ready, theme.Numeric())
 	readyX := area.X + area.W - 8 - textLayout.CalcTextWidth(ready, fontSize, readyFont)
 	p.drawText(screen, ready, readyX, y+5, fontSize, readyFont, colorx.Silver)
@@ -586,6 +589,9 @@ func (p *Panel) drawWeaponRow(screen *ebiten.Image, row weaponRow, index, rowCou
 			i18n.MsgUnitPanelSeconds,
 			map[string]any{"Seconds": fmt.Sprintf("%.1f", float64(row.RemainingMillis)/1e3)},
 		)
+	} else if row.Empty && row.Ready == 0 {
+		// 有限备弹打空且没有正在装填的发射架：显示破折号，避免看起来仍然就绪。
+		status = "-"
 	}
 	statusFont := font.ForText(status, theme.Numeric())
 	statusW := textLayout.CalcTextWidth(status, fontSize, statusFont)
