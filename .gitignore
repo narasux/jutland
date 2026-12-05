@@ -63,6 +63,8 @@ tools/*
 !tools/sim-suite.sh
 !tools/turret_marker/
 !tools/turret_marker/**
+!tools/missile_marker/
+!tools/missile_marker/**
 
 # ---- 本地文档、计划与规格 ----
 ideas.md

@@ -1,4 +1,4 @@
-.PHONY: tidy build pack test commit fmt fmt-staged vet sim-ci sim-periodic sim-watch sim-archive sim-frame sim-frame-zoom sim-frame-gate sim-perf sim-suite sim-gate sim-nightly sim-schedule-install sim-schedule-uninstall sim-schedule-status golines gofumpt turret-marker
+.PHONY: tidy build pack test commit fmt fmt-staged vet sim-ci sim-periodic sim-watch sim-archive sim-frame sim-frame-zoom sim-frame-gate sim-perf sim-suite sim-gate sim-nightly sim-schedule-install sim-schedule-uninstall sim-schedule-status golines gofumpt turret-marker missile-marker
 
 ifdef VERSION
     VERSION=${VERSION}
@@ -162,6 +162,10 @@ $(GOLINES): | $(LOCALBIN)
 gofumpt: $(GOFUMPT)
 $(GOFUMPT): | $(LOCALBIN)
 	GOBIN=$(LOCALBIN) go install mvdan.cc/gofumpt@v0.10.0
+
+# launch the browser-based missile split point marker
+missile-marker:
+	python3 tools/missile_marker/server.py $(IMAGE)
 
 # launch the browser-based ship turret position marker
 turret-marker:

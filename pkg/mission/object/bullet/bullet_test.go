@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/narasux/jutland/pkg/mission/faction"
 	"github.com/narasux/jutland/pkg/mission/object"
@@ -357,4 +358,142 @@ func TestMissileTrailSamplesByDistance(t *testing.T) {
 	if trails := slow.GenTrails(); len(trails) != 1 {
 		t.Fatalf("slow missile third step trails = %d, want 1", len(trails))
 	}
+}
+
+// TestMissileBoosterJettisonByDistance 验证分体导弹按发射装置算出的抛离距离抛离，并生成只抛一次的助推段。
+// 场景：两段 [0.5,0.5]、JettisonDistance=2 格、Speed=0.25 格/拍的导弹连续前进，
+// 第 7 拍累计 1.75 格尚未到 2 格阈值，第 8 拍刚好越线；弹头朝向正北，无需目标对象。
+// 预期：第 7 拍 BoosterJettisoned=false、MissileBodyRatio=1；第 8 拍翻转为 true/0.5，
+// TakeJettisonedBooster 首次返回速度 0.25、后段比例 0.5、朝向偏 2~8° 的助推段，第二次返回 nil；
+// 失败意味着分离时机、前段比例或“只抛一次”算错，会出现重复助推段或裁错贴图。
+// 覆盖：跨阈值前后两个分支、生成与去重两个分支，断言 6 个字段。
+func TestMissileBoosterJettisonByDistance(t *testing.T) {
+	bt := &Bullet{
+		Name:             "test/booster",
+		Type:             TypeMissile,
+		Sections:         []float64{0.5, 0.5},
+		JettisonDistance: 2,
+		Speed:            0.25,
+		CurPos:           objPos.NewR(0, 0),
+	}
+	for i := 0; i < 7; i++ {
+		bt.Forward()
+	}
+	assert.False(t, bt.BoosterJettisoned())
+	assert.Equal(t, 1.0, bt.MissileBodyRatio())
+
+	bt.Forward()
+	assert.True(t, bt.BoosterJettisoned())
+	assert.Equal(t, 0.5, bt.MissileBodyRatio())
+
+	booster := bt.TakeJettisonedBooster()
+	require.NotNil(t, booster)
+	assert.Nil(t, bt.TakeJettisonedBooster())
+	assert.InDelta(t, 0.25, booster.Speed, 1e-9)
+	assert.InDelta(t, 0.5, booster.FrontRatio, 1e-9)
+	assert.Equal(t, boosterFallTicks, booster.Life)
+	deviation := math.Abs(math.Mod(booster.Rotation-bt.Rotation+540, 360) - 180)
+	assert.GreaterOrEqual(t, deviation, boosterMinVeerDeg)
+	assert.LessOrEqual(t, deviation, boosterMaxVeerDeg)
+	assert.Equal(t, bt.BelongPlayer, booster.BelongPlayer)
+}
+
+// TestBoosterFallsAlongHeading 验证被抛离的助推段沿抛出方向直线减速坠海，不再持续转向。
+// 场景：朝正东（Rotation=90）、速度 0.25 格/拍、Life=2 的助推段推进两拍。
+// 预期：第一拍后 Life=1、速度衰减为 0.25*boosterDrag、朝向保持 90°、x 前进且 y 不变；
+// 第二拍后 Life=0，管理端据此生成水花并移除；失败意味着又出现转弯弧线或落水判定错。
+// 覆盖：Update 的位移、减速、Life-- 三个分支，断言朝向不会被改写。
+func TestBoosterFallsAlongHeading(t *testing.T) {
+	booster := &Booster{
+		Pos:      objPos.NewR(5, 5),
+		Rotation: 90,
+		Speed:    0.25,
+		Life:     2,
+	}
+
+	booster.Update()
+
+	assert.Equal(t, 1, booster.Life)
+	assert.Equal(t, 90.0, booster.Rotation)
+	assert.InDelta(t, 0.25*boosterDrag, booster.Speed, 1e-9)
+	assert.Greater(t, booster.Pos.RX, 5.0)
+	assert.InDelta(t, 5.0, booster.Pos.RY, 1e-9)
+
+	booster.Update()
+	assert.Equal(t, 0, booster.Life)
+}
+
+// TestMissileBodyRatioWithoutJettison 验证没有可分离配置的弹药始终按整张贴图绘制。
+// 场景：普通炮弹没有 Sections；手写测试导弹有 Sections，但没有 JettisonDistance，
+// 模拟未走发射流程、没算出抛离距离的弹药；两者各前进 20 拍。
+// 预期：BoosterJettisoned 均为 false，MissileBodyRatio 恒为 1；
+// 失败意味着缺少抛离距离的旧弹药/测试弹会被误判为已分离而裁掉半截。
+// 覆盖：len(Sections)!=2 与 JettisonDistance==0 两条提前返回分支，各断言一次。
+func TestMissileBodyRatioWithoutJettison(t *testing.T) {
+	shell := &Bullet{Type: TypeShell, Speed: 0.25, CurPos: objPos.NewR(0, 0)}
+	missile := &Bullet{
+		Type:       TypeMissile,
+		Sections:   []float64{0.5, 0.5},
+		JettisonAt: 0.2,
+		Speed:      0.25,
+		CurPos:     objPos.NewR(0, 0),
+	}
+	for i := 0; i < 20; i++ {
+		shell.Forward()
+		missile.Forward()
+	}
+	assert.False(t, shell.BoosterJettisoned())
+	assert.Equal(t, 1.0, shell.MissileBodyRatio())
+	assert.False(t, missile.BoosterJettisoned())
+	assert.Equal(t, 1.0, missile.MissileBodyRatio())
+}
+
+// TestMissileAndBoosterBodyCropsComplement 验证前段与助推段按同一断口裁切，高度互补。
+// 场景：0.53 断口、已过抛离点的分体导弹，以及用同一断口构造的助推段，共用占位贴图。
+// 预期：前段高度 + 助推段高度 = 整弹高度，且前段高度约等于整弹高度 * 0.53（±1 像素）；
+// 失败意味着两处 SubImage 取整不一致，分离瞬间会重叠或露出空隙。
+// 覆盖：MissileBodyImg 与 Booster.Img 两条裁切路径的断口换算。
+func TestMissileAndBoosterBodyCropsComplement(t *testing.T) {
+	bt := &Bullet{
+		Name:             "test/crop",
+		Type:             TypeMissile,
+		Sections:         []float64{0.53, 0.47},
+		JettisonDistance: 2,
+		traveled:         5,
+	}
+	front := bt.MissileBodyImg()
+	booster := (&Booster{MissileName: bt.Name, FrontRatio: 0.53}).Img()
+
+	fullH := GetImgOf(bt).Bounds().Dy()
+	assert.Equal(t, fullH, front.Bounds().Dy()+booster.Bounds().Dy())
+	assert.InDelta(t, float64(fullH)*0.53, float64(front.Bounds().Dy()), 1)
+}
+
+// TestBoosterJettisonAngleVariesByPosition 验证抛离夹角在 2~8° 内且随位置散列变化，不是固定值。
+// 场景：四枚已过抛离点、位置 x=1..4、前进周期数相同的导弹各生成一个助推段。
+// 预期：四个朝向偏差都落在 [boosterMinVeerDeg, boosterMaxVeerDeg]，且至少出现 3 个不同夹角；
+// 失败意味着夹角被写死，或位置散列退化到同一个值。
+// 覆盖：TakeJettisonedBooster 里 hash→左右方向与夹角的换算，用四个位置采样。
+func TestBoosterJettisonAngleVariesByPosition(t *testing.T) {
+	angles := map[float64]bool{}
+	for x := 1.0; x <= 4; x++ {
+		bt := &Bullet{
+			Name:             "test/booster-angle",
+			Type:             TypeMissile,
+			Sections:         []float64{0.5, 0.5},
+			JettisonDistance: 1,
+			Speed:            0.25,
+			CurPos:           objPos.NewR(x, 0),
+			ForwardAge:       10,
+			traveled:         2,
+		}
+		booster := bt.TakeJettisonedBooster()
+		require.NotNil(t, booster)
+
+		deviation := math.Abs(math.Mod(booster.Rotation-bt.Rotation+540, 360) - 180)
+		assert.GreaterOrEqual(t, deviation, boosterMinVeerDeg)
+		assert.LessOrEqual(t, deviation, boosterMaxVeerDeg)
+		angles[deviation] = true
+	}
+	assert.GreaterOrEqual(t, len(angles), 3)
 }

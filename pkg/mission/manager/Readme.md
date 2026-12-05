@@ -344,6 +344,17 @@
 - 鱼雷如果碰到陆地，命中类型设为 `Land` 并停止。
 - 生命周期归零或越过瞄准点时，按落点地图格判定：海岸 / 陆地记 `Land`，其余记 `Water`（见 `bulletFallObjType()`）。
 
+### 导弹助推段抛离
+
+分体导弹（`bullets.json5` 的 `sections` + `jettisonAt`）飞到标称射程的 `jettisonAt` 比例后，
+`TakeJettisonedBooster()`
+生成尾部助推段并加入 `Arena.Boosters`：
+
+- 助推段保留离架速度，只相对原弹道偏 2~8°（夹角与左右都由位置散列决定，不消耗随机数），之后沿该方向直线飞行、速度按 0.90/拍衰减。
+- 固定 20 拍后落水：落点在水面生成 `KindSplash` 水花，落在陆地则生成 `KindDust` 尘土，受
+  `GameOpts.DisplayHitEffects` 控制。燃料已耗尽，助推段不产生尾迹。
+- 只做表现，不参与命中、伤害与战报结算；左右方向由位置散列决定，不消耗战斗随机数。
+
 友军伤害受 `GameOpts.FriendlyFire` 控制。关闭友军伤害时，同阵营目标不会受伤；射手自己也不会被自己的弹药命中。
 
 舰对空有额外命中概率限制：
