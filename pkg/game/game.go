@@ -60,6 +60,8 @@ type Game struct {
 	resultSplashTicks int
 	// 设置界面
 	settingUI *settings.UI
+	// 关闭设置页后返回的模式：主菜单进入回主菜单，任务侧栏进入回任务
+	settingReturnMode GameMode
 	// 游戏图鉴界面
 	collectionUI *collection.UI
 	// AI 生成关卡界面状态
@@ -84,6 +86,7 @@ func New() *Game {
 		curMissionPlayerSide: faction.SideP1,
 		missionMgr:           nil,
 		settingUI:            settings.New(),
+		settingReturnMode:    GameModeMenuSelect,
 		emptyUIRoot:          emptyUIRoot,
 		ui: &ebitenui.UI{
 			Container:           emptyUIRoot,
@@ -257,7 +260,7 @@ func (g *Game) handleUIEscape() bool {
 			return true
 		}
 		g.settingUI.Reset()
-		g.mode = GameModeMenuSelect
+		g.mode = g.settingReturnMode
 		return true
 	case GameModeMissionSelect:
 		// 分类下拉展开时，Esc 只关闭菜单，不退出任务选择。
@@ -382,7 +385,11 @@ func (g *Game) handleMenuSelect() error {
 				if nextMode != GameModeMissionSelect {
 					g.player.Close()
 				}
-				g.mode = nextMode
+				if nextMode == GameModeGameSetting {
+					g.openGameSetting(GameModeMenuSelect)
+				} else {
+					g.mode = nextMode
+				}
 				if nextMode == GameModeCollection {
 					g.startCollectionBGM()
 				}
@@ -421,10 +428,20 @@ func (g *Game) handleGameSetting() error {
 	if g.settingUI.BackPressed() {
 		g.applyLanguage(config.G.Language)
 		g.settingUI.Reset()
-		g.mode = GameModeMenuSelect
+		g.mode = g.settingReturnMode
 	}
 	g.syncUIContainer()
 	return nil
+}
+
+// openGameSetting 打开设置页，并记录关闭后返回的模式。
+// 从任务内打开时任务更新暂停，关闭设置页后回到原战斗继续推进。
+func (g *Game) openGameSetting(returnMode GameMode) {
+	g.settingReturnMode = returnMode
+	if g.settingUI != nil {
+		g.settingUI.Reset()
+	}
+	g.mode = GameModeGameSetting
 }
 
 func (g *Game) applyLanguage(value string) {

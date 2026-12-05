@@ -256,6 +256,11 @@ func (m *MissileLauncher) Fire(shooter Attacker, enemy Hurtable) (bullets []*obj
 	if m.Range > 0 {
 		bt.FireRangeRatio = bt.FireDistance / m.Range
 	}
+	// 助推段按标称射程的固定比例抛离；目标很近时可能还没飞到抛离点就已命中，
+	// 这时助推器会留在弹体上一起撞上去。
+	if len(bt.Sections) == 2 && bt.JettisonAt > 0 {
+		bt.JettisonDistance = m.Range * bt.JettisonAt
+	}
 	if bt.IsGuided() {
 		switch enemy.ObjType() {
 		case object.TypePlane:

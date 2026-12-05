@@ -6585,7 +6585,7 @@
   },
   {
     name: "lexington_bc",
-    displayName: "レキシントン（巡洋戦艦）",
+    displayName: "レキシントン",
     type: "巡洋戦艦",
     armaments: [
       {

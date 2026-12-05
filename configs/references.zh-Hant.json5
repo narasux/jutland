@@ -2418,7 +2418,7 @@
   },
   {
     name: "lexington_bc",
-    displayName: "列克星敦（戰巡）",
+    displayName: "列克星敦",
     type: "戰列巡洋艦",
     armaments: [
       {

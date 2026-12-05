@@ -301,6 +301,11 @@ func (g *Game) handleMissionRunning() error {
 	if err != nil {
 		log.Fatal("failed to update mission: ", err)
 	}
+	// 侧栏设置入口：暂停当前任务，打开全屏游戏设置；关闭后回到原战斗。
+	if g.missionMgr.ConsumeOpenSettingsRequest() && status == state.MissionRunning {
+		g.openGameSetting(GameModeMissionRunning)
+		return nil
+	}
 	if g.missionMgr.TutorialRestartRequested() {
 		g.startMissionLoading()
 		return nil

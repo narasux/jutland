@@ -178,7 +178,17 @@ PYTHONPYCACHEPREFIX=/tmp/jutland_pycache python3 -m py_compile \
     // turnRate: 最大转向角速度（度/秒，60 拍基准），1x/2x 速度下自动换算
     // 制导鱼雷 / 机载制导炸弹（Fritz X）/ 导弹通用；制导弹药的寿命会按射程放宽 1.5 倍（转弯会绕路）
     // 导弹的 blastRadius > 0 且目标为飞机时走近炸破片结算，不做直击判定
-    guidance: { mode: "pursuit", turnRate: 150 }
+    guidance: { mode: "pursuit", turnRate: 150 },
+    // 分体导弹（可选）：目前只支持两段，前段续航弹体 + 后段助推器。
+    // sections 为弹头→弹尾的长度比例（和必须为 1），贴图按比例裁切，不需要额外素材。
+    // jettisonAt 为助推段抛离点，占标称射程的比例（0~1）；近距离射击时可能还没飞到
+    // 抛离点就命中，助推器会留在弹体上一同撞上去，不会提前分离。
+    // 抛离后只画前段，剩余贴图中心沿弹道前移，弹头位置不变。
+    // 后段作为独立物体保留离架速度、沿弹道方向以小夹角减速落海，激进水花（落在陆地则扬尘）；燃料已尽，不拖尾迹。
+    // 不写这两个字段＝整弹飞行；只写 sections 或只写 jettisonAt 会在启动时报错。
+    // 分离点用 `make missile-marker` 在贴图上标记后自动生成，不要目测填写。
+    // sections: [0.5, 0.5],
+    // jettisonAt: 0.18
   }
 ]
 ```

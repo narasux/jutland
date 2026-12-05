@@ -1018,7 +1018,7 @@ func TestMissileDisplayNamesComeFromConfig(t *testing.T) {
 }
 
 // TestRATMissileConfig 验证 RAT 是早期反潜导弹，射程/威力低于 ASROC，且只反潜不反舰。
-// 场景：Scheme D 的 1x2 RAT 是 ASROC 前身；若沿用 10 格 / 900 伤害，会把早期实验武器
+// 场景：奥克兰的 1x2 RAT 是 ASROC 前身；若沿用 10 格 / 900 伤害，会把早期实验武器
 // 做成缩小版 ASROC，和史实/RAT-C 的短射程不符。
 // 预期：US/MSL/1958/RAT 为 TypeMissile、antiSubmarine=true、damage=600；
 // 发射器 antiSubmarine=true、antiShip/antiAircraft=false、Range=6、BulletSpeed=0.075；

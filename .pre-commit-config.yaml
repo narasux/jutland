@@ -15,7 +15,9 @@ repos:
       # Ebiten 测试需要可用的图形会话，无 GUI 的 CI 请配合 xvfb 运行。
       - id: test
         name: run unit tests
-        entry: go test -count=1 ./...
+        # git 会在钩子里导出 GIT_INDEX_FILE/GIT_DIR；临时建仓的测试会被外层索引干扰，
+        # 统一清掉这三个变量再跑。
+        entry: env -u GIT_INDEX_FILE -u GIT_DIR -u GIT_WORK_TREE go test -count=1 ./...
         language: system
         always_run: true
         pass_filenames: false

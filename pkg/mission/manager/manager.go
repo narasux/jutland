@@ -157,6 +157,15 @@ func (m *MissionManager) DrawPreview(screen *ebiten.Image) {
 	m.drawer.Draw(screen, m.state, m.terminal)
 }
 
+// ConsumeOpenSettingsRequest 返回并清除侧栏发出的打开游戏设置请求。
+func (m *MissionManager) ConsumeOpenSettingsRequest() bool {
+	if m.state == nil || !m.state.UI.OpenSettingsRequested {
+		return false
+	}
+	m.state.UI.OpenSettingsRequested = false
+	return true
+}
+
 // playTutorialStepSound 教学步骤变化时播放一次 UI 点击音。
 func (m *MissionManager) playTutorialStepSound() {
 	if m.tutorial == nil {
@@ -553,6 +562,7 @@ func (m *MissionManager) updateCombatPhase() {
 	m.updatePlaneWeaponFire()
 	m.updateObjectTrails()
 	m.updateShotBullets()
+	m.updateBoosters()
 	m.updateShipAnimations()
 	m.updateExplosions()
 	m.updateMissionShips()

@@ -1074,6 +1074,18 @@ func (d *Drawer) drawDestroyedPlanes(screen *ebiten.Image, ms *state.MissionStat
 	}
 }
 
+// drawBoosters 绘制被抛离、正在坠海的助推段。
+func (d *Drawer) drawBoosters(screen *ebiten.Image, ms *state.MissionState) {
+	for _, booster := range ms.Arena.Boosters {
+		if !ms.View.Camera.ContainsMargin(booster.Pos, shotBulletViewMargin) ||
+			ms.ConcealsEnemy(booster.BelongPlayer, booster.Pos.MX, booster.Pos.MY) {
+			continue
+		}
+		x, y := ms.CameraPosToScreen(booster.Pos)
+		drawImageCentered(screen, booster.Img(), x, y, booster.Rotation, ms.ZoomScale())
+	}
+}
+
 const (
 	// 炮弹贴图小于一格，外扩一格避免贴边被切掉。
 	shotBulletViewMargin = 1
@@ -1099,6 +1111,17 @@ func (d *Drawer) drawShotBullets(screen *ebiten.Image, ms *state.MissionState) {
 
 		rotation := b.Rotation
 		offsetX, offsetY := 0.0, 0.0
+		// 分体导弹抛掉助推段后只剩前段：贴图裁到前段，绘制中心沿弹道前移，
+		// 让弹头位置保持不变、弹尾缩短，否则整枚导弹会突然向前跳半截。
+		if b.Type == objBullet.TypeMissile {
+			if ratio := b.MissileBodyRatio(); ratio < 1 {
+				fullH := float64(img.Bounds().Dy())
+				img = b.MissileBodyImg()
+				shift := fullH * (1 - ratio) * ms.ZoomScale() / 2
+				offsetX += shift * math.Sin(rotation*math.Pi/180)
+				offsetY -= shift * math.Cos(rotation*math.Pi/180)
+			}
+		}
 		// 激光弹丸：图片以中心旋转绘制，弹丸位置对应图片中心，
 		// 导致一半光束向前（射击方向）、一半光束向后（反方向光线）。
 		// 修复：将中心向射击方向前移 h/2，使图片尾部对齐弹丸，

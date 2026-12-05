@@ -406,3 +406,77 @@ func TestMissileLauncherFiniteAmmoStopsAfterLastBatch(t *testing.T) {
 		t.Fatalf("empty status = %+v, want ammo=0 empty=true ready=0", status)
 	}
 }
+
+// TestMissileLauncherSizesBoosterJettisonByRange 验证助推段抛离距离按标称射程计算，而不是按目标距离。
+// 场景：Range=18 格、sections=[0.5,0.5]、jettisonAt=0.5 的导弹，在 6 格处向飞机发射。
+// 预期：Bullet.JettisonDistance=18*0.5=9 格；连续前进 30 拍（0.2 格/拍，共 6 格）后仍未抛离，
+// 因为近距离目标在飞到抛离点前就已经命中；失败意味着抛离点仍跟着目标距离走。
+// 覆盖：MissileLauncher.Fire 写入 JettisonDistance 的分支与 BoosterJettisoned 的距离门槛。
+func TestMissileLauncherSizesBoosterJettisonByRange(t *testing.T) {
+	oldSettings := config.G
+	config.G = config.NewDefaultGameSettings()
+	t.Cleanup(func() { config.G = oldSettings })
+
+	const bulletName = "test-booster-range-missile"
+	oldBullet, hadBullet := objBullet.Map[bulletName]
+	objBullet.Map[bulletName] = &objBullet.Bullet{
+		Type:       objBullet.TypeMissile,
+		Damage:     120,
+		Guidance:   &objBullet.Guidance{Mode: objBullet.GuidanceModePursuit, TurnRate: 240},
+		Sections:   []float64{0.5, 0.5},
+		JettisonAt: 0.5,
+	}
+	t.Cleanup(func() {
+		if hadBullet {
+			objBullet.Map[bulletName] = oldBullet
+		} else {
+			delete(objBullet.Map, bulletName)
+		}
+	})
+
+	shooter := &BattleShip{
+		Uid:          "shooter",
+		CurHP:        100,
+		Length:       128,
+		Width:        12.8,
+		CurPos:       objPos.NewR(10, 10),
+		BelongPlayer: faction.HumanAlpha,
+	}
+	target := &Plane{
+		Uid:          "target-plane",
+		CurHP:        40,
+		TotalHP:      40,
+		Length:       10,
+		Width:        10,
+		CurPos:       objPos.NewR(10, 4),
+		CurRotation:  180,
+		CurSpeed:     0.06,
+		BelongPlayer: faction.ComputerAlpha,
+	}
+	launcher := &MissileLauncher{
+		Name:           "test-launcher",
+		BulletName:     bulletName,
+		ReloadTime:     20,
+		Range:          18,
+		BulletSpeed:    0.2,
+		AntiAircraft:   true,
+		RightFiringArc: FiringArc{Start: 0, End: 180},
+		LeftFiringArc:  FiringArc{Start: 180, End: 360},
+		SpareAmmo:      1,
+	}
+
+	bullets := launcher.Fire(shooter, target)
+	if len(bullets) != 1 {
+		t.Fatalf("fired %d bullets, want 1", len(bullets))
+	}
+	bt := bullets[0]
+	if want := 18 * 0.5; math.Abs(bt.JettisonDistance-want) > 1e-9 {
+		t.Fatalf("jettison distance = %v, want %v", bt.JettisonDistance, want)
+	}
+	for i := 0; i < 30; i++ {
+		bt.Forward()
+	}
+	if bt.BoosterJettisoned() {
+		t.Fatal("short shot should keep booster attached")
+	}
+}

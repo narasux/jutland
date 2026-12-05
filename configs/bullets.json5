@@ -587,7 +587,13 @@
     // 破片杀伤半径（地图格）：略大于触发半径，保证触发后一定落在杀伤圈内
     blastRadius: 0.45,
     // 纯追踪制导：每拍把弹头转向目标飞机当前位置
-    guidance: { mode: "pursuit", turnRate: 240 }
+    guidance: { mode: "pursuit", turnRate: 240 },
+    // 两级串联：前段续航弹体、后段固体助推器。助推器真实燃尽约 3 秒即抛离，
+    // 但游戏里射程与时间被压缩（18 格约 1 秒飞完），按标称射程的 18% 取值才看得见分离；
+    // 近距离射击时还没飞到抛离点就会命中，助推器跟着弹体一起撞上去。
+    // 分离点用 tools/missile_marker 在贴图上标定。
+    sections: [0.543, 0.457],
+    jettisonAt: 0.18
   },
   // 美国海军 RIM-8G「黄铜骑士」舰空导弹（1959 年；Mk 12 双臂发射装置）
   // 战斗部与破片圈都比小猎犬大，但弹体更重、转弯更迟钝，适合打远距离大目标。
@@ -609,7 +615,11 @@
     // 破片杀伤半径（地图格）：比小猎犬大，能覆盖相邻编队
     blastRadius: 0.70,
     // 黄铜骑士转弯能力弱于小猎犬
-    guidance: { mode: "pursuit", turnRate: 180 }
+    guidance: { mode: "pursuit", turnRate: 180 },
+    // 冲压发动机 + 尾部固体助推器：助推器约 2 秒燃尽后抛离，比小猎犬更早。
+    // 分离点用 tools/missile_marker 在贴图上标定，只抛掉尾部的助推段。
+    sections: [0.712, 0.288],
+    jettisonAt: 0.15
   },
   // 美国海军 RUR-5 ASROC 反潜导弹（1961 年；Mk 16 八联装发射箱）
   // 只反潜，不反舰；战斗部为 Mk 46 鱼雷，末端鱼雷自导用低速追踪近似
@@ -626,9 +636,14 @@
     damage: 900,
     criticalRate: 0,
     antiSubmarine: true,
-    guidance: { mode: "pursuit", turnRate: 120 }
+    guidance: { mode: "pursuit", turnRate: 120 },
+    // 前段是 Mk 46 鱼雷、后段是火箭发动机。真实 ASROC 在弹道末段由定时器
+    // 分离，鱼雷再开伞入水；游戏里取标称射程的 55%，让分离发生在接近目标处。
+    // 分离点用 tools/missile_marker 在贴图上标定。
+    sections: [0.662, 0.338],
+    jettisonAt: 0.55
   },
-  // 美国海军 RAT 火箭助飞鱼雷（1958 年；Scheme D 的 1x2 双联装发射器）
+  // 美国海军 RAT 火箭助飞鱼雷（1958 年；奥克兰的 1x2 双联装发射器）
   // 早期反潜导弹：火箭助推 + 降落伞入水 + 鱼雷自导；只反潜，不反舰
   {
     name: "US/MSL/1958/RAT",
@@ -643,7 +658,11 @@
     damage: 600,
     criticalRate: 0,
     antiSubmarine: true,
-    guidance: { mode: "pursuit", turnRate: 90 }
+    guidance: { mode: "pursuit", turnRate: 90 },
+    // RAT 是 ASROC 的前身，同为火箭助飞鱼雷：前段鱼雷、后段火箭发动机，
+    // 分离点与 ASROC 一致；同样按标称射程的 55% 抛离。
+    sections: [0.662, 0.338],
+    jettisonAt: 0.55
   },
   // 德国
   // --------- 炮弹 ----------

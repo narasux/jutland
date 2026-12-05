@@ -1,7 +1,7 @@
 // Package sidebar 实现任务运行页右上角的停靠式下拉战术面板（参考红警 3 的小地图位置）。
 // 面板贴着屏幕顶缘与右缘（各留 12px 细缝保证镜头边缘滚动可用），从上方下拉展开，
-// 收起后只留底缘把手；顶部页签条现在只有一个「地图 / 单位」标题：显示类设置已迁到
-// 主菜单的游戏设置，侧栏不再提供第二个页签；
+// 收起后只留底缘把手；顶部页签条左侧是「地图 / 单位」标题，右侧是「设置」入口，
+// 玩家可在任务中直接打开游戏设置调整速度、音量等选项；
 // 资金与己方舰数画在战舰名称同一行；单位信息在标题下方纵向堆叠并支持滚动。
 package sidebar
 
@@ -44,8 +44,12 @@ const (
 	panelMarginRight = 12.0
 	// panelHeightRatio 是展开面板高度占屏幕高度的比例（参考红警 3：面板停靠在屏幕右上角）。
 	panelHeightRatio = 0.86
-	// tabBarHeight 是「地图 / 设置」页签条的屏幕像素高度。
+	// tabBarHeight 是「地图 / 单位」标题与设置按钮所在条的屏幕像素高度。
 	tabBarHeight = 36.0
+	// settingsButtonMinW 是设置按钮的最小宽度；窄面板仍保证「Настройки」等西里尔/拉丁文案放得下。
+	settingsButtonMinW = 92.0
+	// settingsButtonGap 是设置按钮与左侧标题之间的间距。
+	settingsButtonGap = 8.0
 	// scrollbarW 是内容滚动条的宽度。
 	scrollbarW = 6.0
 	// mapMaxHeightRatio 是小地图区域占屏幕高度的比例上限，防止竖长地图挤压下方内容。
@@ -74,14 +78,15 @@ func unitRect(r rect) unitpanel.Rect {
 	return unitpanel.Rect{X: r.X, Y: r.Y, W: r.W, H: r.H}
 }
 
-// sidebarLayout 面板、把手、页签条与小地图的几何区域。
+// sidebarLayout 面板、把手、页签条、设置按钮与小地图的几何区域。
 type sidebarLayout struct {
-	Screen   layout.ScreenLayout
-	Panel    rect
-	Handle   rect
-	TabBar   rect
-	Map      rect
-	Viewport rect
+	Screen         layout.ScreenLayout
+	Panel          rect
+	Handle         rect
+	TabBar         rect
+	SettingsButton rect
+	Map            rect
+	Viewport       rect
 }
 
 // Panel 是任务运行中的右上角停靠式下拉战术面板。
@@ -133,11 +138,23 @@ func (p *Panel) Update(ms *state.MissionState) []unitpanel.Action {
 		return nil
 	}
 
-	// 页签条现在只剩「地图 / 单位」一个标题，点它只做消费，不再切页
+	if p.requestSettingsAt(ms, sx, sy, leftPressed) {
+		return nil
+	}
+	// 页签条左侧是「地图 / 单位」标题，点它只做消费，不再切页
 	if leftPressed && p.layout.TabBar.contains(sx, sy) {
 		return nil
 	}
 	return p.updateBattle(ms, sx, sy, leftPressed)
+}
+
+// requestSettingsAt 在点击设置按钮时记录打开设置页的请求；返回是否命中。
+func (p *Panel) requestSettingsAt(ms *state.MissionState, sx, sy int, leftPressed bool) bool {
+	if !leftPressed || !p.layout.SettingsButton.contains(sx, sy) {
+		return false
+	}
+	ms.UI.OpenSettingsRequested = true
+	return true
 }
 
 func (p *Panel) updateBattle(ms *state.MissionState, sx, sy int, leftPressed bool) []unitpanel.Action {
@@ -202,9 +219,15 @@ func (p *Panel) drawPanel(screen *ebiten.Image, ms *state.MissionState) {
 	p.drawScrollbar(screen, ms)
 }
 
-// tabRect 返回页签条里标题的几何区域（页签条现在只有一个标题）。
+// tabRect 返回页签条里「地图 / 单位」标题的几何区域，右侧留给设置按钮。
 func (p *Panel) tabRect() rect {
-	return p.layout.TabBar
+	ui := p.layout
+	return rect{
+		X: ui.TabBar.X,
+		Y: ui.TabBar.Y,
+		W: ui.SettingsButton.X - settingsButtonGap - ui.TabBar.X,
+		H: ui.TabBar.H,
+	}
 }
 
 func (p *Panel) drawTabBar(screen *ebiten.Image) {
@@ -221,7 +244,6 @@ func (p *Panel) drawTabBar(screen *ebiten.Image) {
 		false,
 	)
 
-	// 页签条只剩一个标题：显示设置已迁到主菜单的游戏设置，不再有第二个页签
 	area := p.tabRect()
 	theme.FillRoundedRect(
 		screen,
@@ -235,6 +257,27 @@ func (p *Panel) drawTabBar(screen *ebiten.Image) {
 		theme.CardBorderWidth,
 	)
 	p.drawCenteredText(screen, i18n.Text(i18n.MsgSidebarTabBattle), area, theme.SizeBody, colorx.White)
+	p.drawSettingsButton(screen)
+}
+
+// drawSettingsButton 绘制页签条右侧的设置入口，悬停/按下时与其他面板按钮一致。
+func (p *Panel) drawSettingsButton(screen *ebiten.Image) {
+	area := p.layout.SettingsButton
+	sx, sy := ebiten.CursorPosition()
+	fill, border, textColor := theme.ButtonIdle, theme.CardBorder, colorx.Silver
+	if area.contains(sx, sy) {
+		fill, border, textColor = theme.ButtonHover, colorx.Gold, colorx.White
+		if ebiten.IsMouseButtonPressed(ebiten.MouseButtonLeft) {
+			fill = theme.ButtonPressed
+		}
+	}
+	theme.FillRoundedRect(
+		screen,
+		area.X, area.Y, area.W, area.H,
+		theme.CornerRadius,
+		fill, border, theme.CardBorderWidth,
+	)
+	p.drawCenteredText(screen, i18n.Text(i18n.MsgMenuSettings), area, theme.SizeBody, textColor)
 }
 
 func (p *Panel) drawHandleFrame(screen *ebiten.Image, ms *state.MissionState) {
@@ -523,6 +566,17 @@ func calcLayout(screen layout.ScreenLayout, expanded bool, mapAspect float64) si
 		}
 	}
 	tabBar := rect{X: panelX, Y: panelY, W: panelW, H: tabBarHeight}
+	settingsW := math.Max(settingsButtonMinW, panelW*0.32)
+	settingsW = math.Min(settingsW, panelW*0.45)
+	settingsButton := rect{
+		X: panelX + panelW - settingsW - 6,
+		Y: panelY + 6,
+		W: settingsW,
+		H: tabBarHeight - 12,
+	}
+	if !expanded {
+		settingsButton = rect{}
+	}
 	mapR := rect{X: panelX + 16 + (mapMaxW-mapW)/2, Y: panelY + tabBarHeight + 20, W: mapW, H: mapH}
 	viewportTop := mapR.Y + mapH + 16
 	viewport := rect{
@@ -535,11 +589,12 @@ func calcLayout(screen layout.ScreenLayout, expanded bool, mapAspect float64) si
 		viewport = rect{}
 	}
 	return sidebarLayout{
-		Screen:   screen,
-		Panel:    rect{X: panelX, Y: panelY, W: panelW, H: panelH},
-		Handle:   handle,
-		TabBar:   tabBar,
-		Map:      mapR,
-		Viewport: viewport,
+		Screen:         screen,
+		Panel:          rect{X: panelX, Y: panelY, W: panelW, H: panelH},
+		Handle:         handle,
+		TabBar:         tabBar,
+		SettingsButton: settingsButton,
+		Map:            mapR,
+		Viewport:       viewport,
 	}
 }

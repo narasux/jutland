@@ -6798,9 +6798,9 @@
         rotation: 0,
         belongPlayer: "P1"
       },
-      // P2：机场东侧的运输船，击沉它即胜利；AI 托管时也会自己来打。
+      // P2：机场东侧的日本运输船（间宫），击沉它即胜利；AI 托管时也会自己来打。
       {
-        name: "liberty",
+        name: "mamiya",
         pos: [92, 80],
         rotation: 270,
         belongPlayer: "P2"

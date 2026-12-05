@@ -13,7 +13,7 @@ import (
 // P2 运输船/潜艇和机场布局，以及初始镜头覆盖 P1 舰队中心。
 // 场景：P1 由 2 艘长滩和 1 艘奥克兰（长滩级二号舰）组成，在机场以南约 36 格展开；若离机场 <20 格
 // 会退化成贴脸炮战，若超过 38 格则测试关展开过远。P2 运输船是胜利目标，潜艇用于反潜。
-// 预期：P1 恰有 2 艘 long_beach + 1 艘 oakland；P2 恰有 1 艘 liberty + 2 艘 i_168；
+// 预期：P1 恰有 2 艘 long_beach + 1 艘 oakland；P2 恰有 1 艘 mamiya（日本运输船）+ 2 艘 i_168；
 // P1 距机场 20～38 格；运输船 ≤13 格；潜艇 ≤17 格；全部舰位是海格且 ClearanceAt≥2；
 // 初始镜头覆盖 P1 三舰的几何中心；机场归 P2 且驻 D3A1/B5N2 各 8 架。
 // 覆盖：Get("MissileTest") 的 InitShips/InitAirfields 与 CameraPosForPlayerSide，
@@ -40,7 +40,7 @@ func TestMissileTestMissionLaysOutLongBeachesTransportAndSubs(t *testing.T) {
 			longBeaches++
 		case init.BelongSide == faction.SideP1 && init.ShipName == "oakland":
 			oaklands++
-		case init.BelongSide == faction.SideP2 && init.ShipName == "liberty":
+		case init.BelongSide == faction.SideP2 && init.ShipName == "mamiya":
 			transports++
 		case init.BelongSide == faction.SideP2 && init.ShipName == "i_168":
 			submarines++
@@ -48,7 +48,7 @@ func TestMissileTestMissionLaysOutLongBeachesTransportAndSubs(t *testing.T) {
 	}
 	require.Equal(t, 2, longBeaches, "P1 应为两艘 long_beach")
 	require.Equal(t, 1, oaklands, "P1 应有一艘 oakland（奥克兰）")
-	require.Equal(t, 1, transports, "P2 应有一艘 liberty 运输船")
+	require.Equal(t, 1, transports, "P2 应有一艘 mamiya 日本运输船")
 	require.Equal(t, 2, submarines, "P2 应有两艘 i_168 潜艇")
 
 	airfieldCount := 0
@@ -81,7 +81,7 @@ func TestMissileTestMissionLaysOutLongBeachesTransportAndSubs(t *testing.T) {
 					t, distance, 38.0,
 					"%s 距机场 %.2f 格，展开过远", init.ShipName, distance,
 				)
-			case init.ShipName == "liberty":
+			case init.ShipName == "mamiya":
 				require.LessOrEqual(
 					t, distance, 13.0,
 					"运输船距机场 %.2f 格，不在机场旁边", distance,

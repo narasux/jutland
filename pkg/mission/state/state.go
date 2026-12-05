@@ -135,6 +135,8 @@ type MissionArenaState struct {
 	orderedAirfields       []*objBuilding.Airfield
 	// 正在前进的弹药信息（炮弹 / 鱼雷）
 	ForwardingBullets []*objBullet.Bullet
+	// 被抛离的导弹助推段（只做表现，不参与伤害结算）
+	Boosters []*objBullet.Booster
 }
 
 // MissionUIState 任务界面状态
@@ -143,6 +145,9 @@ type MissionUIState struct {
 	GameMarks map[objMark.ID]*objMark.Mark
 	// 右侧任务侧栏是否展开
 	SidebarExpanded bool
+	// OpenSettingsRequested 表示玩家在右侧战术面板点击了设置入口。
+	// 由游戏层读取后清除，并在关闭设置页时回到当前任务。
+	OpenSettingsRequested bool
 	// 教学步骤卡是否收起成底部窄条（点把手切换，避免遮挡增援 / 全图等界面）
 	TutorialCardCollapsed bool
 	// 任一任务 UI 本帧是否占用鼠标输入
@@ -439,6 +444,7 @@ func newMissionState(mission string, missionMD metadata.MissionMetadata, playerS
 			Trails:            []*objTrail.Trail{},
 			Explosions:        []*objExplosion.Explosion{},
 			ForwardingBullets: []*objBullet.Bullet{},
+			Boosters:          []*objBullet.Booster{},
 			Planes:            map[string]*objUnit.Plane{},
 		},
 		UI: MissionUIState{
