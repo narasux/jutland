@@ -1,6 +1,7 @@
 package bullet
 
 import (
+	"image"
 	"log"
 	"math"
 	"path"
@@ -152,6 +153,13 @@ type Bullet struct {
 	BlastRadius float64
 	// 制导参数（来自弹药模板，nil 表示无制导）
 	Guidance *Guidance `json:"guidance"`
+	// Sections 弹体分段（弹头→弹尾的长度比例，和应为 1）；例如 [0.5, 0.5]
+	// 表示前段续航弹体、后段助推器。为空表示整弹飞行、不做分离；目前只支持两段。
+	Sections []float64 `json:"sections"`
+	// JettisonAt 尾部助推段抛离点（占标称射程的比例，0~1）。
+	// 按标称射程而不是目标距离判定：近距离射击时还没飞到抛离点就命中，
+	// 助推器会连在弹体上一起撞上去，不会提前分离。
+	JettisonAt float64 `json:"jettisonAt"`
 	// Fuel 导弹剩余燃料（拍）；<=0 表示旧弹药/不限制燃料。
 	// 直飞每拍消耗 1，转弯按转角额外消耗；耗尽后不再制导，只惯性飞行到寿命结束。
 	Fuel float64 `json:"-"`
@@ -170,6 +178,12 @@ type Bullet struct {
 	trailCarry float64
 	// 导弹尾迹下一次画尾焰还是灰烟
 	missileTrailFlame bool
+	// traveled 已飞行距离（地图格）；只有分体导弹累计，用于判定助推段抛离
+	traveled float64
+	// JettisonDistance 助推段抛离距离（地图格），发射时按标称射程换算；0 表示不分离
+	JettisonDistance float64 `json:"-"`
+	// boosterSpawned 助推段是否已经生成到战场，保证只抛一次
+	boosterSpawned bool
 }
 
 // CanHitSubmerged 能否命中完全下潜的潜艇。
@@ -315,9 +329,46 @@ func (b *Bullet) Forward() {
 	nextPos.SubRy(math.Cos(b.Rotation*math.Pi/180) * b.Speed)
 	b.CurPos = nextPos
 
+	// 分体导弹按实际飞行距离判定助推段抛离，不受速度倍率影响
+	if len(b.Sections) == 2 {
+		b.traveled += b.Speed
+	}
+
 	// 修改生命 & 前进周期数
 	b.Life--
 	b.ForwardAge++
+}
+
+// BoosterJettisoned 尾部助推段是否已经抛离。
+// 抛离距离由发射装置按标称射程算出，短距离射击可能到命中都没走到抛离点。
+func (b *Bullet) BoosterJettisoned() bool {
+	return len(b.Sections) == 2 && b.JettisonDistance > 0 &&
+		b.traveled >= b.JettisonDistance
+}
+
+// MissileBodyRatio 返回当前应绘制的弹体占整张贴图的比例；未分段或尚未抛离时为 1。
+func (b *Bullet) MissileBodyRatio() float64 {
+	if !b.BoosterJettisoned() {
+		return 1
+	}
+	return b.Sections[0]
+}
+
+// MissileBodyImg 返回当前应绘制的导弹贴图；尾部助推段抛离后裁掉弹尾，只保留前段。
+func (b *Bullet) MissileBodyImg() *ebiten.Image {
+	img := GetImgOf(b)
+	ratio := b.MissileBodyRatio()
+	if ratio >= 1 {
+		return img
+	}
+	bounds := img.Bounds()
+	cut := bounds.Min.Y + int(math.Round(float64(bounds.Dy())*ratio))
+	cut = max(bounds.Min.Y, min(cut, bounds.Max.Y))
+	sub, ok := img.SubImage(image.Rect(bounds.Min.X, bounds.Min.Y, bounds.Max.X, cut)).(*ebiten.Image)
+	if !ok {
+		return img
+	}
+	return sub
 }
 
 const (

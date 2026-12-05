@@ -3,6 +3,7 @@ package initialize
 import (
 	"io"
 	"log"
+	"math"
 	"os"
 	"path"
 	"path/filepath"
@@ -85,6 +86,7 @@ func initBulletMap() {
 	for _, b := range bullets {
 		validateBulletGuidance(b)
 		validateMissileSprite(b)
+		validateMissileSections(b)
 		objBullet.Map[b.Name] = &b
 	}
 	log.Println("bullets data loaded from json5 file")
@@ -112,6 +114,37 @@ func validateBulletGuidance(b objBullet.Bullet) {
 	}
 	if b.Guidance.TurnRate <= 0 {
 		log.Fatalf("bullet %q guidance turnRate must be positive", b.Name)
+	}
+}
+
+// validateMissileSections 启动期校验导弹分体配置：只支持“前段续航弹体 + 后段助推器”
+// 两段，比例必须为正且相加为 1，抛离点必须落在 (0,1) 内。
+// 配错会在飞行中裁出空贴图或永远不分离，必须在启动阶段直接报错。
+func validateMissileSections(b objBullet.Bullet) {
+	if len(b.Sections) == 0 {
+		if b.JettisonAt != 0 {
+			log.Fatalf("bullet %q has jettisonAt without sections", b.Name)
+		}
+		return
+	}
+	if b.Type != objBullet.TypeMissile {
+		log.Fatalf("bullet %q has sections but type is %q", b.Name, b.Type)
+	}
+	if len(b.Sections) != 2 {
+		log.Fatalf("bullet %q sections must have exactly 2 parts, got %d", b.Name, len(b.Sections))
+	}
+	sum := 0.0
+	for _, ratio := range b.Sections {
+		if ratio <= 0 {
+			log.Fatalf("bullet %q section ratios must be positive, got %v", b.Name, b.Sections)
+		}
+		sum += ratio
+	}
+	if math.Abs(sum-1) > 0.01 {
+		log.Fatalf("bullet %q section ratios must sum to 1, got %v", b.Name, b.Sections)
+	}
+	if b.JettisonAt <= 0 || b.JettisonAt >= 1 {
+		log.Fatalf("bullet %q jettisonAt must be in (0,1), got %v", b.Name, b.JettisonAt)
 	}
 }
 

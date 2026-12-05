@@ -867,6 +867,10 @@ func (m *MissionManager) updateShotBullets() {
 		bt := m.state.Arena.ForwardingBullets[i]
 		m.guideBullet(bt)
 		bt.Forward()
+		// 分体导弹飞到抛离点后，把尾部助推段作为独立物体加入战场
+		if booster := bt.TakeJettisonedBooster(); booster != nil {
+			m.state.Arena.Boosters = append(m.state.Arena.Boosters, booster)
+		}
 	}
 	m.rebuildCombatBuckets()
 

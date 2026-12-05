@@ -8,6 +8,7 @@ import (
 	"github.com/narasux/jutland/pkg/mission/faction"
 	objBuilding "github.com/narasux/jutland/pkg/mission/object/building"
 	objBullet "github.com/narasux/jutland/pkg/mission/object/bullet"
+	objExplosion "github.com/narasux/jutland/pkg/mission/object/explosion"
 	"github.com/narasux/jutland/pkg/mission/object/trail"
 	objUnit "github.com/narasux/jutland/pkg/mission/object/unit"
 	audioRes "github.com/narasux/jutland/pkg/resources/audio"
@@ -122,6 +123,42 @@ func ownTrails(trails []*trail.Trail, player faction.Player) []*trail.Trail {
 		t.BelongPlayer = player
 	}
 	return trails
+}
+
+// 助推段落水水花：比整枚导弹小一圈。
+const (
+	boosterSplashCells = 0.45
+	boosterSplashLife  = 45
+)
+
+// updateBoosters 推进被抛离的助推段；落水时补一圈水花并移除。
+func (m *MissionManager) updateBoosters() {
+	if len(m.state.Arena.Boosters) == 0 {
+		return
+	}
+	alive := m.state.Arena.Boosters[:0]
+	for _, booster := range m.state.Arena.Boosters {
+		booster.Update()
+		if booster.Life > 0 {
+			alive = append(alive, booster)
+			continue
+		}
+		if !m.state.UI.GameOpts.DisplayHitEffects {
+			continue
+		}
+		// 落在陆地上就不该画水花；近岸反潜时助推段可能真的掉在岸上。
+		kind := objExplosion.KindSplash
+		if mapCfg := m.state.Core.MissionMD.MapCfg; mapCfg != nil &&
+			mapCfg.Map.IsLand(booster.Pos.MX, booster.Pos.MY) {
+			kind = objExplosion.KindDust
+		}
+		m.effectSeq++
+		m.state.Arena.Explosions = append(m.state.Arena.Explosions, objExplosion.NewHitEffect(
+			kind, booster.Pos.Copy(), booster.Rotation,
+			boosterSplashCells, boosterSplashLife, m.effectSeq, booster.BelongPlayer,
+		))
+	}
+	m.state.Arena.Boosters = alive
 }
 
 // updateExplosions 推进并清理短生命周期的局部爆炸效果

@@ -135,6 +135,8 @@ type MissionArenaState struct {
 	orderedAirfields       []*objBuilding.Airfield
 	// 正在前进的弹药信息（炮弹 / 鱼雷）
 	ForwardingBullets []*objBullet.Bullet
+	// 被抛离的导弹助推段（只做表现，不参与伤害结算）
+	Boosters []*objBullet.Booster
 }
 
 // MissionUIState 任务界面状态
@@ -439,6 +441,7 @@ func newMissionState(mission string, missionMD metadata.MissionMetadata, playerS
 			Trails:            []*objTrail.Trail{},
 			Explosions:        []*objExplosion.Explosion{},
 			ForwardingBullets: []*objBullet.Bullet{},
+			Boosters:          []*objBullet.Booster{},
 			Planes:            map[string]*objUnit.Plane{},
 		},
 		UI: MissionUIState{
