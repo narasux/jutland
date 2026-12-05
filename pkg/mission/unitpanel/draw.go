@@ -775,6 +775,8 @@ func (p *Panel) weaponLabel(weaponType objUnit.WeaponType) string {
 		return i18n.Text(i18n.MsgUnitPanelTorpedo)
 	case objUnit.WeaponTypeRocket:
 		return i18n.Text(i18n.MsgUnitPanelRocket)
+	case objUnit.WeaponTypeMissile:
+		return i18n.Text(i18n.MsgUnitPanelMissile)
 	default:
 		return "-"
 	}

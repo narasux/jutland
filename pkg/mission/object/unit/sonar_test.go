@@ -74,3 +74,16 @@ func TestSubmergedShipEmitsNoWake(t *testing.T) {
 	}
 	require.Nil(t, sub.GenTrails(), "水下不画尾流，避免泄露位置")
 }
+
+// TestSonarRangeConfigOverride 验证单舰声呐配置优先于舰种基数，且沉没后不再提供探测。
+// 场景：长滩这类现代巡洋舰配置 sonarRange=9，比二战驱逐舰的 7 格更远；
+// 若仍套巡洋舰基数只能拿 4 格，连自身反潜导弹射程都覆盖不了。
+// 预期：Cruiser + SonarRangeConfig=9 返回 9；CurHP=0 时返回 0。
+// 覆盖：SonarRange 的单舰配置分支与沉没早退。
+func TestSonarRangeConfigOverride(t *testing.T) {
+	ship := &BattleShip{Type: ShipTypeCruiser, CurHP: 100, SonarRangeConfig: 9}
+	require.InDelta(t, 9, ship.SonarRange(), 1e-9)
+
+	dead := &BattleShip{Type: ShipTypeCruiser, CurHP: 0, SonarRangeConfig: 9}
+	require.Zero(t, dead.SonarRange())
+}

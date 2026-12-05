@@ -693,11 +693,17 @@ func battleReportWeaponText(entry state.BattleLogEntry) string {
 		}
 		return i18n.Text(i18n.MsgBattleReportWeaponBombGeneric)
 	case string(objBullet.TypeRocket):
-		// 火箭深弹也是 rocket 类型，只能靠发射器名与普通火箭区分
+		// 火箭深弹 / ASROC 也是 rocket 类型，只能靠发射器名与普通火箭区分
 		if strings.Contains(entry.Hit.WeaponName, "Type65") {
 			return i18n.Text(i18n.MsgBattleReportWeaponASWRocket)
 		}
 		return i18n.Text(i18n.MsgBattleReportWeaponRocket)
+	case string(objBullet.TypeMissile):
+		display := objBullet.DisplayName(entry.Hit.AmmoName, string(i18n.CurrentLanguage()))
+		if display != "" {
+			return display + " " + strings.TrimSpace(i18n.Text(i18n.MsgBattleReportWeaponMissile))
+		}
+		return i18n.Text(i18n.MsgBattleReportWeaponMissile)
 	case string(objBullet.TypeRam):
 		return i18n.Text(i18n.MsgBattleReportWeaponRam)
 	case string(objBullet.TypeDepthCharge):

@@ -4999,6 +4999,18 @@
         label: "鱼雷",
         value: "2x3 324mm",
       },
+      {
+        label: "防空导弹",
+        value: "2x2 RIM-2D 小猎犬",
+      },
+      {
+        label: "防空导弹",
+        value: "1x2 RIM-8G 黄铜骑士",
+      },
+      {
+        label: "反潜导弹",
+        value: "1x8 ASROC",
+      },
     ],
     description: "长滩号是人类历史上第一艘核动力巡洋舰，1961 年服役，外观极富辨识度，拥有高耸的箱型上层建筑和相控阵雷达。1964 年与企业号、班布里奇号组成全核动力舰队完成 “海环行动” 环球航行，全程未靠港补给。",
     author: "TZoli",
@@ -5024,7 +5036,15 @@
     armaments: [
       {
         label: "主炮",
-        value: "2x1 127mm/38 Mk12",
+        value: "2x1 127mm/54 Mk18",
+      },
+      {
+        label: "防空导弹",
+        value: "2x2 RIM-2 Terrier",
+      },
+      {
+        label: "反潜导弹",
+        value: "1x2 RAT",
       },
       {
         label: "鱼雷",
@@ -16566,5 +16586,19 @@
     description: "日本海军 53cm 单装潜艇鱼雷发射管，对应一〇年式潜艇发射管，装备伊-168 等巡潜潜艇的固定艏管与艉管。游戏中按 30 秒装填、17 千米射程表现。",
     author: "",
     links: [],
+  },
+  {
+    name: "US/127/54/MK18",
+    displayName: "127mm/54 单装高平两用炮 Mk18",
+    type: "武器",
+    armaments: [],
+    description: "美国海军 5 英寸/54 倍径 Mark 18 单装高平两用炮，是 1950 年代驱逐领舰/巡洋舰方案的轻量化炮座，可对海对空，并配用 VT 近炸引信。",
+    author: "",
+    links: [
+      {
+        name: "Wikipedia - 5-inch/54-caliber gun",
+        url: "https://en.wikipedia.org/wiki/5-inch/54-caliber_gun",
+      },
+    ],
   },
 ]

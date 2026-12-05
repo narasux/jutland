@@ -1,0 +1,75 @@
+[
+  // 美国
+  // --------- 舰空导弹 ----------
+  // 美国海军 Mk 10 双臂导弹发射装置（RIM-2D 小猎犬；长滩号前部两座）
+  // 射程 36 / 2 = 18 格；RIM-2D 约 1000 m/s，1000 / 4000 = 0.25 格/拍
+  {
+    name: "US/Mk10/2/RIM-2D",
+    bulletName: "US/MSL/1962/RIM-2D",
+    // 双联装：历史约 30 秒/2 发齐射，游戏减半为 15 秒
+    bulletCount: 2,
+    shotInterval: 1.0,
+    reloadTime: 15,
+    // 射程（配置值 ÷2 = 地图格数）
+    range: 36,
+    // 导弹速度（配置值 ÷4000 = 格/拍）；RIM-2D 实速约 Mach 3
+    bulletSpeed: 1000,
+    // 只打飞机
+    antiShip: false,
+    antiAircraft: true,
+    // 目标进入 90% 射程才发射，给末段转弯留燃料
+    launchRangeRatio: 0.9,
+    fundsCost: 20
+  },
+  // 美国海军 Mk 12 双臂导弹发射装置（RIM-8G 黄铜骑士；长滩号后部一座）
+  // 射程 56 / 2 = 28 格；RIM-8G 约 Mach 2.5，850 / 4000 = 0.2125 格/拍
+  {
+    name: "US/Mk12/2/RIM-8G",
+    bulletName: "US/MSL/1959/RIM-8G",
+    // 双联装：历史约 2 发/30 秒，游戏减半为 15 秒
+    bulletCount: 2,
+    shotInterval: 1.0,
+    reloadTime: 15,
+    range: 56,
+    bulletSpeed: 850,
+    antiShip: false,
+    antiAircraft: true,
+    launchRangeRatio: 0.9,
+    fundsCost: 30
+  },
+  // --------- 反潜导弹 ----------
+  // 美国海军 RAT 双联装反潜导弹发射器（Scheme D 的 1x2 RAT）
+  // 射程 12 / 2 = 6 格；RAT 早期火箭助飞鱼雷，约亚音速，300 / 4000 = 0.075 格/拍
+  {
+    name: "US/Mk4/2/RAT",
+    bulletName: "US/MSL/1958/RAT",
+    // 1x2 双联装：两发都打完后才装填；按早期双联装约 30 秒减半为 15 秒
+    bulletCount: 2,
+    shotInterval: 1.0,
+    reloadTime: 15,
+    range: 12,
+    bulletSpeed: 300,
+    antiShip: false,
+    antiAircraft: false,
+    antiSubmarine: true,
+    launchRangeRatio: 0.9,
+    fundsCost: 15
+  },
+  // 美国海军 Mk 16 八联装 ASROC 反潜导弹发射箱（长滩号 -0.07）
+  // 射程 20 / 2 = 10 格；只反潜；ASROC 约 0.9 Mach，315 / 4000 = 0.07875 格/拍
+  {
+    name: "US/Mk16/8/ASROC",
+    bulletName: "US/MSL/1961/ASROC",
+    // 8 联装箱：八发都打完后才装填；早期 Mk 112 无海上再装填，游戏取 60 秒
+    bulletCount: 8,
+    shotInterval: 1.0,
+    reloadTime: 60,
+    range: 20,
+    bulletSpeed: 315,
+    antiShip: false,
+    antiAircraft: false,
+    antiSubmarine: true,
+    launchRangeRatio: 0.9,
+    fundsCost: 20
+  },
+]

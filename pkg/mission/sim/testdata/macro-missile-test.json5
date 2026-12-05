@@ -1,0 +1,17 @@
+{
+  schemaVersion: 1,
+  name: "macro-missile-test",
+  description: "F3 导弹综合测试关：MissileTest，三艘长滩对威克岛机场 16 机，检查导弹接战、飞机损失与舰体生存；后续反舰/反潜/对陆测试也复用本关。",
+  mode: "macro",
+  seed: 1,
+  runs: 1,
+  maxTicks: 3600,
+  macro: {
+    mission: "MissileTest",
+    playerSide: "P1",
+    maxTicks: 3600,
+    objective: {
+      surviveTicks: 3600,
+    },
+  },
+}

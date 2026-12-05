@@ -4,6 +4,7 @@ import (
 	"io"
 	"log"
 	"os"
+	"path"
 	"path/filepath"
 
 	"github.com/mohae/deepcopy"
@@ -17,6 +18,7 @@ import (
 	"github.com/narasux/jutland/pkg/mission/object/combatpower"
 	ObjRef "github.com/narasux/jutland/pkg/mission/object/reference"
 	objUnit "github.com/narasux/jutland/pkg/mission/object/unit"
+	bulletImg "github.com/narasux/jutland/pkg/resources/images/bullet"
 )
 
 // 规定初始化顺序，避免出现多个 init() 顺序问题
@@ -25,6 +27,7 @@ func init() {
 	initGunMap()
 	initTorpedoLauncherMap()
 	initRocketLauncherMap()
+	initMissileLauncherMap()
 	initPlaneRocketLauncherMap()
 	initReleaserMap()
 	initCarrierDeckMap()
@@ -81,9 +84,21 @@ func initBulletMap() {
 
 	for _, b := range bullets {
 		validateBulletGuidance(b)
+		validateMissileSprite(b)
 		objBullet.Map[b.Name] = &b
 	}
 	log.Println("bullets data loaded from json5 file")
+}
+
+// validateMissileSprite 启动期校验导弹贴图：导弹按型号名取图，漏放会在飞行中
+// 画出红色 NotFount 占位图，必须在启动阶段直接报错。
+func validateMissileSprite(b objBullet.Bullet) {
+	if b.Type != objBullet.TypeMissile {
+		return
+	}
+	if bulletImg.GetMissile(b.Name) == bulletImg.NotFount {
+		log.Fatalf("missile %q missing sprite bullets/missiles/%s.png", b.Name, path.Base(b.Name))
+	}
 }
 
 // validateBulletGuidance 启动期校验制导参数：拼错模式或漏写转向速度会静默退化成
@@ -174,6 +189,28 @@ func initRocketLauncherMap() {
 		objUnit.RocketLauncherMap[lc.Name] = &lc
 	}
 	log.Println("rocket launchers data loaded from json5 file")
+}
+
+func initMissileLauncherMap() {
+	file, err := os.Open(filepath.Join(config.ConfigBaseDir, "missile_launchers.json5"))
+	if err != nil {
+		log.Fatal("failed to open missile_launchers.json5: ", err)
+	}
+	defer file.Close()
+
+	bytes, _ := io.ReadAll(file)
+
+	var missileLaunchers []objUnit.MissileLauncher
+	if err = json5.Unmarshal(bytes, &missileLaunchers); err != nil {
+		log.Fatal("failed to unmarshal missile_launchers.json5: ", err)
+	}
+
+	for _, lc := range missileLaunchers {
+		lc.Range /= 2
+		lc.BulletSpeed /= 4000
+		objUnit.MissileLauncherMap[lc.Name] = &lc
+	}
+	log.Println("missile launchers data loaded from json5 file")
 }
 
 func initPlaneRocketLauncherMap() {
@@ -414,6 +451,15 @@ func initShipMap() {
 			))
 		}
 		s.Weapon.HasRocket = len(s.Weapon.Rockets) > 0
+		// 导弹发射装置
+		for _, missileMD := range s.Weapon.MissilesMD {
+			s.Weapon.Missiles = append(s.Weapon.Missiles, objUnit.NewMissileLauncher(
+				missileMD.Name, missileMD.PosPercent,
+				objUnit.FiringArc{Start: missileMD.LeftFiringArc[0], End: missileMD.LeftFiringArc[1]},
+				objUnit.FiringArc{Start: missileMD.RightFiringArc[0], End: missileMD.RightFiringArc[1]},
+			))
+		}
+		s.Weapon.HasMissile = len(s.Weapon.Missiles) > 0
 		// 计算最大射程
 		for _, guns := range [][]*objUnit.Gun{
 			s.Weapon.MainGuns, s.Weapon.SecondaryGuns, s.Weapon.AntiAircraftGuns,
@@ -452,6 +498,18 @@ func initShipMap() {
 			}
 			if rocket.AntiSubmarine {
 				s.Weapon.MaxToSubmergedRange = max(s.Weapon.MaxToSubmergedRange, rocket.Range)
+				s.Weapon.HasAntiSubWeapon = true
+			}
+		}
+		for _, missile := range s.Weapon.Missiles {
+			if missile.AntiShip {
+				s.Weapon.MaxToShipRange = max(s.Weapon.MaxToShipRange, missile.Range)
+			}
+			if missile.AntiAircraft {
+				s.Weapon.MaxToPlaneRange = max(s.Weapon.MaxToPlaneRange, missile.Range)
+			}
+			if missile.AntiSubmarine {
+				s.Weapon.MaxToSubmergedRange = max(s.Weapon.MaxToSubmergedRange, missile.Range)
 				s.Weapon.HasAntiSubWeapon = true
 			}
 		}

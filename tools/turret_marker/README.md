@@ -66,6 +66,18 @@ python3 tools/turret_marker/server.py path/to/top.png --check
 
 标记状态会自动保存在当前浏览器的本地存储中，刷新页面不会丢失。若图片的长轴端点贴边，页面顶部状态栏会显示裁切警告。
 
+## 导弹发射装置
+
+导弹用 `missile` 类型（默认类型列表里已包含，也可以在 `--types` 里写 `missile:2`）。它和火炮的区别：
+
+- 发射装置可以全向回转（例如长滩的 Mk 10 双臂发射架），推荐射界是整圈
+  `right [0, 180]` + `left [180, 360]`，不要按舷侧拆成单边；被上层建筑遮挡的扇区再人工改。
+- 导弹有射程，但工具**不画射程圈**：俯视图是“舰长 ≈ 200px”的局部比例，长滩的 18 格射程
+  约等于十个舰长，画在图上只会跑到画布外；射程统一写在
+  `configs/missile_launchers.json5` 的 `range` 字段（配置值 ÷2 = 格数）。
+- 工具只导出 `posPercent`、左右舷和射界；导弹的装填、速度、制导、近炸半径仍在
+  `missile_launchers.json5` / `bullets.json5` 里配置。
+
 ## 对称火炮
 
 “对称吸附”默认开启。连续点击同一类型的两个对称炮塔时，如果两次换算结果的差值小于吸附阈值，第二次会复用第一次的精确 `posPercent`，避免手工点击误差造成同组炮塔数值不一致。若找到对侧同型炮位，射界会按舰体艏艉轴镜像复制，即角度 `a -> 360° - a` 并交换左右舷；例如右舷 `[0, 90]` 会生成左舷 `[270, 360]`。
@@ -121,7 +133,7 @@ python3 tools/turret_marker/server.py --batch tools/turret_marker/catapult_batch
 --port PORT                 默认 8765
 --bow top|bottom|left|right 舰艏方向，默认 top
 --rotate 0|90|180|270       浏览器预览顺时针旋转角度，默认 0
---types TYPE[:COUNT],...     武器类型及预期数量，默认 main,secondary,aa,torpedo,rocket,custom
+--types TYPE[:COUNT],...     武器类型及预期数量，默认 main,secondary,aa,torpedo,rocket,missile,custom
 --batch FILE                JSON 清单：图片列表 + 每张图的预期数量
 --check                     只打印图片边界并退出
 --no-open                   不自动打开浏览器

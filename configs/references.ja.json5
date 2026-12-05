@@ -6752,6 +6752,18 @@
         label: "魚雷",
         value: "2x3 324mm",
       },
+      {
+        label: "対空ミサイル",
+        value: "2x2 RIM-2D テリア",
+      },
+      {
+        label: "対空ミサイル",
+        value: "1x2 RIM-8G タロス",
+      },
+      {
+        label: "対潜ミサイル",
+        value: "1x8 ASROC",
+      },
     ],
     description: "USS ロングビーチ（CGN-9）は世界初の原子力水上戦闘艦であり、最初からミサイル巡洋艦として建造された最初の艦でもある。1961年に就役し、箱形の巨大な上部構造に初期のフェーズドアレイ・レーダーを搭載した。1964年にはエンタープライズ、ベインブリッジとシー・オービット作戦に参加し、無補給で世界一周を達成した。",
     author: "TZoli",
@@ -6773,7 +6785,15 @@
     armaments: [
       {
         label: "主砲",
-        value: "2x1 127mm/38 Mk12",
+        value: "2x1 127mm/54 Mk18",
+      },
+      {
+        label: "対空ミサイル",
+        value: "2x2 RIM-2 テリア",
+      },
+      {
+        label: "対潜ミサイル",
+        value: "1x2 RAT",
       },
       {
         label: "魚雷",
@@ -16588,5 +16608,19 @@
     description: "日本海軍の53cm単装潜水艦魚雷発射管。一〇年式潜水艦発射管に対応し、伊168などの巡潜型潜水艦の固定艦首・艦尾管として装備された。ゲーム内では装填30秒、射程17kmとして扱う。",
     author: "",
     links: [],
+  },
+  {
+    name: "US/127/54/MK18",
+    displayName: "127mm/54 単装両用砲 Mk18",
+    type: "武器",
+    armaments: [],
+    description: "アメリカ海軍の 5 インチ/54 口径 Mark 18 単装両用砲。1950 年代の駆逐艦領艦・巡洋艦案向けの軽量砲座で、対艦・対空の双方に使用でき、VT 近接信管を備える。",
+    author: "",
+    links: [
+      {
+        name: "Wikipedia - 5-inch/54-caliber gun",
+        url: "https://en.wikipedia.org/wiki/5-inch/54-caliber_gun",
+      },
+    ],
   },
 ]

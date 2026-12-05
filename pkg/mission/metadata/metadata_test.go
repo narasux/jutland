@@ -103,6 +103,7 @@ func TestConfiguredMissionOrder(t *testing.T) {
 		"MidwayAllTypesDuelTest",
 		"ASWTest",
 		"SubmarineTest",
+		"MissileTest",
 		"RamTest",
 		"FritzXTest",
 	}, AvailableMissions(MissionCategoryTest))

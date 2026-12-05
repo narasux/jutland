@@ -160,6 +160,8 @@ other = " неизвестным оружием"
 other = " лазером"
 [BattleReportWeaponRocket]
 other = " ракетой"
+[BattleReportWeaponMissile]
+other = " зенитной ракетой"
 [BattleReportWeaponDepthCharge]
 other = " глубинной бомбой"
 [BattleReportWeaponRam]
@@ -640,6 +642,8 @@ other = "Зенитная артиллерия"
 [UnitPanelTorpedo]
 other = "Торпеды"
 [UnitPanelRocket]
+other = "Ракеты"
+[UnitPanelMissile]
 other = "Ракеты"
 [UnitPanelAllowed]
 other = "Разрешено"

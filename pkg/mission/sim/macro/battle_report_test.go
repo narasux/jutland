@@ -160,6 +160,13 @@ func TestBattleWeaponAndDamageTextStable(t *testing.T) {
 		Hit:           objUnit.HitInfo{WeaponType: "shell", Diameter: 127},
 	}
 	require.Equal(t, "127mm 防空炮", battleWeaponText(aa))
+	missile := state.BattleLogEntry{
+		Hit: objUnit.HitInfo{
+			WeaponType: string(objBullet.TypeMissile),
+			AmmoName:   "US/MSL/1959/RIM-8G",
+		},
+	}
+	require.Equal(t, "黄铜骑士 导弹", battleWeaponText(missile))
 	require.Equal(t, "0.52", battleDamageText(0.52))
 	require.Equal(t, "30,000", battleDamageText(30000))
 	require.True(t, strings.Contains(battleDamageText(1234.4), "1,234"))

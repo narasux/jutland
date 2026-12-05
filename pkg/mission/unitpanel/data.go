@@ -148,6 +148,8 @@ func hasWeapon(ship *objUnit.BattleShip, weaponType objUnit.WeaponType) bool {
 		return len(ship.Weapon.Torpedoes) > 0
 	case objUnit.WeaponTypeRocket:
 		return len(ship.Weapon.Rockets) > 0
+	case objUnit.WeaponTypeMissile:
+		return len(ship.Weapon.Missiles) > 0
 	default:
 		return false
 	}
@@ -165,6 +167,8 @@ func weaponDisabled(ship *objUnit.BattleShip, weaponType objUnit.WeaponType) boo
 		return ship.Weapon.TorpedoDisabled
 	case objUnit.WeaponTypeRocket:
 		return ship.Weapon.RocketDisabled
+	case objUnit.WeaponTypeMissile:
+		return ship.Weapon.MissileDisabled
 	default:
 		return false
 	}
@@ -177,6 +181,7 @@ func equippedWeaponTypes(ships []*objUnit.BattleShip) []objUnit.WeaponType {
 		objUnit.WeaponTypeAntiAircraftGun,
 		objUnit.WeaponTypeTorpedo,
 		objUnit.WeaponTypeRocket,
+		objUnit.WeaponTypeMissile,
 	}
 	result := make([]objUnit.WeaponType, 0, len(all))
 	for _, weaponType := range all {
@@ -193,7 +198,7 @@ func equippedWeaponTypes(ships []*objUnit.BattleShip) []objUnit.WeaponType {
 // weaponRows 汇总多选舰队的武器就绪数、下一次装填进度和开关状态。
 func weaponRows(ms *state.MissionState, nowMillis int64) []weaponRow {
 	ships := selectedShips(ms)
-	rows := make([]weaponRow, 0, 5)
+	rows := make([]weaponRow, 0, 6)
 	for _, weaponType := range equippedWeaponTypes(ships) {
 		row := weaponRow{Type: weaponType, Progress: 1}
 		disabledCount, applicableCount := 0, 0

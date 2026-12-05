@@ -160,6 +160,8 @@ other = "未知武器"
 other = "雷射"
 [BattleReportWeaponRocket]
 other = "火箭彈"
+[BattleReportWeaponMissile]
+other = "飛彈"
 [BattleReportWeaponDepthCharge]
 other = "深水炸彈"
 [BattleReportWeaponRam]
@@ -638,6 +640,8 @@ other = "防空炮"
 other = "魚雷"
 [UnitPanelRocket]
 other = "火箭炮"
+[UnitPanelMissile]
+other = "飛彈"
 [UnitPanelAllowed]
 other = "允許"
 [UnitPanelDisabled]

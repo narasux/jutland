@@ -123,6 +123,9 @@ type BattleShip struct {
 	Width float64 `json:"width"`
 	// 视距（地图格）。0 表示按舰种默认值，初始化时再封顶到主炮射程。
 	SightRange float64 `json:"sightRange"`
+	// 声呐/水听器半径（地图格）。0 表示按舰种默认值；现代反潜舰可单独放宽。
+	// 注意这只是探测半径，不代表武器射程。
+	SonarRangeConfig float64 `json:"sonarRange"`
 	// 尾流船体；空则只在中线按舰宽生成舰艏/舰艉两点
 	WakeHulls []WakeHull `json:"wakeHulls"`
 	// 生成时算好的尾流船体，尾流每拍只读这一份
@@ -230,7 +233,7 @@ func (s *BattleShip) DetailLines() []string {
 	now := SimTick()
 	for _, weaponType := range []WeaponType{
 		WeaponTypeMainGun, WeaponTypeSecondaryGun, WeaponTypeAntiAircraftGun,
-		WeaponTypeTorpedo, WeaponTypeRocket,
+		WeaponTypeTorpedo, WeaponTypeRocket, WeaponTypeMissile,
 	} {
 		status := s.Weapon.ReloadStatus(weaponType, now)
 		if status.Equipped == 0 {
@@ -309,6 +312,12 @@ func (s *BattleShip) DisableWeapon(t WeaponType) {
 		}
 		s.Weapon.RocketDisabled = true
 	}
+	if t == WeaponTypeAll || t == WeaponTypeMissile {
+		for i := 0; i < len(s.Weapon.Missiles); i++ {
+			s.Weapon.Missiles[i].Disable = true
+		}
+		s.Weapon.MissileDisabled = true
+	}
 }
 
 // EnableWeapon 启用武器
@@ -343,6 +352,12 @@ func (s *BattleShip) EnableWeapon(t WeaponType) {
 		}
 		s.Weapon.RocketDisabled = false
 	}
+	if t == WeaponTypeAll || t == WeaponTypeMissile {
+		for i := 0; i < len(s.Weapon.Missiles); i++ {
+			s.Weapon.Missiles[i].Disable = false
+		}
+		s.Weapon.MissileDisabled = false
+	}
 }
 
 // Attack 攻击指定目标
@@ -359,6 +374,10 @@ type FireTargets struct {
 	Secondary Hurtable
 	// AntiAircraft 防空炮目标（射程内最近的敌机）
 	AntiAircraft Hurtable
+	// MissileTargets 防空导弹发射装置逐座分配的目标；每架敌机本拍最多分给一艘舰的一座发射架。
+	MissileTargets []Hurtable
+	// AntiSubmarine 本舰反潜导弹的目标（下潜/水面潜艇）
+	AntiSubmarine Hurtable
 	// AntiTorpedo 反鱼雷目标（来袭航迹会穿过本舰的鱼雷）
 	AntiTorpedo Hurtable
 }
@@ -456,6 +475,36 @@ func (s *BattleShip) FireAt(targets FireTargets) (shotBullets []*objBullet.Bulle
 	if antiAircraftTarget != nil && !gunsBlocked && !gunCannotHit(antiAircraftTarget) {
 		for _, gun := range s.Weapon.AntiAircraftGuns {
 			shotBullets = append(shotBullets, gun.Fire(s, antiAircraftTarget)...)
+		}
+	}
+	// 反潜导弹单独打潜艇；ASROC 是无制导弹道弹，不参与上面的对空目标分配。
+	if !gunsBlocked && targets.AntiSubmarine != nil {
+		for _, missile := range s.Weapon.Missiles {
+			if !missile.AntiSubmarine || missile.Disable || !missile.Reloaded() {
+				continue
+			}
+			fired := missile.Fire(s, targets.AntiSubmarine)
+			if len(fired) > 0 {
+				shotBullets = append(shotBullets, fired...)
+			}
+		}
+	}
+	// 导弹按 manager 本拍分配好的目标逐座发射：共用同一个最近目标会让多座
+	// 发射架同时追一架飞机，目标被第一发击落后其余导弹全部浪费。
+	if !gunsBlocked {
+		targetIdx := 0
+		for _, missile := range s.Weapon.Missiles {
+			if targetIdx >= len(targets.MissileTargets) {
+				break
+			}
+			if missile.Disable || !missile.Reloaded() {
+				continue
+			}
+			fired := missile.Fire(s, targets.MissileTargets[targetIdx])
+			if len(fired) > 0 {
+				shotBullets = append(shotBullets, fired...)
+				targetIdx++
+			}
 		}
 	}
 

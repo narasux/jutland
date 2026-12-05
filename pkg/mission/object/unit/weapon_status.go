@@ -148,6 +148,17 @@ func rocketReloadGate(launcher *RocketLauncher) reloadGate {
 	return laterReloadGate(reload, interval)
 }
 
+func missileReloadGate(launcher *MissileLauncher) reloadGate {
+	if launcher.ReloadStartTick > 0 {
+		return reloadGate{
+			startAt:   launcher.ReloadStartTick,
+			duration:  ReloadTicks(launcher.ReloadTime),
+			tickClock: true,
+		}
+	}
+	return reloadGate{}
+}
+
 func aggregateReloadStatus(disabled bool, gates []reloadGate, now int64) WeaponReloadStatus {
 	status := WeaponReloadStatus{
 		Equipped: len(gates),
@@ -208,6 +219,12 @@ func (w *ShipWeapon) ReloadStatus(weaponType WeaponType, nowMillis int64) Weapon
 			gates = append(gates, rocketReloadGate(launcher))
 		}
 		return aggregateReloadStatus(w.RocketDisabled, gates, nowMillis)
+	case WeaponTypeMissile:
+		gates := make([]reloadGate, 0, len(w.Missiles))
+		for _, launcher := range w.Missiles {
+			gates = append(gates, missileReloadGate(launcher))
+		}
+		return aggregateReloadStatus(w.MissileDisabled, gates, nowMillis)
 	default:
 		return WeaponReloadStatus{}
 	}

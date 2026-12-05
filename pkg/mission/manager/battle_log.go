@@ -47,6 +47,7 @@ func bulletHitInfo(bt *objBullet.Bullet) objUnit.HitInfo {
 	info := objUnit.HitInfo{
 		WeaponType: string(bt.Type),
 		WeaponName: bt.WeaponName,
+		AmmoName:   bt.Name,
 		Diameter:   bt.Diameter,
 		Caliber:    bulletCaliber(bt.Name),
 		Critical:   bt.CriticalType,

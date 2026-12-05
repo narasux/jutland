@@ -415,11 +415,16 @@ func battleWeaponText(entry state.BattleLogEntry) string {
 		}
 		return "炸弹"
 	case string(objBullet.TypeRocket):
-		// 火箭深弹按 rocket 类型飞行，靠发射器名与普通火箭区分
+		// 火箭深弹 / ASROC 按 rocket 类型飞行，靠发射器名与普通火箭区分
 		if strings.Contains(entry.Hit.WeaponName, "Type65") {
 			return "反潜火箭"
 		}
 		return "火箭弹"
+	case string(objBullet.TypeMissile):
+		if display := objBullet.DisplayName(entry.Hit.AmmoName, "zh-Hans"); display != "" {
+			return display + " 导弹"
+		}
+		return "导弹"
 	case string(objBullet.TypeDepthCharge):
 		switch {
 		case strings.Contains(entry.Hit.WeaponName, "Hedgehog"),

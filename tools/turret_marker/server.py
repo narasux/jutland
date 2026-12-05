@@ -159,6 +159,7 @@ HTML = r"""<!doctype html>
     .marker.aa { background: #62d6a7; }
     .marker.torpedo { background: #7aa7ff; }
     .marker.rocket { background: #c68cff; }
+    .marker.missile { background: #ff9f43; }
     .marker.custom { background: #f1f1f1; }
     .marker.selected { outline: 2px solid var(--accent); outline-offset: 3px; }
     .status {
@@ -512,7 +513,11 @@ HTML = r"""<!doctype html>
 
     function recommendArc(type, pos, side = "center") {
       let arcs;
-      if (type === "torpedo") {
+      if (type === "missile") {
+        // 导弹发射装置可全向回转（如 Mk 10 双臂发射架），默认整圈覆盖；
+        // 上层建筑遮挡的扇区再人工修正，不按舷侧拆成单边。
+        arcs = { rightStart: 0, rightEnd: 180, leftStart: 180, leftEnd: 360 };
+      } else if (type === "torpedo") {
         arcs = { rightStart: 30, rightEnd: 150, leftStart: 210, leftEnd: 330 };
       } else if (type === "main") {
         if (side !== "center") {
@@ -938,7 +943,7 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument(
         "--types",
-        default="main,secondary,aa,torpedo,rocket,custom",
+        default="main,secondary,aa,torpedo,rocket,missile,custom",
         help="comma-separated type names with optional expected counts, e.g. main:5,aa75:8",
     )
     parser.add_argument("--check", action="store_true", help="print image metadata and exit")
@@ -989,6 +994,7 @@ TYPE_LABELS = {
     "us28q": "1.1英寸四联",
     "torpedo": "鱼雷",
     "rocket": "火箭炮",
+    "missile": "导弹",
     "custom": "自定义",
 }
 

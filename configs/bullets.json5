@@ -565,6 +565,86 @@
     damage: 6,
     criticalRate: 0.0005
   },
+  // --------- 导弹 ----------
+  // 美国海军 RIM-2D「小猎犬」舰空导弹（1962 年；Mk 10 双臂发射装置）
+  // 连续杆战斗部 + 近炸引信：只在飞机附近引爆，靠破片杀伤，不参与对舰直击结算
+  {
+    name: "US/MSL/1962/RIM-2D",
+    type: "missile",
+    displayNames: {
+      "zh-Hans": "小猎犬",
+      "zh-Hant": "小獵犬",
+      en: "RIM-2D Terrier",
+      ja: "RIM-2D テリア",
+      ru: "RIM-2D Terrier"
+    },
+    damage: 120,
+    criticalRate: 0,
+    // 防空导弹命中率（不按口径推导）；导弹专架专用，口径不参与配置
+    antiAirHitChance: 0.07,
+    // 近炸触发半径（地图格）
+    proximityRadius: 0.4,
+    // 破片杀伤半径（地图格）：略大于触发半径，保证触发后一定落在杀伤圈内
+    blastRadius: 0.45,
+    // 纯追踪制导：每拍把弹头转向目标飞机当前位置
+    guidance: { mode: "pursuit", turnRate: 240 }
+  },
+  // 美国海军 RIM-8G「黄铜骑士」舰空导弹（1959 年；Mk 12 双臂发射装置）
+  // 战斗部与破片圈都比小猎犬大，但弹体更重、转弯更迟钝，适合打远距离大目标。
+  {
+    name: "US/MSL/1959/RIM-8G",
+    type: "missile",
+    displayNames: {
+      "zh-Hans": "黄铜骑士",
+      "zh-Hant": "黃銅騎士",
+      en: "RIM-8G Talos",
+      ja: "RIM-8G タロス",
+      ru: "RIM-8G Talos"
+    },
+    damage: 220,
+    criticalRate: 0,
+    antiAirHitChance: 0.07,
+    // 近炸触发半径（地图格）
+    proximityRadius: 0.55,
+    // 破片杀伤半径（地图格）：比小猎犬大，能覆盖相邻编队
+    blastRadius: 0.70,
+    // 黄铜骑士转弯能力弱于小猎犬
+    guidance: { mode: "pursuit", turnRate: 180 }
+  },
+  // 美国海军 RUR-5 ASROC 反潜导弹（1961 年；Mk 16 八联装发射箱）
+  // 只反潜，不反舰；战斗部为 Mk 46 鱼雷，末端鱼雷自导用低速追踪近似
+  {
+    name: "US/MSL/1961/ASROC",
+    type: "missile",
+    displayNames: {
+      "zh-Hans": "阿斯洛克",
+      "zh-Hant": "阿斯洛克",
+      en: "ASROC",
+      ja: "アスロック",
+      ru: "ASROC"
+    },
+    damage: 900,
+    criticalRate: 0,
+    antiSubmarine: true,
+    guidance: { mode: "pursuit", turnRate: 120 }
+  },
+  // 美国海军 RAT 火箭助飞鱼雷（1958 年；Scheme D 的 1x2 双联装发射器）
+  // 早期反潜导弹：火箭助推 + 降落伞入水 + 鱼雷自导；只反潜，不反舰
+  {
+    name: "US/MSL/1958/RAT",
+    type: "missile",
+    displayNames: {
+      "zh-Hans": "RAT",
+      "zh-Hant": "RAT",
+      en: "RAT",
+      ja: "RAT",
+      ru: "RAT"
+    },
+    damage: 600,
+    criticalRate: 0,
+    antiSubmarine: true,
+    guidance: { mode: "pursuit", turnRate: 90 }
+  },
   // 德国
   // --------- 炮弹 ----------
   {

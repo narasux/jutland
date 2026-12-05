@@ -3,9 +3,14 @@ package bullet
 import (
 	"fmt"
 	"log"
+	"os"
+	"path"
+	"path/filepath"
+	"strings"
 
 	"github.com/hajimehoshi/ebiten/v2"
 
+	"github.com/narasux/jutland/pkg/config"
 	"github.com/narasux/jutland/pkg/loader"
 	"github.com/narasux/jutland/pkg/utils/colorx"
 	"github.com/narasux/jutland/pkg/utils/ebutil"
@@ -45,6 +50,10 @@ var rocketDiameters = []int{55, 70, 82, 100, 120, 122, 127, 132, 200}
 
 // rockets 火箭弹图片映射表
 var rockets = make(map[int]*ebiten.Image)
+
+// missiles 导弹图片映射表（Key: 型号名，即弹药 name 的最后一段，如 RIM-2D）
+// 导弹外形每个型号都不同，不能像炮弹 / 鱼雷那样按口径共用贴图。
+var missiles = make(map[string]*ebiten.Image)
 
 // init 预加载弹药图片资源
 func init() {
@@ -122,6 +131,35 @@ func init() {
 		zoomImg.DrawImage(img, opts)
 		rockets[diameter] = zoomImg
 	}
+
+	// 加载导弹图片：目录内每个 PNG 以文件名（不含扩展名）为型号键，
+	// 例如 bullets/missiles/RIM-2D.png -> RIM-2D。新增型号只需放图，不用改代码。
+	loadMissileImages()
+}
+
+// loadMissileImages 扫描导弹贴图目录；透明底 PNG 按 1/4 缩放，与炮弹 / 火箭弹同档。
+func loadMissileImages() {
+	dir := filepath.Join(config.ImgResBaseDir, "bullets", "missiles")
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		log.Fatalf("failed to read missile image dir %s: %s", dir, err)
+	}
+	for _, entry := range entries {
+		if entry.IsDir() || !strings.HasSuffix(entry.Name(), ".png") {
+			continue
+		}
+		name := strings.TrimSuffix(entry.Name(), ".png")
+		imgPath := fmt.Sprintf("/bullets/missiles/%s", entry.Name())
+		img, err := loader.LoadImage(imgPath)
+		if err != nil {
+			log.Fatalf("missing %s: %s", imgPath, err)
+		}
+		opts := &ebiten.DrawImageOptions{Filter: ebiten.FilterLinear}
+		opts.GeoM.Scale(0.25, 0.25)
+		zoomImg := ebiten.NewImage(img.Bounds().Dx()/4, img.Bounds().Dy()/4)
+		zoomImg.DrawImage(img, opts)
+		missiles[name] = zoomImg
+	}
 }
 
 var laser50 = ebutil.NewImageWithColor(2, 1000, colorx.Green)
@@ -167,6 +205,15 @@ func GetDepthCharge(diameter int) *ebiten.Image {
 // GetRocket 获取火箭弹图片
 func GetRocket(diameter int) *ebiten.Image {
 	if img, ok := rockets[diameter]; ok {
+		return img
+	}
+	// 找不到就暴露出来
+	return NotFount
+}
+
+// GetMissile 按导弹型号名获取图片；传入完整弹药名时取最后一段（如 US/MSL/1962/RIM-2D -> RIM-2D）。
+func GetMissile(name string) *ebiten.Image {
+	if img, ok := missiles[path.Base(name)]; ok {
 		return img
 	}
 	// 找不到就暴露出来

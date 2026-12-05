@@ -6752,6 +6752,18 @@
         label: "Torpedoes",
         value: "2x3 324mm",
       },
+      {
+        label: "Anti-air Missiles",
+        value: "2x2 RIM-2D Terrier",
+      },
+      {
+        label: "Anti-air Missiles",
+        value: "1x2 RIM-8G Talos",
+      },
+      {
+        label: "ASW Missiles",
+        value: "1x8 ASROC",
+      },
     ],
     description: "USS Long Beach (CGN-9) was the world's first nuclear-powered surface combatant and the first purpose-built guided-missile cruiser. Commissioned in 1961, her box-like superstructure carried early phased-array radars. In 1964 she joined Enterprise and Bainbridge for Operation Sea Orbit, circumnavigating the globe without refueling or taking on fuel supplies.",
     author: "TZoli",
@@ -6773,7 +6785,15 @@
     armaments: [
       {
         label: "Main Battery",
-        value: "2x1 127mm/38 Mk12",
+        value: "2x1 127mm/54 Mk18",
+      },
+      {
+        label: "Anti-air Missiles",
+        value: "2x2 RIM-2 Terrier",
+      },
+      {
+        label: "ASW Missiles",
+        value: "1x2 RAT",
       },
       {
         label: "Torpedoes",
@@ -16588,5 +16608,19 @@
     description: "Japanese 53 cm single submarine torpedo tube, corresponding to the 10th Year Type submarine tube and fitted as fixed bow and stern tubes in cruiser submarines such as I-168. In game it is modelled with a 30-second reload and 17 km range.",
     author: "",
     links: [],
+  },
+  {
+    name: "US/127/54/MK18",
+    displayName: "127mm/54 Single Dual-Purpose Mount Mk18",
+    type: "Weapon",
+    armaments: [],
+    description: "The U.S. Navy's 5-inch/54-caliber Mark 18 single dual-purpose mount was a lightweight mounting studied for 1950s destroyer-leader and cruiser designs. It could engage surface and air targets and used VT proximity fuzes.",
+    author: "",
+    links: [
+      {
+        name: "Wikipedia - 5-inch/54-caliber gun",
+        url: "https://en.wikipedia.org/wiki/5-inch/54-caliber_gun",
+      },
+    ],
   },
 ]

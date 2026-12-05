@@ -34,6 +34,10 @@ func (s *BattleShip) SonarRange() float64 {
 	if s.CurHP <= 0 {
 		return 0
 	}
+	// 单舰配置优先：现代巡洋舰的声呐不能继续套二战巡洋舰的 4 格基数。
+	if s.SonarRangeConfig > 0 {
+		return s.SonarRangeConfig
+	}
 	switch s.Type {
 	case ShipTypeDestroyer, ShipTypeFrigate:
 		return ShipSonarRangeEscort

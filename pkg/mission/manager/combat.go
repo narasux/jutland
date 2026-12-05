@@ -2,6 +2,7 @@ package manager
 
 import (
 	"math"
+	"sort"
 	"strings"
 
 	"github.com/narasux/jutland/pkg/common/constants"
@@ -21,6 +22,12 @@ import (
 // 半径内的地面飞机（停放与滑行中）都会受到伤害，而不是要求落点
 // 精确落在机身矩形内。
 const bombBlastRadius = 1.0
+
+// missilePlaneCandidate 逐舰择敌时暂存的敌机与距离，用于按距离分配给导弹发射架。
+type missilePlaneCandidate struct {
+	plane    *objUnit.Plane
+	distance float64
+}
 
 // maxAirAttackersPerTarget 同一架敌机同时最多被几架飞机追击。
 // 敌机在迷雾下常常只有一两架可见，没有名额限制时一个基地的整个 CAP
@@ -122,6 +129,17 @@ func (m *MissionManager) damageGroundPlanesFromShipHit(bt *objBullet.Bullet, shi
 func (m *MissionManager) updateShipWeaponFire() {
 	m.rebuildCombatBuckets()
 	m.rebuildAntiTorpedoCandidates()
+	if m.missileTargetReservations == nil {
+		m.missileTargetReservations = map[string]bool{}
+	}
+	clear(m.missileTargetReservations)
+	// 已经在飞的导弹继续占用目标：不同舰的发射架装填相位不同，如果只看本拍
+	// 认领，会在下一拍重复朝同一架飞机补射，第一发击落后其余全部浪费。
+	for _, bt := range m.state.Arena.ForwardingBullets {
+		if bt.Type == objBullet.TypeMissile && bt.TargetPlaneUid != "" {
+			m.missileTargetReservations[bt.TargetPlaneUid] = true
+		}
+	}
 	maxBulletDiameter := 0
 	isTorpedoLaunched := false
 	isRocketLaunched := false
@@ -140,8 +158,9 @@ func (m *MissionManager) updateShipWeaponFire() {
 			for _, bt := range bullets {
 				if bt.Type == objBullet.TypeTorpedo {
 					isTorpedoLaunched = true
-				} else if bt.Type == objBullet.TypeRocket || bt.Type == objBullet.TypeDepthCharge {
-					// 深弹按火箭发射音处理，不参与炮弹口径统计
+				} else if bt.Type == objBullet.TypeRocket || bt.Type == objBullet.TypeDepthCharge ||
+					bt.Type == objBullet.TypeMissile {
+					// 深弹 / 导弹按火箭发射音处理，不参与炮弹口径统计
 					isRocketLaunched = true
 				} else {
 					// 只有炮弹才计算口径，鱼雷发射都是一个声音
@@ -163,14 +182,24 @@ func (m *MissionManager) updateShipWeaponFire() {
 // 有明确 AttackTarget 指令且该目标有效时主 / 副炮尊重该目标；防空炮始终独立
 // 搜索空袭目标，避免点名对舰时整舰防空哑火。
 func (m *MissionManager) shipFireTargets(ship *objUnit.BattleShip) objUnit.FireTargets {
-	var primary, nearest *objUnit.BattleShip
+	if m.missileTargetReservations == nil {
+		m.missileTargetReservations = map[string]bool{}
+	}
+	var primary, nearest, antiSubmarine *objUnit.BattleShip
 	nearestDistance := math.MaxFloat64
+	antiSubDistance := math.MaxFloat64
 	takeShipTarget := func(enemy *objUnit.BattleShip) {
 		if primary == nil || betterPrimaryTarget(enemy, primary) {
 			primary = enemy
 		}
-		if distance := ship.CurPos.Distance(enemy.CurPos); distance < nearestDistance {
+		distance := ship.CurPos.Distance(enemy.CurPos)
+		if distance < nearestDistance {
 			nearest, nearestDistance = enemy, distance
+		}
+		if enemy.Type == objUnit.ShipTypeSubmarine && distance <= ship.Weapon.MaxToSubmergedRange {
+			if antiSubmarine == nil || distance < antiSubDistance {
+				antiSubmarine, antiSubDistance = enemy, distance
+			}
 		}
 	}
 
@@ -202,6 +231,7 @@ func (m *MissionManager) shipFireTargets(ship *objUnit.BattleShip) objUnit.FireT
 
 	var antiAircraft *objUnit.Plane
 	antiAircraftDistance := math.MaxFloat64
+	m.missileCandidates = m.missileCandidates[:0]
 	m.combatBuckets.eachPlane(
 		ship.CurPos.RX, ship.CurPos.RY, ship.Weapon.MaxToPlaneRange,
 		func(enemy *objUnit.Plane) bool {
@@ -214,8 +244,15 @@ func (m *MissionManager) shipFireTargets(ship *objUnit.BattleShip) objUnit.FireT
 			if !m.state.SeenBy(ship.BelongPlayer, enemy.CurPos.MX, enemy.CurPos.MY) {
 				return false
 			}
-			if distance := ship.CurPos.Distance(enemy.CurPos); distance < antiAircraftDistance {
+			distance := ship.CurPos.Distance(enemy.CurPos)
+			if distance < antiAircraftDistance {
 				antiAircraft, antiAircraftDistance = enemy, distance
+			}
+			// 只把本拍还没被导弹认领的飞机放进候选，多舰不会重复追同一架。
+			if len(ship.Weapon.Missiles) > 0 && !m.missileTargetReservations[enemy.Uid] {
+				m.missileCandidates = append(m.missileCandidates, missilePlaneCandidate{
+					plane: enemy, distance: distance,
+				})
 			}
 			return false
 		},
@@ -230,6 +267,28 @@ func (m *MissionManager) shipFireTargets(ship *objUnit.BattleShip) objUnit.FireT
 	}
 	if antiAircraft != nil {
 		targets.AntiAircraft = antiAircraft
+	}
+	if antiSubmarine != nil {
+		targets.AntiSubmarine = antiSubmarine
+	}
+	// 导弹逐座分配目标：按距离从近到远，本拍最多认领 "已装填发射架数量" 架。
+	// 认领过的飞机后续舰不会再分到；没有剩余目标时宁可让发射架空等，也不浪费导弹。
+	if ready := ship.Weapon.AntiAircraftMissilesReadyCount(); ready > 0 && len(m.missileCandidates) > 0 {
+		sort.Slice(m.missileCandidates, func(i, j int) bool {
+			if m.missileCandidates[i].distance != m.missileCandidates[j].distance {
+				return m.missileCandidates[i].distance < m.missileCandidates[j].distance
+			}
+			return m.missileCandidates[i].plane.Uid < m.missileCandidates[j].plane.Uid
+		})
+		m.missileTargets = m.missileTargets[:0]
+		for _, candidate := range m.missileCandidates {
+			if len(m.missileTargets) >= ready {
+				break
+			}
+			m.missileTargetReservations[candidate.plane.Uid] = true
+			m.missileTargets = append(m.missileTargets, candidate.plane)
+		}
+		targets.MissileTargets = m.missileTargets
 	}
 	if ship.AntiTorpedoReady() {
 		if torpedo := m.nearestEnemyTorpedo(ship); torpedo != nil {
@@ -879,7 +938,15 @@ func (m *MissionManager) updateShotBullets() {
 						return false
 					}
 					if bt.ShooterObjType == object.TypeShip {
-						if objUnit.RandFloat64() >= aaHitChance(bt.Diameter, plane.FlakVulnerability) {
+						hitChance := aaHitChance(bt.Diameter, plane.FlakVulnerability)
+						if bt.Type == objBullet.TypeMissile && bt.AntiAirHitChance > 0 {
+							vulnerability := plane.FlakVulnerability
+							if vulnerability <= 0 {
+								vulnerability = 1
+							}
+							hitChance = bt.AntiAirHitChance * vulnerability
+						}
+						if objUnit.RandFloat64() >= hitChance {
 							return false
 						}
 					}
@@ -950,7 +1017,9 @@ func (m *MissionManager) updateShotBullets() {
 	}
 
 	rocketShouldExplode := func(bt *objBullet.Bullet) bool {
-		if bt.Life <= 0 || bt.CurPos.Near(bt.TargetPos, bt.ProximityRadius) {
+		// 制导弹药的瞄准点是发射瞬间的提前量，追踪后已无意义；只按寿命与
+		// 与飞机的实际距离引爆，避免在旧瞄准点提前空爆。
+		if bt.Life <= 0 || (!bt.IsGuided() && bt.CurPos.Near(bt.TargetPos, bt.ProximityRadius)) {
 			return true
 		}
 		found := false
@@ -1149,13 +1218,23 @@ func (m *MissionManager) updateShotBullets() {
 // 目标被击沉 / 移除后保留最后一次已知位置，弹药继续朝该点飞行直到寿命结束。
 func (m *MissionManager) guideBullet(bt *objBullet.Bullet) {
 	// 无制导参数或没有记录目标（如尚未接入的机载制导）时保持直线飞行。
-	if !bt.IsGuided() || bt.TargetShipUid == "" {
+	if !bt.IsGuided() || (bt.TargetShipUid == "" && bt.TargetPlaneUid == "") {
 		return
 	}
-	if target, ok := m.state.Arena.Ships[bt.TargetShipUid]; ok && target != nil {
-		// 失去探测后只飞最后已知点，不再读真实位置（否则会从航迹泄露潜艇位置）
-		if m.state.CanSeeShip(bt.BelongPlayer, target) {
-			bt.GuidePos = target.CurPos
+	switch {
+	case bt.TargetShipUid != "":
+		if target, ok := m.state.Arena.Ships[bt.TargetShipUid]; ok && target != nil {
+			// 失去探测后只飞最后已知点，不再读真实位置（否则会从航迹泄露潜艇位置）
+			if m.state.CanSeeShip(bt.BelongPlayer, target) {
+				bt.GuidePos = target.CurPos
+			}
+		}
+	case bt.TargetPlaneUid != "":
+		if target, ok := m.state.Arena.Planes[bt.TargetPlaneUid]; ok && target != nil {
+			// 飞机没有「下潜」语义，但仍受迷雾约束：看不见就飞最后已知点。
+			if m.state.SeenBy(bt.BelongPlayer, target.CurPos.MX, target.CurPos.MY) {
+				bt.GuidePos = target.CurPos
+			}
 		}
 	}
 	// 制导炸弹的落点判定仍参考 TargetPos；目标机动后必须把瞄准点跟到当前追踪点，
@@ -1163,8 +1242,27 @@ func (m *MissionManager) guideBullet(bt *objBullet.Bullet) {
 	if bt.Type == objBullet.TypeBomb {
 		bt.TargetPos = bt.GuidePos
 	}
-	bt.SteerTowards(bt.GuidePos, homingTurnPerTick(bt.Guidance.TurnRate))
+	before := bt.Rotation
+	maxTurn := homingTurnPerTick(bt.Guidance.TurnRate)
+	bt.SteerTowards(bt.GuidePos, maxTurn)
+	if bt.Fuel > 0 {
+		// 直飞消耗 1 拍燃料；转弯按本拍实际转角 / 最大转角额外消耗。
+		// 燃料耗尽后保留惯性飞行，但不再制导，避免无限追机动目标。
+		turned := math.Abs(math.Mod(bt.Rotation-before+540, 360) - 180)
+		burn := 1.0
+		if maxTurn > 0 {
+			burn += missileTurnFuelPenalty * turned / maxTurn
+		}
+		bt.Fuel -= burn
+		if bt.Fuel <= 0 {
+			bt.Fuel = 0
+			bt.Guidance = nil
+		}
+	}
 }
+
+// missileTurnFuelPenalty 导弹满舵转弯时额外消耗的燃料比例：直飞 1，满舵 1.5。
+const missileTurnFuelPenalty = 0.5
 
 // homingTurnPerTick 把配置的「度/秒」换算成当前全局速度倍率下的「度/拍」。
 // 弹速会随倍率放大，转角也必须同比放大，转弯半径才不会跟着倍率变化。
@@ -1320,8 +1418,8 @@ func hitEffect(bt *objBullet.Bullet) (objExplosion.Kind, float64, int, bool) {
 		}
 		return objExplosion.KindSplash, aswRocketSplashCells, aswRocketSplashLife, true
 	}
-	// 火箭空爆在发射阶段已有自己的效果，不重复生成
-	if bt.Type == objBullet.TypeRocket {
+	// 火箭弹 / 导弹空爆在发射阶段已有自己的效果，不重复生成
+	if bt.Type == objBullet.TypeRocket || bt.Type == objBullet.TypeMissile {
 		return objExplosion.KindFlash, 0, 0, false
 	}
 	// 撞击：整舰冲击的大闪光

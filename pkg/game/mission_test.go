@@ -55,7 +55,7 @@ func TestNextMissionCategoryCycles(t *testing.T) {
 }
 
 // TestCycleMissionWrapsWithinGivenCategory 验证 cycleMission 在分类内首尾循环而不越界。
-// 场景：classic 10 关、test 8 关、tutorial 5 关；各取首尾用 ±1 偏移检查回绕。
+// 场景：classic 10 关、test 9 关、tutorial 5 关；各取首尾用 ±1 偏移检查回绕。
 // 预期：classic 得 PearlHarbor1941/Samar1944，tutorial 得 TutorialFormation/TutorialBasicControls，test 得 MidwayFourCornersTest/FritzXTest。
 // 覆盖：分别取三类 AvailableMissions，调用 cycleMission 六次并断言结果。
 func TestCycleMissionWrapsWithinGivenCategory(t *testing.T) {

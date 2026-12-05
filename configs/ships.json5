@@ -16609,6 +16609,8 @@
     rotateSpeed: 1.6,
     length: 220,
     width: 22,
+    // 现代巡洋舰声呐：比二战驱逐舰 7 格远，但不超出 ASROC 10 格射程
+    sonarRange: 9,
     fundsCost: 120,
     timeCost: 44,
     ram: {
@@ -16619,20 +16621,19 @@
       bowArc: 60,
     },
     weapon: {
+      // 两门 5"/38 在舰体中后部左右并排；按俯视图标记，纵向位置都是 -0.24。
       mainGuns: [
-        // 前主炮 A
         {
           name: "US/127/38/MK12",
-          posPercent: 0.25,
-          rightFiringArc: [20, 160],
-          leftFiringArc: [360, 360]
+          posPercent: -0.24,
+          rightFiringArc: [0, 180],
+          leftFiringArc: [225, 330]
         },
-        // 后主炮 B
         {
           name: "US/127/38/MK12",
-          posPercent: -0.25,
-          rightFiringArc: [0, 0],
-          leftFiringArc: [200, 340]
+          posPercent: -0.24,
+          rightFiringArc: [30, 135],
+          leftFiringArc: [180, 360]
         }
       ],
       secondaryGuns: [],
@@ -16641,16 +16642,44 @@
         // 右舷鱼雷
         {
           name: "US/324/3/Mk32",
-          posPercent: 0.18,
-          rightFiringArc: [20, 160],
+          posPercent: 0.2,
+          rightFiringArc: [0, 170],
           leftFiringArc: [360, 360]
         },
         // 左舷鱼雷
         {
           name: "US/324/3/Mk32",
-          posPercent: 0.18,
+          posPercent: 0.2,
           rightFiringArc: [0, 0],
-          leftFiringArc: [200, 340]
+          leftFiringArc: [190, 360]
+        }
+      ],
+      // 俯视图标记：0.65 / 0.38 两座 Mk 10 小猎犬，-0.66 一座 Mk 12 黄铜骑士，
+      // -0.07 一座 Mk 16 ASROC 反潜导弹。
+      missiles: [
+        {
+          name: "US/Mk10/2/RIM-2D",
+          posPercent: 0.65,
+          rightFiringArc: [0, 150],
+          leftFiringArc: [210, 360]
+        },
+        {
+          name: "US/Mk10/2/RIM-2D",
+          posPercent: 0.38,
+          rightFiringArc: [0, 135],
+          leftFiringArc: [225, 360]
+        },
+        {
+          name: "US/Mk12/2/RIM-8G",
+          posPercent: -0.66,
+          rightFiringArc: [45, 180],
+          leftFiringArc: [180, 315]
+        },
+        {
+          name: "US/Mk16/8/ASROC",
+          posPercent: -0.07,
+          rightFiringArc: [60, 150],
+          leftFiringArc: [210, 300]
         }
       ]
     }
@@ -16670,7 +16699,9 @@
     acceleration: 0.65,
     rotateSpeed: 1.8,
     length: 177,
-    width: 17,
+    width: 17.5,
+    // RAT 射程 6 格；声呐不超出自己的反潜武器射程
+    sonarRange: 6,
     fundsCost: 115,
     timeCost: 42,
     ram: {
@@ -16681,18 +16712,17 @@
       bowArc: 60,
     },
     weapon: {
+      // 5"/54 Mk18 单装高平炮；按 D 型俯视图前后各一门
       mainGuns: [
-        // 前主炮 A
         {
-          name: "US/127/38/MK12",
-          posPercent: 0.6,
+          name: "US/127/54/MK18",
+          posPercent: 0.58,
           rightFiringArc: [0, 150],
           leftFiringArc: [210, 360]
         },
-        // 后主炮 B
         {
-          name: "US/127/38/MK12",
-          posPercent: -0.64,
+          name: "US/127/54/MK18",
+          posPercent: -0.46,
           rightFiringArc: [30, 180],
           leftFiringArc: [180, 330]
         }
@@ -16700,19 +16730,38 @@
       secondaryGuns: [],
       antiAircraftGuns: [],
       torpedoes: [
-        // 右舷鱼雷
         {
           name: "US/324/3/Mk32",
           posPercent: 0.22,
-          rightFiringArc: [20, 160],
+          rightFiringArc: [0, 160],
           leftFiringArc: [360, 360]
         },
-        // 左舷鱼雷
         {
           name: "US/324/3/Mk32",
           posPercent: 0.22,
           rightFiringArc: [0, 0],
-          leftFiringArc: [200, 340]
+          leftFiringArc: [200, 360]
+        }
+      ],
+      // 2 座 RIM-2 Terrier + 1 座 RAT 双联装反潜导弹
+      missiles: [
+        {
+          name: "US/Mk10/2/RIM-2D",
+          posPercent: 0.45,
+          rightFiringArc: [0, 150],
+          leftFiringArc: [210, 360]
+        },
+        {
+          name: "US/Mk4/2/RAT",
+          posPercent: 0.34,
+          rightFiringArc: [0, 150],
+          leftFiringArc: [210, 360]
+        },
+        {
+          name: "US/Mk10/2/RIM-2D",
+          posPercent: -0.71,
+          rightFiringArc: [30, 180],
+          leftFiringArc: [180, 330]
         }
       ]
     }

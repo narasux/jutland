@@ -221,21 +221,21 @@ func TestGuidedTorpedoConfig(t *testing.T) {
 }
 
 // TestASWWeaponRangesAfterScaling 验证反潜武器射程在初始化 ÷2 后落在拍板格数。
-// 场景：2026-11-22 平衡值：美/英深弹架 2 格（4km）、日本 95 式 3 格（6km）、刺猬弹/RBU 4 格（8km）、Mk32 发射 Mk44 反潜鱼雷 8 格（16km）。
-// 预期：七艘代表舰的 MaxToSubmergedRange 精确等于 2/2/2/3/4/4/8，且 HasAntiSubWeapon=true；失败通常意味着配置公里数或初始化 Range/=2 换算被改错。
+// 场景：美/英深弹架 2 格（4km）、日本 95 式 3 格（6km）、刺猬弹/RBU 4 格（8km）、Mk32 反潜鱼雷 8 格（16km）、长滩 ASROC 10 格（20km）。
+// 预期：七艘代表舰的 MaxToSubmergedRange 精确等于 2/2/2/3/4/4/10，且 HasAntiSubWeapon=true；失败通常意味着配置公里数或初始化 Range/=2 换算被改错。
 // 覆盖：表驱动查 ShipMap 模板，用 1e-9 容差比较射程并检查反潜标记。
 func TestASWWeaponRangesAfterScaling(t *testing.T) {
 	cases := []struct {
 		ship string
 		want float64
 	}{
-		{"gurkha", 2},     // 英 Mk VII 深弹架：配置 4 km
-		{"porter", 2},     // 美 Mk 6 深弹架：配置 4 km
-		{"hammann", 2},    // 同上
-		{"shimakaze", 3},  // 日 95 式深弹架：配置 6 km
-		{"johnston", 4},   // 美 Mk 10 刺猬弹：配置 8 km
-		{"jiujiang", 4},   // RBU 反潜火箭：配置 8 km
-		{"long_beach", 8}, // Mk32 反潜鱼雷：配置 16 km
+		{"gurkha", 2},      // 英 Mk VII 深弹架：配置 4 km
+		{"porter", 2},      // 美 Mk 6 深弹架：配置 4 km
+		{"hammann", 2},     // 同上
+		{"shimakaze", 3},   // 日 95 式深弹架：配置 6 km
+		{"johnston", 4},    // 美 Mk 10 刺猬弹：配置 8 km
+		{"jiujiang", 4},    // RBU 反潜火箭：配置 8 km
+		{"long_beach", 10}, // ASROC 反潜火箭：配置 20 km（比 Mk32 的 8 格更远）
 	}
 	for _, tc := range cases {
 		ship, ok := objUnit.ShipMap[tc.ship]
@@ -699,5 +699,439 @@ func TestFritzXGuidedBombConfig(t *testing.T) {
 
 	if ordinary := objBullet.Map["GER/BB/1800/1942"]; ordinary != nil && ordinary.IsGuided() {
 		t.Fatal("GER/BB/1800/1942 should stay unguided")
+	}
+}
+
+// TestEveryConfiguredMissileHasDisplayImage 验证 bullets.json5 中每种导弹都能按型号名取到显示贴图。
+// 场景：导弹贴图按弹药 name 末段（如 RIM-2D）匹配，不再按口径共用；若图片命名写错或漏放，
+// drawShotBullets 会画出红色 NotFount 占位图。两个同口径但不同型号的导弹也必须各自有图。
+// 预期：遍历 BulletMap 中 type=missile 的弹，GetMissile(bullet.Name) 都不等于 NotFount；
+// 当前至少应命中 RIM-2D 的 RIM-2D.png。
+// 覆盖：以配置驱动全量检查，失败会打印弹药名；并显式确认 RIM-2D 型号已加载。
+func TestEveryConfiguredMissileHasDisplayImage(t *testing.T) {
+	checked := 0
+	for name, bullet := range objBullet.Map {
+		if bullet.Type != objBullet.TypeMissile {
+			continue
+		}
+		checked++
+		if img := bulletImg.GetMissile(bullet.Name); img == bulletImg.NotFount {
+			t.Fatalf("missile %q has no image asset", name)
+		}
+	}
+	if checked == 0 {
+		t.Fatal("no missile bullet configured")
+	}
+	if img := bulletImg.GetMissile("RIM-2D"); img == bulletImg.NotFount {
+		t.Fatal("RIM-2D missile image is missing")
+	}
+}
+
+// TestLongBeachMountsTerrierAndTalosMissiles 验证长滩按俯视图挂 2 座 Mk10 小猎犬、1 座 Mk12 黄铜骑士
+// 和 1 座 ASROC 反潜导弹，对空射程取防空导弹最大值，且黄铜骑士战斗部强于小猎犬。
+// 场景：ships.json5 的 missiles 漏写、Talos 没进 MissileLauncherMap，或 MaxToPlaneRange 仍停在 18 时，
+// 长滩在测试关里不会发射黄铜骑士，或者把它当小猎犬用。
+// 预期：HasMissile=true、Missiles 长度 4、MaxToPlaneRange=28（Talos 56/2）、MaxToSubmergedRange=10；
+// 对舰射程仍为 9；Mk10 反舰关闭、射程 18、双联装 2 发/15 秒；Mk12 反舰关闭、射程 28、2 发/15 秒；
+// RIM-8G damage=220 > RIM-2D 的 120。
+// 覆盖：读取 ShipMap["long_beach"]、MissileLauncherMap["US/Mk10/2/RIM-2D"] / ["US/Mk12/2/RIM-8G"]
+// 与 BulletMap 的两种导弹模板。
+func TestLongBeachMountsTerrierAndTalosMissiles(t *testing.T) {
+	ship, ok := objUnit.ShipMap["long_beach"]
+	if !ok {
+		t.Fatal("long_beach missing from ShipMap")
+	}
+	if !ship.Weapon.HasMissile {
+		t.Fatal("long_beach should be flagged as missile-capable")
+	}
+	if len(ship.Weapon.Missiles) != 4 {
+		t.Fatalf("long_beach missile mounts = %d, want 4", len(ship.Weapon.Missiles))
+	}
+	if math.Abs(ship.Weapon.MaxToSubmergedRange-10) > 1e-9 {
+		t.Fatalf("long_beach MaxToSubmergedRange = %v, want 10 (ASROC)", ship.Weapon.MaxToSubmergedRange)
+	}
+	if math.Abs(ship.Weapon.MaxToPlaneRange-28) > 1e-9 {
+		t.Fatalf("long_beach MaxToPlaneRange = %v, want 28 (Talos Mk12)", ship.Weapon.MaxToPlaneRange)
+	}
+	if math.Abs(ship.Weapon.MaxToShipRange-9) > 1e-9 {
+		t.Fatalf("long_beach MaxToShipRange = %v, want 9 (127mm main gun)", ship.Weapon.MaxToShipRange)
+	}
+
+	terrier, ok := objUnit.MissileLauncherMap["US/Mk10/2/RIM-2D"]
+	if !ok {
+		t.Fatal("US/Mk10/2/RIM-2D missing from MissileLauncherMap")
+	}
+	if !terrier.AntiAircraft || terrier.AntiShip {
+		t.Fatalf("Mk10 antiAircraft=%t antiShip=%t, want anti-air only", terrier.AntiAircraft, terrier.AntiShip)
+	}
+	if math.Abs(terrier.Range-18) > 1e-9 {
+		t.Fatalf("Mk10 range = %v, want 18", terrier.Range)
+	}
+	if math.Abs(terrier.BulletSpeed-0.25) > 1e-9 {
+		t.Fatalf("Mk10 speed = %v, want 0.25", terrier.BulletSpeed)
+	}
+	if terrier.BulletCount != 2 || math.Abs(terrier.ReloadTime-15) > 1e-9 {
+		t.Fatalf(
+			"Mk10 magazine/reload = %d/%v, want 2/15",
+			terrier.BulletCount, terrier.ReloadTime,
+		)
+	}
+
+	talos, ok := objUnit.MissileLauncherMap["US/Mk12/2/RIM-8G"]
+	if !ok {
+		t.Fatal("US/Mk12/2/RIM-8G missing from MissileLauncherMap")
+	}
+	if !talos.AntiAircraft || talos.AntiShip {
+		t.Fatalf("Mk12 antiAircraft=%t antiShip=%t, want anti-air only", talos.AntiAircraft, talos.AntiShip)
+	}
+	if math.Abs(talos.Range-28) > 1e-9 {
+		t.Fatalf("Mk12 range = %v, want 28", talos.Range)
+	}
+	if talos.BulletCount != 2 || math.Abs(talos.ReloadTime-15) > 1e-9 {
+		t.Fatalf(
+			"Mk12 magazine/reload = %d/%v, want 2/15",
+			talos.BulletCount, talos.ReloadTime,
+		)
+	}
+	if math.Abs(talos.BulletSpeed-0.2125) > 1e-9 {
+		t.Fatalf("Mk12 speed = %v, want 0.2125", talos.BulletSpeed)
+	}
+
+	terrierBullet := objBullet.Map["US/MSL/1962/RIM-2D"]
+	talosBullet := objBullet.Map["US/MSL/1959/RIM-8G"]
+	if talosBullet == nil || terrierBullet == nil {
+		t.Fatal("RIM-2D / RIM-8G bullet template missing")
+	}
+	if talosBullet.Damage <= terrierBullet.Damage {
+		t.Fatalf(
+			"RIM-8G damage = %v, want > RIM-2D %v",
+			talosBullet.Damage, terrierBullet.Damage,
+		)
+	}
+}
+
+// TestFiveInchMk12HasVTProximityFuze 验证 5"/38 Mk12 单装/双装模板具备对空近炸参数。
+// 场景：Mk12 一直是 antiAircraft=true 的高平两用炮，但缺 proximityRadius/blastRadius 时
+// Gun.applyAirburst 直接返回，炮弹只能靠直接撞上机身命中，对空几乎打不中。
+// 预期：两种模板都保留 antiAircraft=true，proximityRadius=0.20、blastRadius=0.32 且 blast > proximity；
+// 失败意味着配置回退成直射命中，或者近炸半径写反。
+// 覆盖：读取初始化后的 objUnit.GunMap，逐字段断言单装 US/127/38/MK12 与双装 US/127/38/2/MK12。
+func TestFiveInchMk12HasVTProximityFuze(t *testing.T) {
+	for _, name := range []string{"US/127/38/MK12", "US/127/38/2/MK12"} {
+		t.Run(name, func(t *testing.T) {
+			gun, ok := objUnit.GunMap[name]
+			if !ok {
+				t.Fatalf("%s missing from GunMap", name)
+			}
+			if !gun.AntiAircraft {
+				t.Fatalf("%s antiAircraft = false, want true", name)
+			}
+			if math.Abs(gun.ProximityRadius-0.20) > 1e-9 {
+				t.Fatalf("%s proximityRadius = %v, want 0.20", name, gun.ProximityRadius)
+			}
+			if math.Abs(gun.BlastRadius-0.32) > 1e-9 {
+				t.Fatalf("%s blastRadius = %v, want 0.32", name, gun.BlastRadius)
+			}
+			if gun.BlastRadius <= gun.ProximityRadius {
+				t.Fatalf(
+					"%s blastRadius %v must exceed proximityRadius %v",
+					name, gun.BlastRadius, gun.ProximityRadius,
+				)
+			}
+		})
+	}
+}
+
+// TestFiveInchMk12FiresAirburstShell 验证 Mk12 对空开火时写入近炸引信参数。
+// 场景：单装 Mk12 全向射界，舰在 (10,10)、敌机在正东 5 格；旧配置无 proximity/blast，
+// Gun.applyAirburst 会直接返回，炮弹只能直击命中。
+// 预期：至少产出一枚炮弹，TargetObjType=plane、HasAirburst=true、proximity=0.20、blast=0.32；
+// 失败意味着配置字段没有传到运行时炮弹，对空又退回直射判定。
+// 覆盖：objUnit.NewGun 从 GunMap 复制 Mk12，再走 Gun.Fire 的 applyAirburst 分支。
+func TestFiveInchMk12FiresAirburstShell(t *testing.T) {
+	oldSettings := config.G
+	config.G = config.NewDefaultGameSettings()
+	t.Cleanup(func() { config.G = oldSettings })
+
+	gun := objUnit.NewGun(
+		"US/127/38/MK12", 0,
+		objUnit.FiringArc{Start: 0, End: 360}, objUnit.FiringArc{Start: 0, End: 360},
+	)
+	ship := &objUnit.BattleShip{
+		Uid: "shooter", CurPos: objPos.NewR(10, 10), BelongPlayer: faction.HumanAlpha,
+	}
+	plane := &objUnit.Plane{
+		Uid: "target", CurPos: objPos.NewR(15, 10), BelongPlayer: faction.ComputerAlpha,
+	}
+
+	bullets := gun.Fire(ship, plane)
+	if len(bullets) == 0 {
+		t.Fatal("Mk12 produced no shell when firing at a plane")
+	}
+	bt := bullets[0]
+	if !bt.HasAirburst() {
+		t.Fatalf("shell HasAirburst = false, radius=%v", bt.BlastRadius)
+	}
+	if math.Abs(bt.ProximityRadius-0.20) > 1e-9 {
+		t.Fatalf("shell proximity = %v, want 0.20", bt.ProximityRadius)
+	}
+	if math.Abs(bt.BlastRadius-0.32) > 1e-9 {
+		t.Fatalf("shell blast = %v, want 0.32", bt.BlastRadius)
+	}
+}
+
+// TestLongBeachASROCMountAndSonar 验证长滩按俯视图挂 ASROC 八联装、声呐 9 格，
+// 反潜射程 10 格，且 ASROC 只反潜不反舰。
+// 场景：长滩是 1961 年核动力巡洋舰，声呐应强于二战驱逐舰（7 格）但不能超过
+// 自身 ASROC 射程（10 格）；若仍套巡洋舰 4 格基数，反潜导弹还没看到潜艇就先进入射程。
+// 预期：NewShip 后 SonarRange=9；Rockets 长度 1；MaxToSubmergedRange=10；
+// HasAntiSubWeapon=true；ASROC 发射器 antiSubmarine=true、antiShip=false、Range=10；
+// 弹药 CanHitSubmerged=true。
+// 覆盖：ShipMap/NewShip 的声呐字段、Weapon.Rockets 与 MaxToSubmergedRange，
+// RocketLauncherMap["US/Mk16/8/ASROC"] 及 BulletMap["US/RB/420/1961/ASROC"]。
+func TestLongBeachASROCMountAndSonar(t *testing.T) {
+	generator := objUnit.NewShipUidGenerator(faction.HumanAlpha)
+	ship := objUnit.NewShip(
+		generator, "long_beach", objPos.NewR(10, 10), 0, faction.HumanAlpha,
+	)
+	if math.Abs(ship.SonarRange()-9) > 1e-9 {
+		t.Fatalf("long_beach sonar = %v, want 9", ship.SonarRange())
+	}
+	asrocMounts := 0
+	for _, missile := range ship.Weapon.Missiles {
+		if missile.AntiSubmarine {
+			asrocMounts++
+		}
+	}
+	if asrocMounts != 1 {
+		t.Fatalf("long_beach ASROC missile mounts = %d, want 1", asrocMounts)
+	}
+	if math.Abs(ship.Weapon.MaxToSubmergedRange-10) > 1e-9 {
+		t.Fatalf("long_beach MaxToSubmergedRange = %v, want 10", ship.Weapon.MaxToSubmergedRange)
+	}
+	if !ship.Weapon.HasAntiSubWeapon {
+		t.Fatal("long_beach should be flagged as anti-submarine capable")
+	}
+
+	asroc, ok := objUnit.MissileLauncherMap["US/Mk16/8/ASROC"]
+	if !ok {
+		t.Fatal("US/Mk16/8/ASROC missing from MissileLauncherMap")
+	}
+	if !asroc.AntiSubmarine || asroc.AntiShip || asroc.AntiAircraft {
+		t.Fatalf(
+			"ASROC antiSub=%t antiShip=%t antiAir=%t, want anti-sub only",
+			asroc.AntiSubmarine, asroc.AntiShip, asroc.AntiAircraft,
+		)
+	}
+	if math.Abs(asroc.Range-10) > 1e-9 {
+		t.Fatalf("ASROC range = %v, want 10", asroc.Range)
+	}
+	if asroc.BulletCount != 8 || asroc.ShotInterval <= 0 {
+		t.Fatalf(
+			"ASROC magazine = %d rounds / interval %v, want 8 / >0",
+			asroc.BulletCount, asroc.ShotInterval,
+		)
+	}
+	if math.Abs(asroc.BulletSpeed-0.07875) > 1e-9 {
+		t.Fatalf("ASROC speed = %v, want 0.07875", asroc.BulletSpeed)
+	}
+	if math.Abs(asroc.ReloadTime-60) > 1e-9 {
+		t.Fatalf("ASROC reload = %v, want 60", asroc.ReloadTime)
+	}
+	bullet := objBullet.Map["US/MSL/1961/ASROC"]
+	if bullet == nil || bullet.Type != objBullet.TypeMissile || !bullet.CanHitSubmerged() {
+		t.Fatal("ASROC should be a missile that can hit submerged submarines")
+	}
+}
+
+// TestASROCFiresAtSubmergedSubmarine 验证 ASROC 导弹发射器只对潜艇开火，且生成的导弹能命中水下目标。
+// 场景：长滩的 ASROC 八联装对 5 格外的下潜潜艇；若按普通火箭处理，会因目标不是水面舰而拒射，
+// 或生成的弹药 CanHitSubmerged=false，打中也不结算。
+// 预期：Fire 返回 1 枚导弹，TargetUID 指向潜艇，弹药 CanHitSubmerged=true；
+// 对同距离的水面舰 Fire 返回 0（纯反潜武器不朝水面舰倾泻）。
+// 覆盖：NewMissileLauncher 从 MissileLauncherMap 复制 ASROC、MissileLauncher.Fire 的反潜分支、
+// Bullet.CanHitSubmerged 与 Submerged 目标判定。
+func TestASROCFiresAtSubmergedSubmarine(t *testing.T) {
+	oldSettings := config.G
+	config.G = config.NewDefaultGameSettings()
+	t.Cleanup(func() { config.G = oldSettings })
+
+	launcher := objUnit.NewMissileLauncher(
+		"US/Mk16/8/ASROC", 0,
+		objUnit.FiringArc{Start: 0, End: 360}, objUnit.FiringArc{Start: 0, End: 360},
+	)
+	shooter := &objUnit.BattleShip{
+		Uid: "long_beach", CurHP: 16600, Length: 220, Width: 22,
+		CurPos: objPos.NewR(10, 10), BelongPlayer: faction.HumanAlpha,
+	}
+	sub := &objUnit.BattleShip{
+		Uid: "i_168", Type: objUnit.ShipTypeSubmarine, CurHP: 1000, Length: 100, Width: 8,
+		CurPos: objPos.NewR(15, 10), BelongPlayer: faction.ComputerAlpha,
+		Submarine: objUnit.SubmarineState{DiveState: objUnit.DiveStateSubmerged},
+	}
+	bullets := launcher.Fire(shooter, sub)
+	if len(bullets) != 1 {
+		t.Fatalf("ASROC fired %d missiles at submerged sub, want 1", len(bullets))
+	}
+	if bullets[0].TargetUID != sub.Uid {
+		t.Fatalf("ASROC target = %q, want %q", bullets[0].TargetUID, sub.Uid)
+	}
+	if !bullets[0].CanHitSubmerged() {
+		t.Fatal("ASROC bullet should be able to hit submerged submarines")
+	}
+
+	surface := &objUnit.BattleShip{
+		Uid: "liberty", Type: objUnit.ShipTypeCargo, CurHP: 1000, Length: 100, Width: 14,
+		CurPos: objPos.NewR(15, 10), BelongPlayer: faction.ComputerAlpha,
+	}
+	if got := launcher.Fire(shooter, surface); len(got) != 0 {
+		t.Fatalf("ASROC fired %d missiles at a surface ship, want 0", len(got))
+	}
+}
+
+// TestMissileDisplayNamesComeFromConfig 验证导弹中文/英文/日文显示名来自 bullets.json5 的 displayNames，
+// 不在战报代码里按型号写 if。
+// 场景：ASROC 的中文必须显示“阿斯洛克”而不是型号代码；RIM-8G 显示“黄铜骑士”。
+// 预期：ASROC 在 zh-Hans / en / ja 下分别为“阿斯洛克”/“ASROC”/“アスロック”；
+// RIM-8G 在 zh-Hans 下为“黄铜骑士”；未配置语言回退 zh-Hans；未知弹药回退型号名。
+// 覆盖：objBullet.DisplayName 的语言键查表、zh-Hans 回退与 ModelName 兜底。
+func TestMissileDisplayNamesComeFromConfig(t *testing.T) {
+	cases := []struct {
+		name string
+		lang string
+		want string
+	}{
+		{"US/MSL/1961/ASROC", "zh-Hans", "阿斯洛克"},
+		{"US/MSL/1961/ASROC", "en", "ASROC"},
+		{"US/MSL/1961/ASROC", "ja", "アスロック"},
+		{"US/MSL/1959/RIM-8G", "zh-Hans", "黄铜骑士"},
+		{"US/MSL/1962/RIM-2D", "zh-Hans", "小猎犬"},
+		{"US/MSL/1961/ASROC", "unknown-lang", "阿斯洛克"},
+		{"US/NOT/CONFIGURED", "zh-Hans", "CONFIGURED"},
+	}
+	for _, tc := range cases {
+		if got := objBullet.DisplayName(tc.name, tc.lang); got != tc.want {
+			t.Fatalf("DisplayName(%q, %q) = %q, want %q", tc.name, tc.lang, got, tc.want)
+		}
+	}
+}
+
+// TestRATMissileConfig 验证 RAT 是早期反潜导弹，射程/威力低于 ASROC，且只反潜不反舰。
+// 场景：Scheme D 的 1x2 RAT 是 ASROC 前身；若沿用 10 格 / 900 伤害，会把早期实验武器
+// 做成缩小版 ASROC，和史实/RAT-C 的短射程不符。
+// 预期：US/MSL/1958/RAT 为 TypeMissile、antiSubmarine=true、damage=600；
+// 发射器 antiSubmarine=true、antiShip/antiAircraft=false、Range=6、BulletSpeed=0.075；
+// DisplayName= RAT，且 GetMissile("RAT") 有图。
+// 覆盖：BulletMap、MissileLauncherMap、GetMissile 与 DisplayName 的配置断言。
+func TestRATMissileConfig(t *testing.T) {
+	bt := objBullet.Map["US/MSL/1958/RAT"]
+	if bt == nil {
+		t.Fatal("RAT bullet missing")
+	}
+	if bt.Type != objBullet.TypeMissile || !bt.CanHitSubmerged() {
+		t.Fatalf("RAT type=%q canHitSub=%t, want missile anti-sub", bt.Type, bt.CanHitSubmerged())
+	}
+	if bt.Damage >= objBullet.Map["US/MSL/1961/ASROC"].Damage {
+		t.Fatalf("RAT damage %v should be lower than ASROC", bt.Damage)
+	}
+	if display := objBullet.DisplayName(bt.Name, "zh-Hans"); display != "RAT" {
+		t.Fatalf("RAT display = %q, want RAT", display)
+	}
+	if img := bulletImg.GetMissile("RAT"); img == bulletImg.NotFount {
+		t.Fatal("RAT missile image is missing")
+	}
+
+	launcher := objUnit.MissileLauncherMap["US/Mk4/2/RAT"]
+	if launcher == nil {
+		t.Fatal("RAT launcher missing")
+	}
+	if !launcher.AntiSubmarine || launcher.AntiShip || launcher.AntiAircraft {
+		t.Fatalf(
+			"RAT antiSub=%t antiShip=%t antiAir=%t, want anti-sub only",
+			launcher.AntiSubmarine, launcher.AntiShip, launcher.AntiAircraft,
+		)
+	}
+	if math.Abs(launcher.Range-6) > 1e-9 {
+		t.Fatalf("RAT range = %v, want 6", launcher.Range)
+	}
+	if math.Abs(launcher.BulletSpeed-0.075) > 1e-9 {
+		t.Fatalf("RAT speed = %v, want 0.075", launcher.BulletSpeed)
+	}
+	if launcher.BulletCount != 2 || launcher.ShotInterval <= 0 {
+		t.Fatalf(
+			"RAT magazine = %d rounds / interval %v, want 2 / >0",
+			launcher.BulletCount, launcher.ShotInterval,
+		)
+	}
+	if math.Abs(launcher.ReloadTime-15) > 1e-9 {
+		t.Fatalf("RAT reload = %v, want 15", launcher.ReloadTime)
+	}
+}
+
+// TestLongBeachSchemeDWeapons 验证 D 型按俯视图改为 2 门 5"/54 Mk18、2 座 Terrier + 1 座 RAT，
+// 声呐 6 格与 RAT 6 格射程匹配。
+// 场景：D 型是 1950 年代驱逐领舰方案，史实武备为 2x1 127mm/54 Mk18、2x2 RIM-2 Terrier、
+// 1x2 RAT、2x3 324mm 鱼雷；若沿用 5"/38 或漏挂 RAT，游戏里既没有导弹也没有反潜弹。
+// 预期：NewShip 后 MainGuns 长度 2 且都是 Mk18；Missiles 长度 3（2 Mk10 + 1 RAT）；
+// Torpedoes 长度 2；SonarRange=6；MaxToSubmergedRange=8（RAT 6 / Mk32 8 取大）；HasAntiSubWeapon=true。
+// 覆盖：ShipMap["long_beach_scheme_D"] 与 GunMap/MissileLauncherMap 的挂载数量、型号和射程。
+func TestLongBeachSchemeDWeapons(t *testing.T) {
+	generator := objUnit.NewShipUidGenerator(faction.HumanAlpha)
+	ship := objUnit.NewShip(
+		generator, "long_beach_scheme_D", objPos.NewR(10, 10), 0, faction.HumanAlpha,
+	)
+	if len(ship.Weapon.MainGuns) != 2 {
+		t.Fatalf("D main guns = %d, want 2", len(ship.Weapon.MainGuns))
+	}
+	for _, gun := range ship.Weapon.MainGuns {
+		if gun.Name != "US/127/54/MK18" {
+			t.Fatalf("D main gun = %q, want US/127/54/MK18", gun.Name)
+		}
+	}
+	if len(ship.Weapon.Missiles) != 3 {
+		t.Fatalf("D missile mounts = %d, want 3", len(ship.Weapon.Missiles))
+	}
+	terriers, rats := 0, 0
+	for _, missile := range ship.Weapon.Missiles {
+		switch missile.Name {
+		case "US/Mk10/2/RIM-2D":
+			terriers++
+		case "US/Mk4/2/RAT":
+			rats++
+		default:
+			t.Fatalf("unexpected D missile mount %q", missile.Name)
+		}
+	}
+	if terriers != 2 || rats != 1 {
+		t.Fatalf("D Terrier/RAT = %d/%d, want 2/1", terriers, rats)
+	}
+	if len(ship.Weapon.Torpedoes) != 2 {
+		t.Fatalf("D torpedo mounts = %d, want 2", len(ship.Weapon.Torpedoes))
+	}
+	if math.Abs(ship.SonarRange()-6) > 1e-9 {
+		t.Fatalf("D sonar = %v, want 6", ship.SonarRange())
+	}
+	if math.Abs(ship.Weapon.MaxToSubmergedRange-8) > 1e-9 {
+		t.Fatalf("D MaxToSubmergedRange = %v, want 8 (Mk32 torpedo)", ship.Weapon.MaxToSubmergedRange)
+	}
+	if !ship.Weapon.HasAntiSubWeapon {
+		t.Fatal("D should be flagged as anti-submarine capable")
+	}
+}
+
+// TestMissilesDoNotConfigureCaliber 验证导弹配置不再写 diameter，型号就是唯一身份。
+// 场景：VLS 之前导弹专架专用，口径对发射架和弹体都没有配置意义；旧配置把
+// 340/720/420/324 这些口径塞进弹名和 diameter，既没有玩法作用，也容易误导。
+// 预期：BulletMap 中所有 type=missile 的弹药 Diameter 都是 0；失败说明又给导弹
+// 填了口径，应该改用 antiAirHitChance / proximityRadius / blastRadius 等导弹参数。
+// 覆盖：遍历 BulletMap 的全部 missile，断言 Diameter==0，覆盖 RIM-2D/8G/ASROC/RAT。
+func TestMissilesDoNotConfigureCaliber(t *testing.T) {
+	for name, bullet := range objBullet.Map {
+		if bullet.Type != objBullet.TypeMissile {
+			continue
+		}
+		if bullet.Diameter != 0 {
+			t.Fatalf("missile %q has diameter %d, want 0 (model-only)", name, bullet.Diameter)
+		}
 	}
 }

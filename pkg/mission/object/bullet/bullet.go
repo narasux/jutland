@@ -3,6 +3,8 @@ package bullet
 import (
 	"log"
 	"math"
+	"path"
+	"strings"
 
 	"github.com/hajimehoshi/ebiten/v2"
 
@@ -27,6 +29,8 @@ const (
 	TypeBomb Type = "bomb"
 	// TypeRocket 火箭弹
 	TypeRocket Type = "rocket"
+	// TypeMissile 导弹（制导，可追踪舰船或飞机）
+	TypeMissile Type = "missile"
 	// TypeLaser 镭射
 	TypeLaser Type = "laser"
 	// TypeRam 撞击事件载体：不飞行，只用于复用伤害结算与战报链路
@@ -82,10 +86,15 @@ type Bullet struct {
 	Name string `json:"name"`
 	// 弹药类型
 	Type Type `json:"type"`
-	// 口径
+	// 口径（炮弹/鱼雷/深弹用；导弹不配置口径，按型号专用）
 	Diameter int `json:"diameter"`
 	// PenetrationMM 运行时穿深，默认由口径折算；穿甲开关关闭时不参与伤害。
 	PenetrationMM float64 `json:"-"`
+	// DisplayNames 按语言代码的显示名，用于战报/UI；不参与战斗计算。
+	// 例如 ASROC: {"zh-Hans": "阿斯洛克", "en": "ASROC"}。
+	DisplayNames map[string]string `json:"displayNames"`
+	// 防空导弹对空命中率；导弹不按口径推导，0 表示走通用口径逻辑
+	AntiAirHitChance float64 `json:"antiAirHitChance"`
 	// 伤害数值
 	Damage float64 `json:"damage"`
 	// 暴击概率（理论上口径越大越容易被暴击，但是暴击率不应该太高）
@@ -143,8 +152,13 @@ type Bullet struct {
 	BlastRadius float64
 	// 制导参数（来自弹药模板，nil 表示无制导）
 	Guidance *Guidance `json:"guidance"`
-	// 制导目标战舰 uid（仅制导弹药）
+	// Fuel 导弹剩余燃料（拍）；<=0 表示旧弹药/不限制燃料。
+	// 直飞每拍消耗 1，转弯按转角额外消耗；耗尽后不再制导，只惯性飞行到寿命结束。
+	Fuel float64 `json:"-"`
+	// 制导目标战舰 uid（仅制导鱼雷）
 	TargetShipUid string `json:"-"`
+	// 制导目标飞机 uid（仅舰载防空导弹）
+	TargetPlaneUid string `json:"-"`
 	// 反鱼雷弹药锁定的鱼雷；只有 TargetObjType == TypeTorpedo 的炮弹会用到
 	TargetTorpedo *Bullet `json:"-"`
 	// AntiTorpedoChance 反鱼雷炮弹的单发引爆概率，发射时由发射舰火控写入；
@@ -166,6 +180,8 @@ func (b *Bullet) CanHitSubmerged() bool {
 		return b.AntiSubmarine
 	case TypeTorpedo:
 		return b.AntiSubmarine || b.SubmarineLaunched
+	case TypeMissile:
+		return b.AntiSubmarine
 	default:
 		return false
 	}
@@ -177,6 +193,35 @@ func (b *Bullet) IsASWRocket() bool {
 }
 
 // IsGuided 是否制导弹药
+
+// DisplayName 按语言返回弹药显示名；缺省回退 zh-Hans，再回退型号名。
+func DisplayName(name, lang string) string {
+	bullet, ok := Map[name]
+	if ok && bullet != nil {
+		if display := bullet.DisplayNames[lang]; display != "" {
+			return display
+		}
+		if display := bullet.DisplayNames["zh-Hans"]; display != "" {
+			return display
+		}
+	}
+	return ModelName(name)
+}
+
+// ModelName 返回弹药型号名（配置名最后一段），用于战报显示。
+// 例如 US/MSL/1962/RIM-2D -> RIM-2D；空配置返回空串。
+func ModelName(name string) string {
+	name = strings.TrimSpace(name)
+	if name == "" {
+		return ""
+	}
+	model := path.Base(name)
+	if model == "." || model == "/" {
+		return ""
+	}
+	return model
+}
+
 func (b *Bullet) IsGuided() bool {
 	return b.Guidance != nil
 }
@@ -285,7 +330,7 @@ func (b *Bullet) GenTrails() []*trail.Trail {
 	if b.HitObjType != object.TypeNone {
 		return nil
 	}
-	if b.Type == TypeRocket {
+	if b.Type == TypeRocket || b.Type == TypeMissile {
 		return b.genRocketTrails()
 	}
 	// 深水炸弹没有尾迹，避免在海上画出投弹落点
@@ -318,7 +363,7 @@ func (b *Bullet) GenTrails() []*trail.Trail {
 	}
 }
 
-// genRocketTrails 每 3 拍留一个圆点，尾焰和灰烟交替。
+// genRocketTrails 每 3 拍留一个圆点，尾焰和灰烟交替；导弹共用尾焰表现。
 func (b *Bullet) genRocketTrails() []*trail.Trail {
 	if b.ForwardAge <= 1 || b.ForwardAge%rocketTrailInterval != 0 {
 		return nil
@@ -411,8 +456,8 @@ func CanHitSubmergedByName(name string) bool {
 	return false
 }
 
-// GetImg 获取弹药图片
-func GetImg(btType Type, diameter int) *ebiten.Image {
+// GetImg 获取弹药图片；导弹按型号名取图，其余类型按口径共用。
+func GetImg(btType Type, btName string, diameter int) *ebiten.Image {
 	switch btType {
 	case TypeShell:
 		return bulletImg.GetShell(diameter)
@@ -422,6 +467,8 @@ func GetImg(btType Type, diameter int) *ebiten.Image {
 		return bulletImg.GetBomb(diameter)
 	case TypeRocket:
 		return bulletImg.GetRocket(diameter)
+	case TypeMissile:
+		return bulletImg.GetMissile(btName)
 	case TypeDepthCharge:
 		return bulletImg.GetDepthCharge(diameter)
 	case TypeLaser:
@@ -435,7 +482,7 @@ func GetImgOf(b *Bullet) *ebiten.Image {
 	if b.IsASWRocket() {
 		return bulletImg.GetDepthCharge(b.Diameter)
 	}
-	return GetImg(b.Type, b.Diameter)
+	return GetImg(b.Type, b.Name, b.Diameter)
 }
 
 var BulletImgWidthMap = map[string]int{}
@@ -445,7 +492,7 @@ func GetImgWidth(btName string, btType Type, diameter int) int {
 	if width, ok := BulletImgWidthMap[btName]; ok {
 		return width
 	}
-	width := GetImg(btType, diameter).Bounds().Dx()
+	width := GetImg(btType, btName, diameter).Bounds().Dx()
 	BulletImgWidthMap[btName] = width
 	return width
 }

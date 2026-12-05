@@ -1,0 +1,315 @@
+package unit
+
+import (
+	"math"
+	"testing"
+
+	"github.com/narasux/jutland/pkg/config"
+	"github.com/narasux/jutland/pkg/mission/faction"
+	"github.com/narasux/jutland/pkg/mission/object"
+	objBullet "github.com/narasux/jutland/pkg/mission/object/bullet"
+	objPos "github.com/narasux/jutland/pkg/mission/object/position"
+)
+
+// TestMissileLauncherFireRecordsPlaneTarget 验证防空导弹发射时记录飞机目标与追踪点，
+// 且一次装填只发射一枚。
+// 场景：导弹发射装置射程 18、弹速 0.2、装填 20s，目标是正北 6 格外沿 180° 航向迎面飞来的飞机；
+// 弹药模板带 pursuit 制导。
+// 预期：首发生成 1 枚弹，TargetObjType=plane、TargetPlaneUid=飞机 Uid、GuidePos=飞机当前位置、
+// Life=int(18/0.2×1.5)+5=140；未装填完前再次 Fire 返回 0 枚。
+// 覆盖：MissileLauncher.Fire 的目标类型分支、制导字段写入、寿命折算与 Reloaded 门槛。
+func TestMissileLauncherFireRecordsPlaneTarget(t *testing.T) {
+	oldSettings := config.G
+	config.G = config.NewDefaultGameSettings()
+	t.Cleanup(func() { config.G = oldSettings })
+
+	const bulletName = "test-aa-missile"
+	oldBullet, hadBullet := objBullet.Map[bulletName]
+	objBullet.Map[bulletName] = &objBullet.Bullet{
+		Type:     objBullet.TypeMissile,
+		Damage:   120,
+		Guidance: &objBullet.Guidance{Mode: objBullet.GuidanceModePursuit, TurnRate: 240},
+	}
+	t.Cleanup(func() {
+		if hadBullet {
+			objBullet.Map[bulletName] = oldBullet
+		} else {
+			delete(objBullet.Map, bulletName)
+		}
+	})
+
+	shooter := &BattleShip{
+		Uid:          "shooter",
+		CurHP:        100,
+		Length:       128,
+		Width:        12.8,
+		CurPos:       objPos.NewR(10, 10),
+		BelongPlayer: faction.HumanAlpha,
+	}
+	target := &Plane{
+		Uid:          "target-plane",
+		CurHP:        40,
+		TotalHP:      40,
+		Length:       10,
+		Width:        10,
+		CurPos:       objPos.NewR(10, 4),
+		CurRotation:  180,
+		CurSpeed:     0.06,
+		BelongPlayer: faction.ComputerAlpha,
+	}
+	launcher := &MissileLauncher{
+		Name:           "test-launcher",
+		BulletName:     bulletName,
+		ReloadTime:     20,
+		Range:          18,
+		BulletSpeed:    0.2,
+		AntiAircraft:   true,
+		RightFiringArc: FiringArc{Start: 0, End: 180},
+		LeftFiringArc:  FiringArc{Start: 180, End: 360},
+	}
+
+	bullets := launcher.Fire(shooter, target)
+	if len(bullets) != 1 {
+		t.Fatalf("fired %d bullets, want 1", len(bullets))
+	}
+	bt := bullets[0]
+	if bt.TargetObjType != object.TypePlane || bt.TargetPlaneUid != target.Uid {
+		t.Fatalf("target plane uid = %q, want %q", bt.TargetPlaneUid, target.Uid)
+	}
+	if bt.GuidePos != target.CurPos {
+		t.Fatalf("guide pos = %v, want %v", bt.GuidePos, target.CurPos)
+	}
+	if wantLife := int(18/0.2*homingLifeRatio) + 5; bt.Life != wantLife {
+		t.Fatalf("life = %d, want %d", bt.Life, wantLife)
+	}
+	if bt.WeaponName != launcher.Name {
+		t.Fatalf("weapon name = %q, want %q", bt.WeaponName, launcher.Name)
+	}
+	if again := launcher.Fire(shooter, target); len(again) != 0 {
+		t.Fatalf("reloaded too early: fired %d bullets, want 0", len(again))
+	}
+}
+
+// TestMissileLauncherRejectsShipTargetWhenAntiAircraftOnly 验证只防空不反舰的发射装置
+// 不会朝舰船开火。
+// 场景：同一座 AntiAircraft=true、AntiShip=false 的发射装置，目标换成射程内的驱逐舰。
+// 预期：Fire 返回 0 枚，且不消耗装填（随后对飞机仍可立即发射）。
+// 覆盖：MissileLauncher.IsAvailableAntiType 的舰船分支。
+func TestMissileLauncherRejectsShipTargetWhenAntiAircraftOnly(t *testing.T) {
+	oldSettings := config.G
+	config.G = config.NewDefaultGameSettings()
+	t.Cleanup(func() { config.G = oldSettings })
+
+	const bulletName = "test-aa-only-missile"
+	oldBullet, hadBullet := objBullet.Map[bulletName]
+	objBullet.Map[bulletName] = &objBullet.Bullet{Type: objBullet.TypeMissile}
+	t.Cleanup(func() {
+		if hadBullet {
+			objBullet.Map[bulletName] = oldBullet
+		} else {
+			delete(objBullet.Map, bulletName)
+		}
+	})
+
+	shooter := &BattleShip{Uid: "shooter", CurPos: objPos.NewR(10, 10), Length: 128}
+	enemyShip := &BattleShip{Uid: "enemy", CurPos: objPos.NewR(10, 16), BelongPlayer: faction.ComputerAlpha}
+	launcher := &MissileLauncher{
+		BulletName:     bulletName,
+		ReloadTime:     20,
+		Range:          18,
+		BulletSpeed:    0.2,
+		AntiAircraft:   true,
+		RightFiringArc: FiringArc{Start: 0, End: 180},
+		LeftFiringArc:  FiringArc{Start: 180, End: 360},
+	}
+
+	if got := launcher.Fire(shooter, enemyShip); len(got) != 0 {
+		t.Fatalf("anti-air-only launcher fired at a ship: %d bullets", len(got))
+	}
+	if !launcher.Reloaded() {
+		t.Fatalf("rejected shot consumed reload")
+	}
+}
+
+// TestMissileLauncherClampsLaunchBearingToArc 验证目标在射界外时，发射架把初始朝向夹到最近射界边缘，
+// 导弹仍会出管并锁定目标，而不是直接拒射。
+// 场景：舰朝北、飞机在正北 6 格；发射架只有左射界 [90,180]（东到南），正北完全在射界外。
+// 预期：Fire 仍返回 1 枚弹，弹初始 Rotation 夹到 90°，TargetPlaneUid 仍指向该飞机；
+// 失败意味着目标在射界外仍然被直接拒射，或导弹朝目标而不是射界边缘出管。
+// 覆盖：nearestArcAngle 的最近边缘选择、Fire 的夹紧发射分支与 90% 射程门限。
+func TestMissileLauncherClampsLaunchBearingToArc(t *testing.T) {
+	oldSettings := config.G
+	config.G = config.NewDefaultGameSettings()
+	t.Cleanup(func() { config.G = oldSettings })
+
+	const bulletName = "test-clamp-missile"
+	oldBullet, hadBullet := objBullet.Map[bulletName]
+	objBullet.Map[bulletName] = &objBullet.Bullet{
+		Type:     objBullet.TypeMissile,
+		Damage:   120,
+		Guidance: &objBullet.Guidance{Mode: objBullet.GuidanceModePursuit, TurnRate: 240},
+	}
+	t.Cleanup(func() {
+		if hadBullet {
+			objBullet.Map[bulletName] = oldBullet
+		} else {
+			delete(objBullet.Map, bulletName)
+		}
+	})
+
+	shooter := &BattleShip{
+		Uid: "shooter", CurHP: 100, Length: 128, Width: 12.8,
+		CurPos: objPos.NewR(10, 10), BelongPlayer: faction.HumanAlpha,
+	}
+	target := &Plane{
+		Uid: "target-plane", CurHP: 40, TotalHP: 40, Length: 10, Width: 10,
+		CurPos: objPos.NewR(10, 4), BelongPlayer: faction.ComputerAlpha,
+	}
+	launcher := &MissileLauncher{
+		Name: "test-clamp-launcher", BulletName: bulletName,
+		ReloadTime: 20, Range: 18, BulletSpeed: 0.2, AntiAircraft: true,
+		RightFiringArc: FiringArc{Start: 0, End: 0},
+		LeftFiringArc:  FiringArc{Start: 90, End: 180},
+	}
+
+	bullets := launcher.Fire(shooter, target)
+	if len(bullets) != 1 {
+		t.Fatalf("fired %d bullets, want 1", len(bullets))
+	}
+	if math.Abs(bullets[0].Rotation-90) > 1e-9 {
+		t.Fatalf("launch rotation = %v, want 90 (nearest arc edge)", bullets[0].Rotation)
+	}
+	if bullets[0].TargetPlaneUid != target.Uid {
+		t.Fatalf("target plane uid = %q, want %q", bullets[0].TargetPlaneUid, target.Uid)
+	}
+}
+
+// TestMissileLauncherWaitsForNinetyPercentRange 验证目标超过 90% 标称射程时发射架压火，
+// 进入 90% 才发射，给末段转弯留燃料。
+// 场景：射程 18 格；飞机先从正北 17 格（94%）靠近到 10 格（56%），发射架全向。
+// 预期：17 格时 Fire 返回 0；10 格时返回 1 枚；失败意味着仍在最大射程边缘就把燃料打光。
+// 覆盖：Fire 的 LaunchRangeRatio 默认 0.9、距离门限与全向射界。
+func TestMissileLauncherWaitsForNinetyPercentRange(t *testing.T) {
+	oldSettings := config.G
+	config.G = config.NewDefaultGameSettings()
+	t.Cleanup(func() { config.G = oldSettings })
+
+	const bulletName = "test-envelope-missile"
+	oldBullet, hadBullet := objBullet.Map[bulletName]
+	objBullet.Map[bulletName] = &objBullet.Bullet{
+		Type:     objBullet.TypeMissile,
+		Damage:   120,
+		Guidance: &objBullet.Guidance{Mode: objBullet.GuidanceModePursuit, TurnRate: 240},
+	}
+	t.Cleanup(func() {
+		if hadBullet {
+			objBullet.Map[bulletName] = oldBullet
+		} else {
+			delete(objBullet.Map, bulletName)
+		}
+	})
+
+	shooter := &BattleShip{
+		Uid: "shooter", CurHP: 100, Length: 128, Width: 12.8,
+		CurPos: objPos.NewR(10, 10), BelongPlayer: faction.HumanAlpha,
+	}
+	target := &Plane{
+		Uid: "target-plane", CurHP: 40, TotalHP: 40, Length: 10, Width: 10,
+		CurPos: objPos.NewR(10, -7), BelongPlayer: faction.ComputerAlpha,
+	}
+	launcher := &MissileLauncher{
+		Name: "test-envelope-launcher", BulletName: bulletName,
+		ReloadTime: 20, Range: 18, BulletSpeed: 0.2, AntiAircraft: true,
+		RightFiringArc: FiringArc{Start: 0, End: 180},
+		LeftFiringArc:  FiringArc{Start: 180, End: 360},
+	}
+
+	if bullets := launcher.Fire(shooter, target); len(bullets) != 0 {
+		t.Fatalf("fired %d bullets at 94%% range, want 0", len(bullets))
+	}
+	target.CurPos = objPos.NewR(10, 0)
+	if bullets := launcher.Fire(shooter, target); len(bullets) != 1 {
+		t.Fatalf("fired %d bullets at 56%% range, want 1", len(bullets))
+	}
+}
+
+// TestMissileLauncherMagazineFiresAllBeforeReload 验证多联装导弹发射架会先打空整个弹仓，
+// 再进入 reloadTime 装填，而不是每发都重新装填。
+// 场景：弹仓容量 8（ASROC）和 2（RAT 双联装），同一拍/同一次装填内连续发射；
+// 旧行为每发后 ReloadStartTick 立即置位，第二发要等 20~30 秒。
+// 预期：容量 8 时连续 8 次 Fire 都返回 1 枚；第 8 发后 Reloaded=false、
+// ShotCountBeforeReload 归零且 ReloadStartTick 指向第 8 发；装填时间走完前仍 false，
+// 走完后 true；容量 2 时第 2 发后才进入装填。
+// 覆盖：表驱动 8/2 两种容量、Fire 的 ShotCount 增量与满仓重置、Reloaded 的
+// 装填门槛和弹仓剩余弹判定。
+func TestMissileLauncherMagazineFiresAllBeforeReload(t *testing.T) {
+	oldSettings := config.G
+	config.G = config.NewDefaultGameSettings()
+	t.Cleanup(func() { config.G = oldSettings })
+	oldTick := SimTick()
+	t.Cleanup(func() { SetSimTick(oldTick) })
+
+	const bulletName = "test-magazine-missile"
+	oldBullet, hadBullet := objBullet.Map[bulletName]
+	objBullet.Map[bulletName] = &objBullet.Bullet{
+		Type:     objBullet.TypeMissile,
+		Damage:   120,
+		Guidance: &objBullet.Guidance{Mode: objBullet.GuidanceModePursuit, TurnRate: 240},
+	}
+	t.Cleanup(func() {
+		if hadBullet {
+			objBullet.Map[bulletName] = oldBullet
+		} else {
+			delete(objBullet.Map, bulletName)
+		}
+	})
+
+	shooter := &BattleShip{
+		Uid: "shooter", CurHP: 100, Length: 128, Width: 12.8,
+		CurPos: objPos.NewR(10, 10), BelongPlayer: faction.HumanAlpha,
+	}
+	target := &Plane{
+		Uid: "target-plane", CurHP: 40, TotalHP: 40, Length: 10, Width: 10,
+		CurPos: objPos.NewR(10, 4), BelongPlayer: faction.ComputerAlpha,
+	}
+
+	for _, capacity := range []int{8, 2} {
+		SetSimTick(100)
+		launcher := &MissileLauncher{
+			Name: "test-magazine", BulletName: bulletName,
+			BulletCount: capacity, ShotInterval: 0, ReloadTime: 30,
+			Range: 18, BulletSpeed: 0.2, AntiAircraft: true,
+			RightFiringArc: FiringArc{Start: 0, End: 180},
+			LeftFiringArc:  FiringArc{Start: 180, End: 360},
+		}
+		for i := 0; i < capacity; i++ {
+			if got := launcher.Fire(shooter, target); len(got) != 1 {
+				t.Fatalf("capacity %d shot %d fired %d, want 1", capacity, i+1, len(got))
+			}
+			if i < capacity-1 && !launcher.Reloaded() {
+				t.Fatalf("capacity %d reloaded before magazine empty at shot %d", capacity, i+1)
+			}
+		}
+		if launcher.Reloaded() {
+			t.Fatalf("capacity %d still ready after empty magazine", capacity)
+		}
+		if launcher.ShotCountBeforeReload != 0 {
+			t.Fatalf(
+				"capacity %d shot count = %d, want 0 after reload start",
+				capacity,
+				launcher.ShotCountBeforeReload,
+			)
+		}
+		if launcher.ReloadStartTick != 100 {
+			t.Fatalf("capacity %d reload start = %d, want 100", capacity, launcher.ReloadStartTick)
+		}
+		SetSimTick(100 + ReloadTicks(30) - 1)
+		if launcher.Reloaded() {
+			t.Fatalf("capacity %d reloaded one tick early", capacity)
+		}
+		SetSimTick(100 + ReloadTicks(30))
+		if !launcher.Reloaded() {
+			t.Fatalf("capacity %d not reloaded after full reload time", capacity)
+		}
+	}
+}

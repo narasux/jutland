@@ -199,6 +199,27 @@ func CalculateShip(
 		}
 		acc.maxProjectionRange = max(acc.maxProjectionRange, rocket.Range)
 	}
+	for _, missile := range ship.Weapon.Missiles {
+		if missile == nil || missile.ReloadTime <= 0 {
+			continue
+		}
+		damage := expectedDamage(missile.BulletName, bullets)
+		dps := damage / missile.ReloadTime
+		if missile.AntiShip {
+			effectiveness := weaponEffectiveness(
+				0.55, 0, missile.Range, missile.LeftFiringArc, missile.RightFiringArc, false,
+			)
+			acc.addAntiShip(missile.Name, dps*effectiveness, damage*effectiveness)
+		}
+		if missile.AntiAircraft {
+			// 制导导弹不靠弹幕覆盖，命中率按制导成功率估；一发起效，故命中率高于高炮。
+			effectiveness := weaponEffectiveness(
+				0.65, 0, missile.Range, missile.LeftFiringArc, missile.RightFiringArc, true,
+			)
+			acc.addAntiAir(missile.Name, dps*effectiveness, damage*effectiveness)
+		}
+		acc.maxProjectionRange = max(acc.maxProjectionRange, missile.Range)
+	}
 
 	// 撞击是接触武器：DPS 按冷却折算，投送距离只算贴脸接触距离。
 	// 按舰种推导的默认撞击（Derived）只服务于体验开关，不进静态战力与费用。

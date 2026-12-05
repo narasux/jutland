@@ -136,7 +136,8 @@ PYTHONPYCACHEPREFIX=/tmp/jutland_pycache python3 -m py_compile \
     // GB (gun bullet) 表示是火炮弹药
     // TB (torpedo bullet) 表示鱼雷弹药
     // RB (rocket bullet) 表示火箭弹
-    // 127 表示口径 127mm
+    // MSL (missile bullet) 表示导弹；导弹不用口径段，直接写年份与型号
+    // 127 表示口径 127mm（炮弹/鱼雷/深弹用，导弹不写）
     // 1932 表示 1932 年研制（不一定准确，主要是做区分）
     // 末段为可选的型号（如 Mk15 / Type93Mod1 / G7a / F5 / SC50 / R4M），
     // 无官方型号的弹药（如意、法按重量称名的炸弹）省略该段
@@ -148,9 +149,12 @@ PYTHONPYCACHEPREFIX=/tmp/jutland_pycache python3 -m py_compile \
     // bomb 炸弹
     // rocket 火箭弹
     // depth_charge 深水炸弹（只伤潜艇；水面舰普通鱼雷/炮弹打不到下潜潜艇）
+    // missile 导弹（制导，可追踪舰船或飞机）
+    //   导弹贴图按型号名匹配：bullets/missiles/<name 最后一段>.png（如 RIM-2D.png），
+    //   不按口径共用；同口径的不同型号也必须各自放图
     // laser 镭射
     type: "shell",
-    // 口径
+    // 口径（炮弹/鱼雷/深弹用；导弹不填）
     diameter: 305,
     // 弹药命中伤害值
     // 推荐公式：现实炮弹重量（kg) * 3
@@ -158,20 +162,35 @@ PYTHONPYCACHEPREFIX=/tmp/jutland_pycache python3 -m py_compile \
     // 暴击率：造成暴击伤害的几率（击中弹药库之类）
     // 注：超级暴击率固定为暴击率的 1/10
     criticalRate: 0.002,
+    // 防空导弹对空命中率（可选）：导弹不按口径推导；仅 missile + antiAircraft 使用
+    antiAirHitChance: 0.07,
     // 反潜弹药（可选）：true 时鱼雷与 rocket 类型的火箭深弹可命中下潜潜艇；
     // 深水炸弹本身恒可反潜。65 式反潜火箭必须同时写 type: "rocket" 与本字段
     antiSubmarine: false,
     // 爆炸伤害半径（地图格，可选）：深水炸弹 / 火箭深弹 / 火箭弹等 AoE 弹药使用；
     // 深水炸弹必须大于 0，否则落点结算会因半径 0 直接跳过，表现为投弹无伤害
     blastRadius: 0,
+    // 显示名（可选）：按语言代码配置，供战报/UI 显示，不参与战斗。
+    // 未配置的语言回退 zh-Hans，再回退弹药名末段型号。
+    // displayNames: { "zh-Hans": "小猎犬", en: "RIM-2D Terrier" },
     // 制导参数（可选）：不写＝普通直线弹药
     // mode: pursuit 纯追踪（追尾）——每拍把弹头转向目标当前位置
     // turnRate: 最大转向角速度（度/秒，60 拍基准），1x/2x 速度下自动换算
-    // 目前用于制导鱼雷与机载制导炸弹（Fritz X）；制导弹药的寿命会按射程放宽 1.5 倍（转弯会绕路）
+    // 制导鱼雷 / 机载制导炸弹（Fritz X）/ 导弹通用；制导弹药的寿命会按射程放宽 1.5 倍（转弯会绕路）
+    // 导弹的 blastRadius > 0 且目标为飞机时走近炸破片结算，不做直击判定
     guidance: { mode: "pursuit", turnRate: 150 }
   }
 ]
 ```
+
+导弹弹名不使用口径段，例如：
+
+```json5
+name: "US/MSL/1962/RIM-2D"   // 年份 + 型号
+name: "US/MSL/1961/ASROC"
+```
+
+`diameter` 对导弹没有意义（VLS 之前专架专用），不要为了填字段去查口径。
 
 ## 舰炮配置（guns.json5）
 
@@ -334,6 +353,47 @@ PYTHONPYCACHEPREFIX=/tmp/jutland_pycache python3 -m py_compile \
 ]
 ```
 
+## 导弹发射器配置（missile_launchers.json5）
+
+```json5
+[
+  {
+    // 发射装置名称（末段为型号）
+    name: "US/Mk10/2/RIM-2D",
+    // 导弹名称（需在 bullets.json5 中存在，且 type = missile）
+    bulletName: "US/MSL/1962/RIM-2D",
+    // 待发弹数（多联装/弹仓容量）；省略、0 或 1 表示单发
+    bulletCount: 2,
+    // 同一弹仓内相邻两发的发射间隔（单位：秒）
+    shotInterval: 1.0,
+    // 一个弹仓全部打完后才进入装填（单位：秒）
+    reloadTime: 15,
+    // 射程（配置值 ÷2 = 地图格数）
+    range: 36,
+    // 导弹速度（配置值 ÷4000 = 格/拍）
+    bulletSpeed: 1000,
+    // 是否具备反舰能力
+    antiShip: false,
+    // 是否具备防空能力
+    antiAircraft: true,
+    // 是否具备反潜能力（ASROC 这类反潜导弹）
+    antiSubmarine: false,
+    // 目标进入 90% 标称射程才发射；缺省/0 也用 0.9
+    // 目标在射界外时会夹到最近射界边缘发射，离轴角越大，实际允许距离越短
+    launchRangeRatio: 0.9,
+    // 造价
+    fundsCost: 20
+  },
+]
+```
+
+- 多联装发射架按 `bulletCount` 逐发发射，**全部打完后才进入 `reloadTime` 装填**；`shotInterval` 控制同一弹仓内相邻两发的间隔。省略 `bulletCount` 时为单发，行为与旧配置一致。
+- 没有齐射 / 散布 / 分组的概念；命中与追踪由弹药自身的 `guidance` 决定。
+- 反舰导弹需要把 `antiShip` 设为 true，并在 `bullets.json5` 里使用 `type: "missile"`。
+- 防空导弹只打飞机；反潜导弹只打潜艇；没有对应目标时发射装置不会开火。
+- ASROC 和 RAT 用末端鱼雷自导的追踪近似；目标在射界外时仍受发射架射界限制。
+- 射界限制的是发射架而不是导弹：目标在射界外时，导弹朝最近射界边缘出管，离架后再转向目标；转弯会额外消耗燃料，燃料耗尽后不再制导。
+
 ## 飞机火箭发射器配置（plane_rocket_launchers.json5）
 
 ```json5
@@ -397,6 +457,9 @@ PYTHONPYCACHEPREFIX=/tmp/jutland_pycache python3 -m py_compile \
     // 视距（地图格）。0 或不写时用舰种默认值；有主炮时不超过主炮射程。
     // 单艘可写大于 0 的值覆盖默认。测试船 type 为 default 时不套用默认表。
     sightRange: 0,
+    // 声呐/水听器半径（地图格）。0 或不写时按舰种默认；单舰可覆盖成现代声呐。
+    // 只探测水下潜艇，建议不超过本舰反潜武器射程，避免「看得见、打不到」。
+    sonarRange: 0,
     // 潜艇专属配置；其他舰种不要写
     submarine: {
       // 下潜耗时（秒）；0 或不写取默认 10 秒
@@ -554,6 +617,16 @@ PYTHONPYCACHEPREFIX=/tmp/jutland_pycache python3 -m py_compile \
           posPercent: 0,
           rightFiringArc: [0, 180],
           leftFiringArc: [360, 360]
+        },
+      ],
+      // 导弹发射装置（参数与主炮相同）
+      missiles: [
+        // 前防空导弹发射装置 A
+        {
+          name: "US/Mk10/2/RIM-2D",
+          posPercent: 0.5,
+          rightFiringArc: [0, 180],
+          leftFiringArc: [180, 360]
         },
       ]
     },

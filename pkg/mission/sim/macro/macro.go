@@ -159,21 +159,27 @@ func RunMacro(sc *sim.Scenario, startedAt time.Time) (*sim.Result, error) {
 	}
 	initialOwn := ownSunk + countPlayerShips(ms, faction.HumanAlpha)
 	initialEnemy := enemySunk + countPlayerShips(ms, faction.ComputerAlpha)
+	statusTarget := "success"
+	statusColor := missionStatus(status)
+	lossTarget := "<= enemy"
+	lossColor := lossStatus(ownSunk, enemySunk)
+	tonnageTarget := "<= enemy"
+	tonnageColor := lossStatus(int(ownTonnage), int(enemyTonnage))
 	scorecard := []sim.ScorecardItem{
-		{Dimension: "任务", Metric: "status", Value: string(status), Target: "success", Status: missionStatus(status)},
+		{Dimension: "任务", Metric: "status", Value: string(status), Target: statusTarget, Status: statusColor},
 		{
 			Dimension: "损失",
 			Metric:    "own / enemy ships",
 			Value:     fmt.Sprintf("%d / %d", ownSunk, enemySunk),
-			Target:    "<= enemy",
-			Status:    lossStatus(ownSunk, enemySunk),
+			Target:    lossTarget,
+			Status:    lossColor,
 		},
 		{
 			Dimension: "吨位",
 			Metric:    "own / enemy lost",
 			Value:     fmt.Sprintf("%.0f / %.0f", ownTonnage, enemyTonnage),
-			Target:    "<= enemy",
-			Status:    lossStatus(int(ownTonnage), int(enemyTonnage)),
+			Target:    tonnageTarget,
+			Status:    tonnageColor,
 		},
 		{
 			Dimension: "样本",

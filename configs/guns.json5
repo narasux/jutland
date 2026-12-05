@@ -1036,6 +1036,9 @@
     range: 18,
     bulletSpread: 80,
     bulletSpeed: 800,
+    // 与单装 Mk12 相同的 VT 引信；双联装只是炮管数不同。
+    proximityRadius: 0.20,
+    blastRadius: 0.32,
     fundsCost: 10,
     antiShip: true,
     antiAircraft: true
@@ -1049,6 +1052,22 @@
     range: 24,
     bulletSpread: 80,
     bulletSpeed: 800,
+    fundsCost: 6,
+    antiShip: true,
+    antiAircraft: true
+  },
+  // 美国海军 5 英寸/54 Mark 18 单装高平炮（长滩 D 型）
+  {
+    name: "US/127/54/MK18",
+    bulletName: "US/GB/127/1932",
+    bulletCount: 1,
+    reloadTime: 1.6,
+    range: 24,
+    bulletSpread: 80,
+    bulletSpeed: 800,
+    // 5"/54 高平炮的 VT 近炸引信
+    proximityRadius: 0.20,
+    blastRadius: 0.32,
     fundsCost: 6,
     antiShip: true,
     antiAircraft: true
@@ -1101,6 +1120,9 @@
     range: 18,
     bulletSpread: 80,
     bulletSpeed: 800,
+    // 5"/38 双用途炮的 VT 近炸引信：约 26m 触发、41m 破片，命中不再要求直接撞上机身。
+    proximityRadius: 0.20,
+    blastRadius: 0.32,
     fundsCost: 6,
     antiShip: true,
     antiAircraft: true

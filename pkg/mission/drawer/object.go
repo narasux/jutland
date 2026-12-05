@@ -914,6 +914,19 @@ func (d *Drawer) drawBattleShips(screen *ebiten.Image, ms *state.MissionState) {
 				drawWeaponIcon(weaponIcon, weaponScale)
 			}
 
+			// 绘制导弹发射装置状态
+			if s.Weapon.HasMissile {
+				status := weaponImg.WeaponStatusReloading
+				if s.Weapon.MissileDisabled {
+					status = weaponImg.WeaponStatusDisabled
+				} else if s.Weapon.MissileLauncherReloaded() {
+					status = weaponImg.WeaponStatusLoaded
+				}
+
+				weaponIcon, weaponScale := weaponResource(weaponImg.WeaponTypeMissile, status, ms.UI.GameOpts.Zoom)
+				drawWeaponIcon(weaponIcon, weaponScale)
+			}
+
 			// 绘制反潜深弹状态；与普通火箭分开计数，避免深弹显示成火箭图标
 			if hasASWRocket {
 				status := weaponImg.WeaponStatusReloading

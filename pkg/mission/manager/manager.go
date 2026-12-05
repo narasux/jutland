@@ -75,6 +75,12 @@ type MissionManager struct {
 	antiTorpedoCandidates []*objBullet.Bullet
 	// antiTorpedoTarget 逐舰复用的鱼雷目标包装，避免每帧每舰堆分配。
 	antiTorpedoTarget objUnit.TorpedoTarget
+	// missileTargetReservations 本拍已被导弹发射架认领的敌机 UID；逐舰择敌时
+	// 跳过已认领目标，避免多舰多架同时追同一架飞机、击落后剩余导弹全部浪费。
+	missileTargetReservations map[string]bool
+	// missileCandidates / missileTargets 逐舰复用的导弹择敌缓存，避免每舰每拍分配。
+	missileCandidates []missilePlaneCandidate
+	missileTargets    []objUnit.Hurtable
 	// effectSeq 命中特效的确定性种子来源：不用全局随机数，避免影响战斗随机序列
 	effectSeq uint32
 	// combatObserver 可选的只读战斗事件接收器；默认 nil，游戏路径不产生额外分配。
@@ -104,13 +110,14 @@ func New(mission string, playerSide faction.Side) *MissionManager {
 		terminal:       hacker.NewTerminal(),
 		instructionSet: NewInstructionSet(),
 		// 目前用户一只能是人类，用户二是电脑 TODO 支持多人远程联机
-		playerAlphaHandler: human.NewHandler(faction.HumanAlpha),
-		playerBetaHandler:  computer.NewHandler(faction.ComputerAlpha),
-		weaponFirePlayer:   audioPlayer.NewWeaponFire(),
-		targetingResults:   make(chan targeting.Plan, 1),
-		targetingDirty:     true,
-		targetingCursors:   map[string]map[object.Type]int{},
-		takeoffTypeCursors: map[string]int{},
+		playerAlphaHandler:        human.NewHandler(faction.HumanAlpha),
+		playerBetaHandler:         computer.NewHandler(faction.ComputerAlpha),
+		weaponFirePlayer:          audioPlayer.NewWeaponFire(),
+		targetingResults:          make(chan targeting.Plan, 1),
+		targetingDirty:            true,
+		targetingCursors:          map[string]map[object.Type]int{},
+		takeoffTypeCursors:        map[string]int{},
+		missileTargetReservations: map[string]bool{},
 	}
 	if manager.state.Core.MissionMD.Category == metadata.MissionCategoryTutorial {
 		ctrl, err := tutorial.New(mission, manager.state)

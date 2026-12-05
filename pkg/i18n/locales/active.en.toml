@@ -160,6 +160,8 @@ other = "unknown weapon"
 other = "laser"
 [BattleReportWeaponRocket]
 other = "rocket"
+[BattleReportWeaponMissile]
+other = " missile"
 [BattleReportWeaponDepthCharge]
 other = "depth charge"
 [BattleReportWeaponRam]
@@ -638,6 +640,8 @@ other = "Anti-aircraft"
 other = "Torpedoes"
 [UnitPanelRocket]
 other = "Rockets"
+[UnitPanelMissile]
+other = "Missiles"
 [UnitPanelAllowed]
 other = "Allowed"
 [UnitPanelDisabled]

@@ -62,6 +62,8 @@ type ShipWeapon struct {
 	TorpedoesMD []WeaponMetadata `json:"torpedoes"`
 	// 火箭炮元数据
 	RocketsMD []WeaponMetadata `json:"rockets"`
+	// 导弹元数据
+	MissilesMD []WeaponMetadata `json:"missiles"`
 	// 释放器元数据
 	ReleasersMD []WeaponMetadata `json:"releasers"`
 	// 主炮
@@ -74,6 +76,8 @@ type ShipWeapon struct {
 	Torpedoes []*TorpedoLauncher
 	// 火箭炮
 	Rockets []*RocketLauncher
+	// 导弹
+	Missiles []*MissileLauncher
 	// 最大射程（各类武器射程最大值）
 	MaxToShipRange  float64
 	MaxToPlaneRange float64
@@ -89,12 +93,14 @@ type ShipWeapon struct {
 	HasAntiAircraftGun bool
 	HasTorpedo         bool
 	HasRocket          bool
+	HasMissile         bool
 	// 武器禁用情况
 	MainGunDisabled         bool
 	SecondaryGunDisabled    bool
 	AntiAircraftGunDisabled bool
 	TorpedoDisabled         bool
 	RocketDisabled          bool
+	MissileDisabled         bool
 }
 
 // MainGunReloaded 主炮是否已装填
@@ -137,13 +143,53 @@ func (w *ShipWeapon) RocketLauncherReloaded() bool {
 	return false
 }
 
+// MissileLauncherReloaded 导弹发射装置是否已装填
+func (w *ShipWeapon) MissileLauncherReloaded() bool {
+	for _, m := range w.Missiles {
+		if m.Reloaded() {
+			return true
+		}
+	}
+	return false
+}
+
+// MissilesReadyCount 返回已装填且未被单独禁用的导弹发射装置数量。
+func (w *ShipWeapon) MissilesReadyCount() int {
+	if w.MissileDisabled {
+		return 0
+	}
+	ready := 0
+	for _, m := range w.Missiles {
+		if m != nil && !m.Disable && m.Reloaded() {
+			ready++
+		}
+	}
+	return ready
+}
+
+// AntiAircraftMissilesReadyCount 返回已装填的防空导弹发射架数量；
+// ASROC 这类反潜导弹不能占用对空目标名额。
+func (w *ShipWeapon) AntiAircraftMissilesReadyCount() int {
+	if w.MissileDisabled {
+		return 0
+	}
+	ready := 0
+	for _, m := range w.Missiles {
+		if m != nil && m.AntiAircraft && !m.Disable && m.Reloaded() {
+			ready++
+		}
+	}
+	return ready
+}
+
 // AnyReloaded 是否还有一门没被禁用、并且已经能开火的武器。
 func (w *ShipWeapon) AnyReloaded() bool {
 	return gunsReady(w.MainGunDisabled, w.MainGuns) ||
 		gunsReady(w.SecondaryGunDisabled, w.SecondaryGuns) ||
 		gunsReady(w.AntiAircraftGunDisabled, w.AntiAircraftGuns) ||
 		torpedoesReady(w.TorpedoDisabled, w.Torpedoes) ||
-		rocketsReady(w.RocketDisabled, w.Rockets)
+		rocketsReady(w.RocketDisabled, w.Rockets) ||
+		missilesReady(w.MissileDisabled, w.Missiles)
 }
 
 func gunsReady(groupDisabled bool, guns []*Gun) bool {
@@ -171,6 +217,18 @@ func torpedoesReady(groupDisabled bool, launchers []*TorpedoLauncher) bool {
 }
 
 func rocketsReady(groupDisabled bool, launchers []*RocketLauncher) bool {
+	if groupDisabled {
+		return false
+	}
+	for _, launcher := range launchers {
+		if launcher != nil && !launcher.Disable && launcher.Reloaded() {
+			return true
+		}
+	}
+	return false
+}
+
+func missilesReady(groupDisabled bool, launchers []*MissileLauncher) bool {
 	if groupDisabled {
 		return false
 	}

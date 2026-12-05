@@ -4999,6 +4999,18 @@
         label: "魚雷",
         value: "2x3 324mm",
       },
+      {
+        label: "防空飛彈",
+        value: "2x2 RIM-2D 小獵犬",
+      },
+      {
+        label: "防空飛彈",
+        value: "1x2 RIM-8G 黃銅騎士",
+      },
+      {
+        label: "反潛飛彈",
+        value: "1x8 ASROC",
+      },
     ],
     description: "長灘號是人類歷史上第一艘核動力巡洋艦，1961 年服役，外觀極富辨識度，擁有高聳的箱型上層建築和相控陣雷達。1964 年與企業號、班布里奇號組成全核動力艦隊完成 “海環行動” 環球航行，全程未靠港補給。",
     author: "TZoli",
@@ -5024,7 +5036,15 @@
     armaments: [
       {
         label: "主炮",
-        value: "2x1 127mm/38 Mk12",
+        value: "2x1 127mm/54 Mk18",
+      },
+      {
+        label: "防空飛彈",
+        value: "2x2 RIM-2 Terrier",
+      },
+      {
+        label: "反潛飛彈",
+        value: "1x2 RAT",
       },
       {
         label: "魚雷",
@@ -16566,5 +16586,19 @@
     description: "日本海軍 53cm 單裝潛艇魚雷發射管，對應一〇年式潛艇發射管，裝備伊-168 等巡潛潛艇的固定艏管與艉管。遊戲中按 30 秒裝填、17 千米射程表現。",
     author: "",
     links: [],
+  },
+  {
+    name: "US/127/54/MK18",
+    displayName: "127mm/54 單裝高平兩用炮 Mk18",
+    type: "武器",
+    armaments: [],
+    description: "美國海軍 5 英寸/54 倍徑 Mark 18 單裝高平兩用炮，是 1950 年代驅逐領艦/巡洋艦方案的輕量化炮座，可對海對空，並配用 VT 近炸引信。",
+    author: "",
+    links: [
+      {
+        name: "Wikipedia - 5-inch/54-caliber gun",
+        url: "https://en.wikipedia.org/wiki/5-inch/54-caliber_gun",
+      },
+    ],
   },
 ]
