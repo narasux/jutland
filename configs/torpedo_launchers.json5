@@ -208,34 +208,39 @@
     fundsCost: 100
   },
   // 日本海军 61cm 七联装鱼雷发射管【纸面方案，无史实对应】——島風 F-52 初期方案的七联装查无出处；日方有据的上限是纸面计划「三式魚雷発射管六型」（61cm 六联装）。保留供 F-52 方案舰使用。
+  // 纸面方案按无次发装填装置处理：只有一轮装填，耗时按日本 61cm 管慢装填基准 210 秒。
   {
     name: "JP/610/7/Paper",
     bulletName: "JP/TB/610/1933/Type93Mod1",
     bulletCount: 7,
     shotInterval: 0.8,
-    reloadTime: 115,
+    reloadTime: 210,
     range: 22,
     bulletSpeed: 54,
     fundsCost: 100
   },
   // 日本海军 61cm 五联装鱼雷发射管（零式五連装；島風专用 3 基 15 门，为控制重量取消次发装填装置）
+  // 无快装能力：每轮都按慢装填 210 秒，避免島風靠 15 门管成为无限快装平台。
   {
     name: "JP/610/5/Type0Mod5",
     bulletName: "JP/TB/610/1933/Type93Mod1",
     bulletCount: 5,
     shotInterval: 0.8,
-    reloadTime: 85,
+    reloadTime: 210,
     range: 22,
     bulletSpeed: 54,
     fundsCost: 100
   },
   // 日本海军 61cm 四联装水上鱼雷发射管（九二式四連装 一型，带次发装填装置；古鹰/青叶/妙高/高雄型）
+  // 快速装填 70 秒、一轮备雷；备雷用完后按 210 秒慢装填（3 倍）。
   {
     name: "JP/610/4/Type92Mod1",
     bulletName: "JP/TB/610/1933/Type93Mod1",
     bulletCount: 4,
     shotInterval: 0.8,
-    reloadTime: 70,
+    reloadTime: 210,
+    fastReloadTime: 70,
+    fastReloadRounds: 1,
     range: 22,
     bulletSpeed: 54,
     fundsCost: 95
@@ -246,40 +251,49 @@
     bulletName: "JP/TB/610/1933/Type93Mod1",
     bulletCount: 4,
     shotInterval: 0.8,
-    reloadTime: 70,
+    reloadTime: 210,
+    fastReloadTime: 70,
+    fastReloadRounds: 1,
     range: 22,
     bulletSpeed: 54,
     fundsCost: 95
   },
   // 日本海军 61cm 四联装水上鱼雷发射管（九二式四連装 三型，轻量化；重雷装巡洋舰 北上/大井）
+  // 重雷装舰没有鱼雷再装填能力（历史资料明确），10 座管全部走 210 秒慢装填。
   {
     name: "JP/610/4/Type92Mod3",
     bulletName: "JP/TB/610/1933/Type93Mod1",
     bulletCount: 4,
     shotInterval: 0.8,
-    reloadTime: 70,
+    reloadTime: 210,
     range: 22,
     bulletSpeed: 54,
     fundsCost: 95
   },
   // 日本海军 61cm 四联装水上鱼雷发射管（九二式四連装 四型，改进防盾；阳炎/夕云/秋月/松型）
+  // 松型历史上无鱼雷再装填能力；若后续实装松型，需在挂载项写 fastReloadRounds: 0。
   {
     name: "JP/610/4/Type92Mod4",
     bulletName: "JP/TB/610/1933/Type93Mod1",
     bulletCount: 4,
     shotInterval: 0.8,
-    reloadTime: 70,
+    reloadTime: 210,
+    fastReloadTime: 70,
+    fastReloadRounds: 1,
     range: 22,
     bulletSpeed: 54,
     fundsCost: 95
   },
   // 日本海军 61cm 三联装旋回鱼雷发射管（九〇式三連装 一型/二型；吹雪型/初春型）
+  // 游戏内使用者是装备九〇式三联装的重巡（最上/利根型），这些舰有快速再装填装置。
   {
     name: "JP/610/3/Type90Mod3",
     bulletName: "JP/TB/610/1933/Type93Mod1",
     bulletCount: 3,
     shotInterval: 0.8,
-    reloadTime: 54,
+    reloadTime: 162,
+    fastReloadTime: 54,
+    fastReloadRounds: 1,
     range: 22,
     bulletSpeed: 54,
     fundsCost: 85

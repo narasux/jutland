@@ -959,6 +959,7 @@ func TestASROCFiresAtSubmergedSubmarine(t *testing.T) {
 	launcher := objUnit.NewMissileLauncher(
 		"US/Mk16/8/ASROC", 0,
 		objUnit.FiringArc{Start: 0, End: 360}, objUnit.FiringArc{Start: 0, End: 360},
+		24,
 	)
 	shooter := &objUnit.BattleShip{
 		Uid: "long_beach", CurHP: 16600, Length: 220, Width: 22,
@@ -1132,6 +1133,139 @@ func TestMissilesDoNotConfigureCaliber(t *testing.T) {
 		}
 		if bullet.Diameter != 0 {
 			t.Fatalf("missile %q has diameter %d, want 0 (model-only)", name, bullet.Diameter)
+		}
+	}
+}
+
+// TestTorpedoFastReloadAndMissileAmmoConfig 验证鱼雷快慢装填与导弹备弹配置按舰生效。
+// 场景：日本 61cm 鱼雷管分为有次发装填装置（九二式一/二/四型、九〇式三型）和无快装能力
+// （九二式三型重雷装、零式五连装岛风、纸面七连装）两类；长滩与奥克兰的导弹架需要有限弹库。
+// 预期：九二式一/二/四型 70s 快装 + 140s 慢装 + 1 轮；九〇式 54/108 + 1 轮；
+// 无快装型号 fastReloadTime=0、reloadTime=140；岛风/大井/秋津风实例 fastReloadRounds=0；
+// 长滩 Terrier 合计 120、Talos 52、ASROC 24（八联装整架装填）；奥克兰 Terrier 合计 80、RAT 20。
+// 覆盖：读取 TorpedoLauncherMap / ShipMap 的模板与实例字段，并按导弹型号汇总 AmmoLeft。
+func TestTorpedoFastReloadAndMissileAmmoConfig(t *testing.T) {
+	torpedoCases := []struct {
+		name       string
+		reloadTime float64
+		fastTime   float64
+		fastRounds int
+	}{
+		{name: "JP/610/4/Type92Mod1", reloadTime: 210, fastTime: 70, fastRounds: 1},
+		{name: "JP/610/4/Type92Mod2", reloadTime: 210, fastTime: 70, fastRounds: 1},
+		{name: "JP/610/4/Type92Mod4", reloadTime: 210, fastTime: 70, fastRounds: 1},
+		{name: "JP/610/3/Type90Mod3", reloadTime: 162, fastTime: 54, fastRounds: 1},
+		{name: "JP/610/4/Type92Mod3", reloadTime: 210, fastTime: 0, fastRounds: 0},
+		{name: "JP/610/5/Type0Mod5", reloadTime: 210, fastTime: 0, fastRounds: 0},
+		{name: "JP/610/7/Paper", reloadTime: 210, fastTime: 0, fastRounds: 0},
+	}
+	for _, tc := range torpedoCases {
+		launcher, ok := objUnit.TorpedoLauncherMap[tc.name]
+		if !ok {
+			t.Fatalf("%s missing from TorpedoLauncherMap", tc.name)
+		}
+		if math.Abs(launcher.ReloadTime-tc.reloadTime) > 1e-9 ||
+			math.Abs(launcher.FastReloadTime-tc.fastTime) > 1e-9 ||
+			launcher.FastReloadRounds != tc.fastRounds {
+			t.Fatalf(
+				"%s reload/fast/rounds = %v/%v/%d, want %v/%v/%d",
+				tc.name, launcher.ReloadTime, launcher.FastReloadTime, launcher.FastReloadRounds,
+				tc.reloadTime, tc.fastTime, tc.fastRounds,
+			)
+		}
+	}
+
+	shipRounds := map[string]int{
+		"yukikaze":   1,
+		"atago":      1,
+		"tone":       1,
+		"shimakaze":  0,
+		"ooi":        0,
+		"akitsukaze": 0,
+	}
+	for shipName, want := range shipRounds {
+		ship, ok := objUnit.ShipMap[shipName]
+		if !ok {
+			t.Fatalf("%s missing from ShipMap", shipName)
+		}
+		for _, launcher := range ship.Weapon.Torpedoes {
+			if launcher.FastReloadRounds != want {
+				t.Fatalf(
+					"%s %s fast rounds = %d, want %d",
+					shipName, launcher.Name, launcher.FastReloadRounds, want,
+				)
+			}
+		}
+	}
+
+	missileCases := []struct {
+		shipName string
+		ammo     map[string]int
+	}{
+		{
+			shipName: "long_beach",
+			ammo: map[string]int{
+				"US/Mk10/2/RIM-2D": 120,
+				"US/Mk12/2/RIM-8G": 52,
+				"US/Mk16/8/ASROC":  24,
+			},
+		},
+		{
+			shipName: "oakland",
+			ammo: map[string]int{
+				"US/Mk10/2/RIM-2D": 80,
+				"US/Mk4/2/RAT":     20,
+			},
+		},
+	}
+	for _, tc := range missileCases {
+		ship, ok := objUnit.ShipMap[tc.shipName]
+		if !ok {
+			t.Fatalf("%s missing from ShipMap", tc.shipName)
+		}
+		got := map[string]int{}
+		for _, launcher := range ship.Weapon.Missiles {
+			got[launcher.Name] += launcher.AmmoLeft()
+		}
+		for name, want := range tc.ammo {
+			if got[name] != want {
+				t.Fatalf("%s %s ammo = %d, want %d", tc.shipName, name, got[name], want)
+			}
+		}
+	}
+}
+
+// TestTorpedoFastReloadRoundsOverride 验证舰船挂载项可以覆盖发射管模板的快装轮数。
+// 场景：同一型号九二式四联装在不同舰上可能有/没有次发装填装置；模板默认 1 轮，
+// 挂载项写 0 应关闭快装，写 2 应允许两轮备雷，省略则沿用模板默认值。
+// 预期：显式 0 → 0；显式 2 → 2；未配置 → 模板默认 1。
+// 覆盖：直接调用 torpedoFastReloadRounds，构造 nil/0/2 三种 FastReloadRounds 指针。
+func TestTorpedoFastReloadRoundsOverride(t *testing.T) {
+	zero, two := 0, 2
+	cases := []struct {
+		name string
+		md   objUnit.WeaponMetadata
+		want int
+	}{
+		{
+			name: "explicit zero",
+			md:   objUnit.WeaponMetadata{Name: "JP/610/4/Type92Mod4", FastReloadRounds: &zero},
+			want: 0,
+		},
+		{
+			name: "explicit two",
+			md:   objUnit.WeaponMetadata{Name: "JP/610/4/Type92Mod4", FastReloadRounds: &two},
+			want: 2,
+		},
+		{
+			name: "template default",
+			md:   objUnit.WeaponMetadata{Name: "JP/610/4/Type92Mod4"},
+			want: 1,
+		},
+	}
+	for _, tc := range cases {
+		if got := torpedoFastReloadRounds(tc.md); got != tc.want {
+			t.Fatalf("%s fast rounds = %d, want %d", tc.name, got, tc.want)
 		}
 	}
 }

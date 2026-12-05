@@ -16656,30 +16656,36 @@
       ],
       // 俯视图标记：0.65 / 0.38 两座 Mk 10 小猎犬，-0.66 一座 Mk 12 黄铜骑士，
       // -0.07 一座 Mk 16 ASROC 反潜导弹。
+      // 备弹：长滩原装 120 枚 Terrier（两座各 60）、52 枚 Talos；ASROC 历史 20 枚，
+      // 为满足八联装整架装填取 24 枚（8 的 3 倍）。
       missiles: [
         {
           name: "US/Mk10/2/RIM-2D",
           posPercent: 0.65,
           rightFiringArc: [0, 150],
-          leftFiringArc: [210, 360]
+          leftFiringArc: [210, 360],
+          ammo: 60
         },
         {
           name: "US/Mk10/2/RIM-2D",
           posPercent: 0.38,
           rightFiringArc: [0, 135],
-          leftFiringArc: [225, 360]
+          leftFiringArc: [225, 360],
+          ammo: 60
         },
         {
           name: "US/Mk12/2/RIM-8G",
           posPercent: -0.66,
           rightFiringArc: [45, 180],
-          leftFiringArc: [180, 315]
+          leftFiringArc: [180, 315],
+          ammo: 52
         },
         {
           name: "US/Mk16/8/ASROC",
           posPercent: -0.07,
           rightFiringArc: [60, 150],
-          leftFiringArc: [210, 300]
+          leftFiringArc: [210, 300],
+          ammo: 24
         }
       ]
     }
@@ -16743,25 +16749,30 @@
           leftFiringArc: [200, 360]
         }
       ],
-      // 2 座 RIM-2 Terrier + 1 座 RAT 双联装反潜导弹
+      // 2 座 RIM-2 Terrier + 1 座 RAT 双联装反潜导弹。
+      // Scheme D-1 是未建成的缩小型长滩方案，没有公开弹库数据；按舰体规模取 Terrier 80 枚（两座各 40）
+      // 与 RAT 20 枚，约为长滩同级武器的三分之二。
       missiles: [
         {
           name: "US/Mk10/2/RIM-2D",
           posPercent: 0.45,
           rightFiringArc: [0, 150],
-          leftFiringArc: [210, 360]
+          leftFiringArc: [210, 360],
+          ammo: 40
         },
         {
           name: "US/Mk4/2/RAT",
           posPercent: 0.34,
           rightFiringArc: [0, 150],
-          leftFiringArc: [210, 360]
+          leftFiringArc: [210, 360],
+          ammo: 20
         },
         {
           name: "US/Mk10/2/RIM-2D",
           posPercent: -0.71,
           rightFiringArc: [30, 180],
-          leftFiringArc: [180, 330]
+          leftFiringArc: [180, 330],
+          ammo: 40
         }
       ]
     }

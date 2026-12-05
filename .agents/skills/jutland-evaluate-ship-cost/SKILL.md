@@ -61,8 +61,19 @@ quantize(x) = round(x)      # x < 10 时用 $1 步进
 | 武器 | actualCycle | referenceCycle | weaponTypeFactor |
 |---|---|---:|---:|
 | 舰炮 | `reloadTime` | 20s | 0.50 |
-| 鱼雷 | `reloadTime + (count - 1) × shotInterval` | 60s | 1.00 |
+| 鱼雷 | `EffectiveReloadTime + (count - 1) × shotInterval` | 60s | 1.00 |
 | 舰载火箭 | 装填、组内间隔、组间间隔组成的完整周期 | 60s | 0.70 |
+
+鱼雷的 `EffectiveReloadTime` 按“前 `fastReloadRounds` 轮快装、之后慢装”折算：
+
+```text
+EffectiveReloadTime =
+    fastReloadTime > 0 且 fastReloadRounds > 0
+        ? (fastReloadTime × fastReloadRounds + reloadTime) / (fastReloadRounds + 1)
+        : reloadTime
+```
+
+例如九二式四联一型 `reloadTime = 210`、`fastReloadTime = 70`、`fastReloadRounds = 1`，评估周期用 `(70 + 210) / 2 = 140s`，不能直接用 210 或 70。`scripts/evaluate_weapon_costs.py` 的 `launcher_cycle` 已按此实现。
 
 带 `/` 的标准武器统一计算。`RailGun`、`RushYa`、`RunYa`、`FlyYa`、`LeiYa`、`Impact`、`YaLei`、`ShanDa`、`DuckRocket` 等特殊武器没有阵营路径，保留手工价格。
 
@@ -148,6 +159,8 @@ timeCost = clamp(
 3. 航母必须同时看舰体费与含满编舰载机的总费用。
 4. 医疗船、彩蛋单位、特殊武器不得被通用公式无意覆盖。
 5. 鱼雷巡洋舰、航空战列舰等极端配置需检查其历史版本和实际挂载，不能只按舰名比较。
+6. 鱼雷管的基础装填时间应先随联装数增加：同口径/同年代下 2 联装最快，5 联装必须明显慢于 2 联装；快速装填是额外能力，不能用双联装的快装时间来填五联装的基础 `reloadTime`。
+7. 导弹发射架的 `ammo` 是舰船挂载项必填字段，且必须是 `bulletCount` 的正整数倍；当前武器参考价脚本不单独给导弹定价，但舰船持续防空/反潜能力会受弹库和空弹后表现影响，评估时要看历史备弹与整架装填数。
 
 ```bash
 # 写回前

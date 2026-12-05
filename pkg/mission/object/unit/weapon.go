@@ -48,6 +48,11 @@ type WeaponMetadata struct {
 	LeftFiringArc [2]float64 `json:"leftFiringArc"`
 	// 右射界
 	RightFiringArc [2]float64 `json:"rightFiringArc"`
+	// FastReloadRounds 快速装填轮数（仅鱼雷发射管使用）：0 表示没有快速装填能力，
+	// 1/2 表示可快速装填的轮数；省略时使用发射管模板的默认值。
+	FastReloadRounds *int `json:"fastReloadRounds"`
+	// Ammo 总备弹数（仅导弹发射装置使用，含管内待发弹）；必填，且必须是弹仓容量的正整数倍。
+	Ammo *int `json:"ammo"`
 }
 
 // ShipWeapon 战舰武器系统
@@ -180,6 +185,18 @@ func (w *ShipWeapon) AntiAircraftMissilesReadyCount() int {
 		}
 	}
 	return ready
+}
+
+// MissileAmmoLeft 返回全舰导弹剩余备弹总数。
+func (w *ShipWeapon) MissileAmmoLeft() int {
+	total := 0
+	for _, m := range w.Missiles {
+		if m == nil {
+			continue
+		}
+		total += m.AmmoLeft()
+	}
+	return total
 }
 
 // AnyReloaded 是否还有一门没被禁用、并且已经能开火的武器。

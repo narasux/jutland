@@ -409,3 +409,180 @@ func TestTorpedoFireRecordsHomingTargetOnlyForGuidedAmmo(t *testing.T) {
 		t.Fatalf("plain life = %d, want %d", plain[0].Life, wantLife)
 	}
 }
+
+// TestTorpedoReloadUsesFastRoundsThenNormal 验证鱼雷发射管先按快速装填轮数装填，
+// 用完后回落到 ReloadTime（正常/慢装填），而不是永远按快速时间循环。
+// 场景：4 管发射器配置 ReloadTime=40s、FastReloadTime=10s、FastReloadRounds=1；
+// 历史上带次发装填装置的日本鱼雷管只有一轮备雷，之后海上再装填应明显更慢。
+// 预期：第 1 轮装填 10 秒完成，第 2、3 轮都要 40 秒；失败说明快装轮次没有被消耗，
+// 或慢装填仍然走了快速时间。
+// 覆盖：固定 SimTick 连续打空 3 轮，逐轮断言 ReloadRound、装填前最后一拍仍不可发射、
+// 装填完成时 Reloaded=true，并用 reloadSeconds 核对当前轮时长。
+func TestTorpedoReloadUsesFastRoundsThenNormal(t *testing.T) {
+	oldSettings := config.G
+	config.G = config.NewDefaultGameSettings()
+	t.Cleanup(func() { config.G = oldSettings })
+	oldTick := SimTick()
+	t.Cleanup(func() { SetSimTick(oldTick) })
+
+	const bulletName = "test-fast-reload-torpedo"
+	oldBullet, hadBullet := objBullet.Map[bulletName]
+	objBullet.Map[bulletName] = &objBullet.Bullet{Type: objBullet.TypeTorpedo}
+	t.Cleanup(func() {
+		if hadBullet {
+			objBullet.Map[bulletName] = oldBullet
+		} else {
+			delete(objBullet.Map, bulletName)
+		}
+	})
+
+	shooter := &BattleShip{
+		Uid: "shooter", CurHP: 100, Length: 128, Width: 12.8,
+		CurPos: objPos.NewR(10, 10), BelongPlayer: faction.HumanAlpha,
+	}
+	target := &BattleShip{
+		Uid: "target", Type: ShipTypeDestroyer, CurHP: 100,
+		CurPos: objPos.NewR(10, 4), BelongPlayer: faction.ComputerAlpha,
+	}
+	launcher := &TorpedoLauncher{
+		BulletName: bulletName, BulletCount: 2,
+		ReloadTime: 40, FastReloadTime: 10, FastReloadRounds: 1,
+		Range: 20, BulletSpeed: 1,
+		RightFiringArc: FiringArc{Start: 0, End: 180},
+		LeftFiringArc:  FiringArc{Start: 180, End: 360},
+		FanStride:      1, FanTracks: 2,
+	}
+
+	fastTicks := ReloadTicks(10)
+	slowTicks := ReloadTicks(40)
+	cases := []struct {
+		round      int
+		wantTicks  int64
+		wantSecond float64
+	}{
+		{round: 1, wantTicks: fastTicks, wantSecond: 10},
+		{round: 2, wantTicks: slowTicks, wantSecond: 40},
+		{round: 3, wantTicks: slowTicks, wantSecond: 40},
+	}
+	tick := int64(100)
+	SetSimTick(tick)
+	for _, tc := range cases {
+		for shot := 0; shot < launcher.BulletCount; shot++ {
+			if got := launcher.Fire(shooter, target); len(got) != 1 {
+				t.Fatalf("round %d shot %d fired %d bullets, want 1", tc.round, shot+1, len(got))
+			}
+		}
+		if launcher.ReloadRound != tc.round {
+			t.Fatalf("reload round = %d, want %d", launcher.ReloadRound, tc.round)
+		}
+		if got := launcher.reloadSeconds(); math.Abs(got-tc.wantSecond) > 1e-9 {
+			t.Fatalf("round %d reload seconds = %v, want %v", tc.round, got, tc.wantSecond)
+		}
+		SetSimTick(tick + tc.wantTicks - 1)
+		if launcher.Reloaded() {
+			t.Fatalf("round %d reloaded one tick early", tc.round)
+		}
+		SetSimTick(tick + tc.wantTicks)
+		if !launcher.Reloaded() {
+			t.Fatalf("round %d still reloading after %d ticks", tc.round, tc.wantTicks)
+		}
+		tick += tc.wantTicks
+	}
+}
+
+// TestTorpedoReloadWithoutFastCapabilityUsesNormalTime 验证没有快速装填能力时，
+// 每一轮都按 ReloadTime 装填，不会因为配置了快装轮数或残留在字段里就误走快速时间。
+// 场景：两种旧配置——FastReloadTime=0（未配置快装时间）和 FastReloadRounds=0（显式无快装轮数）。
+// 预期：打空后 5 秒仍不可发射，10 秒才恢复；失败说明零值快装能力被当成可用。
+// 覆盖：表驱动两种配置，各打空一轮并断言 reloadSeconds/Reloaded 的 5s、10s 边界。
+func TestTorpedoReloadWithoutFastCapabilityUsesNormalTime(t *testing.T) {
+	oldSettings := config.G
+	config.G = config.NewDefaultGameSettings()
+	t.Cleanup(func() { config.G = oldSettings })
+	oldTick := SimTick()
+	t.Cleanup(func() { SetSimTick(oldTick) })
+
+	const bulletName = "test-slow-only-torpedo"
+	oldBullet, hadBullet := objBullet.Map[bulletName]
+	objBullet.Map[bulletName] = &objBullet.Bullet{Type: objBullet.TypeTorpedo}
+	t.Cleanup(func() {
+		if hadBullet {
+			objBullet.Map[bulletName] = oldBullet
+		} else {
+			delete(objBullet.Map, bulletName)
+		}
+	})
+
+	shooter := &BattleShip{
+		Uid: "shooter", CurHP: 100, Length: 128, Width: 12.8,
+		CurPos: objPos.NewR(10, 10), BelongPlayer: faction.HumanAlpha,
+	}
+	target := &BattleShip{
+		Uid: "target", Type: ShipTypeDestroyer, CurHP: 100,
+		CurPos: objPos.NewR(10, 4), BelongPlayer: faction.ComputerAlpha,
+	}
+	cases := []struct {
+		name       string
+		fastTime   float64
+		fastRounds int
+	}{
+		{name: "no fast time", fastTime: 0, fastRounds: 1},
+		{name: "zero fast rounds", fastTime: 5, fastRounds: 0},
+	}
+	for _, tc := range cases {
+		SetSimTick(100)
+		launcher := &TorpedoLauncher{
+			BulletName: bulletName, BulletCount: 2,
+			ReloadTime: 10, FastReloadTime: tc.fastTime, FastReloadRounds: tc.fastRounds,
+			Range: 20, BulletSpeed: 1,
+			RightFiringArc: FiringArc{Start: 0, End: 180},
+			LeftFiringArc:  FiringArc{Start: 180, End: 360},
+			FanStride:      1, FanTracks: 2,
+		}
+		for shot := 0; shot < launcher.BulletCount; shot++ {
+			if got := launcher.Fire(shooter, target); len(got) != 1 {
+				t.Fatalf("%s shot %d fired %d bullets, want 1", tc.name, shot+1, len(got))
+			}
+		}
+		if got := launcher.reloadSeconds(); math.Abs(got-10) > 1e-9 {
+			t.Fatalf("%s reload seconds = %v, want 10", tc.name, got)
+		}
+		SetSimTick(100 + ReloadTicks(5))
+		if launcher.Reloaded() {
+			t.Fatalf("%s reloaded before the normal reload time", tc.name)
+		}
+		SetSimTick(100 + ReloadTicks(10))
+		if !launcher.Reloaded() {
+			t.Fatalf("%s did not reload after the normal reload time", tc.name)
+		}
+	}
+}
+
+// TestTorpedoEffectiveReloadTimeAveragesFastAndSlowRounds 验证战力估算使用的平均装填时间：
+// 有快速轮时按“快装轮数 + 其后慢装”折算，没有快速能力时取 ReloadTime。
+// 场景：持续输出评估不能只看快速时间，否则带一轮备雷的发射管仍会被当成无限快装。
+// 预期：10/40s、1 轮 → 25s；2 轮 → 20s；0 轮或 fastTime=0 → 40s；失败说明平均装填口径错误。
+// 覆盖：表驱动 4 组快慢参数，直接断言 EffectiveReloadTime 的浮点结果。
+func TestTorpedoEffectiveReloadTimeAveragesFastAndSlowRounds(t *testing.T) {
+	cases := []struct {
+		name       string
+		fastTime   float64
+		fastRounds int
+		want       float64
+	}{
+		{name: "one fast round", fastTime: 10, fastRounds: 1, want: 25},
+		{name: "two fast rounds", fastTime: 10, fastRounds: 2, want: 20},
+		{name: "zero fast rounds", fastTime: 10, fastRounds: 0, want: 40},
+		{name: "no fast time", fastTime: 0, fastRounds: 1, want: 40},
+	}
+	for _, tc := range cases {
+		launcher := &TorpedoLauncher{
+			ReloadTime:       40,
+			FastReloadTime:   tc.fastTime,
+			FastReloadRounds: tc.fastRounds,
+		}
+		if got := launcher.EffectiveReloadTime(); math.Abs(got-tc.want) > 1e-9 {
+			t.Fatalf("%s effective reload = %v, want %v", tc.name, got, tc.want)
+		}
+	}
+}
