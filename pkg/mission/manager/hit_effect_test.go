@@ -412,3 +412,67 @@ func TestWaterSplashSkippedInsideHull(t *testing.T) {
 		t.Fatalf("explosions = %d, want 0 (splash inside a hull)", len(m.state.Arena.Explosions))
 	}
 }
+
+// TestMissileFallOnWaterSpawnsSplash 验证导弹燃料耗尽落水时生成水花，而不是直接消失。
+// 场景：导弹在 guideBullet 中燃料归零后保留惯性飞行，Life 耗尽时 HitObjType 被标成
+// TypeWater；旧 hitEffect 对所有导弹直接返回 false，海面上看不到任何入水效果。
+// 预期：TypeMissile + TypeWater 返回 KindSplash、scale=missileSplashCells、life=missileSplashLife；
+// TypeMissile + TypeLand 返回 KindDust；对舰/对空命中仍不重复生成特效。
+// 覆盖：hitEffect 的导弹落水分支、导弹落陆分支与对舰默认分支。
+func TestMissileFallOnWaterSpawnsSplash(t *testing.T) {
+	water := &objBullet.Bullet{Type: objBullet.TypeMissile, HitObjType: object.TypeWater}
+	kind, scale, life, ok := hitEffect(water)
+	if !ok || kind != objExplosion.KindSplash {
+		t.Fatalf("missile water effect = (%v, %v, %v, %v), want splash", kind, scale, life, ok)
+	}
+	if scale != missileSplashCells || life != missileSplashLife {
+		t.Fatalf("missile splash = (%.2f, %d), want (%.2f, %d)",
+			scale, life, missileSplashCells, missileSplashLife)
+	}
+	if kind.OverShips() {
+		t.Fatal("missile splash should render under ships")
+	}
+
+	land := &objBullet.Bullet{Type: objBullet.TypeMissile, HitObjType: object.TypeLand}
+	kind, scale, life, ok = hitEffect(land)
+	if !ok || kind != objExplosion.KindDust {
+		t.Fatalf("missile land effect = (%v, %v, %v, %v), want dust", kind, scale, life, ok)
+	}
+	if scale != missileSplashCells || life != missileSplashLife {
+		t.Fatalf("missile dust = (%.2f, %d), want (%.2f, %d)",
+			scale, life, missileSplashCells, missileSplashLife)
+	}
+
+	ship := &objBullet.Bullet{Type: objBullet.TypeMissile, HitObjType: object.TypeShip}
+	if _, _, _, ok := hitEffect(ship); ok {
+		t.Fatal("missile ship hit should not duplicate a hit effect")
+	}
+}
+
+// TestASROCMissileHitSubmarineSpawnsSplash 验证反潜导弹命中潜艇时在潜艇位置生成海面水花。
+// 场景：ASROC 命中后 HitObjType 被结算成 TypeShip，旧逻辑把所有导弹对舰命中都当成
+// 「目标自身爆炸」直接返回 false，导致潜艇只掉血、海面没有任何入水效果。
+// 预期：TypeMissile + AntiSubmarine + TypeShip 返回 KindSplash、scale=asrocSplashCells、
+// life=asrocSplashLife；普通防空导弹对舰命中仍不重复生成特效。
+// 覆盖：hitEffect 的反潜导弹对潜分支与普通导弹对舰默认分支。
+func TestASROCMissileHitSubmarineSpawnsSplash(t *testing.T) {
+	asroc := &objBullet.Bullet{
+		Type: objBullet.TypeMissile, AntiSubmarine: true, HitObjType: object.TypeShip,
+	}
+	kind, scale, life, ok := hitEffect(asroc)
+	if !ok || kind != objExplosion.KindSplash {
+		t.Fatalf("ASROC sub hit effect = (%v, %v, %v, %v), want splash", kind, scale, life, ok)
+	}
+	if scale != asrocSplashCells || life != asrocSplashLife {
+		t.Fatalf("ASROC splash = (%.2f, %d), want (%.2f, %d)",
+			scale, life, asrocSplashCells, asrocSplashLife)
+	}
+	if kind.OverShips() {
+		t.Fatal("ASROC splash should render under ships")
+	}
+
+	aa := &objBullet.Bullet{Type: objBullet.TypeMissile, HitObjType: object.TypeShip}
+	if _, _, _, ok := hitEffect(aa); ok {
+		t.Fatal("non-ASW missile ship hit should not duplicate a hit effect")
+	}
+}

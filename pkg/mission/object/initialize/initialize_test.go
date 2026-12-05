@@ -707,7 +707,7 @@ func TestFritzXGuidedBombConfig(t *testing.T) {
 // drawShotBullets 会画出红色 NotFount 占位图。两个同口径但不同型号的导弹也必须各自有图。
 // 预期：遍历 BulletMap 中 type=missile 的弹，GetMissile(bullet.Name) 都不等于 NotFount；
 // 当前至少应命中 RIM-2D 的 RIM-2D.png。
-// 覆盖：以配置驱动全量检查，失败会打印弹药名；并显式确认 RIM-2D 型号已加载。
+// 覆盖：以配置驱动全量检查，失败会打印弹药名；并显式确认 RIM-2奥克兰号已加载。
 func TestEveryConfiguredMissileHasDisplayImage(t *testing.T) {
 	checked := 0
 	for name, bullet := range objBullet.Map {
@@ -1068,17 +1068,17 @@ func TestRATMissileConfig(t *testing.T) {
 	}
 }
 
-// TestLongBeachSchemeDWeapons 验证 D 型按俯视图改为 2 门 5"/54 Mk18、2 座 Terrier + 1 座 RAT，
+// TestOaklandWeapons 验证奥克兰（长滩级二号舰）按俯视图改为 2 门 5"/54 Mk18、2 座 Terrier + 1 座 RAT，
 // 声呐 6 格与 RAT 6 格射程匹配。
-// 场景：D 型是 1950 年代驱逐领舰方案，史实武备为 2x1 127mm/54 Mk18、2x2 RIM-2 Terrier、
+// 场景：奥克兰是长滩级二号舰的架空命名，基于 1950 年代驱逐领舰方案，史实武备为 2x1 127mm/54 Mk18、2x2 RIM-2 Terrier、
 // 1x2 RAT、2x3 324mm 鱼雷；若沿用 5"/38 或漏挂 RAT，游戏里既没有导弹也没有反潜弹。
 // 预期：NewShip 后 MainGuns 长度 2 且都是 Mk18；Missiles 长度 3（2 Mk10 + 1 RAT）；
 // Torpedoes 长度 2；SonarRange=6；MaxToSubmergedRange=8（RAT 6 / Mk32 8 取大）；HasAntiSubWeapon=true。
-// 覆盖：ShipMap["long_beach_scheme_D"] 与 GunMap/MissileLauncherMap 的挂载数量、型号和射程。
-func TestLongBeachSchemeDWeapons(t *testing.T) {
+// 覆盖：ShipMap["oakland"] 与 GunMap/MissileLauncherMap 的挂载数量、型号和射程。
+func TestOaklandWeapons(t *testing.T) {
 	generator := objUnit.NewShipUidGenerator(faction.HumanAlpha)
 	ship := objUnit.NewShip(
-		generator, "long_beach_scheme_D", objPos.NewR(10, 10), 0, faction.HumanAlpha,
+		generator, "oakland", objPos.NewR(10, 10), 0, faction.HumanAlpha,
 	)
 	if len(ship.Weapon.MainGuns) != 2 {
 		t.Fatalf("D main guns = %d, want 2", len(ship.Weapon.MainGuns))

@@ -168,6 +168,8 @@ type Bullet struct {
 	GuidePos objPos.MapPos `json:"-"`
 	// 离上次留下炮弹或鱼雷尾迹又飞过的距离，单位是地图格
 	trailCarry float64
+	// 导弹尾迹下一次画尾焰还是灰烟
+	missileTrailFlame bool
 }
 
 // CanHitSubmerged 能否命中完全下潜的潜艇。
@@ -330,7 +332,10 @@ func (b *Bullet) GenTrails() []*trail.Trail {
 	if b.HitObjType != object.TypeNone {
 		return nil
 	}
-	if b.Type == TypeRocket || b.Type == TypeMissile {
+	if b.Type == TypeMissile {
+		return b.genMissileTrails()
+	}
+	if b.Type == TypeRocket {
 		return b.genRocketTrails()
 	}
 	// 深水炸弹没有尾迹，避免在海上画出投弹落点
@@ -363,7 +368,49 @@ func (b *Bullet) GenTrails() []*trail.Trail {
 	}
 }
 
-// genRocketTrails 每 3 拍留一个圆点，尾焰和灰烟交替；导弹共用尾焰表现。
+// genMissileTrails 导弹按飞行距离采样尾迹，避免高速导弹每 3 拍才留一个点、
+// 看起来几乎没有尾焰；0.2 格约等于 ASROC 的 3 拍，同时让小猎犬/黄铜骑士每拍都能留下尾焰。
+func (b *Bullet) genMissileTrails() []*trail.Trail {
+	const missileTrailSampleDistance = 0.2
+	if b.ForwardAge <= 1 {
+		return nil
+	}
+	b.trailCarry += b.Speed
+	if b.trailCarry < missileTrailSampleDistance {
+		return nil
+	}
+	b.trailCarry -= missileTrailSampleDistance
+
+	b.missileTrailFlame = !b.missileTrailFlame
+	sinVal := math.Sin(b.Rotation * math.Pi / 180)
+	cosVal := math.Cos(b.Rotation * math.Pi / 180)
+	pos := b.CurPos.Copy()
+	if b.missileTrailFlame {
+		pos.SubRx(sinVal * b.Speed * 0.9)
+		pos.AddRy(cosVal * b.Speed * 0.9)
+		return []*trail.Trail{
+			trail.New(
+				pos, textureImg.TrailShapeCircle,
+				3.8, 0.18,
+				120, 7.5,
+				0, 0, colorx.Orange,
+			),
+		}
+	}
+
+	pos.SubRx(sinVal * b.Speed * 1.5)
+	pos.AddRy(cosVal * b.Speed * 1.5)
+	return []*trail.Trail{
+		trail.New(
+			pos, textureImg.TrailShapeCircle,
+			5.5, 0.10,
+			105, 3.0,
+			0, 0, colorx.DarkSilver,
+		),
+	}
+}
+
+// genRocketTrails 每 3 拍留一个圆点，尾焰和灰烟交替；普通火箭弹共用该表现。
 func (b *Bullet) genRocketTrails() []*trail.Trail {
 	if b.ForwardAge <= 1 || b.ForwardAge%rocketTrailInterval != 0 {
 		return nil

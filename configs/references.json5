@@ -5030,8 +5030,8 @@
     ],
   },
   {
-    name: "long_beach_scheme_D",
-    displayName: "长滩（D 型）",
+    name: "oakland",
+    displayName: "奥克兰",
     type: "导弹巡洋舰",
     armaments: [
       {
@@ -5051,7 +5051,7 @@
         value: "2x3 324mm",
       },
     ],
-    description: "长滩级导弹巡洋舰 D 型是 TZoli 的个人作品，以史实长滩号为原型，通过取消部分电子设备、缩短舰体并降低上层建筑，获得更紧凑的外观轮廓，使这艘核动力巡洋舰在视觉上更接近大型驱逐舰领舰。",
+    description: "奥克兰是长滩级二号舰的架空命名，舰体与武备基于 TZoli 的 Long Beach Preliminary Scheme D-1。该方案以史实长滩号为原型，取消部分电子设备、缩短舰体并降低上层建筑，使外观更接近大型驱逐舰领舰；它并未作为美国海军舰艇建成。",
     author: "TZoli",
     links: [
       {

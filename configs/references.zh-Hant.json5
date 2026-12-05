@@ -5030,8 +5030,8 @@
     ],
   },
   {
-    name: "long_beach_scheme_D",
-    displayName: "長灘（D 型）",
+    name: "oakland",
+    displayName: "奧克蘭",
     type: "飛彈巡洋艦",
     armaments: [
       {
@@ -5051,7 +5051,7 @@
         value: "2x3 324mm",
       },
     ],
-    description: "長灘級飛彈巡洋艦 D 型是 TZoli 的個人作品，以史實長灘號為原型，透過取消部分電子裝置、縮短艦體並降低上層建築，獲得更緊湊的外觀輪廓，使這艘核動力巡洋艦在視覺上更接近大型驅逐艦領艦。",
+    description: "奧克蘭是長灘級二號艦的架空命名，艦體與武備基於 TZoli 的 Long Beach Preliminary Scheme D-1。此方案以史實長灘號為原型，取消部分電子裝置、縮短艦體並降低上層建築，使外觀更接近大型驅逐艦領艦；它並未作為美國海軍艦艇建成。",
     author: "TZoli",
     links: [
       {

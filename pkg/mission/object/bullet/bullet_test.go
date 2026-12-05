@@ -319,3 +319,42 @@ func TestTorpedoDetonationFactor(t *testing.T) {
 		})
 	}
 }
+
+// TestMissileTrailSamplesByDistance 验证导弹尾迹按 0.2 格距离采样，而不是固定每 3 拍。
+// 场景：小猎犬/黄铜骑士速度 0.25/0.2125 格/拍，固定 3 拍会拉出 0.6~0.75 格的空隙，
+// 高速导弹看起来几乎没有尾焰；ASROC 速度 0.07875，仍应约每 3 拍留一点。
+// 预期：速度 0.25 连续两次 GenTrails 各生成 1 条，颜色 Orange → DarkSilver；
+// 速度 0.07875 前两次返回 nil，第三次生成 1 条（累计 0.236 格）。
+// 覆盖：genMissileTrails 的距离累计、0.2 格门限、尾焰/灰烟交替与慢速 ASROC 分支。
+func TestMissileTrailSamplesByDistance(t *testing.T) {
+	fast := &Bullet{
+		Type:       TypeMissile,
+		Speed:      0.25,
+		ForwardAge: 2,
+		CurPos:     objPos.NewR(1, 1),
+	}
+	flame := fast.GenTrails()
+	if len(flame) != 1 || flame[0].Color != colorx.Orange {
+		t.Fatalf("fast missile first trail = %d color %v, want orange", len(flame), colorOf(flame))
+	}
+	smoke := fast.GenTrails()
+	if len(smoke) != 1 || smoke[0].Color != colorx.DarkSilver {
+		t.Fatalf("fast missile second trail = %d color %v, want smoke", len(smoke), colorOf(smoke))
+	}
+
+	slow := &Bullet{
+		Type:       TypeMissile,
+		Speed:      0.07875,
+		ForwardAge: 2,
+		CurPos:     objPos.NewR(1, 1),
+	}
+	if trails := slow.GenTrails(); trails != nil {
+		t.Fatalf("slow missile first step trails = %d, want 0", len(trails))
+	}
+	if trails := slow.GenTrails(); trails != nil {
+		t.Fatalf("slow missile second step trails = %d, want 0", len(trails))
+	}
+	if trails := slow.GenTrails(); len(trails) != 1 {
+		t.Fatalf("slow missile third step trails = %d, want 1", len(trails))
+	}
+}

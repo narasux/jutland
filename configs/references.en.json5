@@ -6779,8 +6779,8 @@
     ],
   },
   {
-    name: "long_beach_scheme_D",
-    displayName: "Long Beach (Scheme D)",
+    name: "oakland",
+    displayName: "Oakland",
     type: "Guided-missile Cruiser",
     armaments: [
       {
@@ -6800,7 +6800,7 @@
         value: "2x3 324mm",
       },
     ],
-    description: "Long Beach Scheme D is an artistic compact derivative of USS Long Beach. It removes or rearranges parts of the original electronics fit, shortens the hull, and lowers the massive superstructure to create a silhouette closer to a large destroyer leader. The scheme was not built as an operational United States Navy cruiser.",
+    description: "Oakland is a fictional second ship of the Long Beach class, based on TZoli's Long Beach Preliminary Scheme D-1. The design is a compact derivative of USS Long Beach: parts of the electronics fit are removed or rearranged, the hull is shortened, and the massive superstructure is lowered to create a silhouette closer to a large destroyer leader. It was never built as an operational United States Navy ship.",
     author: "TZoli",
     links: [
       {
@@ -6808,7 +6808,7 @@
         url: "https://www.deviantart.com/tzoli/art/Long-Beach-Preliminary-Scheme-D-1-860816689",
       },
       {
-        name: "Wikipedia — Long Beach (Scheme D)",
+        name: "Wikipedia — USS Long Beach (CGN-9)",
         url: "https://en.wikipedia.org/wiki/USS%20Long%20Beach%20%28CGN-9%29",
       },
     ],

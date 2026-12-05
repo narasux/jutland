@@ -1056,7 +1056,7 @@
     antiShip: true,
     antiAircraft: true
   },
-  // 美国海军 5 英寸/54 Mark 18 单装高平炮（长滩 D 型）
+  // 美国海军 5 英寸/54 Mark 18 单装高平炮（奥克兰，长滩级二号舰）
   {
     name: "US/127/54/MK18",
     bulletName: "US/GB/127/1932",

@@ -1191,8 +1191,11 @@ func (m *MissionManager) updateShotBullets() {
 		// 落在舰体内的"落水"不画水花：炮弹在命中判定前一 tick 寿命耗尽、
 		// 或吊射越过瞄准点（而瞄准点就是目标舰）时都会落到舰体上，
 		// 这时候泛一圈白沫看着就像水花浮在舰上。
+		// 反潜导弹命中潜艇时水花就在潜艇当前位置；不能因为落在潜艇舰体内就跳过。
+		antiSubMissileHit := bt.Type == objBullet.TypeMissile &&
+			bt.AntiSubmarine && bt.HitObjType == object.TypeShip
 		if (kind == objExplosion.KindSplash || kind == objExplosion.KindDust) &&
-			m.insideAnyHull(bt.CurPos, "") {
+			!antiSubMissileHit && m.insideAnyHull(bt.CurPos, "") {
 			continue
 		}
 		duplicated := false
@@ -1349,6 +1352,12 @@ const (
 	// 反鱼雷机炮击毁鱼雷：海面小水花
 	interceptSplashCells = 0.5
 	interceptSplashLife  = 30
+	// 导弹燃料耗尽 / 脱靶落水：弹体大，水花要明显大于普通炮弹
+	missileSplashCells = 0.9
+	missileSplashLife  = 50
+	// ASROC 命中水下潜艇：弹体入水，海面水花要比普通脱靶导弹更大
+	asrocSplashCells = 1.1
+	asrocSplashLife  = 55
 	// 撞击命中：整舰动能冲击，闪光要明显大于普通大口径炮弹
 	ramHitCells = 1.4
 	ramHitLife  = 36
@@ -1418,8 +1427,25 @@ func hitEffect(bt *objBullet.Bullet) (objExplosion.Kind, float64, int, bool) {
 		}
 		return objExplosion.KindSplash, aswRocketSplashCells, aswRocketSplashLife, true
 	}
-	// 火箭弹 / 导弹空爆在发射阶段已有自己的效果，不重复生成
-	if bt.Type == objBullet.TypeRocket || bt.Type == objBullet.TypeMissile {
+	// 导弹燃料耗尽后落水 / 落陆：补一个明显的弹体入水水花 / 尘土。
+	// 对舰 / 对空命中仍由目标自身的爆炸或空爆效果表现，避免重复叠特效。
+	if bt.Type == objBullet.TypeMissile {
+		// 反潜导弹命中潜艇时弹体已经入水：在潜艇位置补一圈海面水花，
+		// 不能走普通对舰命中的「无特效」分支。
+		if bt.AntiSubmarine && bt.HitObjType == object.TypeShip {
+			return objExplosion.KindSplash, asrocSplashCells, asrocSplashLife, true
+		}
+		switch bt.HitObjType {
+		case object.TypeWater:
+			return objExplosion.KindSplash, missileSplashCells, missileSplashLife, true
+		case object.TypeLand:
+			return objExplosion.KindDust, missileSplashCells, missileSplashLife, true
+		default:
+			return objExplosion.KindFlash, 0, 0, false
+		}
+	}
+	// 火箭弹空爆在发射阶段已有自己的效果，不重复生成
+	if bt.Type == objBullet.TypeRocket {
 		return objExplosion.KindFlash, 0, 0, false
 	}
 	// 撞击：整舰冲击的大闪光

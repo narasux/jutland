@@ -6779,8 +6779,8 @@
     ],
   },
   {
-    name: "long_beach_scheme_D",
-    displayName: "ロングビーチ（D案）",
+    name: "oakland",
+    displayName: "オークランド",
     type: "ミサイル巡洋艦",
     armaments: [
       {
@@ -6800,7 +6800,7 @@
         value: "2x3 324mm",
       },
     ],
-    description: "ロングビーチD案は、USS ロングビーチを小型化した創作上の派生案である。原型の電子装備を撤去・再配置し、船体を短縮して巨大な上部構造を低くすることで、大型嚮導駆逐艦に近い外形としている。米海軍の実用巡洋艦として建造された設計ではない。",
+    description: "オークランドはロングビーチ級2番艦という架空の艦名で、TZoli の Long Beach Preliminary Scheme D-1 を基にしている。原型の電子装備を撤去・再配置し、船体を短縮して巨大な上部構造を低くすることで、大型嚮導駆逐艦に近い外形としている。米海軍の実用艦として建造された設計ではない。",
     author: "TZoli",
     links: [
       {
@@ -6808,7 +6808,7 @@
         url: "https://www.deviantart.com/tzoli/art/Long-Beach-Preliminary-Scheme-D-1-860816689",
       },
       {
-        name: "ウィキペディア — ロングビーチ（D案）",
+        name: "ウィキペディア — ロングビーチ",
         url: "https://en.wikipedia.org/wiki/USS%20Long%20Beach%20%28CGN-9%29",
       },
     ],

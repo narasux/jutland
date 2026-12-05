@@ -2912,7 +2912,7 @@
           "fargo",
           "uss_worcester_1958",
           "long_beach",
-          "long_beach_scheme_D",
+          "oakland",
           "furutaka",
           "aoba",
           "haguro",
@@ -4081,7 +4081,7 @@
         belongPlayer: "P1"
       },
       {
-        name: "long_beach_scheme_D",
+        name: "oakland",
         pos: [42, 46],
         rotation: 90,
         belongPlayer: "P1"
@@ -6749,11 +6749,11 @@
     ],
     mapName: "wake",
     maxShipCount: 8,
-    description: "导弹综合测试关卡，不复原历史；后续防空、反舰、反潜、对陆导弹攻击都在这里验证。P1 为两艘长滩级核动力巡洋舰和一艘长滩 D 型，在威克岛以南约 36 格展开；长滩各带 2 座 Mk 10 小猎犬、1 座 Mk 12 黄铜骑士、1 座 ASROC，D 型带 2 座 Mk 10 和 1 座 RAT。P2 为岛上的陆地机场，驻 8 架 D3A1 九九式舰爆与 8 架 B5N2 九七式舰攻，持续起飞空袭；机场东侧约 12 格有一艘运输船，东南侧还有 2 艘伊-168 潜艇。长滩声呐 9 格、ASROC 射程 10 格，可以先用声呐发现潜艇，再进入 ASROC 射程攻击。战斗目标是击沉这艘运输船：把巡洋舰拉到机场附近，用舰炮或鱼雷解决它；P1 舰艇全部沉没则失败。导弹发射架只有有限射界，目标在射界外时会先夹到最近边缘发射，导弹出管后再转向，转弯会消耗燃料。无增援、无油井。",
-    descriptionEn: "A general missile test scenario, not a historical reconstruction; future anti-air, anti-ship, anti-submarine, and land-attack missile tests all use this range. P1 has two Long Beach-class nuclear cruisers and one Long Beach Scheme D about 36 cells south of Wake Island; each Long Beach carries two Mk 10 Terrier launchers, one Mk 12 Talos launcher, and one ASROC, while Scheme D carries two Mk 10 Terriers and one RAT. P2 holds the island airfield with eight D3A1 dive bombers and eight B5N2 torpedo bombers, launching continuous strikes; a transport waits about 12 cells east of the airfield, and two I-168 submarines patrol to the southeast. Long Beach sonar reaches 9 cells and ASROC range is 10 cells, so it should detect a submarine before it can fire. The objective is to sink that transport: bring the cruisers near the airfield and finish it with guns or torpedoes; lose all P1 ships and the mission fails. Missile launchers have limited arcs: a target outside the arc is engaged by launching along the nearest arc edge, after which the missile turns toward it, and turning burns fuel. No reinforcements or oil platforms.",
-    descriptionRu: "Общий испытательный сценарий, а не историческая реконструкция; здесь будут проверяться зенитные, противокорабельные, противолодочные и ударные ракеты. У P1 два атомных крейсера типа Long Beach и один Long Beach варианта D примерно в 36 клетках южнее острова Уэйк; на каждом Long Beach две установки Mk 10 Terrier, одна Mk 12 Talos и одна ASROC, на варианте D — две Mk 10 Terrier и одна RAT. P2 — наземный аэродром с восемью пикирующими бомбардировщиками D3A1 и восемью торпедоносцами B5N2, которые непрерывно взлетают для ударов; примерно в 12 клетках восточнее аэродрома стоит транспорт, а юго-восточнее патрулируют две подлодки I-168. Гидролокатор Long Beach видит на 9 клеток, дальность ASROC — 10 клеток: сначала обнаружение, затем пуск. Цель — потопить этот транспорт: подведите крейсеры к аэродрому и добейте его артиллерией или торпедами; потеря всех кораблей P1 означает поражение. Секторы пуска ракет ограничены: цель вне сектора обстреливается пуском по ближайшей границе, после чего ракета доворачивает, а поворот расходует топливо. Подкреплений и нефтяных платформ нет.",
-    descriptionJa: "史実再現ではなく、防空・対艦・対潜・対地ミサイルをまとめて試験するシナリオ。P1 はロングビーチ級原子力巡洋艦2隻とロングビーチD型1隻をウェーク島の南約36マスに配置する。ロングビーチは Mk 10 テリア2基、Mk 12 タロス1基、ASROC 1基、D型は Mk 10 テリア2基と RAT 1基を搭載する。P2 は島の陸上飛行場で、九九式艦上爆撃機 D3A1 8機と九七式艦上攻撃機 B5N2 8機が継続的に発進する。飛行場の東約12マスに輸送船が停泊し、南東には伊号168潜水艦2隻が哨戒している。ロングビーチのソナーは9マス、ASROC の射程は10マスなので、先に発見してから攻撃できる、これを撃沈すれば勝利。巡洋艦を飛行場近くまで進め、艦砲か魚雷で仕留める。P1 の全艦が沈没すれば敗北。ミサイル発射機の射界は限られており、射界外の目標には最も近い射界端から発射し、発射後にミサイルが旋回する。旋回は燃料を消費する。増援と油井はない。",
-    descriptionZhHant: "飛彈綜合測試關卡，不復原歷史；後續防空、反艦、反潛、對陸飛彈攻擊都在這裡驗證。P1 為兩艘長灘級核動力巡洋艦和一艘長灘 D 型，在威克島以南約 36 格展開；長灘各帶 2 座 Mk 10 小獵犬、1 座 Mk 12 黃銅騎士、1 座 ASROC，D 型帶 2 座 Mk 10 和 1 座 RAT。P2 為島上的陸地機場，駐 8 架 D3A1 九九式艦爆與 8 架 B5N2 九七式艦攻，持續起飛空襲；機場東側約 12 格有一艘運輸船，東南側還有 2 艘伊-168 潛艇。長灘聲納 9 格、ASROC 射程 10 格，可以先用聲納發現潛艇，再進入 ASROC 射程攻擊。戰鬥目標是擊沉這艘運輸船：把巡洋艦拉到機場附近，用艦砲或魚雷解決它；P1 艦艇全部沉沒則失敗。飛彈發射架只有有限射界，目標在射界外時會先夾到最近邊緣發射，飛彈出管後再轉向，轉彎會消耗燃料。無增援、無油井。",
+    description: "导弹综合测试关卡，不复原历史；后续防空、反舰、反潜、对陆导弹攻击都在这里验证。P1 为两艘长滩级核动力巡洋舰和一艘奥克兰（长滩级二号舰），在威克岛以南约 36 格展开；长滩各带 2 座 Mk 10 小猎犬、1 座 Mk 12 黄铜骑士、1 座 ASROC，奥克兰带 2 座 Mk 10 和 1 座 RAT。P2 为岛上的陆地机场，驻 8 架 D3A1 九九式舰爆与 8 架 B5N2 九七式舰攻，持续起飞空袭；机场东侧约 12 格有一艘运输船，东南侧还有 2 艘伊-168 潜艇。长滩声呐 9 格、ASROC 射程 10 格，可以先用声呐发现潜艇，再进入 ASROC 射程攻击。战斗目标是击沉这艘运输船：把巡洋舰拉到机场附近，用舰炮或鱼雷解决它；P1 舰艇全部沉没则失败。导弹发射架只有有限射界，目标在射界外时会先夹到最近边缘发射，导弹出管后再转向，转弯会消耗燃料。无增援、无油井。",
+    descriptionEn: "A general missile test scenario, not a historical reconstruction; future anti-air, anti-ship, anti-submarine, and land-attack missile tests all use this range. P1 has two Long Beach-class nuclear cruisers and one Oakland (Long Beach-class second ship) about 36 cells south of Wake Island; each Long Beach carries two Mk 10 Terrier launchers, one Mk 12 Talos launcher, and one ASROC, while Oakland carries two Mk 10 Terriers and one RAT. P2 holds the island airfield with eight D3A1 dive bombers and eight B5N2 torpedo bombers, launching continuous strikes; a transport waits about 12 cells east of the airfield, and two I-168 submarines patrol to the southeast. Long Beach sonar reaches 9 cells and ASROC range is 10 cells, so it should detect a submarine before it can fire. The objective is to sink that transport: bring the cruisers near the airfield and finish it with guns or torpedoes; lose all P1 ships and the mission fails. Missile launchers have limited arcs: a target outside the arc is engaged by launching along the nearest arc edge, after which the missile turns toward it, and turning burns fuel. No reinforcements or oil platforms.",
+    descriptionRu: "Общий испытательный сценарий, а не историческая реконструкция; здесь будут проверяться зенитные, противокорабельные, противолодочные и ударные ракеты. У P1 два атомных крейсера типа Long Beach и один Oakland (второй корабль типа Long Beach) примерно в 36 клетках южнее острова Уэйк; на каждом Long Beach две установки Mk 10 Terrier, одна Mk 12 Talos и одна ASROC, на Oakland — две Mk 10 Terrier и одна RAT. P2 — наземный аэродром с восемью пикирующими бомбардировщиками D3A1 и восемью торпедоносцами B5N2, которые непрерывно взлетают для ударов; примерно в 12 клетках восточнее аэродрома стоит транспорт, а юго-восточнее патрулируют две подлодки I-168. Гидролокатор Long Beach видит на 9 клеток, дальность ASROC — 10 клеток: сначала обнаружение, затем пуск. Цель — потопить этот транспорт: подведите крейсеры к аэродрому и добейте его артиллерией или торпедами; потеря всех кораблей P1 означает поражение. Секторы пуска ракет ограничены: цель вне сектора обстреливается пуском по ближайшей границе, после чего ракета доворачивает, а поворот расходует топливо. Подкреплений и нефтяных платформ нет.",
+    descriptionJa: "史実再現ではなく、防空・対艦・対潜・対地ミサイルをまとめて試験するシナリオ。P1 はロングビーチ級原子力巡洋艦2隻とオークランド（ロングビーチ級2番艦）1隻をウェーク島の南約36マスに配置する。ロングビーチは Mk 10 テリア2基、Mk 12 タロス1基、ASROC 1基、オークランドは Mk 10 テリア2基と RAT 1基を搭載する。P2 は島の陸上飛行場で、九九式艦上爆撃機 D3A1 8機と九七式艦上攻撃機 B5N2 8機が継続的に発進する。飛行場の東約12マスに輸送船が停泊し、南東には伊号168潜水艦2隻が哨戒している。ロングビーチのソナーは9マス、ASROC の射程は10マスなので、先に発見してから攻撃できる、これを撃沈すれば勝利。巡洋艦を飛行場近くまで進め、艦砲か魚雷で仕留める。P1 の全艦が沈没すれば敗北。ミサイル発射機の射界は限られており、射界外の目標には最も近い射界端から発射し、発射後にミサイルが旋回する。旋回は燃料を消費する。増援と油井はない。",
+    descriptionZhHant: "飛彈綜合測試關卡，不復原歷史；後續防空、反艦、反潛、對陸飛彈攻擊都在這裡驗證。P1 為兩艘長灘級核動力巡洋艦和一艘奧克蘭（長灘級二號艦），在威克島以南約 36 格展開；長灘各帶 2 座 Mk 10 小獵犬、1 座 Mk 12 黃銅騎士、1 座 ASROC，奧克蘭帶 2 座 Mk 10 和 1 座 RAT。P2 為島上的陸地機場，駐 8 架 D3A1 九九式艦爆與 8 架 B5N2 九七式艦攻，持續起飛空襲；機場東側約 12 格有一艘運輸船，東南側還有 2 艘伊-168 潛艇。長灘聲納 9 格、ASROC 射程 10 格，可以先用聲納發現潛艇，再進入 ASROC 射程攻擊。戰鬥目標是擊沉這艘運輸船：把巡洋艦拉到機場附近，用艦砲或魚雷解決它；P1 艦艇全部沉沒則失敗。飛彈發射架只有有限射界，目標在射界外時會先夾到最近邊緣發射，飛彈出管後再轉向，轉彎會消耗燃料。無增援、無油井。",
     initReinforcePoints: [],
     initOilPlatforms: [],
     initAirfields: [
@@ -6787,7 +6787,7 @@
         belongPlayer: "P1"
       },
       {
-        name: "long_beach_scheme_D",
+        name: "oakland",
         pos: [76, 110],
         rotation: 0,
         belongPlayer: "P1"

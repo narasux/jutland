@@ -16684,9 +16684,9 @@
       ]
     }
   },
-  // 长滩（D 型）
+  // 奥克兰（长滩级二号舰，基于方案 D）
   {
-    name: "long_beach_scheme_D",
+    name: "oakland",
     nation: "us",
     type: "cruiser",
     typeAbbr: "CGN",
