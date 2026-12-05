@@ -145,6 +145,9 @@ type MissionUIState struct {
 	GameMarks map[objMark.ID]*objMark.Mark
 	// 右侧任务侧栏是否展开
 	SidebarExpanded bool
+	// OpenSettingsRequested 表示玩家在右侧战术面板点击了设置入口。
+	// 由游戏层读取后清除，并在关闭设置页时回到当前任务。
+	OpenSettingsRequested bool
 	// 教学步骤卡是否收起成底部窄条（点把手切换，避免遮挡增援 / 全图等界面）
 	TutorialCardCollapsed bool
 	// 任一任务 UI 本帧是否占用鼠标输入

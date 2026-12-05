@@ -122,6 +122,65 @@ func TestCalcLayoutDockedPanelGeometry(t *testing.T) {
 	}
 }
 
+// TestSettingsButtonInTabBarRequestsGameSettings 验证展开面板的页签条右侧设置入口可点击并发出打开设置请求。
+// 场景：1280×720 展开面板，设置按钮与「地图 / 单位」标题并排；玩家点击按钮中心而不是标题或战场。
+// 预期：按钮完全落在 TabBar 内、位于页签条右半部且不与标题重叠；按下时 OpenSettingsRequested=true，
+// 仅移动未按下或点击标题区不改变请求；失败说明设置入口被标题吞掉或无法打开设置页。
+// 覆盖：calcLayout(1280×720,true,1) 生成几何，检查按钮边界与 X 范围，再以 requestSettingsAt 三组输入断言请求位。
+func TestSettingsButtonInTabBarRequestsGameSettings(t *testing.T) {
+	ui := calcLayout(layout.ScreenLayout{Width: 1280, Height: 720}, true, 1)
+	button := ui.SettingsButton
+	if button.W < settingsButtonMinW {
+		t.Fatalf("settings button width = %v, want at least %v", button.W, settingsButtonMinW)
+	}
+	if button.X < ui.TabBar.X+ui.TabBar.W/2 || button.X+button.W > ui.TabBar.X+ui.TabBar.W {
+		t.Fatalf("settings button %+v not right-aligned inside tab bar %+v", button, ui.TabBar)
+	}
+	if button.Y < ui.TabBar.Y || button.Y+button.H > ui.TabBar.Y+ui.TabBar.H {
+		t.Fatalf("settings button %+v outside tab bar %+v", button, ui.TabBar)
+	}
+
+	panel := newTestPanel(1)
+	panel.layout = ui
+	missionState := &state.MissionState{
+		Core: state.MissionCoreState{MissionStatus: state.MissionRunning},
+		View: state.MissionViewState{Layout: layout.ScreenLayout{Width: 1280, Height: 720}},
+		UI:   state.MissionUIState{SidebarExpanded: true},
+	}
+	centerX := int(button.X + button.W/2)
+	centerY := int(button.Y + button.H/2)
+	if !panel.requestSettingsAt(missionState, centerX, centerY, true) {
+		t.Fatal("pressing settings button did not hit")
+	}
+	if !missionState.UI.OpenSettingsRequested {
+		t.Fatal("settings button did not request the settings page")
+	}
+
+	missionState.UI.OpenSettingsRequested = false
+	if panel.requestSettingsAt(missionState, centerX, centerY, false) {
+		t.Fatal("hovering settings button without a click must not open settings")
+	}
+	if missionState.UI.OpenSettingsRequested {
+		t.Fatal("hovering settings button set the request flag")
+	}
+
+	title := panel.tabRect()
+	if title.W <= 0 || title.X+title.W > button.X {
+		t.Fatalf("title area %+v overlaps settings button %+v", title, button)
+	}
+	if panel.requestSettingsAt(
+		missionState,
+		int(title.X+title.W/2),
+		int(title.Y+title.H/2),
+		true,
+	) {
+		t.Fatal("clicking the title area hit the settings button")
+	}
+	if missionState.UI.OpenSettingsRequested {
+		t.Fatal("clicking the title area set the request flag")
+	}
+}
+
 // TestCalcLayoutKeepsMapAspectForNonSquareMap 验证竖长地图的小地图保持比例，未触顶时用满内容宽度。
 // 场景：珍珠港等 128×192 地图投到 1280×1440 屏幕；若强行拉成正方形会变形。
 // 预期：Map.W/Map.H≈128/192，Map.W=Panel.W-32，X 在内容区居中（此处偏移 0）；失败意味着小地图变形或偏左。
