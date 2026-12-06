@@ -78,8 +78,8 @@ func TestFiveWeaponRowsFitSystemsColumn(t *testing.T) {
 	region := Rect{X: 0, Y: 0, W: 280, H: 480}
 	panel.updateWithPointer(ms, region, 0, pointerInput{})
 	panel.layout = panel.calcLayout(ms, region, 0)
-	for index := range 5 {
-		assertRectInside(t, panel.weaponToggleRect(index, 5), panel.layout.Systems)
+	for index := range len(panel.weaponGroups) {
+		assertRectInside(t, panel.weaponToggleRect(index), panel.layout.Systems)
 	}
 }
 
@@ -230,6 +230,198 @@ func singleShipState() *state.MissionState {
 					CurHP:   8_200,
 				},
 			},
+			Planes: map[string]*objUnit.Plane{},
+		},
+	}
+}
+
+// TestInlineMainGunGroupUsesHeaderHeight 验证单舷主炮只占标题行高度，不再额外占一条灯带。
+// 场景：3 门双舷主炮（战列舰常见布局），主炮灯并入「主炮」标题行绘制。
+// 预期：weaponGroupInline=true，weaponGroupHeight 等于 weaponGroupHeaderH；失败意味着布局还按两行算高度，会多出一段空白。
+// 覆盖：用 3 门同射界主炮构造单选状态，updateWithPointer 后取主炮分组断言。
+func TestInlineMainGunGroupUsesHeaderHeight(t *testing.T) {
+	seat := objUnit.FiringArc{Start: 180, End: 360}
+	star := objUnit.FiringArc{Start: 0, End: 180}
+	ship := &objUnit.BattleShip{
+		Uid: "ship", Name: "bismarck", Type: objUnit.ShipTypeBattleShip,
+		TotalHP: 1000, CurHP: 900,
+		Weapon: objUnit.ShipWeapon{
+			MainGuns: []*objUnit.Gun{
+				{PosPercent: 0.55, LeftFiringArc: seat, RightFiringArc: star},
+				{PosPercent: 0.4, LeftFiringArc: seat, RightFiringArc: star},
+				{PosPercent: -0.55, LeftFiringArc: seat, RightFiringArc: star},
+			},
+		},
+	}
+	ms := &state.MissionState{
+		Core:        state.MissionCoreState{MissionStatus: state.MissionRunning},
+		Interaction: state.MissionInteractionState{SelectedShips: []string{"ship"}, FocusedShipUid: "ship"},
+		Arena: state.MissionArenaState{
+			Ships:  map[string]*objUnit.BattleShip{"ship": ship},
+			Planes: map[string]*objUnit.Plane{},
+		},
+	}
+	panel := New()
+	panel.updateWithPointer(ms, Rect{X: 0, Y: 0, W: 280, H: 480}, 0, pointerInput{})
+	group := panel.weaponGroups[0]
+	if !weaponGroupInline(group) {
+		t.Fatalf("group inline = false, want single-side main guns inline")
+	}
+	if got := panel.weaponGroupHeight(group); got != weaponGroupHeaderH {
+		t.Fatalf("group height = %.1f, want header height %.1f", got, weaponGroupHeaderH)
+	}
+}
+
+// TestDetailedWeaponGroupsFitSystemsColumn 验证逐炮位/逐发射架展开后，每个分组标题和内容都在 Systems 分区内。
+// 场景：一艘舰装备 4 门左右分舷主炮、14 门左右分舷副炮、22 门防空炮、4 座导弹，面板宽 280。
+// 预期：主炮/副炮/导弹组 detail=true、防空组保持汇总；所有分组开关 rect 含于 Systems，且分区高度等于 weaponsHeight；失败意味着高度算短或明细越界。
+// 覆盖：fullDetailWeaponState 构造五类武器（含分舷射界与导弹角色），updateWithPointer 后遍历分组断言。
+func TestDetailedWeaponGroupsFitSystemsColumn(t *testing.T) {
+	ms := fullDetailWeaponState()
+	panel := New()
+	region := Rect{X: 0, Y: 0, W: 280, H: 560}
+	panel.updateWithPointer(ms, region, 0, pointerInput{})
+
+	if len(panel.weaponGroups) != 4 {
+		t.Fatalf("groups = %d, want 4", len(panel.weaponGroups))
+	}
+	for index, group := range panel.weaponGroups {
+		// 主炮/副炮/防空炮（按型号）/导弹都展开明细，只有鱼雷/火箭等保持汇总行。
+		if !group.detail {
+			t.Fatalf("group %v detail = false, want detail rows", group.Type)
+		}
+		assertRectInside(t, panel.weaponToggleRect(index), panel.layout.Systems)
+		top := panel.weaponGroupTop(index)
+		bottom := top + panel.weaponGroupHeight(group)
+		if bottom > panel.layout.Systems.Y+panel.layout.Systems.H {
+			t.Fatalf(
+				"group %v bottom %.1f outside systems bottom %.1f",
+				group.Type,
+				bottom,
+				panel.layout.Systems.Y+panel.layout.Systems.H,
+			)
+		}
+	}
+	if got, want := panel.layout.Systems.H, panel.weaponsHeight(); got != want {
+		t.Fatalf("systems height = %.1f, want %.1f", got, want)
+	}
+}
+
+// TestMultiSelectWeaponSectionIsCompact 验证多选舰队时武器区只排开关网格，不再为装填进度留高度。
+// 场景：选中两艘舰（多选不展示装填进度），主炮/副炮/防空/鱼雷/导弹应压成开关网格，
+// 280 宽面板按中文短标签应能排成至少 2 列，而不是每类占一整行。
+// 预期：分组全部 switchOnly；列数 ≥2 且每格开关矩形互不重叠、都在 Systems 内；
+// Systems 高度 = 页签 + 全部武器行 + 网格行数高度；失败意味着还在按单列/汇总行留高度。
+// 覆盖：两艘带多种武器的舰，updateWithPointer 后断言 switchOnly、weaponSwitchColumns、
+// weaponSwitchGridHeight 高度公式，以及各分组 weaponToggleRect 的落点与不重叠。
+func TestMultiSelectWeaponSectionIsCompact(t *testing.T) {
+	first := &objUnit.BattleShip{
+		Uid: "a", Name: "bismarck", CurHP: 1,
+		Weapon: objUnit.ShipWeapon{
+			MainGuns:         []*objUnit.Gun{{ReloadTime: 3}},
+			SecondaryGuns:    []*objUnit.Gun{{ReloadTime: 3}},
+			AntiAircraftGuns: []*objUnit.Gun{{ReloadTime: 1}},
+			Torpedoes:        []*objUnit.TorpedoLauncher{{ReloadTime: 10}},
+			Missiles:         []*objUnit.MissileLauncher{{BulletCount: 2, AntiAircraft: true}},
+		},
+	}
+	second := &objUnit.BattleShip{
+		Uid: "b", Name: "essex", CurHP: 1,
+		Weapon: objUnit.ShipWeapon{
+			MainGuns:         []*objUnit.Gun{{ReloadTime: 3}},
+			AntiAircraftGuns: []*objUnit.Gun{{ReloadTime: 1}},
+		},
+	}
+	ms := &state.MissionState{
+		Core:        state.MissionCoreState{MissionStatus: state.MissionRunning},
+		Interaction: state.MissionInteractionState{SelectedShips: []string{"a", "b"}, FocusedShipUid: "a"},
+		Arena: state.MissionArenaState{
+			Ships:  map[string]*objUnit.BattleShip{"a": first, "b": second},
+			Planes: map[string]*objUnit.Plane{},
+		},
+	}
+	panel := New()
+	panel.updateWithPointer(ms, Rect{X: 0, Y: 0, W: 280, H: 480}, 0, pointerInput{})
+
+	if len(panel.weaponGroups) != 5 {
+		t.Fatalf("groups = %d, want 5", len(panel.weaponGroups))
+	}
+	for _, group := range panel.weaponGroups {
+		if !group.switchOnly {
+			t.Fatalf("group %v switchOnly = false, want true for multi-select", group.Type)
+		}
+	}
+	columns := panel.weaponSwitchColumns(panel.layout.Systems.W)
+	if columns < 1 || columns > 3 {
+		t.Fatalf("columns = %d, want 1..3", columns)
+	}
+	if rows := (len(panel.weaponGroups) + columns - 1) / columns; columns > 1 && rows >= len(panel.weaponGroups) {
+		t.Fatalf("columns = %d, rows = %d, grid did not compress groups", columns, rows)
+	}
+	if narrow := panel.weaponSwitchColumns(60); narrow != 1 {
+		t.Fatalf("narrow columns = %d, want 1", narrow)
+	}
+	rows := (len(panel.weaponGroups) + columns - 1) / columns
+	want := systemTabPad + systemTabH + weaponListTop + weaponSwitchGridHeight(rows) + weaponListBottomPad
+	if got := panel.layout.Systems.H; got != want {
+		t.Fatalf("systems height = %.1f, want %.1f (columns=%d rows=%d)", got, want, columns, rows)
+	}
+	systems := panel.layout.Systems
+	seen := make([]Rect, 0, len(panel.weaponGroups))
+	for index := range panel.weaponGroups {
+		toggle := panel.weaponToggleRect(index)
+		if toggle.X < systems.X || toggle.Y < systems.Y ||
+			toggle.X+toggle.W > systems.X+systems.W || toggle.Y+toggle.H > systems.Y+systems.H {
+			t.Fatalf("toggle %d = %+v outside systems %+v", index, toggle, systems)
+		}
+		for _, other := range seen {
+			if toggle.X < other.X+other.W && other.X < toggle.X+toggle.W &&
+				toggle.Y < other.Y+other.H && other.Y < toggle.Y+toggle.H {
+				t.Fatalf("toggle %d = %+v overlaps %+v", index, toggle, other)
+			}
+		}
+		seen = append(seen, toggle)
+	}
+}
+
+// fullDetailWeaponState 返回一艘同时装备主炮/副炮/防空炮/导弹的战舰，用于验证明细分组的布局。
+func fullDetailWeaponState() *state.MissionState {
+	port := objUnit.FiringArc{Start: 180, End: 360}
+	star := objUnit.FiringArc{Start: 0, End: 180}
+	empty := objUnit.FiringArc{}
+	gun := func(pos float64, left, right objUnit.FiringArc) *objUnit.Gun {
+		return &objUnit.Gun{PosPercent: pos, LeftFiringArc: left, RightFiringArc: right, ReloadTime: 3}
+	}
+	ship := &objUnit.BattleShip{
+		Uid: "ship", Name: "bismarck", Type: objUnit.ShipTypeBattleShip,
+		TotalHP: 10_000, CurHP: 9_000,
+		Weapon: objUnit.ShipWeapon{
+			MainGuns: []*objUnit.Gun{
+				gun(0.55, port, empty), gun(0.4, port, empty),
+				gun(-0.45, empty, star), gun(-0.6, empty, star),
+			},
+			SecondaryGuns: []*objUnit.Gun{
+				gun(0.23, port, empty), gun(0.23, empty, star),
+				gun(0.15, port, empty), gun(0.15, empty, star),
+				gun(0.05, port, empty), gun(0.05, empty, star),
+				gun(-0.05, port, empty), gun(-0.05, empty, star),
+				gun(-0.12, port, empty), gun(-0.12, empty, star),
+				gun(-0.2, port, empty), gun(-0.2, empty, star),
+				gun(-0.25, port, empty), gun(-0.25, empty, star),
+			},
+			AntiAircraftGuns: []*objUnit.Gun{gun(0.1, port, star), gun(-0.1, port, star)},
+			Missiles: []*objUnit.MissileLauncher{
+				{BulletName: "US/MSL/1962/RIM-2D", BulletCount: 2, AntiAircraft: true, PosPercent: 0.4},
+				{BulletName: "US/MSL/1959/RIM-8G", BulletCount: 2, AntiAircraft: true, PosPercent: -0.6},
+				{BulletName: "US/MSL/1961/ASROC", BulletCount: 8, AntiSubmarine: true, PosPercent: 0},
+			},
+		},
+	}
+	return &state.MissionState{
+		Core:        state.MissionCoreState{MissionStatus: state.MissionRunning},
+		Interaction: state.MissionInteractionState{SelectedShips: []string{"ship"}, FocusedShipUid: "ship"},
+		Arena: state.MissionArenaState{
+			Ships:  map[string]*objUnit.BattleShip{"ship": ship},
 			Planes: map[string]*objUnit.Plane{},
 		},
 	}

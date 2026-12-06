@@ -9,7 +9,6 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
-	"time"
 
 	"github.com/hajimehoshi/ebiten/v2"
 
@@ -72,10 +71,10 @@ func TestMain(m *testing.M) {
 	os.Exit(<-codeCh)
 }
 
-// TestCaptureUnitPanelScenarios 验证截图验收流程能按三种场景绘制单位面板并导出 PNG。
+// TestCaptureUnitPanelScenarios 验证截图验收流程能按多种场景绘制单位面板并导出 PNG。
 // 场景：未设 JUTLAND_UNITPANEL_CAPTURE_DIR 时跳过；设置后借 Ebiten 主循环绘制，避免后台窗口暂停 Draw。
-// 预期：未设目录 t.Skip；设置后为 3 个场景各生成 <name>.png，绘制与编码不报错；失败意味着渲染或面板绘制崩溃。
-// 覆盖：1280 战列舰、1280 航母、1920 双舰三场景，region 宽 280，runOnRenderFrame 内 Draw 并 png.Encode。
+// 预期：未设目录 t.Skip；设置后为 4 个场景各生成 <name>.png，绘制与编码不报错；失败意味着渲染或面板绘制崩溃。
+// 覆盖：1280 战列舰、1280 航母、1920 导弹巡洋舰、1920 双舰四场景，region 宽 280，runOnRenderFrame 内 Draw 并 png.Encode。
 func TestCaptureUnitPanelScenarios(t *testing.T) {
 	captureDir := os.Getenv(captureDirEnv)
 	if captureDir == "" {
@@ -84,6 +83,8 @@ func TestCaptureUnitPanelScenarios(t *testing.T) {
 	if err := os.MkdirAll(captureDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
+	// 截图里的装填灯需要有确定的游戏拍：统一把时间轴拨到 600 拍，多门炮设不同装填起点。
+	objUnit.SetSimTick(600)
 
 	scenarios := []struct {
 		name   string
@@ -99,6 +100,11 @@ func TestCaptureUnitPanelScenarios(t *testing.T) {
 			name:   "1280-carrier-aircraft",
 			screen: layout.ScreenLayout{Width: 1280, Height: 720},
 			state:  captureState([]*objUnit.BattleShip{captureCarrier()}),
+		},
+		{
+			name:   "1920-missile-cruiser",
+			screen: layout.ScreenLayout{Width: 1920, Height: 1080},
+			state:  captureState([]*objUnit.BattleShip{captureMissileCruiser()}),
 		},
 		{
 			name:   "1920-multi",
@@ -134,6 +140,33 @@ func TestCaptureUnitPanelScenarios(t *testing.T) {
 				}
 			})
 		})
+	}
+}
+
+// TestDrawWeaponPanelOffscreen 验证逐炮位武器面板能在无游戏主循环时离屏绘制而不 panic。
+// 场景：战列舰（主/副炮分舷）、导弹巡洋舰（舰空/反潜逐发射架）、双舰多选（汇总行）三种状态，
+// 各自在滚动偏移 0 与 120 下 updateWithPointer + Draw 到离屏 Ebiten 图像。
+// 预期：只验证不 panic、不验证像素/数值；本环境无法读取离屏图像像素，因此不做截图像素断言，
+// 像素级验收仍需有窗口的机器跑 TestCaptureUnitPanelScenarios。
+// 覆盖：captureBattleship/captureMissileCruiser/captureState 三种状态 + 两个滚动偏移，共 6 次绘制。
+func TestDrawWeaponPanelOffscreen(t *testing.T) {
+	previousTick := objUnit.SimTick()
+	objUnit.SetSimTick(600)
+	t.Cleanup(func() { objUnit.SetSimTick(previousTick) })
+
+	region := Rect{X: 0, Y: 0, W: 300, H: 900}
+	screen := ebiten.NewImage(320, 920)
+	cases := []*state.MissionState{
+		captureState([]*objUnit.BattleShip{captureBattleship()}),
+		captureState([]*objUnit.BattleShip{captureMissileCruiser()}),
+		captureState([]*objUnit.BattleShip{captureBattleship(), captureCarrier()}),
+	}
+	for _, missionState := range cases {
+		panel := New()
+		for _, scroll := range []float64{0, 120} {
+			panel.updateWithPointer(missionState, region, scroll, pointerInput{})
+			panel.Draw(screen, missionState, region, scroll)
+		}
 	}
 }
 
@@ -180,18 +213,87 @@ func captureState(ships []*objUnit.BattleShip) *state.MissionState {
 }
 
 func captureBattleship() *objUnit.BattleShip {
-	now := time.Now().UnixMilli()
+	port := objUnit.FiringArc{Start: 180, End: 360}
+	star := objUnit.FiringArc{Start: 0, End: 180}
+	empty := objUnit.FiringArc{}
+	gun := func(pos float64, left, right objUnit.FiringArc, startTick int64) *objUnit.Gun {
+		return &objUnit.Gun{
+			PosPercent: pos, LeftFiringArc: left, RightFiringArc: right,
+			ReloadTime: 3, ReloadStartTick: startTick,
+		}
+	}
+	var secondary []*objUnit.Gun
+	for _, entry := range []struct {
+		pos   float64
+		start int64
+	}{
+		{0.23, 0}, {0.15, 560}, {0.05, 0}, {-0.05, 520}, {-0.12, 0}, {-0.2, 580}, {-0.25, 0},
+	} {
+		secondary = append(secondary, gun(entry.pos, port, empty, entry.start))
+		secondary = append(secondary, gun(entry.pos, empty, star, entry.start))
+	}
 	return &objUnit.BattleShip{
 		Uid: "bismarck-1", Name: "bismarck", Type: objUnit.ShipTypeBattleShip,
 		TotalHP: 10_000, CurHP: 8_200, MaxSpeed: 0.05, CurSpeed: 0.035,
 		CurRotation: 65, CurPos: objPos.NewR(30, 30), GroupID: object.GroupID2,
 		Weapon: objUnit.ShipWeapon{
 			MainGuns: []*objUnit.Gun{
-				{ReloadStartAt: now - 1_000, ReloadTime: 3},
-				{ReloadStartAt: 0, ReloadTime: 1},
+				gun(0.55, port, star, 0),
+				gun(0.4, port, star, 0),
+				gun(-0.45, port, star, 500),
+				gun(-0.6, port, star, 0),
 			},
-			SecondaryGuns:    []*objUnit.Gun{{ReloadStartAt: 0, ReloadTime: 1}},
-			AntiAircraftGuns: []*objUnit.Gun{{ReloadStartAt: 0, ReloadTime: 1}},
+			SecondaryGuns:    secondary,
+			AntiAircraftGuns: captureAntiAircraftGuns(gun),
+		},
+	}
+}
+
+// captureAntiAircraftGuns 构造两种型号的防空炮，用于截图验收按型号聚合的明细行。
+func captureAntiAircraftGuns(
+	gun func(pos float64, left, right objUnit.FiringArc, startTick int64) *objUnit.Gun,
+) []*objUnit.Gun {
+	port := objUnit.FiringArc{Start: 180, End: 360}
+	star := objUnit.FiringArc{Start: 0, End: 180}
+	mounts := make([]*objUnit.Gun, 0, 6)
+	for index := range 4 {
+		m := gun(0.39, port, star, 0)
+		m.Name = "JP/25/60/3/Type96"
+		if index == 1 {
+			m.ReloadStartTick = 560
+		}
+		mounts = append(mounts, m)
+	}
+	for range 2 {
+		m := gun(0.39, port, star, 0)
+		m.Name = "JP/127/40/2/Type89/DP"
+		mounts = append(mounts, m)
+	}
+	return mounts
+}
+
+// captureMissileCruiser 构造同型导弹巡洋舰（主炮 + 舰空/反潜导弹），用于验证导弹逐发射架明细。
+func captureMissileCruiser() *objUnit.BattleShip {
+	launcher := func(name, bullet string, count int, antiAir, antiSub bool, startTick int64) *objUnit.MissileLauncher {
+		return &objUnit.MissileLauncher{
+			Name: name, BulletName: bullet, BulletCount: count,
+			ShotInterval: 1, ReloadTime: 15,
+			AntiAircraft: antiAir, AntiSubmarine: antiSub,
+			ReloadStartTick: startTick,
+		}
+	}
+	return &objUnit.BattleShip{
+		Uid: "long-beach-1", Name: "long_beach", Type: objUnit.ShipTypeCruiser,
+		TotalHP: 5_000, CurHP: 4_300, MaxSpeed: 0.06, CurSpeed: 0.03,
+		CurRotation: 200, CurPos: objPos.NewR(32, 34),
+		Weapon: objUnit.ShipWeapon{
+			MainGuns: []*objUnit.Gun{{PosPercent: -0.24, ReloadTime: 3}},
+			Missiles: []*objUnit.MissileLauncher{
+				launcher("US/Mk10/2/RIM-2D", "US/MSL/1962/RIM-2D", 2, true, false, 0),
+				launcher("US/Mk10/2/RIM-2D", "US/MSL/1962/RIM-2D", 2, true, false, 560),
+				launcher("US/Mk12/2/RIM-8G", "US/MSL/1959/RIM-8G", 2, true, false, 0),
+				launcher("US/Mk16/8/ASROC", "US/MSL/1961/ASROC", 8, false, true, 500),
+			},
 		},
 	}
 }

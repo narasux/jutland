@@ -53,6 +53,7 @@ func (p *Panel) Draw(screen *ebiten.Image, ms *state.MissionState, region Rect, 
 	if region.W <= 0 || region.H <= 0 {
 		return
 	}
+	p.refreshWeaponSnapshot(ms)
 	p.layout = p.ensureLayout(ms, region, scrollY)
 	p.viewport = region
 	p.ensureBuffer(region)
@@ -520,7 +521,7 @@ func (p *Panel) drawSystems(screen *ebiten.Image, ms *state.MissionState, ships 
 		p.drawAircraft(screen, ms, ships)
 		return
 	}
-	p.drawWeapons(screen, ms, ships)
+	p.drawWeapons(screen, ships)
 }
 
 func (p *Panel) drawTab(screen *ebiten.Image, area Rect, label string, active bool) {
@@ -534,9 +535,8 @@ func (p *Panel) drawTab(screen *ebiten.Image, area Rect, label string, active bo
 	p.drawCenteredText(screen, label, area, theme.SizeCaption, textColor)
 }
 
-func (p *Panel) drawWeapons(screen *ebiten.Image, ms *state.MissionState, ships []*objUnit.BattleShip) {
-	rows := weaponRows(ms, objUnit.SimTick())
-	if len(rows) == 0 {
+func (p *Panel) drawWeapons(screen *ebiten.Image, ships []*objUnit.BattleShip) {
+	if len(p.weaponGroups) == 0 {
 		p.drawCenteredText(
 			screen,
 			i18n.Text(i18n.MsgUnitPanelNoTarget),
@@ -555,54 +555,392 @@ func (p *Panel) drawWeapons(screen *ebiten.Image, ms *state.MissionState, ships 
 		theme.Body(),
 		colorx.White,
 	)
-	p.drawToggleDot(screen, p.allWeaponsToggleRect(), allWeaponsToggle(ships))
-	for index, row := range rows {
-		p.drawWeaponRow(screen, row, index, len(rows))
+	p.drawWeaponSwitch(screen, p.allWeaponsToggleRect(), allWeaponsToggle(ships), true)
+	if p.weaponsSwitchOnly() {
+		p.drawWeaponSwitchGrid(screen)
+		return
+	}
+	for index := range p.weaponGroups {
+		p.drawWeaponGroup(screen, index)
 	}
 }
 
-// drawWeaponRow 采用两行式布局并弱化开关：左侧小圆点表示启用状态（可点击），
-// 第一行是武器名与就绪数，第二行是装填进度条与剩余时间。
-func (p *Panel) drawWeaponRow(screen *ebiten.Image, row weaponRow, index, rowCount int) {
-	step := p.weaponRowStep(rowCount)
-	y := p.systemsContentTop() + 36 + float64(index)*step
+// drawWeaponSwitchGrid 绘制多选舰队的开关网格：每格一个纵向开关 + 武器名，不展示装填进度。
+func (p *Panel) drawWeaponSwitchGrid(screen *ebiten.Image) {
+	fontSize := float64(theme.SizeBody)
+	for index := range p.weaponGroups {
+		cell := p.weaponSwitchCellRect(index)
+		p.drawWeaponSwitch(screen, p.weaponToggleRect(index), p.weaponGroups[index].Toggle, false)
+		labelWidth := cell.W - weaponSwitchCellW - weaponSwitchLabelPad
+		label := p.fitText(p.weaponLabel(p.weaponGroups[index].Type), labelWidth, fontSize, theme.Body())
+		p.drawText(screen, label, cell.X+weaponSwitchCellW-2, cell.Y+4, fontSize, theme.Body(), colorx.White)
+	}
+}
+
+// drawWeaponGroup 绘制一类武器：标题行（开关 + 名称 + 就绪数）+ 明细或汇总进度条。
+func (p *Panel) drawWeaponGroup(screen *ebiten.Image, index int) {
+	group := p.weaponGroups[index]
+	top := p.weaponGroupTop(index)
 	area := p.layout.Systems
 	fontSize := float64(theme.SizeBody)
 
-	p.drawToggleDot(screen, p.weaponToggleRect(index, rowCount), row.Toggle)
-
-	// 第一行：武器名（左）+ 就绪数（右对齐）。有限备弹时在就绪数后附剩余弹量。
-	p.drawText(screen, p.weaponLabel(row.Type), area.X+44, y+5, fontSize, theme.Body(), colorx.White)
-	ready := fmt.Sprintf("%d/%d", row.Ready, row.Equipped)
-	if row.Ammo >= 0 {
-		ready = fmt.Sprintf("%d/%d (%d)", row.Ready, row.Equipped, row.Ammo)
+	p.drawWeaponSwitch(screen, p.weaponToggleRect(index), group.Toggle, false)
+	p.drawText(screen, p.weaponLabel(group.Type), area.X+44, top+2, fontSize, theme.Body(), colorx.White)
+	if group.switchOnly {
+		// 多选舰队只控制启停，不展示装填进度。
+		return
 	}
+	// 就绪数与舷别文字同字号，避免数字比「左舷/右舷」高出一截。
+	ready := fmt.Sprintf("%d/%d", group.Ready, group.Equipped)
+	countSize := float64(theme.SizeCaption)
 	readyFont := font.ForText(ready, theme.Numeric())
-	readyX := area.X + area.W - 8 - textLayout.CalcTextWidth(ready, fontSize, readyFont)
-	p.drawText(screen, ready, readyX, y+5, fontSize, readyFont, colorx.Silver)
+	readyX := area.X + area.W - 8 - textLayout.CalcTextWidth(ready, countSize, readyFont)
+	p.drawText(screen, ready, readyX, top+3, countSize, readyFont, colorx.Silver)
 
-	// 第二行：进度条（左）+ 剩余时间（右对齐）。
-	barY := y + 27
-	status := i18n.Text(i18n.MsgUnitPanelReady)
-	if row.RemainingMillis > 0 {
-		status = i18n.Format(
-			i18n.MsgUnitPanelSeconds,
-			map[string]any{"Seconds": fmt.Sprintf("%.1f", float64(row.RemainingMillis)/1e3)},
+	if !group.detail {
+		p.drawProgress(
+			screen,
+			Rect{X: area.X + 44, Y: top + weaponSummaryH - 14, W: area.W - 56, H: 8},
+			group.Progress,
 		)
-	} else if row.Empty && row.Ready == 0 {
-		// 有限备弹打空且没有正在装填的发射架：显示破折号，避免看起来仍然就绪。
-		status = "-"
+		return
 	}
-	statusFont := font.ForText(status, theme.Numeric())
-	statusW := textLayout.CalcTextWidth(status, fontSize, statusFont)
-	statusX := area.X + area.W - 8 - statusW
-	barX := area.X + 44
-	barW := statusX - barX - 8
-	if barW < 20 {
-		barW = 20
+	if group.Type == objUnit.WeaponTypeAntiAircraftGun {
+		p.drawAntiAircraftTypeRows(screen, group, top+weaponGroupHeaderH)
+		return
 	}
-	p.drawProgress(screen, Rect{X: barX, Y: barY, W: barW, H: 8}, row.Progress)
-	p.drawText(screen, status, statusX, barY-2, fontSize, statusFont, colorx.Silver)
+	if group.Type == objUnit.WeaponTypeMissile {
+		p.drawMissileMounts(screen, group, top+weaponGroupHeaderH)
+		return
+	}
+	if weaponGroupInline(group) {
+		p.drawInlineMainMounts(screen, group, top)
+		return
+	}
+	p.drawGunMounts(screen, group, top+weaponGroupHeaderH)
+}
+
+// drawGunMounts 绘制分舷炮位灯带。
+// 左侧固定预留舷别列（主炮留空）；灯位按该组最多一行炮位数切成等宽列，
+// 保证左右舷、主炮各行同序号的灯纵向对齐。
+func (p *Panel) drawGunMounts(screen *ebiten.Image, group weaponGroupRow, top float64) {
+	area := p.layout.Systems
+	lampX0 := area.X + 44 + weaponMountLabelGutter
+	lampX1 := area.X + area.W - 10
+	if lampX1 <= lampX0 {
+		lampX1 = lampX0 + 1
+	}
+	columns := int(group.mountColumns)
+	if columns < 1 {
+		columns = 1
+	}
+	pitch := (lampX1 - lampX0) / float64(columns)
+	// 炮位多时缩小灯径，避免 12px 的灯在 14 门一排时互相粘连。
+	diameter := min(weaponLampSize, pitch*0.74)
+	y := top
+	for runIndex := range group.sideCount {
+		run := group.sideRuns[runIndex]
+		if group.sideCount > 1 {
+			p.drawText(
+				screen, weaponSideLabel(run.side),
+				area.X+42, y+3, theme.SizeCaption, theme.Body(), colorx.Silver,
+			)
+		}
+		mounts := p.weaponMounts[group.MountStart+run.start : group.MountStart+run.start+run.count]
+		p.drawWeaponLampRow(screen, mounts, lampX0, pitch, diameter, y+7)
+		y += weaponSideRowH
+	}
+}
+
+// drawInlineMainMounts 把单舷主炮的炮位灯并到「主炮」标题行，画在名称与就绪数之间。
+func (p *Panel) drawInlineMainMounts(screen *ebiten.Image, group weaponGroupRow, top float64) {
+	area := p.layout.Systems
+	fontSize := float64(theme.SizeBody)
+	label := p.weaponLabel(group.Type)
+	nameX := area.X + 44
+	nameW := textLayout.CalcTextWidth(label, fontSize, theme.Body())
+	count := fmt.Sprintf("%d/%d", group.Ready, group.Equipped)
+	countSize := float64(theme.SizeCaption)
+	countFont := font.ForText(count, theme.Numeric())
+	countX := area.X + area.W - 8 - textLayout.CalcTextWidth(count, countSize, countFont)
+	lampX0 := nameX + nameW + 8
+	lampX1 := countX - 8
+	if lampX1 <= lampX0 {
+		lampX1 = lampX0 + 1
+	}
+	columns := int(group.mountColumns)
+	if columns < 1 {
+		columns = 1
+	}
+	pitch := (lampX1 - lampX0) / float64(columns)
+	diameter := min(weaponLampSize, pitch*0.74)
+	mounts := p.weaponMounts[group.MountStart : group.MountStart+group.MountCount]
+	p.drawWeaponLampRow(screen, mounts, lampX0, pitch, diameter, top+weaponGroupHeaderH/2)
+}
+
+// drawWeaponLampRow 在固定等宽列上绘制一条炮位灯带（艏→艉）；不足列数的尾部留空。
+func (p *Panel) drawWeaponLampRow(
+	screen *ebiten.Image, mounts []weaponMountRow, x0, pitch, diameter, lampY float64,
+) {
+	for index := range mounts {
+		cx := x0 + pitch*(float64(index)+0.5)
+		p.drawWeaponLamp(screen, cx, lampY, diameter, mounts[index])
+	}
+}
+
+// drawAntiAircraftTypeRows 每个防空炮型号一行：装填灯 + 型号 + 就绪/总数。
+// 防空炮炮位太多，逐门画灯既密又难读，按型号聚合后同型号的装填相位基本一致。
+func (p *Panel) drawAntiAircraftTypeRows(screen *ebiten.Image, group weaponGroupRow, top float64) {
+	area := p.layout.Systems
+	fontSize := float64(theme.SizeCaption - 2)
+	y := top
+	for index := range group.MountCount {
+		mount := p.weaponMounts[group.MountStart+index]
+		rowY := y + float64(index)*weaponAARowH
+		p.drawWeaponLamp(screen, area.X+80, rowY+weaponAARowH/2, weaponLampSize*0.9, mount)
+		count := fmt.Sprintf("%d/%d", mount.rounds, mount.capacity)
+		countFont := font.ForText(count, theme.Numeric())
+		countW := textLayout.CalcTextWidth(count, fontSize, countFont)
+		nameX := area.X + 90
+		p.drawText(
+			screen,
+			p.fitText(mount.name, area.X+area.W-8-countW-6-nameX, fontSize, theme.Body()),
+			nameX, rowY+2, fontSize, theme.Body(), colorx.White,
+		)
+		p.drawText(screen, count, area.X+area.W-8-countW, rowY+2, fontSize, countFont, colorx.Silver)
+	}
+}
+
+// drawMissileMounts 逐发射架绘制导弹行：用途 + 型号 + 弹仓余弹 + 装填灯。
+func (p *Panel) drawMissileMounts(screen *ebiten.Image, group weaponGroupRow, top float64) {
+	area := p.layout.Systems
+	fontSize := float64(theme.SizeCaption - 3)
+	y := top
+	for index := range group.MountCount {
+		mount := p.weaponMounts[group.MountStart+index]
+		rowY := y + float64(index)*weaponMissileRowH
+		p.drawWeaponLamp(screen, area.X+52, rowY+weaponMissileRowH/2, weaponLampSize, mount)
+		role := missileRoleLabel(mount.role)
+		p.drawText(screen, role, area.X+62, rowY+3, fontSize, theme.Body(), missileRoleColor(mount.role))
+		// 弹仓格子靠右，数量文本再靠右；用途宽度决定型号起始位置，型号按剩余宽度截断。
+		countX := area.X + area.W - 8
+		pipsW := float64(mount.capacity)*7 - 2
+		pipsStart := countX - 26 - pipsW
+		nameX := area.X + 62 + textLayout.CalcTextWidth(role, fontSize, theme.Body()) + 6
+		p.drawText(
+			screen,
+			p.fitText(mount.name, pipsStart-nameX-6, fontSize, theme.Body()),
+			nameX, rowY+3, fontSize, theme.Body(), colorx.White,
+		)
+		for pip := range int(mount.capacity) {
+			fill := color.RGBA{R: 40, G: 55, B: 60, A: 255}
+			if pip < int(mount.rounds) {
+				fill = colorx.Green
+			}
+			vector.FillRect(
+				screen, float32(pipsStart+float64(pip)*7), float32(rowY+5),
+				5, 9, fill, false,
+			)
+		}
+		count := fmt.Sprintf("%d/%d", mount.rounds, mount.capacity)
+		countFont := font.ForText(count, theme.Numeric())
+		countW := textLayout.CalcTextWidth(count, fontSize, countFont)
+		p.drawText(screen, count, countX-countW, rowY+3, fontSize, countFont, colorx.Silver)
+	}
+}
+
+// weaponSideLabel 返回舷别展示文案。
+func weaponSideLabel(side weaponMountSide) string {
+	switch side {
+	case mountSidePort:
+		return i18n.Text(i18n.MsgUnitPanelPort)
+	case mountSideStarboard:
+		return i18n.Text(i18n.MsgUnitPanelStarboard)
+	default:
+		return i18n.Text(i18n.MsgUnitPanelBothSides)
+	}
+}
+
+// missileRoleLabel 返回导弹用途的短标签，窄面板下只占两三个字。
+func missileRoleLabel(role missileRole) string {
+	switch role {
+	case missileRoleAntiAircraft:
+		return i18n.Text(i18n.MsgUnitPanelMissileAA)
+	case missileRoleAntiShip:
+		return i18n.Text(i18n.MsgUnitPanelMissileAS)
+	case missileRoleAntiSubmarine:
+		return i18n.Text(i18n.MsgUnitPanelMissileASW)
+	default:
+		return i18n.Text(i18n.MsgUnitPanelMissileMulti)
+	}
+}
+
+// missileRoleColor 用颜色区分导弹用途，与弹仓格子/装填灯配合使用。
+func missileRoleColor(role missileRole) color.Color {
+	switch role {
+	case missileRoleAntiAircraft:
+		return color.RGBA{R: 130, G: 210, B: 230, A: 255}
+	case missileRoleAntiShip:
+		return color.RGBA{R: 255, G: 170, B: 120, A: 255}
+	case missileRoleAntiSubmarine:
+		return color.RGBA{R: 205, G: 165, B: 245, A: 255}
+	default:
+		return colorx.Gold
+	}
+}
+
+// 方块开关尺寸（逻辑像素）：全部武器用横向开关，武器分组用纵向开关。
+const (
+	weaponSwitchHGapW   = 34.0
+	weaponSwitchHGapH   = 18.0
+	weaponSwitchHKnob   = 12.0
+	weaponSwitchVGapW   = 14.0
+	weaponSwitchVGapH   = 20.0
+	weaponSwitchVKnob   = 8.0
+	weaponSwitchKnobPad = 3.0
+)
+
+// drawWeaponSwitch 绘制方块样式的启停开关（直角、非胶囊）。
+// horizontal 为 true 时是横向开关（全部武器），否则是纵向开关（武器分组）。
+// 开：滑块在右/上；关：滑块在左/下；混合态滑块居中。
+func (p *Panel) drawWeaponSwitch(
+	screen *ebiten.Image, area Rect, state toggleState, horizontal bool,
+) {
+	trackW, trackH, knob := weaponSwitchHGapW, weaponSwitchHGapH, weaponSwitchHKnob
+	if !horizontal {
+		trackW, trackH, knob = weaponSwitchVGapW, weaponSwitchVGapH, weaponSwitchVKnob
+	}
+	x := area.X + (area.W-trackW)/2
+	y := area.Y + (area.H-trackH)/2
+	border := toggleDotBorder(state)
+	// 三种状态共用深色轨道 + 彩色描边，只有滑块颜色和位置不同；
+	// 关状态不再整块填红，避免在深色面板上看起来像另一套控件。
+	var trackFill color.Color = color.RGBA{R: 12, G: 31, B: 38, A: 230}
+	if p.cursorAt(area) {
+		trackFill = color.RGBA{R: 21, G: 48, B: 56, A: 245}
+	}
+	vector.FillRect(screen, float32(x), float32(y), float32(trackW), float32(trackH), trackFill, false)
+	vector.StrokeRect(
+		screen, float32(x), float32(y), float32(trackW), float32(trackH),
+		1, border, false,
+	)
+
+	// 开：滑块在右/上；关：滑块在左/下；混合：居中。
+	knobX, knobY := x+trackW-weaponSwitchKnobPad-knob, y+weaponSwitchKnobPad
+	if horizontal {
+		knobY = y + (trackH-knob)/2
+		switch state {
+		case toggleDisabled:
+			knobX = x + weaponSwitchKnobPad
+		case toggleMixed:
+			knobX = x + (trackW-knob)/2
+		}
+	} else {
+		knobX = x + (trackW-knob)/2
+		switch state {
+		case toggleDisabled:
+			knobY = y + trackH - weaponSwitchKnobPad - knob
+		case toggleMixed:
+			knobY = y + (trackH-knob)/2
+		}
+	}
+	knobFill := toggleDotFill(state)
+	if state == toggleDisabled {
+		// 关状态滑块用实心红，和开/混合状态的实心绿/金滑块保持同一套样式。
+		knobFill = toggleDotBorder(state)
+	}
+	vector.FillRect(screen, float32(knobX), float32(knobY), float32(knob), float32(knob), knobFill, false)
+	vector.StrokeRect(screen, float32(knobX), float32(knobY), float32(knob), float32(knob), 1, border, false)
+}
+
+// weaponLampSize 是装填状态灯的最大直径（逻辑像素）；灯贴图按 2 倍分辨率生成。
+const (
+	weaponLampSize  = 12.0
+	weaponLampPixel = 24.0
+)
+
+// weaponLampCache 预渲染 8 档装填灯 + 就绪/禁用灯，避免每帧用矢量重画圆环。
+// 面板每帧要画几十个灯，贴图绘制比逐段描边稳定得多。
+type weaponLampCache struct {
+	ready    *ebiten.Image
+	disabled *ebiten.Image
+	loading  [weaponProgressSteps]*ebiten.Image
+}
+
+var (
+	weaponLampTrack    = color.RGBA{R: 44, G: 70, B: 78, A: 230}
+	weaponLampDisabled = color.RGBA{R: 196, G: 96, B: 96, A: 255}
+)
+
+// newWeaponLampCache 生成装填灯贴图：环上按 1/8 档填充，8 档由就绪灯表示。
+// 用一段连续的弧表达比例，比 8 个小断点更容易在 12px 内读出进度。
+func newWeaponLampCache() *weaponLampCache {
+	const (
+		ringRadius = 9.2
+		ringWidth  = 4.8
+		stepAngle  = 360.0 / weaponProgressSteps
+	)
+	size := int(weaponLampPixel)
+	center := float32(weaponLampPixel / 2)
+	track := func(dst *ebiten.Image) {
+		vector.StrokeCircle(dst, center, center, ringRadius, ringWidth, weaponLampTrack, true)
+	}
+	drawProgress := func(dst *ebiten.Image, steps int) {
+		if steps <= 0 {
+			return
+		}
+		// 从 12 点方向顺时针填充，0 档只留暗色轨道。
+		from := float32(-90 * math.Pi / 180)
+		to := float32((-90 + float64(steps)*stepAngle) * math.Pi / 180)
+		var path vector.Path
+		path.Arc(center, center, ringRadius, from, to, vector.Clockwise)
+		stroke := &vector.StrokeOptions{Width: ringWidth, LineCap: vector.LineCapRound}
+		opts := &vector.DrawPathOptions{AntiAlias: true}
+		opts.ColorScale.ScaleWithColor(progressFill)
+		vector.StrokePath(dst, &path, stroke, opts)
+	}
+	cache := &weaponLampCache{}
+	for steps := range cache.loading {
+		img := ebiten.NewImage(size, size)
+		track(img)
+		drawProgress(img, steps)
+		cache.loading[steps] = img
+	}
+	cache.ready = ebiten.NewImage(size, size)
+	vector.FillCircle(cache.ready, center, center, ringRadius, colorx.Green, true)
+	cache.disabled = ebiten.NewImage(size, size)
+	vector.StrokeCircle(cache.disabled, center, center, ringRadius, ringWidth, weaponLampDisabled, true)
+	return cache
+}
+
+// ensureWeaponLamps 延迟到首次绘制时创建灯贴图（Ebiten 图形上下文此时已就绪）。
+func (p *Panel) ensureWeaponLamps() *weaponLampCache {
+	if p.lampCache == nil {
+		p.lampCache = newWeaponLampCache()
+		// 2 倍贴图缩到 1x 显示，需要线性过滤避免锯齿。
+		p.lampDrawOpts.Filter = ebiten.FilterLinear
+	}
+	return p.lampCache
+}
+
+// drawWeaponLamp 在 (cx, cy) 以 diameter 逻辑像素绘制单个炮位的装填状态灯。
+func (p *Panel) drawWeaponLamp(screen *ebiten.Image, cx, cy, diameter float64, mount weaponMountRow) {
+	lamps := p.ensureWeaponLamps()
+	var icon *ebiten.Image
+	switch {
+	case mount.disabled:
+		icon = lamps.disabled
+	case mount.ready:
+		icon = lamps.ready
+	default:
+		icon = lamps.loading[mount.steps]
+	}
+	scale := diameter / weaponLampPixel
+	opts := &p.lampDrawOpts
+	opts.GeoM.Reset()
+	opts.GeoM.Scale(scale, scale)
+	opts.GeoM.Translate(math.Round(cx-diameter/2), math.Round(cy-diameter/2))
+	screen.DrawImage(icon, opts)
 }
 
 // drawToggleDot 绘制一个小巧的状态圆点用作开关：启用(绿)/禁用(红圈空芯)/混合(金)。

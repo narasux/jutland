@@ -7,6 +7,7 @@ import (
 	objBuilding "github.com/narasux/jutland/pkg/mission/object/building"
 	objUnit "github.com/narasux/jutland/pkg/mission/object/unit"
 	"github.com/narasux/jutland/pkg/mission/state"
+	textLayout "github.com/narasux/jutland/pkg/utils/layout"
 	"github.com/narasux/jutland/pkg/utils/theme"
 )
 
@@ -20,8 +21,33 @@ const (
 	infoLineH = 17.0
 	// infoTitleH 是基础信息分区「基础信息」标题带的高度。
 	infoTitleH = 26.0
-	// weaponRowH 是武器控制分区单行的屏幕像素高度（两行式：信息行 + 进度行）。
-	weaponRowH = 44.0
+	// weaponListTop 是「全部武器」标题行下方、第一个武器分组的相对偏移。
+	weaponListTop = 40.0
+	// weaponGroupHeaderH 是带明细的武器分组标题行高度。
+	weaponGroupHeaderH = 22.0
+	// weaponSideRowH 是单条分舷炮位灯带的行高。
+	weaponSideRowH = 22.0
+	// weaponMissileRowH 是单个导弹发射架明细行的行高。
+	weaponMissileRowH = 19.0
+	// weaponAARowH 是防空炮按型号聚合后的单行行高。
+	weaponAARowH = 18.0
+	// weaponSummaryH 是无明细分组的汇总行高度（名称行 + 进度条）。
+	weaponSummaryH = 34.0
+	// weaponMountLabelGutter 是炮位灯带左侧固定预留的舷别列宽度。
+	// 主炮等没有舷别标签的行也保留这段空白，保证所有行的灯列对齐。
+	weaponMountLabelGutter = 30.0
+	// weaponGroupGap 是相邻武器分组的间距。
+	weaponGroupGap = 6.0
+	// weaponListBottomPad 是最后一个武器分组与卡片底缘的间距。
+	weaponListBottomPad = 8.0
+	// weaponSwitchRowH / weaponSwitchRowGap / weaponSwitchColGap 是多选舰队开关网格的行高、行距、列距。
+	weaponSwitchRowH   = 26.0
+	weaponSwitchRowGap = 2.0
+	weaponSwitchColGap = 4.0
+	// weaponSwitchCellW 是开关单元格里开关区域（含左右内边距）占用的宽度。
+	weaponSwitchCellW = 30.0
+	// weaponSwitchLabelPad 是单元格右侧为文字留出的内边距。
+	weaponSwitchLabelPad = 6.0
 	// aircraftRowH 是航空状态表单行的屏幕像素高度。
 	aircraftRowH = 24.0
 	// systemTabH 是武器/航空页签条的高度。
@@ -85,9 +111,16 @@ func (p *Panel) sectionHeights(ms *state.MissionState, width float64) (visualH, 
 			systemsH = systemTabPad + systemTabH + 42
 		}
 	} else {
-		if rows := weaponRows(ms, objUnit.SimTick()); len(rows) > 0 {
-			// 页签条内边距 + 页签条 + 全部武器开关 + 各行。
-			systemsH = systemTabPad + systemTabH + 46 + float64(len(rows))*weaponRowH
+		p.refreshWeaponSnapshot(ms)
+		if len(p.weaponGroups) > 0 {
+			if p.weaponsSwitchOnly() {
+				columns := p.weaponSwitchColumns(width - contentPad*2)
+				rows := (len(p.weaponGroups) + columns - 1) / columns
+				systemsH = systemTabPad + systemTabH + weaponListTop +
+					weaponSwitchGridHeight(rows) + weaponListBottomPad
+			} else {
+				systemsH = p.weaponsHeight()
+			}
 		} else {
 			systemsH = systemTabPad + systemTabH + 42
 		}
@@ -201,6 +234,105 @@ func (p *Panel) calcLayout(ms *state.MissionState, region Rect, scrollY float64)
 	layout.Info.Y += offset
 	layout.Systems.Y += offset
 	return layout
+}
+
+// weaponGroupHeight 返回一个武器分组占用的高度。
+func (p *Panel) weaponGroupHeight(group weaponGroupRow) float64 {
+	if group.switchOnly {
+		return weaponGroupHeaderH
+	}
+	if !group.detail {
+		return weaponSummaryH
+	}
+	height := weaponGroupHeaderH
+	switch group.Type {
+	case objUnit.WeaponTypeMissile:
+		return height + float64(group.MountCount)*weaponMissileRowH
+	case objUnit.WeaponTypeAntiAircraftGun:
+		return height + float64(group.MountCount)*weaponAARowH
+	}
+	if weaponGroupInline(group) {
+		return height
+	}
+	height += float64(group.sideCount) * weaponSideRowH
+	return height
+}
+
+// weaponsHeight 返回武器分区（页签条 + 全部武器开关 + 各组明细）的总高度。
+func (p *Panel) weaponsHeight() float64 {
+	height := systemTabPad + systemTabH + weaponListTop
+	if len(p.weaponGroups) == 0 {
+		return height
+	}
+	for index := range p.weaponGroups {
+		height += p.weaponGroupHeight(p.weaponGroups[index])
+		if index < len(p.weaponGroups)-1 {
+			height += weaponGroupGap
+		}
+	}
+	return height + weaponListBottomPad
+}
+
+// weaponsSwitchOnly 返回武器区是否处于多选舰队的「只显示开关」模式。
+func (p *Panel) weaponsSwitchOnly() bool {
+	return len(p.weaponGroups) > 0 && p.weaponGroups[0].switchOnly
+}
+
+// weaponSwitchColumns 按最长武器名和可用宽度决定多选开关网格的列数（1–3 列）。
+// 名称会随语言变长（例如俄语「Вспомогательный калибр」），所以先以最长名称
+// 需要的最小单元格宽度反推列数，放不下时回退 2 列、再回退单列。
+func (p *Panel) weaponSwitchColumns(width float64) int {
+	if width <= 0 || len(p.weaponGroups) == 0 {
+		return 1
+	}
+	maxLabel := 0.0
+	for index := range p.weaponGroups {
+		label := p.weaponLabel(p.weaponGroups[index].Type)
+		labelWidth := textLayout.CalcTextWidth(label, float64(theme.SizeBody), theme.Body())
+		if labelWidth > maxLabel {
+			maxLabel = labelWidth
+		}
+	}
+	cellWidth := weaponSwitchCellW + maxLabel + weaponSwitchLabelPad
+	for columns := 3; columns >= 2; columns-- {
+		if float64(columns)*cellWidth+float64(columns-1)*weaponSwitchColGap <= width {
+			return columns
+		}
+	}
+	return 1
+}
+
+// weaponSwitchGridHeight 返回多选开关网格 rows 行的高度。
+func weaponSwitchGridHeight(rows int) float64 {
+	if rows <= 0 {
+		return 0
+	}
+	return float64(rows)*weaponSwitchRowH + float64(rows-1)*weaponSwitchRowGap
+}
+
+// weaponSwitchCellRect 返回多选开关网格中第 index 个单元格的矩形（局部坐标）。
+func (p *Panel) weaponSwitchCellRect(index int) Rect {
+	area := p.layout.Systems
+	columns := p.weaponSwitchColumns(area.W)
+	cellWidth := area.W / float64(columns)
+	top := p.systemsContentTop() + weaponListTop
+	row, column := index/columns, index%columns
+	return Rect{
+		X: area.X + float64(column)*cellWidth,
+		Y: top + float64(row)*(weaponSwitchRowH+weaponSwitchRowGap),
+		W: cellWidth,
+		H: weaponSwitchRowH,
+	}
+}
+
+// weaponGroupTop 返回第 index 个武器分组标题的顶部 Y 坐标（局部坐标）。
+// 分组数量很少（≤6），逐项累加即可，不额外缓存布局切片。
+func (p *Panel) weaponGroupTop(index int) float64 {
+	top := p.systemsContentTop() + weaponListTop
+	for current := range index {
+		top += p.weaponGroupHeight(p.weaponGroups[current]) + weaponGroupGap
+	}
+	return top
 }
 
 // systemsContentTop 返回系统分区页签条下缘的 Y 坐标（局部坐标）；

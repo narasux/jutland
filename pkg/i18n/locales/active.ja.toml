@@ -642,6 +642,20 @@ other = "魚雷"
 other = "ロケット"
 [UnitPanelMissile]
 other = "ミサイル"
+[UnitPanelPort]
+other = "左舷"
+[UnitPanelStarboard]
+other = "右舷"
+[UnitPanelBothSides]
+other = "両舷"
+[UnitPanelMissileAA]
+other = "艦空"
+[UnitPanelMissileAS]
+other = "対艦"
+[UnitPanelMissileASW]
+other = "対潜"
+[UnitPanelMissileMulti]
+other = "多用途"
 [UnitPanelAllowed]
 other = "許可"
 [UnitPanelDisabled]

@@ -104,6 +104,15 @@ type Panel struct {
 	viewport    Rect
 	layoutKey   unitLayoutKey
 	layoutReady bool
+	// weaponGroups / weaponMounts 是本帧武器分区的展示数据，切片复用避免每帧分配。
+	weaponGroups []weaponGroupRow
+	weaponMounts []weaponMountRow
+	// lampCache 缓存 8 档装填灯贴图；lampDrawOpts 复用一个绘制参数减少每帧分配。
+	lampCache    *weaponLampCache
+	lampDrawOpts ebiten.DrawImageOptions
+	// weaponKey / weaponKeyValid 缓存武器快照的失效键，避免同拍重复重建。
+	weaponKey      weaponSnapshotKey
+	weaponKeyValid bool
 }
 
 // cursorAt 判断屏幕光标（换算到视口局部坐标）是否落在 area 内。
@@ -143,9 +152,10 @@ func (p *Panel) updateWithPointer(
 		p.hits = p.hits[:0]
 		return nil
 	}
-	p.layout = p.ensureLayout(ms, region, scrollY)
 	p.viewport = region
 	p.syncDefaultTab(ms)
+	p.refreshWeaponSnapshot(ms)
+	p.layout = p.ensureLayout(ms, region, scrollY)
 	p.rebuildHits(ms)
 
 	if !pointer.JustPressed {
@@ -251,16 +261,15 @@ func (p *Panel) rebuildHits(ms *state.MissionState) {
 		return
 	}
 
-	rows := weaponRows(ms, objUnit.SimTick())
-	if len(rows) == 0 {
+	if len(p.weaponGroups) == 0 {
 		return
 	}
 	p.hits = append(p.hits, hitRegion{Rect: p.allWeaponsToggleRect(), Kind: hitAllWeapons})
-	for index, row := range rows {
+	for index := range p.weaponGroups {
 		p.hits = append(p.hits, hitRegion{
-			Rect:       p.weaponToggleRect(index, len(rows)),
+			Rect:       p.weaponToggleRect(index),
 			Kind:       hitWeapon,
-			WeaponType: row.Type,
+			WeaponType: p.weaponGroups[index].Type,
 		})
 	}
 }
@@ -362,19 +371,18 @@ func (p *Panel) tabRects() (Rect, Rect) {
 }
 
 func (p *Panel) allWeaponsToggleRect() Rect {
-	return Rect{X: p.layout.Systems.X + p.layout.Systems.W - 36, Y: p.systemsContentTop() + 4, W: 32, H: 32}
+	return Rect{X: p.layout.Systems.X + p.layout.Systems.W - 48, Y: p.systemsContentTop() + 5, W: 40, H: 22}
 }
 
-// weaponRowStep 返回固定的武器行步进；内容溢出交由滚动条处理，不再压缩行高。
-func (p *Panel) weaponRowStep(_ int) float64 {
-	return weaponRowH
-}
-
-// weaponToggleRect 返回第 index 个武器行左侧状态开关的点击区域（围绕状态圆点的小方块）。
-func (p *Panel) weaponToggleRect(index, rowCount int) Rect {
-	step := p.weaponRowStep(rowCount)
-	y := p.systemsContentTop() + 36 + float64(index)*step
-	return Rect{X: p.layout.Systems.X + 8, Y: y + 5, W: 32, H: 32}
+// weaponToggleRect 返回第 index 个武器分组开关的点击区域。
+// 多选舰队时武器区是网格布局，开关跟随所在单元格定位。
+func (p *Panel) weaponToggleRect(index int) Rect {
+	if p.weaponsSwitchOnly() {
+		cell := p.weaponSwitchCellRect(index)
+		return Rect{X: cell.X + 2, Y: cell.Y + 1, W: 24, H: 24}
+	}
+	top := p.weaponGroupTop(index)
+	return Rect{X: p.layout.Systems.X + 2, Y: top - 1, W: 22, H: 24}
 }
 
 func (p *Panel) aircraftToggleRect() Rect {
