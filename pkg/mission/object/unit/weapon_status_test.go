@@ -105,6 +105,61 @@ func TestReloadStatusAllReady(t *testing.T) {
 	}
 }
 
+// TestGunMountStatusTracksReloadProgress 验证单门炮的装填状态随游戏拍推进，装填完成后就绪。
+// 场景：一门炮 tick 100 开火、ReloadTime=1s（60 拍），分别在 100/130/160 拍查询；另一门从未开火。
+// 预期：100 拍 Progress=0、130 拍 Progress=0.5 且未就绪、160 拍 Ready=true 且 Progress=1；未开火炮始终就绪。
+// 覆盖：显式 now 调用 Gun.MountStatus，断言 Ready 分支与 Progress 浮点容差，覆盖装填中/完成/未开火三条路径。
+func TestGunMountStatusTracksReloadProgress(t *testing.T) {
+	if config.G == nil {
+		config.G = config.NewDefaultGameSettings()
+	}
+	gun := &Gun{ReloadStartTick: 100, ReloadTime: 1}
+	if status := gun.MountStatus(100); status.Ready || status.Progress != 0 {
+		t.Fatalf("just fired status = %+v, want progress 0", status)
+	}
+	status := gun.MountStatus(130)
+	if status.Ready || math.Abs(status.Progress-0.5) > 1e-9 {
+		t.Fatalf("mid reload status = %+v, want 0.5 progress", status)
+	}
+	if status := gun.MountStatus(160); !status.Ready || status.Progress != 1 {
+		t.Fatalf("finished status = %+v, want ready", status)
+	}
+	if status := (&Gun{ReloadTime: 3}).MountStatus(10_000); !status.Ready || status.Progress != 1 {
+		t.Fatalf("unfired gun status = %+v, want ready", status)
+	}
+}
+
+// TestMissileMountStatusReportsRoundsAndReload 验证导弹单座状态区分整仓装填、弹仓发射间隔与待发余弹。
+// 场景：8 联装 ASROC 打空后 tick 100 开始 60s 整仓装填；双联装 RIM-2D 已打 1 发、tick 100 发射后 1s 间隔中。
+// 预期：ASROC 在 130 拍 rounds=0 且未就绪；RIM-2D 在 130 拍 rounds=1、未就绪，160 拍间隔结束变就绪；满仓未发射时 rounds=capacity。
+// 覆盖：三种发射器状态，断言 RoundsLeft/Capacity/Ready/Progress，覆盖 reload 与 shot interval 两个 gate。
+func TestMissileMountStatusReportsRoundsAndReload(t *testing.T) {
+	if config.G == nil {
+		config.G = config.NewDefaultGameSettings()
+	}
+	asroc := &MissileLauncher{
+		BulletCount: 8, ShotInterval: 1, ReloadTime: 60,
+		ReloadStartTick: 100, LatestFireTick: 100,
+	}
+	if status := asroc.MountStatus(130); status.Ready || status.RoundsLeft != 0 || status.Capacity != 8 {
+		t.Fatalf("empty ASROC = %+v, want 0/8 reloading", status)
+	}
+	rim := &MissileLauncher{
+		BulletCount: 2, ShotInterval: 1, ReloadTime: 15,
+		LatestFireTick: 100, ShotCountBeforeReload: 1,
+	}
+	if status := rim.MountStatus(130); status.Ready || status.RoundsLeft != 1 {
+		t.Fatalf("interval RIM-2D = %+v, want 1 round not ready", status)
+	}
+	if status := rim.MountStatus(160); !status.Ready || status.RoundsLeft != 1 {
+		t.Fatalf("ready RIM-2D = %+v, want 1 round ready", status)
+	}
+	full := &MissileLauncher{BulletCount: 2, ReloadTime: 15}
+	if status := full.MountStatus(100); !status.Ready || status.RoundsLeft != 2 {
+		t.Fatalf("full launcher = %+v, want 2/2 ready", status)
+	}
+}
+
 // TestAnyReloadedSkipsDisabledAndReloadingGuns 验证 AnyReloaded 只为“未禁用且已装填”的炮返回 true。
 // 场景：AI/玩家按下开火键时先问 AnyReloaded；若把装填中或整组禁用的炮算作可开火，会空放/绕过禁用。
 // 预期：装填中 false；MainGunDisabled=true false；就绪且未禁用 true。
