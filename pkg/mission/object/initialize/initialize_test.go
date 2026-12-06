@@ -916,6 +916,23 @@ func TestKentuckyBBGMountsAntiShipMissiles(t *testing.T) {
 	}
 }
 
+// TestKentuckyBBGNuclearCost 验证核弹增强后肯塔基的造价与建造时间同步上浮 70%。
+// 场景：北极星改为 3 格核爆、伤害 20000 后，若价格仍停在 1860/363，这艘纸面战列舰会明显超模。
+// 预期：fundsCost=3162（1860×1.7）、timeCost=617（363×1.7 取整）。
+// 覆盖：读取初始化后的 ShipMap["kentucky_bbg_1956"]，断言两个费用字段。
+func TestKentuckyBBGNuclearCost(t *testing.T) {
+	ship, ok := objUnit.ShipMap["kentucky_bbg_1956"]
+	if !ok {
+		t.Fatal("kentucky_bbg_1956 missing from ShipMap")
+	}
+	if ship.FundsCost != 3162 {
+		t.Fatalf("kentucky_bbg_1956 fundsCost = %d, want 3162", ship.FundsCost)
+	}
+	if ship.TimeCost != 617 {
+		t.Fatalf("kentucky_bbg_1956 timeCost = %d, want 617", ship.TimeCost)
+	}
+}
+
 // TestFiveInchMk12HasVTProximityFuze 验证 5"/38 Mk12 单装/双装模板具备对空近炸参数。
 // 场景：Mk12 一直是 antiAircraft=true 的高平两用炮，但缺 proximityRadius/blastRadius 时
 // Gun.applyAirburst 直接返回，炮弹只能靠直接撞上机身命中，对空几乎打不中。
