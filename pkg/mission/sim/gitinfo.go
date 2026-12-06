@@ -134,6 +134,28 @@ func worktreeHash(root string, dirty bool) string {
 	return hex.EncodeToString(h.Sum(nil))[:12]
 }
 
+// gitEnv 返回剔除仓库定位变量后的进程环境。
+// git 在 pre-commit 钩子里会导出 GIT_DIR/GIT_WORK_TREE/GIT_INDEX_FILE；这些变量会
+// 覆盖命令行的 -C，让 git 作用到外层仓库而不是目标目录。曾把真实仓库重新 init 成
+// bare=true，导致所有 worktree 的 git 命令报 "must be run in a work tree"。
+// CollectGitInfo 与测试辅助函数都显式传入目标目录，因此必须剔除它们。
+func gitEnv() []string {
+	env := os.Environ()
+	filtered := env[:0]
+	for _, entry := range env {
+		name := entry
+		if index := strings.IndexByte(entry, '='); index >= 0 {
+			name = entry[:index]
+		}
+		switch strings.ToUpper(name) {
+		case "GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE":
+			continue
+		}
+		filtered = append(filtered, entry)
+	}
+	return filtered
+}
+
 func shortCommit(commit string) string {
 	if len(commit) > 7 {
 		return commit[:7]
@@ -146,6 +168,7 @@ func gitOutputRaw(root string, args ...string) (string, error) {
 	defer cancel()
 	cmdArgs := append([]string{"-C", root}, args...)
 	cmd := exec.CommandContext(ctx, "git", cmdArgs...)
+	cmd.Env = gitEnv()
 	out, err := cmd.Output()
 	if err != nil {
 		return "", err
@@ -158,6 +181,7 @@ func gitOutput(root string, args ...string) (string, error) {
 	defer cancel()
 	cmdArgs := append([]string{"-C", root}, args...)
 	cmd := exec.CommandContext(ctx, "git", cmdArgs...)
+	cmd.Env = gitEnv()
 	out, err := cmd.Output()
 	if err != nil {
 		return "", err
