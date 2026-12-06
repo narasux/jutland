@@ -810,6 +810,97 @@ func TestLongBeachMountsTerrierAndTalosMissiles(t *testing.T) {
 	}
 }
 
+// TestKentuckyBBGMountsAntiShipMissiles 验证肯塔基 1956 案按俯视图挂满 18 座导弹发射架。
+// 场景：ships.json5 的 missiles 漏写、北极星发射架没进 MissileLauncherMap，或
+// MaxToShipRange 仍停在主炮射程时，这艘拆光主炮的导弹战列舰在测试关里打不到远处目标。
+// 预期：ShipMap 中存在 kentucky_bbg_1956，HasMissile=true、Missiles 共 18 座
+// （4 座 Talos + 12 座 Tartar + 2 座北极星），MaxToPlaneRange=28（Talos 56/2），
+// MaxToShipRange=1100（北极星 2200/2）；Tartar 射程 18.5、速度 0.155、只防空；
+// 北极星射程 1100、速度 0.3、只反舰、单管 8 发备弹；两种弹的 damage 分别为 90 与 12000；
+// 北极星配置了 sections 两段与 jettisonAt=0.03，分离点可用 missile_marker 重标。
+// 覆盖：读取初始化后的 ShipMap、MissileLauncherMap 与 BulletMap，逐座统计发射架类型。
+func TestKentuckyBBGMountsAntiShipMissiles(t *testing.T) {
+	ship, ok := objUnit.ShipMap["kentucky_bbg_1956"]
+	if !ok {
+		t.Fatal("kentucky_bbg_1956 missing from ShipMap")
+	}
+	if !ship.Weapon.HasMissile {
+		t.Fatal("kentucky_bbg_1956 should be flagged as missile-capable")
+	}
+	if len(ship.Weapon.Missiles) != 18 {
+		t.Fatalf("kentucky_bbg_1956 missile mounts = %d, want 18", len(ship.Weapon.Missiles))
+	}
+	if math.Abs(ship.Weapon.MaxToPlaneRange-28) > 1e-9 {
+		t.Fatalf("MaxToPlaneRange = %v, want 28 (Talos 56/2)", ship.Weapon.MaxToPlaneRange)
+	}
+	if math.Abs(ship.Weapon.MaxToShipRange-1100) > 1e-9 {
+		t.Fatalf("MaxToShipRange = %v, want 1100 (Polaris 2200/2)", ship.Weapon.MaxToShipRange)
+	}
+
+	talos, tartar, polaris := 0, 0, 0
+	for _, mount := range ship.Weapon.Missiles {
+		switch mount.Name {
+		case "US/Mk12/2/RIM-8G":
+			talos++
+		case "US/Mk13/1/RIM-24":
+			tartar++
+		case "US/Polaris/1/UGM-27A":
+			polaris++
+		default:
+			t.Fatalf("unexpected mount %q", mount.Name)
+		}
+	}
+	if talos != 4 || tartar != 12 || polaris != 2 {
+		t.Fatalf("mounts talos/tartar/polaris = %d/%d/%d, want 4/12/2", talos, tartar, polaris)
+	}
+
+	tartarMount, ok := objUnit.MissileLauncherMap["US/Mk13/1/RIM-24"]
+	if !ok {
+		t.Fatal("US/Mk13/1/RIM-24 missing from MissileLauncherMap")
+	}
+	if math.Abs(tartarMount.Range-18.5) > 1e-9 || math.Abs(tartarMount.BulletSpeed-0.155) > 1e-9 {
+		t.Fatalf("Mk13 range/speed = %v/%v, want 18.5/0.155", tartarMount.Range, tartarMount.BulletSpeed)
+	}
+	if !tartarMount.AntiAircraft || tartarMount.AntiShip {
+		t.Fatalf(
+			"Mk13 antiAircraft=%t antiShip=%t, want anti-air only",
+			tartarMount.AntiAircraft,
+			tartarMount.AntiShip,
+		)
+	}
+
+	polarisMount, ok := objUnit.MissileLauncherMap["US/Polaris/1/UGM-27A"]
+	if !ok {
+		t.Fatal("US/Polaris/1/UGM-27A missing from MissileLauncherMap")
+	}
+	if math.Abs(polarisMount.Range-1100) > 1e-9 || math.Abs(polarisMount.BulletSpeed-0.3) > 1e-9 {
+		t.Fatalf("Polaris range/speed = %v/%v, want 1100/0.3", polarisMount.Range, polarisMount.BulletSpeed)
+	}
+	if polarisMount.AntiAircraft || !polarisMount.AntiShip {
+		t.Fatalf(
+			"Polaris antiAircraft=%t antiShip=%t, want anti-ship only",
+			polarisMount.AntiAircraft, polarisMount.AntiShip,
+		)
+	}
+	if polarisMount.BulletCount != 8 {
+		t.Fatalf("Polaris magazine = %d, want 8", polarisMount.BulletCount)
+	}
+
+	if b := objBullet.Map["US/MSL/1962/RIM-24"]; b == nil || math.Abs(b.Damage-90) > 1e-9 {
+		t.Fatalf("RIM-24 bullet damage missing or != 90")
+	}
+	polarisBullet := objBullet.Map["US/MSL/1960/UGM-27A"]
+	if polarisBullet == nil || math.Abs(polarisBullet.Damage-12000) > 1e-9 {
+		t.Fatalf("UGM-27A bullet damage missing or != 12000")
+	}
+	if len(polarisBullet.Sections) != 2 || math.Abs(polarisBullet.Sections[0]+polarisBullet.Sections[1]-1) > 1e-9 {
+		t.Fatalf("UGM-27A sections = %v, want two parts summing to 1", polarisBullet.Sections)
+	}
+	if math.Abs(polarisBullet.JettisonAt-0.03) > 1e-9 {
+		t.Fatalf("UGM-27A jettisonAt = %v, want 0.03", polarisBullet.JettisonAt)
+	}
+}
+
 // TestFiveInchMk12HasVTProximityFuze 验证 5"/38 Mk12 单装/双装模板具备对空近炸参数。
 // 场景：Mk12 一直是 antiAircraft=true 的高平两用炮，但缺 proximityRadius/blastRadius 时
 // Gun.applyAirburst 直接返回，炮弹只能靠直接撞上机身命中，对空几乎打不中。
