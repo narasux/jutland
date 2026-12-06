@@ -8,6 +8,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/narasux/jutland/pkg/config"
 	"github.com/narasux/jutland/pkg/mission/faction"
 	"github.com/narasux/jutland/pkg/mission/object"
 	objPos "github.com/narasux/jutland/pkg/mission/object/position"
@@ -79,6 +80,97 @@ func TestNewCopiesTemplateByValue(t *testing.T) {
 	assert.Equal(t, 1.5, b.Speed)
 	assert.Equal(t, 20, b.Life)
 	assert.Equal(t, faction.HumanAlpha, b.BelongPlayer)
+}
+
+// TestNewMissileAcceleratesFromLaunchSpeed 验证导弹从离架低速逐拍加速，并封顶在巡航速度。
+// 场景：弹药模板 launchSpeedRatio=0.2、accelerationTime=1，标准/2x 倍率下分别以
+// 0.3/0.6 格/拍巡航；旧实现 New 直接把 Speed 设为巡航速度，导弹没有起飞段。
+// 预期：标准倍率离架 0.06 格/拍、每拍 +0.004，60 拍后封顶 0.3；2x 倍率离架 0.12、
+// 每拍 +0.016，30 拍封顶 0.6（加速度按倍率平方换算，起飞段空间轨迹一致）；
+// 两种倍率下 BoostDistance 都是 10.8 格（速度倍率不改变起飞段长度）。
+// 覆盖：New 的起飞速度与加速度换算、Forward 的加速/封顶分支；普通弹药配置不加速时保持匀速。
+func TestNewMissileAcceleratesFromLaunchSpeed(t *testing.T) {
+	oldSettings := config.G
+	config.G = config.NewDefaultGameSettings()
+	t.Cleanup(func() { config.G = oldSettings })
+
+	const missileName = "test/accelerating-missile"
+	oldMissile, hadMissile := Map[missileName]
+	Map[missileName] = &Bullet{
+		Name:             missileName,
+		Type:             TypeMissile,
+		LaunchSpeedRatio: 0.2,
+		AccelerationTime: 1,
+	}
+	t.Cleanup(func() {
+		if hadMissile {
+			Map[missileName] = oldMissile
+		} else {
+			delete(Map, missileName)
+		}
+	})
+
+	cases := []struct {
+		name          string
+		multiplier    float64
+		speed         float64
+		wantLaunch    float64
+		wantAccel     float64
+		ticksToCruise int
+	}{
+		{"standard", config.SpeedStandardMultiplier, 0.3, 0.06, 0.004, 60},
+		{"double speed", config.SpeedFastMultiplier, 0.6, 0.12, 0.016, 30},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			config.G.SpeedMultiplier = tc.multiplier
+			bt := New(
+				missileName,
+				objPos.NewR(0, 0), objPos.NewR(0, 10),
+				"shooter", object.TypeShip, faction.HumanAlpha, object.TypeShip,
+				tc.speed, 100, 0,
+			)
+
+			assert.InDelta(t, tc.speed, bt.MaxSpeed, 1e-9)
+			assert.InDelta(t, tc.wantLaunch, bt.Speed, 1e-9)
+			assert.InDelta(t, 10.8, bt.BoostDistance(), 1e-9)
+
+			bt.Forward()
+			assert.InDelta(t, tc.wantLaunch+tc.wantAccel, bt.Speed, 1e-9)
+			for i := 1; i < tc.ticksToCruise; i++ {
+				bt.Forward()
+			}
+			assert.InDelta(t, tc.speed, bt.Speed, 1e-9)
+
+			bt.Forward()
+			assert.InDelta(t, tc.speed, bt.Speed, 1e-9, "speed must not exceed cruise speed")
+		})
+	}
+
+	t.Run("unconfigured ammo stays steady", func(t *testing.T) {
+		const shellName = "test/steady-shell"
+		oldShell, hadShell := Map[shellName]
+		Map[shellName] = &Bullet{Name: shellName, Type: TypeShell}
+		t.Cleanup(func() {
+			if hadShell {
+				Map[shellName] = oldShell
+			} else {
+				delete(Map, shellName)
+			}
+		})
+
+		bt := New(
+			shellName,
+			objPos.NewR(0, 0), objPos.NewR(0, 10),
+			"shooter", object.TypeShip, faction.HumanAlpha, object.TypeShip,
+			0.25, 100, 0,
+		)
+		for i := 0; i < 10; i++ {
+			bt.Forward()
+		}
+		assert.InDelta(t, 0.25, bt.Speed, 1e-9)
+		assert.Zero(t, bt.BoostDistance())
+	})
 }
 
 // TestPlungeForRangeIsMonotonic 验证落角随射程百分比单调不减，近距离为平射。
@@ -432,11 +524,10 @@ func TestBoosterFallsAlongHeading(t *testing.T) {
 func TestMissileBodyRatioWithoutJettison(t *testing.T) {
 	shell := &Bullet{Type: TypeShell, Speed: 0.25, CurPos: objPos.NewR(0, 0)}
 	missile := &Bullet{
-		Type:       TypeMissile,
-		Sections:   []float64{0.5, 0.5},
-		JettisonAt: 0.2,
-		Speed:      0.25,
-		CurPos:     objPos.NewR(0, 0),
+		Type:     TypeMissile,
+		Sections: []float64{0.5, 0.5},
+		Speed:    0.25,
+		CurPos:   objPos.NewR(0, 0),
 	}
 	for i := 0; i < 20; i++ {
 		shell.Forward()

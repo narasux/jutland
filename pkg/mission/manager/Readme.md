@@ -346,7 +346,7 @@
 
 ### 导弹助推段抛离
 
-分体导弹（`bullets.json5` 的 `sections` + `jettisonAt`）飞到标称射程的 `jettisonAt` 比例后，
+分体导弹（`bullets.json5` 的 `sections`）在起飞加速段结束、刚到巡航速度时抛离助推段，
 `TakeJettisonedBooster()`
 生成尾部助推段并加入 `Arena.Boosters`：
 

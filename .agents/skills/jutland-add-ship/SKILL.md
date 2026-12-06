@@ -11,6 +11,7 @@ description: Add or update a Jutland ship from user-confirmed transparent source
 - 只接受已完成白底清理且经用户确认的透明图；仍有白底或未确认时，先用 `jutland-clean-ship-image` 并在预览后停止。本 skill 不做白底透明化，只允许拆分、裁剪、旋转和等比例缩放，不重绘或风格化。
 - 保持 `name`、PNG 文件名和所有配置引用一致；优先复用现有舰船、武器、飞机和发射器模式，不为一次性需求扩展数据模型。默认只做构建验证，改 Go 行为时才跑相关测试。
 - 导弹挂载的备弹 `ammo` 必须显式填写，且必须是发射架联装数（`bulletCount`）的整数倍；不允许省略、负数或无限备弹。鱼雷快慢装填与日本 61cm 管数据见「5 → 鱼雷与导弹挂载规则」。
+- 所有导弹必须在 `configs/bullets.json5` 配置起飞速度段：`launchSpeedRatio` 在 (0,1)、`accelerationTime` > 0，哪怕加速时间极短也不能省略；分体导弹的助推段固定在同一时刻（到速）抛离，不存在 `jettisonAt` 兼容字段。
 
 ## 目标文件
 
@@ -154,6 +155,9 @@ python3 tools/turret_marker/server.py \
 - 发射架模板在 `configs/missile_launchers.json5`；舰船 `missiles[]` 的每一条挂载都必须写 `ammo`，表示该发射架从开局到打完的总备弹（含管内待发）。**不允许省略，也不允许无限备弹。**
 - `ammo` 必须是正整数，并且必须是发射架 `bulletCount`（联装数/弹仓容量）的整数倍。例：八联装 Mk 16 ASROC 只能配 16/24/32…，不能配 20；双联装 Mk 10 只能配偶数。
 - 初始化会校验：`ammo` 缺失、`<= 0` 或不能被 `bulletCount` 整除都会 `log.Fatal`；`NewMissileLauncher` 内部还会再校验一次。不要通过省略 `ammo` 或写负数得到无限导弹。
+- **每枚导弹都必须配置起飞速度段**：`launchSpeedRatio` 必须在 (0,1)，`accelerationTime` 必须为正，哪怕时间极短也不能省略。初始化会按 `type: missile` 校验，缺任何一个或写 0 都会 `log.Fatal`；不允许保留“离架即最高速”的旧行为。
+- 分体导弹（`sections`）的助推段在导弹加速到巡航速度的那一拍抛离；不要再写 `jettisonAt`，也不要为旧字段保留缺省值或兼容分支。近距离射击可能还没到速就命中，助推器会留在弹体上一起撞上去。
+- 修改发射架 `bulletSpeed` 或导弹的 `launchSpeedRatio` / `accelerationTime` 后，同步检查分离距离是否仍符合预期；分离点由加速段自动算出，不再单独配置。
 - 每轮装填从弹库补满一整架；弹库耗尽后发射架不再装填，单位面板显示空弹。
 - 当前两艘导弹巡洋舰：长滩 Mk10 ×2 各 60（合计 120）、Mk12 52、Mk16 ASROC 24（历史 20，按八联装向上取整）；奥克兰 Mk10 ×2 各 40（合计 80）、Mk4 RAT 20。
 - 同一舰上不同型号导弹分别写 `ammo`；同型号多座按全舰总备弹拆分（如长滩两座 Terrier 各 60）。

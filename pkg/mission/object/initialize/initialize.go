@@ -87,6 +87,7 @@ func initBulletMap() {
 		validateBulletGuidance(b)
 		validateMissileSprite(b)
 		validateMissileSections(b)
+		validateMissileAcceleration(b)
 		objBullet.Map[b.Name] = &b
 	}
 	log.Println("bullets data loaded from json5 file")
@@ -118,13 +119,10 @@ func validateBulletGuidance(b objBullet.Bullet) {
 }
 
 // validateMissileSections 启动期校验导弹分体配置：只支持“前段续航弹体 + 后段助推器”
-// 两段，比例必须为正且相加为 1，抛离点必须落在 (0,1) 内。
+// 两段，比例必须为正且相加为 1；助推段在导弹到速时抛离。
 // 配错会在飞行中裁出空贴图或永远不分离，必须在启动阶段直接报错。
 func validateMissileSections(b objBullet.Bullet) {
 	if len(b.Sections) == 0 {
-		if b.JettisonAt != 0 {
-			log.Fatalf("bullet %q has jettisonAt without sections", b.Name)
-		}
 		return
 	}
 	if b.Type != objBullet.TypeMissile {
@@ -143,8 +141,29 @@ func validateMissileSections(b objBullet.Bullet) {
 	if math.Abs(sum-1) > 0.01 {
 		log.Fatalf("bullet %q section ratios must sum to 1, got %v", b.Name, b.Sections)
 	}
-	if b.JettisonAt <= 0 || b.JettisonAt >= 1 {
-		log.Fatalf("bullet %q jettisonAt must be in (0,1), got %v", b.Name, b.JettisonAt)
+}
+
+// validateMissileAcceleration 启动期校验导弹起飞速度段：所有导弹都必须配置，
+// launchSpeedRatio 必须落在 (0,1)，accelerationTime 必须为正；非导弹不得配置。
+// 导弹没有加速段会一发射就是最高速，必须在启动阶段报错。
+func validateMissileAcceleration(b objBullet.Bullet) {
+	if b.Type != objBullet.TypeMissile {
+		if b.LaunchSpeedRatio != 0 || b.AccelerationTime != 0 {
+			log.Fatalf("bullet %q has missile acceleration fields but type is %q", b.Name, b.Type)
+		}
+		return
+	}
+	if b.LaunchSpeedRatio <= 0 || b.LaunchSpeedRatio >= 1 {
+		log.Fatalf(
+			"bullet %q launchSpeedRatio must be in (0,1), got %v",
+			b.Name, b.LaunchSpeedRatio,
+		)
+	}
+	if b.AccelerationTime <= 0 {
+		log.Fatalf(
+			"bullet %q accelerationTime must be positive, got %v",
+			b.Name, b.AccelerationTime,
+		)
 	}
 }
 

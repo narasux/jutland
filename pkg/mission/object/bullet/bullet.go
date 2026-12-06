@@ -9,6 +9,8 @@ import (
 
 	"github.com/hajimehoshi/ebiten/v2"
 
+	"github.com/narasux/jutland/pkg/common/constants"
+	"github.com/narasux/jutland/pkg/config"
 	"github.com/narasux/jutland/pkg/mission/faction"
 	"github.com/narasux/jutland/pkg/mission/object"
 	objPos "github.com/narasux/jutland/pkg/mission/object/position"
@@ -109,8 +111,16 @@ type Bullet struct {
 	TargetPos objPos.MapPos
 	// 旋转角度
 	Rotation float64
-	// 速度
+	// 速度（当前值，格/拍）
 	Speed float64
+	// MaxSpeed 巡航速度（格/拍），导弹加速到该值后不再提升
+	MaxSpeed float64 `json:"-"`
+	// LaunchSpeedRatio 离架速度占巡航速度的比例；导弹必填，范围 (0,1)
+	LaunchSpeedRatio float64 `json:"launchSpeedRatio"`
+	// AccelerationTime 从离架速度加速到巡航速度所需时间（秒）；导弹必填且为正
+	AccelerationTime float64 `json:"accelerationTime"`
+	// accel 每拍速度增量（格/拍²）；0 表示匀速
+	accel float64
 	// 弹道落角参数 0~1：0 平射（危险界不限制、打水平装甲带），1 垂直落下（跨射带最窄、打垂直装甲带）
 	Plunge float64
 	// 目标对象类型
@@ -156,10 +166,6 @@ type Bullet struct {
 	// Sections 弹体分段（弹头→弹尾的长度比例，和应为 1）；例如 [0.5, 0.5]
 	// 表示前段续航弹体、后段助推器。为空表示整弹飞行、不做分离；目前只支持两段。
 	Sections []float64 `json:"sections"`
-	// JettisonAt 尾部助推段抛离点（占标称射程的比例，0~1）。
-	// 按标称射程而不是目标距离判定：近距离射击时还没飞到抛离点就命中，
-	// 助推器会连在弹体上一起撞上去，不会提前分离。
-	JettisonAt float64 `json:"jettisonAt"`
 	// Fuel 导弹剩余燃料（拍）；<=0 表示旧弹药/不限制燃料。
 	// 直飞每拍消耗 1，转弯按转角额外消耗；耗尽后不再制导，只惯性飞行到寿命结束。
 	Fuel float64 `json:"-"`
@@ -180,7 +186,7 @@ type Bullet struct {
 	missileTrailFlame bool
 	// traveled 已飞行距离（地图格）；只有分体导弹累计，用于判定助推段抛离
 	traveled float64
-	// JettisonDistance 助推段抛离距离（地图格），发射时按标称射程换算；0 表示不分离
+	// JettisonDistance 助推段抛离距离（地图格），发射时由起飞加速段算出；0 表示不分离
 	JettisonDistance float64 `json:"-"`
 	// boosterSpawned 助推段是否已经生成到战场，保证只抛一次
 	boosterSpawned bool
@@ -324,6 +330,10 @@ func (b *Bullet) PassedAim() bool {
 // 所有弹药都沿直线飞行，能否命中由危险界与舰体几何决定；
 // 越过瞄准点的吊射弹药由 PassedAim 判定落水。
 func (b *Bullet) Forward() {
+	// 导弹离架后先慢后快：逐拍加速到巡航速度，避免一发射就是最高速。
+	if b.accel > 0 && b.Speed < b.MaxSpeed {
+		b.Speed = min(b.MaxSpeed, b.Speed+b.accel)
+	}
 	nextPos := b.CurPos.Copy()
 	nextPos.AddRx(math.Sin(b.Rotation*math.Pi/180) * b.Speed)
 	nextPos.SubRy(math.Cos(b.Rotation*math.Pi/180) * b.Speed)
@@ -339,8 +349,18 @@ func (b *Bullet) Forward() {
 	b.ForwardAge++
 }
 
+// BoostDistance 返回导弹从离架低速加速到巡航速度期间飞过的距离（地图格）。
+// 没有加速段时返回 0；导弹一律配置加速段，分体导弹据此在到速的那一拍抛离。
+func (b *Bullet) BoostDistance() float64 {
+	if b.accel <= 0 || b.MaxSpeed <= b.Speed {
+		return 0
+	}
+	ticks := (b.MaxSpeed - b.Speed) / b.accel
+	return (b.Speed + b.MaxSpeed) / 2 * ticks
+}
+
 // BoosterJettisoned 尾部助推段是否已经抛离。
-// 抛离距离由发射装置按标称射程算出，短距离射击可能到命中都没走到抛离点。
+// 抛离距离在发射时写入，正好是起飞加速段结束、导弹刚到巡航速度的位置。
 func (b *Bullet) BoosterJettisoned() bool {
 	return len(b.Sections) == 2 && b.JettisonDistance > 0 &&
 		b.traveled >= b.JettisonDistance
@@ -526,6 +546,18 @@ func New(
 
 	b.Rotation = curPos.Angle(targetPos)
 	b.Speed = speed
+	b.MaxSpeed = speed
+	// 起飞速度段：离架先按比例低速飞行，再在设定秒数内加速到发射架给出的巡航速度。
+	// 全局速度倍率放大弹速时，加速度按倍率平方换算，1x/2x 下的空间轨迹保持一致。
+	if b.LaunchSpeedRatio > 0 && b.LaunchSpeedRatio < 1 && b.AccelerationTime > 0 {
+		multiplier := 1.0
+		if config.G != nil && config.G.SpeedMultiplier > 0 {
+			multiplier = config.G.SpeedMultiplier
+		}
+		b.Speed = speed * b.LaunchSpeedRatio
+		b.accel = speed * (1 - b.LaunchSpeedRatio) * multiplier /
+			(b.AccelerationTime * float64(constants.MaxTPS))
+	}
 	b.Life = life
 
 	b.Shooter = shooterUid

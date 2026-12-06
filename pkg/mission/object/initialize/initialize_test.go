@@ -817,7 +817,8 @@ func TestLongBeachMountsTerrierAndTalosMissiles(t *testing.T) {
 // （4 座 Talos + 12 座 Tartar + 2 座北极星），MaxToPlaneRange=28（Talos 56/2），
 // MaxToShipRange=1100（北极星 2200/2）；Tartar 射程 18.5、速度 0.155、只防空；
 // 北极星射程 1100、速度 0.3、只反舰、单管 8 发备弹；两种弹的 damage 分别为 90 与 12000；
-// 北极星配置了 sections 两段与 jettisonAt=0.03，分离点可用 missile_marker 重标。
+// 北极星配置了 sections 两段，靠起飞速度段在到速时自动抛离；
+// 起飞速度段 launchSpeedRatio=0.12、accelerationTime=3.3，离架后慢速爬升到巡航速度。
 // 覆盖：读取初始化后的 ShipMap、MissileLauncherMap 与 BulletMap，逐座统计发射架类型。
 func TestKentuckyBBGMountsAntiShipMissiles(t *testing.T) {
 	ship, ok := objUnit.ShipMap["kentucky_bbg_1956"]
@@ -896,8 +897,12 @@ func TestKentuckyBBGMountsAntiShipMissiles(t *testing.T) {
 	if len(polarisBullet.Sections) != 2 || math.Abs(polarisBullet.Sections[0]+polarisBullet.Sections[1]-1) > 1e-9 {
 		t.Fatalf("UGM-27A sections = %v, want two parts summing to 1", polarisBullet.Sections)
 	}
-	if math.Abs(polarisBullet.JettisonAt-0.03) > 1e-9 {
-		t.Fatalf("UGM-27A jettisonAt = %v, want 0.03", polarisBullet.JettisonAt)
+	if math.Abs(polarisBullet.LaunchSpeedRatio-0.12) > 1e-9 ||
+		math.Abs(polarisBullet.AccelerationTime-3.3) > 1e-9 {
+		t.Fatalf(
+			"UGM-27A launchSpeedRatio/accelerationTime = %v/%v, want 0.12/3.3",
+			polarisBullet.LaunchSpeedRatio, polarisBullet.AccelerationTime,
+		)
 	}
 }
 
@@ -1358,5 +1363,36 @@ func TestTorpedoFastReloadRoundsOverride(t *testing.T) {
 		if got := torpedoFastReloadRounds(tc.md); got != tc.want {
 			t.Fatalf("%s fast rounds = %d, want %d", tc.name, got, tc.want)
 		}
+	}
+}
+
+// TestAllMissilesHaveLaunchSpeedRamp 验证所有导弹都配置了必选的起飞速度段。
+// 场景：bullets.json5 中任何 type: missile 条目漏写 launchSpeedRatio 或 accelerationTime，
+// 都会让导弹一发射就是最高速，之前的起飞加速与到速分离逻辑全部失效。
+// 预期：BulletMap 中所有导弹的 launchSpeedRatio 都在 (0,1)、accelerationTime 都为正，
+// 且至少统计到一枚导弹；失败意味着仍有导弹可以没有加速阶段。
+// 覆盖：遍历初始化后的全量导弹条目，断言两个必填字段并统计数量防止空集合通过。
+func TestAllMissilesHaveLaunchSpeedRamp(t *testing.T) {
+	count := 0
+	for name, b := range objBullet.Map {
+		if b.Type != objBullet.TypeMissile {
+			continue
+		}
+		count++
+		if b.LaunchSpeedRatio <= 0 || b.LaunchSpeedRatio >= 1 {
+			t.Fatalf(
+				"missile %q launchSpeedRatio = %v, want in (0,1)",
+				name, b.LaunchSpeedRatio,
+			)
+		}
+		if b.AccelerationTime <= 0 {
+			t.Fatalf(
+				"missile %q accelerationTime = %v, want > 0",
+				name, b.AccelerationTime,
+			)
+		}
+	}
+	if count == 0 {
+		t.Fatal("no missiles loaded from bullets.json5")
 	}
 }

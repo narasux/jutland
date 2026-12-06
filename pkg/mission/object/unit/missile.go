@@ -29,7 +29,7 @@ type MissileLauncher struct {
 	ReloadTime float64 `json:"reloadTime"`
 	// 射程
 	Range float64 `json:"range"`
-	// 导弹速度
+	// 导弹巡航速度；离架初速与起飞加速由弹药配置决定
 	BulletSpeed float64 `json:"bulletSpeed"`
 	// 最远发射距离占标称射程的比例；0 表示用默认 0.9。
 	// 留出末段机动余量，避免追到最大射程时燃料已经见底。
@@ -256,10 +256,10 @@ func (m *MissileLauncher) Fire(shooter Attacker, enemy Hurtable) (bullets []*obj
 	if m.Range > 0 {
 		bt.FireRangeRatio = bt.FireDistance / m.Range
 	}
-	// 助推段按标称射程的固定比例抛离；目标很近时可能还没飞到抛离点就已命中，
-	// 这时助推器会留在弹体上一起撞上去。
-	if len(bt.Sections) == 2 && bt.JettisonAt > 0 {
-		bt.JettisonDistance = m.Range * bt.JettisonAt
+	// 分体导弹在起飞加速段结束、刚到巡航速度时抛离助推段；
+	// 目标很近时可能还没到速就已命中，这时助推器会留在弹体上一起撞上去。
+	if len(bt.Sections) == 2 {
+		bt.JettisonDistance = bt.BoostDistance()
 	}
 	if bt.IsGuided() {
 		switch enemy.ObjType() {

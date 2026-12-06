@@ -26,9 +26,11 @@ func TestMissileLauncherFireRecordsPlaneTarget(t *testing.T) {
 	const bulletName = "test-aa-missile"
 	oldBullet, hadBullet := objBullet.Map[bulletName]
 	objBullet.Map[bulletName] = &objBullet.Bullet{
-		Type:     objBullet.TypeMissile,
-		Damage:   120,
-		Guidance: &objBullet.Guidance{Mode: objBullet.GuidanceModePursuit, TurnRate: 240},
+		Type:             objBullet.TypeMissile,
+		Damage:           120,
+		Guidance:         &objBullet.Guidance{Mode: objBullet.GuidanceModePursuit, TurnRate: 240},
+		LaunchSpeedRatio: 0.99,
+		AccelerationTime: 0.01,
 	}
 	t.Cleanup(func() {
 		if hadBullet {
@@ -103,7 +105,11 @@ func TestMissileLauncherRejectsShipTargetWhenAntiAircraftOnly(t *testing.T) {
 
 	const bulletName = "test-aa-only-missile"
 	oldBullet, hadBullet := objBullet.Map[bulletName]
-	objBullet.Map[bulletName] = &objBullet.Bullet{Type: objBullet.TypeMissile}
+	objBullet.Map[bulletName] = &objBullet.Bullet{
+		Type:             objBullet.TypeMissile,
+		LaunchSpeedRatio: 0.99,
+		AccelerationTime: 0.01,
+	}
 	t.Cleanup(func() {
 		if hadBullet {
 			objBullet.Map[bulletName] = oldBullet
@@ -147,9 +153,11 @@ func TestMissileLauncherClampsLaunchBearingToArc(t *testing.T) {
 	const bulletName = "test-clamp-missile"
 	oldBullet, hadBullet := objBullet.Map[bulletName]
 	objBullet.Map[bulletName] = &objBullet.Bullet{
-		Type:     objBullet.TypeMissile,
-		Damage:   120,
-		Guidance: &objBullet.Guidance{Mode: objBullet.GuidanceModePursuit, TurnRate: 240},
+		Type:             objBullet.TypeMissile,
+		Damage:           120,
+		Guidance:         &objBullet.Guidance{Mode: objBullet.GuidanceModePursuit, TurnRate: 240},
+		LaunchSpeedRatio: 0.99,
+		AccelerationTime: 0.01,
 	}
 	t.Cleanup(func() {
 		if hadBullet {
@@ -200,9 +208,11 @@ func TestMissileLauncherWaitsForNinetyPercentRange(t *testing.T) {
 	const bulletName = "test-envelope-missile"
 	oldBullet, hadBullet := objBullet.Map[bulletName]
 	objBullet.Map[bulletName] = &objBullet.Bullet{
-		Type:     objBullet.TypeMissile,
-		Damage:   120,
-		Guidance: &objBullet.Guidance{Mode: objBullet.GuidanceModePursuit, TurnRate: 240},
+		Type:             objBullet.TypeMissile,
+		Damage:           120,
+		Guidance:         &objBullet.Guidance{Mode: objBullet.GuidanceModePursuit, TurnRate: 240},
+		LaunchSpeedRatio: 0.99,
+		AccelerationTime: 0.01,
 	}
 	t.Cleanup(func() {
 		if hadBullet {
@@ -256,9 +266,11 @@ func TestMissileLauncherMagazineFiresAllBeforeReload(t *testing.T) {
 	const bulletName = "test-magazine-missile"
 	oldBullet, hadBullet := objBullet.Map[bulletName]
 	objBullet.Map[bulletName] = &objBullet.Bullet{
-		Type:     objBullet.TypeMissile,
-		Damage:   120,
-		Guidance: &objBullet.Guidance{Mode: objBullet.GuidanceModePursuit, TurnRate: 240},
+		Type:             objBullet.TypeMissile,
+		Damage:           120,
+		Guidance:         &objBullet.Guidance{Mode: objBullet.GuidanceModePursuit, TurnRate: 240},
+		LaunchSpeedRatio: 0.99,
+		AccelerationTime: 0.01,
 	}
 	t.Cleanup(func() {
 		if hadBullet {
@@ -337,9 +349,11 @@ func TestMissileLauncherFiniteAmmoStopsAfterLastBatch(t *testing.T) {
 	const bulletName = "test-finite-ammo-missile"
 	oldBullet, hadBullet := objBullet.Map[bulletName]
 	objBullet.Map[bulletName] = &objBullet.Bullet{
-		Type:     objBullet.TypeMissile,
-		Damage:   120,
-		Guidance: &objBullet.Guidance{Mode: objBullet.GuidanceModePursuit, TurnRate: 240},
+		Type:             objBullet.TypeMissile,
+		Damage:           120,
+		Guidance:         &objBullet.Guidance{Mode: objBullet.GuidanceModePursuit, TurnRate: 240},
+		LaunchSpeedRatio: 0.99,
+		AccelerationTime: 0.01,
 	}
 	t.Cleanup(func() {
 		if hadBullet {
@@ -407,24 +421,27 @@ func TestMissileLauncherFiniteAmmoStopsAfterLastBatch(t *testing.T) {
 	}
 }
 
-// TestMissileLauncherSizesBoosterJettisonByRange 验证助推段抛离距离按标称射程计算，而不是按目标距离。
-// 场景：Range=18 格、sections=[0.5,0.5]、jettisonAt=0.5 的导弹，在 6 格处向飞机发射。
-// 预期：Bullet.JettisonDistance=18*0.5=9 格；连续前进 30 拍（0.2 格/拍，共 6 格）后仍未抛离，
-// 因为近距离目标在飞到抛离点前就已经命中；失败意味着抛离点仍跟着目标距离走。
-// 覆盖：MissileLauncher.Fire 写入 JettisonDistance 的分支与 BoosterJettisoned 的距离门槛。
-func TestMissileLauncherSizesBoosterJettisonByRange(t *testing.T) {
+// TestMissileLauncherJettisonsBoosterAtCruiseSpeed 验证分体导弹的助推段恰好在到速那一拍抛离。
+// 场景：弹药模板 launchSpeedRatio=0.5、accelerationTime=0.5、sections=[0.5,0.5]；
+// 发射架巡航速度 0.25 格/拍，向 6 格外的飞机发射，导弹沿直线飞行。
+// 预期：JettisonDistance 等于 BoostDistance≈5.625 格（平均速度 0.1875 × 30 拍）；
+// 分离前一拍 Speed < MaxSpeed 且尚未抛离，分离那一拍 Speed 正好升到 0.25 并 BoosterJettisoned；
+// 失败意味着 JettisonDistance 没有取 BoostDistance，或者到速与分离错开，看不到“到速瞬间掉一级”。
+// 覆盖：MissileLauncher.Fire 的 BoostDistance 分支、Forward 加速与 BoosterJettisoned 距离门槛的同拍判定。
+func TestMissileLauncherJettisonsBoosterAtCruiseSpeed(t *testing.T) {
 	oldSettings := config.G
 	config.G = config.NewDefaultGameSettings()
 	t.Cleanup(func() { config.G = oldSettings })
 
-	const bulletName = "test-booster-range-missile"
+	const bulletName = "test-ramp-booster-missile"
 	oldBullet, hadBullet := objBullet.Map[bulletName]
 	objBullet.Map[bulletName] = &objBullet.Bullet{
-		Type:       objBullet.TypeMissile,
-		Damage:     120,
-		Guidance:   &objBullet.Guidance{Mode: objBullet.GuidanceModePursuit, TurnRate: 240},
-		Sections:   []float64{0.5, 0.5},
-		JettisonAt: 0.5,
+		Type:             objBullet.TypeMissile,
+		Damage:           120,
+		Guidance:         &objBullet.Guidance{Mode: objBullet.GuidanceModePursuit, TurnRate: 240},
+		Sections:         []float64{0.5, 0.5},
+		LaunchSpeedRatio: 0.5,
+		AccelerationTime: 0.5,
 	}
 	t.Cleanup(func() {
 		if hadBullet {
@@ -458,7 +475,7 @@ func TestMissileLauncherSizesBoosterJettisonByRange(t *testing.T) {
 		BulletName:     bulletName,
 		ReloadTime:     20,
 		Range:          18,
-		BulletSpeed:    0.2,
+		BulletSpeed:    0.25,
 		AntiAircraft:   true,
 		RightFiringArc: FiringArc{Start: 0, End: 180},
 		LeftFiringArc:  FiringArc{Start: 180, End: 360},
@@ -470,13 +487,33 @@ func TestMissileLauncherSizesBoosterJettisonByRange(t *testing.T) {
 		t.Fatalf("fired %d bullets, want 1", len(bullets))
 	}
 	bt := bullets[0]
-	if want := 18 * 0.5; math.Abs(bt.JettisonDistance-want) > 1e-9 {
-		t.Fatalf("jettison distance = %v, want %v", bt.JettisonDistance, want)
+	if want := bt.BoostDistance(); math.Abs(bt.JettisonDistance-want) > 1e-9 {
+		t.Fatalf("jettison distance = %v, want BoostDistance %v", bt.JettisonDistance, want)
 	}
-	for i := 0; i < 30; i++ {
+	if math.Abs(bt.JettisonDistance-5.625) > 1e-9 {
+		t.Fatalf("jettison distance = %v, want 5.625", bt.JettisonDistance)
+	}
+
+	ticks := 0
+	for ; ticks < 200; ticks++ {
+		if bt.BoosterJettisoned() {
+			break
+		}
 		bt.Forward()
+		if bt.BoosterJettisoned() {
+			if math.Abs(bt.Speed-bt.MaxSpeed) > 1e-9 {
+				t.Fatalf("separated at speed %v, want cruise %v", bt.Speed, bt.MaxSpeed)
+			}
+			continue
+		}
+		if bt.Speed >= bt.MaxSpeed {
+			t.Fatalf("reached cruise speed before booster separation at tick %d", ticks)
+		}
 	}
-	if bt.BoosterJettisoned() {
-		t.Fatal("short shot should keep booster attached")
+	if !bt.BoosterJettisoned() {
+		t.Fatal("booster never separated")
+	}
+	if ticks != 30 {
+		t.Fatalf("separation took %d ticks, want 30", ticks)
 	}
 }
