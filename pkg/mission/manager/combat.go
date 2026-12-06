@@ -23,6 +23,10 @@ import (
 // 精确落在机身矩形内。
 const bombBlastRadius = 1.0
 
+// nuclearMissileFuseRadius 核导弹的贴脸引信半径（地图格）：进入该距离立即引爆，
+// 更远时等飞到离追踪点最近的一拍再引爆，避免在杀伤圈边缘提前炸开。
+const nuclearMissileFuseRadius = 0.35
+
 // missilePlaneCandidate 逐舰择敌时暂存的敌机与距离，用于按距离分配给导弹发射架。
 type missilePlaneCandidate struct {
 	plane    *objUnit.Plane
@@ -1037,6 +1041,93 @@ func (m *MissionManager) resolveDepthChargeDamage(bt *objBullet.Bullet) {
 	}
 }
 
+// nuclearMissileShouldDetonate 判断核导弹是否应在这一拍引爆。
+// 核弹头不要求直击舰体：进入杀伤半径后，等飞到离追踪点最近的一拍再引爆，
+// 避免在杀伤圈边缘提前炸开导致目标只吃最低伤害。追踪点使用 GuidePos，
+// 不用发射瞬间的 TargetPos——后者是提前量点，目标机动后已经过期。
+func (m *MissionManager) nuclearMissileShouldDetonate(bt *objBullet.Bullet) bool {
+	if !bt.Nuclear || bt.BlastRadius <= 0 {
+		return false
+	}
+	// 寿命耗尽：原地引爆，核弹不会无声消失。弹道导弹会飞越陆地，
+	// 不能把「当前在地图上空」当成撞地，否则会在半路提前炸开。
+	if bt.Life <= 0 {
+		return true
+	}
+	guide := bt.GuidePos
+	distance := bt.CurPos.Distance(guide)
+	// 贴脸：立即引爆，保证直击 / 极近距离一定结算。
+	if distance <= nuclearMissileFuseRadius {
+		return true
+	}
+	if distance > bt.BlastRadius {
+		return false
+	}
+	// 已经飞过最近点：速度方向 (sin, -cos) 与「弹 -> 追踪点」方向的点积 <= 0。
+	radians := bt.Rotation * math.Pi / 180
+	sinR, cosR := math.Sin(radians), math.Cos(radians)
+	dx, dy := guide.RX-bt.CurPos.RX, guide.RY-bt.CurPos.RY
+	return sinR*dx-cosR*dy <= 0
+}
+
+// resolveNuclearDamage 结算核爆 AoE：杀伤半径内所有水面舰船与飞机按爆心距衰减受伤。
+// 核爆从上方压下，装甲按垂直带结算；结算期间临时改写 bt.Damage / bt.Plunge，
+// 结束后还原，避免污染弹体后续的战报与统计。
+func (m *MissionManager) resolveNuclearDamage(bt *objBullet.Bullet) {
+	bt.HitKind = "nuclear_blast"
+	baseDamage, basePlunge := bt.Damage, bt.Plunge
+	bt.Plunge = 1
+	hitShip, hitPlane := false, false
+	m.combatBuckets.eachShip(
+		bt.CurPos.RX, bt.CurPos.RY, bt.BlastRadius,
+		func(ship *objUnit.BattleShip) bool {
+			if ship.CurHP <= 0 || ship.Submerged() {
+				return false
+			}
+			if !m.state.UI.GameOpts.FriendlyFire && bt.BelongPlayer == ship.BelongPlayer {
+				return false
+			}
+			distance := ship.CurPos.Distance(bt.CurPos)
+			if distance > bt.BlastRadius {
+				return false
+			}
+			// 沿用深弹的线性衰减：核心 30% 满额，边缘保留 35%。
+			bt.Damage = baseDamage * depthChargeBlastFactor(distance, bt.BlastRadius)
+			m.hurtShip(ship, bt)
+			hitShip = true
+			return false
+		},
+	)
+	m.combatBuckets.eachPlane(
+		bt.CurPos.RX, bt.CurPos.RY, bt.BlastRadius,
+		func(plane *objUnit.Plane) bool {
+			if plane.CurHP <= 0 {
+				return false
+			}
+			if !m.state.UI.GameOpts.FriendlyFire && bt.BelongPlayer == plane.BelongPlayer {
+				return false
+			}
+			distance := plane.CurPos.Distance(bt.CurPos)
+			if distance > bt.BlastRadius {
+				return false
+			}
+			bt.Damage = baseDamage * depthChargeBlastFactor(distance, bt.BlastRadius)
+			m.hurtPlane(plane, bt)
+			hitPlane = true
+			return false
+		},
+	)
+	bt.Damage, bt.Plunge = baseDamage, basePlunge
+	switch {
+	case hitShip:
+		bt.HitObjType = object.TypeShip
+	case hitPlane:
+		bt.HitObjType = object.TypePlane
+	default:
+		bt.HitObjType = m.bulletFallObjType(bt)
+	}
+}
+
 // 更新弹药状态
 func (m *MissionManager) updateShotBullets() {
 	for i := 0; i < len(m.state.Arena.ForwardingBullets); i++ {
@@ -1266,6 +1357,17 @@ func (m *MissionManager) updateShotBullets() {
 		// 不能继续推进，也不能重复结算。
 		if bt.HitObjType != object.TypeNone {
 			arrivedBullets = append(arrivedBullets, bt)
+			continue
+		}
+		// 核导弹：进入杀伤半径后按最近点 / 引信引爆，不走直击几何。
+		if bt.Nuclear && bt.Type == objBullet.TypeMissile &&
+			bt.TargetObjType == object.TypeShip && bt.BlastRadius > 0 {
+			if m.nuclearMissileShouldDetonate(bt) {
+				m.resolveNuclearDamage(bt)
+				arrivedBullets = append(arrivedBullets, bt)
+			} else {
+				forwardingBullets = append(forwardingBullets, bt)
+			}
 			continue
 		}
 		// 深水炸弹 / 火箭深弹：独立引爆分支，不走通用命中结算（只伤潜艇）
@@ -1554,6 +1656,11 @@ const (
 	ramHitCells = 1.4
 	ramHitLife  = 36
 
+	// 核爆：整片海域的空爆。视觉直径 = 2 × 杀伤半径 + 0.8 格，让冲击波环和烟环
+	// 略微超出杀伤圈；8 秒生命周期给完整火球序列和慢速烟环足够的播放时间。
+	nuclearBlastPaddingCells = 0.8
+	nuclearBlastLife         = 480
+
 	// 水花 / 尘土 / 水柱每帧停留 3 tick，20 帧播满约 1 秒 —— 水面涟漪散开得比闪光慢得多
 	// 炸弹落点 / 鱼雷水柱的播放 tick 数
 	bombSplashLife   = 60
@@ -1599,6 +1706,10 @@ func isHedgehogDepthCharge(bt *objBullet.Bullet) bool {
 // hitEffect 返回到达弹药的命中特效参数；该弹种与落点没有对应表现时返回 false。
 // 纯函数，只读弹药类型、口径与落点，便于单测。
 func hitEffect(bt *objBullet.Bullet) (objExplosion.Kind, float64, int, bool) {
+	// 核爆：不论命中舰船、飞机还是落水 / 落陆都要出专属多层特效。
+	if bt.HitKind == "nuclear_blast" {
+		return objExplosion.KindNuclearBlast, bt.BlastRadius*2 + nuclearBlastPaddingCells, nuclearBlastLife, true
+	}
 	// 深水炸弹：命中潜艇用水下爆炸水柱，落水给一圈更大的水花
 	if bt.Type == objBullet.TypeDepthCharge {
 		if isHedgehogDepthCharge(bt) {

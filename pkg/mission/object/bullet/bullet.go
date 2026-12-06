@@ -161,6 +161,8 @@ type Bullet struct {
 	SubmarineLaunched bool `json:"-"`
 	// 爆炸伤害半径，火箭弹与对空编程炮弹使用
 	BlastRadius float64
+	// 核战斗部：对舰导弹按核爆 AoE 结算，并生成核爆专属特效
+	Nuclear bool `json:"nuclear"`
 	// 制导参数（来自弹药模板，nil 表示无制导）
 	Guidance *Guidance `json:"guidance"`
 	// Sections 弹体分段（弹头→弹尾的长度比例，和应为 1）；例如 [0.5, 0.5]

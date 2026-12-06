@@ -20,14 +20,16 @@ const (
 	KindTorpedoPlume
 	// KindRocketAirburst 火箭 / 近炸引信空爆（复用飞机爆炸帧，倒序播放）
 	KindRocketAirburst
+	// KindNuclearBlast 核爆：闪白 / 火球 / 冲击波环 / 慢速烟环，绘制在舰船之上
+	KindNuclearBlast
 )
 
 // OverShips 返回该种类特效是否应绘制在舰船之上。
-// 只有命中闪光需要在舰体之上：命中点就在舰体表面，画在舰体下会被完全遮住。
+// 命中闪光与核爆需要在舰体之上：前者命中点在舰体表面，后者是覆盖整片海域的空爆。
 // 水花、尘土与鱼雷水柱都在海面 / 地面，压在舰船之下才自然
 // （它们都比舰身宽，露在舷外的部分照样看得见）。
 func (k Kind) OverShips() bool {
-	return k == KindFlash
+	return k == KindFlash || k == KindNuclearBlast
 }
 
 // RocketAirburstSize 火箭空爆的目标直径（地图格）：复用被压到 1/4（64px）的飞机爆炸帧。
