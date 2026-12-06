@@ -40,6 +40,11 @@ type missileShipCandidate struct {
 // 砸向同一目标，溢出伤害超过目标总血量两倍，后续目标反而无人处理。
 const antiShipMissileTargetCap = 2
 
+// shipAttackerOverkillFactor 对舰目标允许分配的理论伤害上限（目标当前 HP 的倍数）。
+// 飞机可能被击落、投弹也可能 miss，只按残血派机往往打不完；但也不能无限堆，
+// 超过两倍残血就不再派机，让飞机优先去别的目标或返航。
+const shipAttackerOverkillFactor = 2.0
+
 // maxAirAttackersPerTarget 同一架敌机同时最多被几架飞机追击。
 // 敌机在迷雾下常常只有一两架可见，没有名额限制时一个基地的整个 CAP
 // 都会扑向同一架飞机（例如 4 艘航母各派 10 架零式围殴一架手动侦察机）。
@@ -49,10 +54,47 @@ const antiShipMissileTargetCap = 2
 // 放宽到 4 后同样局面可接战约 188 架，仍保留「不整队围殴一架」的初衷。
 const maxAirAttackersPerTarget = 4
 
-// maxShipAttackersPerTarget 同一艘敌舰同时最多被几架飞机锁定。
-// 具体名额还会按「目标当前 HP / 单机载弹伤害」收缩，避免 8 架轰炸机全扑向
-// 一艘 2000 HP 的驱逐舰；上限只用于防止大机群把同一艘战列舰堆到几十架。
-const maxShipAttackersPerTarget = 4
+// VT 近炸炮弹的伤害模型常数。VT 引信能显著提高命中概率，但不是进入爆炸半径
+// 就必中：破片是否命中机体仍是一个概率，且随爆心距衰减。如果按满伤全概率结算，
+// 几艘 Atlanta 的 5"/38 会变成必中弹幕，Fritz X 测试场这类密集编队会被瞬间清空。
+const (
+	// vtShellFragmentChance 爆心附近破片命中机体的基础概率。
+	vtShellFragmentChance = 0.5
+	// vtBlastCoreRatio 破片满概率核心区占爆炸半径的比例。
+	vtBlastCoreRatio = 0.3
+	// vtBlastEdgeFactor 爆炸边缘保留的概率比例。
+	vtBlastEdgeFactor = 0.35
+	// vtFragmentBaseVulnerability 破片伤害中不随 FlakVulnerability 缩放的固定比例。
+	// 近炸本身已经把破片送到机体附近，防护决定剩余伤害，避免低脆弱度目标完全免疫 VT。
+	vtFragmentBaseVulnerability = 0.35
+)
+
+// vtFragmentDamageFactor 返回破片命中后按飞机 FlakVulnerability 折算的伤害系数。
+// 0.35 表示 35% 伤害固定、65% 随防护缩放；0.25 的 Do217K 最终吃 51.25% 破片伤害，
+// 常规 1.0 的飞机吃满额，破片伤害不再绕过机型防护。
+func vtFragmentDamageFactor(vulnerability float64) float64 {
+	if vulnerability <= 0 {
+		vulnerability = 1
+	}
+	return vtFragmentBaseVulnerability + (1-vtFragmentBaseVulnerability)*vulnerability
+}
+
+// vtShellBlastFactor 返回舰射 VT 炮弹在爆心距 distance 处的破片命中系数：
+// 核心区为 1，向外线性衰减到边缘的 vtBlastEdgeFactor。
+func vtShellBlastFactor(distance, radius float64) float64 {
+	if radius <= 0 || !(distance > 0) {
+		return 1
+	}
+	t := distance / radius
+	if t >= 1 {
+		return vtBlastEdgeFactor
+	}
+	if t <= vtBlastCoreRatio {
+		return 1
+	}
+	fall := (t - vtBlastCoreRatio) / (1 - vtBlastCoreRatio)
+	return 1 - (1-vtBlastEdgeFactor)*fall
+}
 
 // 舰对空弹药的单发命中率（每结算帧独立判定，数值为平衡用常数）：
 //   - 小口径速射防空炮（≤40mm）：弹幕密集，命中率最高；
@@ -461,10 +503,10 @@ func primaryTargetScore(ship *objUnit.BattleShip) float64 {
 // updatePlaneAttackOrReturn 负责飞机出动、目标重分配和返航决策。
 // 出动机型由基地队列决定；已经锁定有效目标的飞机保持目标粘性。
 func (m *MissionManager) updatePlaneAttackOrReturn() {
-	// 目标名额：空中目标受 maxAirAttackersPerTarget 限制，水面舰艇按
-	// 「当前 HP / 单机载弹」动态计算名额；名额在出动、改派和下面拆超编三处共用。
-	attackers := m.targetAttackerCounts()
-	m.releaseSurplusAirAttackers(attackers)
+	// 目标占用：空中目标受 maxAirAttackersPerTarget 限制，水面舰艇按
+	// 「已分配伤害 / 两倍残血」判断再加一架会不会超预算；在出动、改派和下面拆超编三处共用。
+	loads := m.targetAttackerLoads()
+	m.releaseSurplusAirAttackers(loads)
 
 	for _, ship := range m.state.Arena.OrderedShips() {
 		// 战舰上没有飞机的，跳过
@@ -477,7 +519,11 @@ func (m *MissionManager) updatePlaneAttackOrReturn() {
 		}
 
 		if target := m.state.Arena.Ships[ship.AttackTarget]; target != nil &&
-			m.state.CanSeeShip(ship.BelongPlayer, target) {
+			m.state.CanSeeShip(ship.BelongPlayer, target) &&
+			m.targetHasSlotFor(
+				object.TypeShip, target.ID(), loads,
+				maxGroupPayloadDamage(&ship.Aircraft, object.TypeShip),
+			) {
 			plane := ship.Aircraft.TakeOff(ship, object.TypeShip)
 			// 没有合适的飞机，那就跳过
 			if plane == nil {
@@ -489,16 +535,16 @@ func (m *MissionManager) updatePlaneAttackOrReturn() {
 			plane.CurAttackTarget = target.ID()
 			// 给飞机下达攻击指令
 			m.instructionSet.Add(instr.NewPlaneAttack(plane.Uid, object.TypeShip, target.ID()))
-			attackers[target.ID()]++
+			addAttackerLoad(loads, target.ID(), payloadDamage(plane))
 			continue
 		}
 
-		plane, targetType, targetUID, ok := m.takeOffFromBase(ship, attackers)
+		plane, targetType, targetUID, ok := m.takeOffFromBase(ship, loads)
 		if ok {
 			m.state.Arena.PutPlane(plane)
 			plane.CurAttackTarget = targetUID
 			m.instructionSet.Add(instr.NewPlaneAttack(plane.Uid, targetType, targetUID))
-			attackers[targetUID]++
+			addAttackerLoad(loads, targetUID, payloadDamage(plane))
 		}
 	}
 
@@ -528,6 +574,7 @@ func (m *MissionManager) updatePlaneAttackOrReturn() {
 		targetType := plane.AttackObjType()
 		if plane.CurAttackTarget != "" && !m.targetReachableByPlane(plane, plane.CurAttackTarget, targetType) {
 			m.instructionSet.Remove(instrUid)
+			removeAttackerLoad(loads, plane.CurAttackTarget, payloadDamage(plane))
 			plane.CurAttackTarget = ""
 			m.markTargetingDirty()
 		}
@@ -536,7 +583,7 @@ func (m *MissionManager) updatePlaneAttackOrReturn() {
 			continue
 		}
 
-		targetUID, ok := m.nextTargetUIDForPlane(plane, attackers)
+		targetUID, ok := m.nextTargetUIDForPlane(plane, loads)
 		if !ok {
 			// 搜索中的飞机没找到目标是正常的，让它继续搜索；其余飞机返航。
 			if scouting {
@@ -566,21 +613,48 @@ func (m *MissionManager) updatePlaneAttackOrReturn() {
 		}
 		plane.CurAttackTarget = targetUID
 		m.instructionSet.Add(instr.NewPlaneAttack(plane.Uid, targetType, targetUID))
-		attackers[targetUID]++
+		addAttackerLoad(loads, targetUID, payloadDamage(plane))
 	}
 }
 
-// targetAttackerCounts 统计每个目标已被多少架飞机锁定（敌机与敌舰共用一张表）。
+// targetAttackerLoads 统计每个目标已被多少架飞机锁定、这些飞机还能投放多少伤害。
 // 滑跑中的飞机已经认领目标，也计入名额，避免同一目标在起飞几秒里被反复超额分配。
-func (m *MissionManager) targetAttackerCounts() map[string]int {
-	counts := make(map[string]int)
+// 对舰目标用「已分配伤害 + 新机载弹 <= 两倍残血」判断，用实际弹药而不是架数，
+// 给击落和 miss 留出余量，同时避免无限堆机。
+func (m *MissionManager) targetAttackerLoads() map[string]targetLoad {
+	loads := make(map[string]targetLoad)
 	for _, plane := range m.state.Arena.OrderedPlanes() {
 		if plane.CurHP <= 0 || plane.CurAttackTarget == "" {
 			continue
 		}
-		counts[plane.CurAttackTarget]++
+		addAttackerLoad(loads, plane.CurAttackTarget, payloadDamage(plane))
 	}
-	return counts
+	return loads
+}
+
+// addAttackerLoad 把一架飞机的剩余载弹记到目标头上。
+// 架数用于空中目标上限，伤害用于对舰目标的溢出判断。
+func addAttackerLoad(loads map[string]targetLoad, targetUID string, payload float64) {
+	load := loads[targetUID]
+	load.planes++
+	load.damage += payload
+	loads[targetUID] = load
+}
+
+// removeAttackerLoad 把一架飞机从目标的已分配火力里扣掉，避免改派后旧目标
+// 还占着伤害额度，导致新目标少派飞机。没有记录时安全返回。
+func removeAttackerLoad(loads map[string]targetLoad, targetUID string, payload float64) {
+	load, ok := loads[targetUID]
+	if !ok {
+		return
+	}
+	load.planes--
+	load.damage = max(load.damage-payload, 0)
+	if load.planes <= 0 {
+		delete(loads, targetUID)
+		return
+	}
+	loads[targetUID] = load
 }
 
 // releaseSurplusAirAttackers 拆掉同一架敌机上超编的追击。
@@ -589,17 +663,20 @@ func (m *MissionManager) targetAttackerCounts() map[string]int {
 // 仍在滑跑（起飞阶段）的飞机不拆：updatePlaneAttackOrReturn 只处理巡航机，
 // 拆掉之后没有任何指令会再调用 UpdateTakeoff，飞机会永远停在跑道上不动
 // （实测 900 帧后仍停在跑道、速度为 0）。它们离地后由下一拍回收名额。
-func (m *MissionManager) releaseSurplusAirAttackers(attackers map[string]int) {
+func (m *MissionManager) releaseSurplusAirAttackers(loads map[string]targetLoad) {
 	for _, plane := range m.state.Arena.OrderedPlanes() {
 		if plane.CurHP <= 0 || plane.CurAttackTarget == "" || !plane.IsCruising() {
 			continue
 		}
-		if plane.AttackObjType() != object.TypePlane ||
-			attackers[plane.CurAttackTarget] <= maxAirAttackersPerTarget {
+		if plane.AttackObjType() != object.TypePlane {
 			continue
 		}
-		attackers[plane.CurAttackTarget]--
+		targetUID := plane.CurAttackTarget
+		if loads[targetUID].planes <= maxAirAttackersPerTarget {
+			continue
+		}
 		m.instructionSet.Remove(instr.GenInstrUid(instr.NamePlaneAttack, plane.Uid))
+		removeAttackerLoad(loads, targetUID, payloadDamage(plane))
 		plane.CurAttackTarget = ""
 	}
 }
@@ -607,20 +684,20 @@ func (m *MissionManager) releaseSurplusAirAttackers(attackers map[string]int) {
 // updateAirfieldAlertLaunch 机场警戒起飞：不设警戒范围，从异步目标计划中
 // 消费对空 / 对舰基地队列。无计划时保持待命，不在主循环扫描全场敌人。
 func (m *MissionManager) updateAirfieldAlertLaunch() {
-	attackers := m.targetAttackerCounts()
+	loads := m.targetAttackerLoads()
 	for _, af := range m.state.Arena.OrderedAirfields() {
 		if !af.CanAlertLaunch() {
 			continue
 		}
 		for range 2 {
-			plane, targetType, targetUID, ok := m.takeOffFromBase(af, attackers)
+			plane, targetType, targetUID, ok := m.takeOffFromBase(af, loads)
 			if !ok {
 				break
 			}
 			m.state.Arena.PutPlane(plane)
 			plane.CurAttackTarget = targetUID
 			m.instructionSet.Add(instr.NewPlaneAttack(plane.Uid, targetType, targetUID))
-			attackers[targetUID]++
+			addAttackerLoad(loads, targetUID, payloadDamage(plane))
 		}
 	}
 }
@@ -1123,6 +1200,7 @@ func (m *MissionManager) updateShotBullets() {
 	// resolveRocketDamage 处理火箭及对空编程炮弹的近炸破片范围伤害。
 	resolveRocketDamage := func(bt *objBullet.Bullet) {
 		bt.HitKind = "airburst"
+		baseDamage := bt.Damage
 		m.combatBuckets.eachPlane(bt.CurPos.RX, bt.CurPos.RY, bt.BlastRadius, func(plane *objUnit.Plane) bool {
 			if bt.Shooter == plane.Uid {
 				return false
@@ -1130,10 +1208,21 @@ func (m *MissionManager) updateShotBullets() {
 			if !m.state.UI.GameOpts.FriendlyFire && bt.BelongPlayer == plane.BelongPlayer {
 				return false
 			}
-			if bt.CurPos.Distance(plane.CurPos) > bt.BlastRadius {
+			distance := bt.CurPos.Distance(plane.CurPos)
+			if distance > bt.BlastRadius {
 				return false
 			}
+			// 舰射 VT 炮弹按爆心距掷一次破片命中概率；火箭/导弹保持原结算。
+			// 破片命中后，伤害还要过飞机自身的 FlakVulnerability，VT 不能绕过机型防护。
+			if bt.Type == objBullet.TypeShell && bt.ShooterObjType == object.TypeShip {
+				chance := vtShellFragmentChance * vtShellBlastFactor(distance, bt.BlastRadius)
+				if objUnit.RandFloat64() >= chance {
+					return false
+				}
+				bt.Damage = baseDamage * vtFragmentDamageFactor(plane.FlakVulnerability)
+			}
 			m.hurtPlane(plane, bt)
+			bt.Damage = baseDamage
 			bt.HitObjType = object.TypePlane
 			return false
 		})

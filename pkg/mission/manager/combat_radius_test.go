@@ -83,7 +83,7 @@ func TestNextTargetUIDForPlaneSkipsTargetBeyondCombatRadius(t *testing.T) {
 	}
 
 	// 剩余 100：far 单程 70 够、往返 140 不够 → 只能选 near
-	uid, ok := manager.nextTargetUIDForPlane(plane, map[string]int{})
+	uid, ok := manager.nextTargetUIDForPlane(plane, map[string]targetLoad{})
 	if !ok || uid != "near" {
 		t.Fatalf("target = %q ok=%v, want near (outbound + return within remaining range)", uid, ok)
 	}
@@ -91,7 +91,7 @@ func TestNextTargetUIDForPlaneSkipsTargetBeyondCombatRadius(t *testing.T) {
 	// 队里只剩 far 时，剩余航程不足以往返 → 不接受任何目标，交由返航流程处理
 	manager.targetingPlan.BaseQueues["base"][object.TypeShip] = []targeting.TargetRef{{UID: "far"}}
 	manager.setTargetCursor("base", object.TypeShip, 0)
-	if uid, ok := manager.nextTargetUIDForPlane(plane, map[string]int{}); ok {
+	if uid, ok := manager.nextTargetUIDForPlane(plane, map[string]targetLoad{}); ok {
 		t.Fatalf("target = %q, want none when every target is beyond combat radius", uid)
 	}
 }
@@ -135,13 +135,13 @@ func TestTakeOffFromBaseSkipsTargetBeyondCombatRadius(t *testing.T) {
 		targetingCursors: map[string]map[object.Type]int{},
 	}
 
-	if plane, _, _, ok := manager.takeOffFromBase(airfield, map[string]int{}); ok {
+	if plane, _, _, ok := manager.takeOffFromBase(airfield, map[string]targetLoad{}); ok {
 		t.Fatalf("launched %v against a target beyond its combat radius", plane)
 	}
 
 	// 敌舰进入作战半径（距离 40，往返 80 ≤ 100）后才允许起飞
 	enemy.CurPos = objPos.New(90, 50)
-	plane, targetType, targetUID, ok := manager.takeOffFromBase(airfield, map[string]int{})
+	plane, targetType, targetUID, ok := manager.takeOffFromBase(airfield, map[string]targetLoad{})
 	if !ok || plane == nil {
 		t.Fatal("airfield should launch once the target is inside its combat radius")
 	}
