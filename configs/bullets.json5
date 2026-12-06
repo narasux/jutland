@@ -621,6 +621,29 @@
     sections: [0.712, 0.288],
     jettisonAt: 0.15
   },
+  // 美国海军 RIM-24「鞑靼人」舰空导弹（1962 年；Mk 13 单臂发射装置）
+  // 战斗部与射程都小于小猎犬，但弹体更轻、转弯更快，负责近程补漏。
+  {
+    name: "US/MSL/1962/RIM-24",
+    type: "missile",
+    displayNames: {
+      "zh-Hans": "鞑靼人",
+      "zh-Hant": "韃靼人",
+      en: "RIM-24 Tartar",
+      ja: "RIM-24 ターター",
+      ru: "RIM-24 Tartar"
+    },
+    damage: 90,
+    criticalRate: 0,
+    // 防空导弹命中率（不按口径推导）
+    antiAirHitChance: 0.06,
+    // 近炸触发半径（地图格）
+    proximityRadius: 0.35,
+    // 破片杀伤半径（地图格）
+    blastRadius: 0.4,
+    // 比小猎犬轻，转弯更快
+    guidance: { mode: "pursuit", turnRate: 300 }
+  },
   // 美国海军 RUR-5 ASROC 反潜导弹（1961 年；Mk 16 八联装发射箱）
   // 只反潜，不反舰；战斗部为 Mk 46 鱼雷，末端鱼雷自导用低速追踪近似
   {
@@ -663,6 +686,32 @@
     // 分离点与 ASROC 一致；同样按标称射程的 55% 抛离。
     sections: [0.662, 0.338],
     jettisonAt: 0.55
+  },
+  // 美国海军 UGM-27A「北极星」A-1 弹道导弹（1960 年；肯塔基 1956 案左右舷各一座发射筒）
+  // 真实射程约 2200 km，按 1 格 = 2 km 折算（配置 2200 ÷ 2 = 1100 格），
+  // 远超 256 格地图对角线，从任意位置都能覆盖全图；末段几乎不机动，靠核战斗部对舰一击定胜负。
+  // 弹体分两级：爬升到抛离点后一级助推段分离，作为纯显示对象掉落。
+  {
+    name: "US/MSL/1960/UGM-27A",
+    type: "missile",
+    displayNames: {
+      "zh-Hans": "北极星 A-1",
+      "zh-Hant": "北極星 A-1",
+      en: "UGM-27A Polaris A-1",
+      ja: "UGM-27A ポラリス A-1",
+      ru: "UGM-27A Polaris A-1"
+    },
+    // 核战斗部：远大于战列舰主炮弹药
+    damage: 12000,
+    criticalRate: 0,
+    // 两级：前段续航弹体 + 后段一级助推器。分离点由 tools/missile_marker 标定：
+    // splitY=65 / 165，前段占 39.4%、后段助推器占 60.6%。
+    // jettisonAt 取标称射程的 0.03：1100 格射程约 33 格（18 格/秒约 1.8 秒）后抛掉助推器，
+    // 近距离射击时还没飞到抛离点就命中，助推器连在弹体上一起撞上去。
+    sections: [0.394, 0.606],
+    jettisonAt: 0.03,
+    // 弹道导弹末段只做很小的修正
+    guidance: { mode: "pursuit", turnRate: 60 }
   },
   // 德国
   // --------- 炮弹 ----------

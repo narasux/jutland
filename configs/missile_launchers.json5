@@ -37,6 +37,41 @@
     launchRangeRatio: 0.9,
     fundsCost: 30
   },
+  // 美国海军 Mk 13 单臂导弹发射装置（RIM-24 鞑靼人；肯塔基 1956 案 12 座）
+  // 射程 37 / 2 = 18.5 格；RIM-24 约 Mach 1.8，620 / 4000 = 0.155 格/拍
+  {
+    name: "US/Mk13/1/RIM-24",
+    bulletName: "US/MSL/1962/RIM-24",
+    // 单臂发射架：一次一发，40 发弹鼓，游戏取 6 秒装填
+    bulletCount: 1,
+    shotInterval: 1.0,
+    reloadTime: 6,
+    range: 37,
+    bulletSpeed: 620,
+    antiShip: false,
+    antiAircraft: true,
+    launchRangeRatio: 0.9,
+    fundsCost: 12
+  },
+  // --------- 反舰导弹 ----------
+  // 美国海军「北极星」A-1 垂直发射筒（肯塔基 1956 案，左右舷各一座）
+  // 单管发射筒，每座 8 发备弹；按 1 格 = 2 km 折算 2200 km 射程：
+  // 2200 / 2 = 1100 格，远超 256 格地图的对角线（约 362 格），从任意位置都能覆盖全图；
+  // 再入段 1200 / 4000 = 0.3 格/拍
+  {
+    name: "US/Polaris/1/UGM-27A",
+    bulletName: "US/MSL/1960/UGM-27A",
+    // 单管 + 8 发备弹：八发打完后长时间再装填
+    bulletCount: 8,
+    shotInterval: 6.0,
+    reloadTime: 180,
+    range: 2200,
+    bulletSpeed: 1200,
+    antiShip: true,
+    antiAircraft: false,
+    launchRangeRatio: 0.9,
+    fundsCost: 60
+  },
   // --------- 反潜导弹 ----------
   // 美国海军 RAT 双联装反潜导弹发射器（奥克兰的 1x2 RAT）
   // 射程 12 / 2 = 6 格；RAT 早期火箭助飞鱼雷，约亚音速，300 / 4000 = 0.075 格/拍
