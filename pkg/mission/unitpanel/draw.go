@@ -592,6 +592,10 @@ func (p *Panel) drawWeaponGroup(screen *ebiten.Image, index int) {
 	}
 	// 就绪数与舷别文字同字号，避免数字比「左舷/右舷」高出一截。
 	ready := fmt.Sprintf("%d/%d", group.Ready, group.Equipped)
+	if group.Type == objUnit.WeaponTypeMissile {
+		// 导弹有有限备弹：在就绪/发射架数后附剩余弹量。
+		ready = fmt.Sprintf("%d/%d (%d)", group.Ready, group.Equipped, group.Ammo)
+	}
 	countSize := float64(theme.SizeCaption)
 	readyFont := font.ForText(ready, theme.Numeric())
 	readyX := area.X + area.W - 8 - textLayout.CalcTextWidth(ready, countSize, readyFont)
@@ -723,9 +727,15 @@ func (p *Panel) drawMissileMounts(screen *ebiten.Image, group weaponGroupRow, to
 		role := missileRoleLabel(mount.role)
 		p.drawText(screen, role, area.X+62, rowY+3, fontSize, theme.Body(), missileRoleColor(mount.role))
 		// 弹仓格子靠右，数量文本再靠右；用途宽度决定型号起始位置，型号按剩余宽度截断。
+		count := fmt.Sprintf("%d/%d (%d)", mount.rounds, mount.capacity, mount.ammo)
+		if mount.empty {
+			count = "-"
+		}
+		countFont := font.ForText(count, theme.Numeric())
+		countW := textLayout.CalcTextWidth(count, fontSize, countFont)
 		countX := area.X + area.W - 8
 		pipsW := float64(mount.capacity)*7 - 2
-		pipsStart := countX - 26 - pipsW
+		pipsStart := countX - countW - 8 - pipsW
 		nameX := area.X + 62 + textLayout.CalcTextWidth(role, fontSize, theme.Body()) + 6
 		p.drawText(
 			screen,
@@ -742,9 +752,6 @@ func (p *Panel) drawMissileMounts(screen *ebiten.Image, group weaponGroupRow, to
 				5, 9, fill, false,
 			)
 		}
-		count := fmt.Sprintf("%d/%d", mount.rounds, mount.capacity)
-		countFont := font.ForText(count, theme.Numeric())
-		countW := textLayout.CalcTextWidth(count, fontSize, countFont)
 		p.drawText(screen, count, countX-countW, rowY+3, fontSize, countFont, colorx.Silver)
 	}
 }
@@ -928,7 +935,7 @@ func (p *Panel) drawWeaponLamp(screen *ebiten.Image, cx, cy, diameter float64, m
 	lamps := p.ensureWeaponLamps()
 	var icon *ebiten.Image
 	switch {
-	case mount.disabled:
+	case mount.disabled || mount.empty:
 		icon = lamps.disabled
 	case mount.ready:
 		icon = lamps.ready

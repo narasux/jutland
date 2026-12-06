@@ -160,6 +160,38 @@ func TestMissileMountStatusReportsRoundsAndReload(t *testing.T) {
 	}
 }
 
+// TestMissileMountStatusReportsFiniteAmmoAndEmpty 验证有限备弹下余弹正确，打空后发射架保持空仓。
+// 场景：双联装发射架弹库剩 4 发、本批已打 1 发；另一座在整仓装填；第三座弹库为 0 且本批已打光。
+// 预期：有弹时 Ammo=5、RoundsLeft=1、Ready；整仓装填时 Progress=0.5、Ammo=4；
+// 空弹时 Empty=true、Ready=false、Progress=0、Ammo=0；失败意味着有限备弹被当成无限弹或空仓仍显示就绪。
+// 覆盖：三种 SpareAmmo/ShotCountBeforeReload/ReloadStartTick 组合，调用 MissileLauncher.MountStatus 断言新字段。
+func TestMissileMountStatusReportsFiniteAmmoAndEmpty(t *testing.T) {
+	if config.G == nil {
+		config.G = config.NewDefaultGameSettings()
+	}
+	partial := &MissileLauncher{
+		BulletCount: 2, SpareAmmo: 4, ShotCountBeforeReload: 1,
+	}
+	if status := partial.MountStatus(100); !status.Ready || status.RoundsLeft != 1 || status.Ammo != 5 {
+		t.Fatalf("partial launcher = %+v, want ready 1/2 with ammo 5", status)
+	}
+	reloading := &MissileLauncher{
+		BulletCount: 2, ReloadTime: 1, ReloadStartTick: 100, SpareAmmo: 2,
+	}
+	status := reloading.MountStatus(130)
+	if status.Ready || status.RoundsLeft != 0 || status.Ammo != 4 ||
+		math.Abs(status.Progress-0.5) > 1e-9 {
+		t.Fatalf("reloading launcher = %+v, want 0 rounds, ammo 4, progress 0.5", status)
+	}
+	empty := &MissileLauncher{
+		BulletCount: 2, LatestFireTick: 100, ShotCountBeforeReload: 2,
+	}
+	status = empty.MountStatus(200)
+	if !status.Empty || status.Ready || status.Progress != 0 || status.Ammo != 0 {
+		t.Fatalf("empty launcher = %+v, want empty and not ready", status)
+	}
+}
+
 // TestAnyReloadedSkipsDisabledAndReloadingGuns 验证 AnyReloaded 只为“未禁用且已装填”的炮返回 true。
 // 场景：AI/玩家按下开火键时先问 AnyReloaded；若把装填中或整组禁用的炮算作可开火，会空放/绕过禁用。
 // 预期：装填中 false；MainGunDisabled=true false；就绪且未禁用 true。

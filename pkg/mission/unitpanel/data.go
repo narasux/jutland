@@ -149,6 +149,9 @@ type weaponMountRow struct {
 	disabledCount uint8
 	ready         bool
 	disabled      bool
+	// ammo 是导弹发射架剩余弹量；empty 表示备弹打空、不再装填。
+	ammo  uint16
+	empty bool
 }
 
 // weaponSideRun 是同一舷别的一组炮位在 mounts 中的区间（下标相对分组起点）。
@@ -172,7 +175,9 @@ type weaponGroupRow struct {
 	mountColumns uint8
 	sideRuns     [3]weaponSideRun
 	sideCount    uint8
-	detail       bool
+	// Ammo 是导弹类武器的剩余备弹合计；其他武器不适用。
+	Ammo   int
+	detail bool
 	// switchOnly 表示只画一个启停开关（多选舰队），不展示任何装填进度。
 	switchOnly bool
 }
@@ -347,8 +352,16 @@ func (p *Panel) appendWeaponMounts(
 				name:     objBullet.DisplayName(launcher.BulletName, lang),
 				capacity: uint8(min(status.Capacity, 255)),
 				rounds:   uint8(min(status.RoundsLeft, 255)),
+				ammo:     uint16(min(status.Ammo, 65535)),
+				empty:    status.Empty,
 			}
-			fillWeaponMount(&mount, status.Ready, status.Progress, groupDisabled || launcher.Disable)
+			if status.Empty {
+				mount.ready = false
+				mount.steps = 0
+			} else {
+				fillWeaponMount(&mount, status.Ready, status.Progress, groupDisabled || launcher.Disable)
+			}
+			group.Ammo += status.Ammo
 			p.weaponMounts = append(p.weaponMounts, mount)
 		}
 		mounts := p.weaponMounts[group.MountStart:]

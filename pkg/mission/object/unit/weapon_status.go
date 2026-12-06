@@ -269,18 +269,26 @@ func (g *Gun) MountStatus(now int64) MountReloadStatus {
 
 // MissileMountStatus 是单座导弹发射装置的装填与弹仓快照。
 // RoundsLeft 为弹仓剩余待发弹；弹仓打空后的整仓装填期间为 0。
+// Ammo 为发射架剩余导弹总数（含弹仓待发弹与弹库备弹）；Empty 表示已无弹可装填。
 type MissileMountStatus struct {
 	Ready      bool
 	Progress   float64
 	RoundsLeft int
 	Capacity   int
+	Ammo       int
+	Empty      bool
 }
 
 // MountStatus 返回单座导弹发射装置在 now 时刻的装填与余弹状态。
 // 弹仓内两发之间按 ShotInterval 计时；整仓装填按 ReloadTime 计时。
 func (m *MissileLauncher) MountStatus(now int64) MissileMountStatus {
 	capacity := m.magazineSize()
-	status := MissileMountStatus{Capacity: capacity}
+	status := MissileMountStatus{Capacity: capacity, Ammo: m.AmmoLeft()}
+	// 备弹打空后发射架不再装填，保持空仓，等待补给或本局结束。
+	if status.Ammo <= 0 {
+		status.Empty = true
+		return status
+	}
 	// 整仓装填中：弹仓视为全空，进度即整仓装填进度。
 	if m.ReloadStartTick > 0 {
 		reload := reloadGate{

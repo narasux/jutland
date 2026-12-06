@@ -304,6 +304,51 @@ func TestMissileMountsExposeRoleAndRounds(t *testing.T) {
 	}
 }
 
+// TestMissileGroupAggregatesAmmoAndMarksEmptyMounts 验证导弹组汇总剩余弹量并把打空的发射架标成不可用。
+// 场景：一艘舰两座舰空导弹：一座弹库剩 4 发、本批已打 1 发（合计 5 发），另一座弹库为 0 且本批已打光。
+// 预期：group.Ammo=5、Ready=1/2；空弹发射架 empty=true、ready=false；失败意味着面板仍按无限弹显示或空弹仍算就绪。
+// 覆盖：两座 SpareAmmo/ShotCountBeforeReload 不同的 MissileLauncher，buildWeaponSnapshot 后断言聚合值与 mount 字段。
+func TestMissileGroupAggregatesAmmoAndMarksEmptyMounts(t *testing.T) {
+	if config.G == nil {
+		config.G = config.NewDefaultGameSettings()
+	}
+	ship := &objUnit.BattleShip{
+		Uid: "ship", Name: "long_beach", CurHP: 1,
+		Weapon: objUnit.ShipWeapon{
+			Missiles: []*objUnit.MissileLauncher{
+				{
+					Name: "US/Mk10/2/RIM-2D", BulletName: "US/MSL/1962/RIM-2D",
+					BulletCount: 2, AntiAircraft: true, SpareAmmo: 4, ShotCountBeforeReload: 1,
+				},
+				{
+					Name: "US/Mk10/2/RIM-2D", BulletName: "US/MSL/1962/RIM-2D",
+					BulletCount: 2, AntiAircraft: true, LatestFireTick: 100, ShotCountBeforeReload: 2,
+				},
+			},
+		},
+	}
+	panel := New()
+	panel.buildWeaponSnapshot(panelTestState(ship), 200)
+
+	group := panel.weaponGroups[0]
+	if group.Ammo != 5 || group.Ready != 1 || group.Equipped != 2 {
+		t.Fatalf("group = %+v, want 1/2 ready with ammo 5", group)
+	}
+	mounts := panel.weaponMounts[group.MountStart : group.MountStart+group.MountCount]
+	emptyMounts := 0
+	for _, mount := range mounts {
+		if mount.empty {
+			emptyMounts++
+			if mount.ready || mount.steps != 0 {
+				t.Fatalf("empty mount = %+v, want not ready and no progress", mount)
+			}
+		}
+	}
+	if emptyMounts != 1 {
+		t.Fatalf("empty mounts = %d, want 1", emptyMounts)
+	}
+}
+
 // TestWeaponActionEnablesMixedSelectionAndIgnoresUnequipped 验证批量武器动作只作用于装备该武器的舰。
 // 场景：a 主炮开、b 主炮关、c 无武器；点击主炮开关时存在禁用，应整体转为启用。
 // 预期：Enable=true，ShipUids 为 [a,b] 共 2 个（不含 c）；失败意味着给无武器舰发指令或开关方向反了。
