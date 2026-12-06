@@ -376,6 +376,8 @@ type FireTargets struct {
 	AntiAircraft Hurtable
 	// MissileTargets 防空导弹发射装置逐座分配的目标；每架敌机本拍最多分给一艘舰的一座发射架。
 	MissileTargets []Hurtable
+	// AntiShipTargets 反舰导弹发射装置逐座分配的目标；同一敌舰同时最多被两发导弹瞄准。
+	AntiShipTargets []Hurtable
 	// AntiSubmarine 本舰反潜导弹的目标（下潜/水面潜艇）
 	AntiSubmarine Hurtable
 	// AntiTorpedo 反鱼雷目标（来袭航迹会穿过本舰的鱼雷）
@@ -504,6 +506,24 @@ func (s *BattleShip) FireAt(targets FireTargets) (shotBullets []*objBullet.Bulle
 			if len(fired) > 0 {
 				shotBullets = append(shotBullets, fired...)
 				targetIdx++
+			}
+		}
+	}
+	// 反舰导弹单独逐座分配目标：防空导弹与反舰导弹互不占用名额，
+	// 同一敌舰同时最多被两发反舰导弹瞄准，避免整艘舰的弹药全砸一个目标。
+	if !gunsBlocked {
+		shipTargetIdx := 0
+		for _, missile := range s.Weapon.Missiles {
+			if shipTargetIdx >= len(targets.AntiShipTargets) {
+				break
+			}
+			if missile.Disable || !missile.Reloaded() || !missile.AntiShip || missile.AntiAircraft {
+				continue
+			}
+			fired := missile.Fire(s, targets.AntiShipTargets[shipTargetIdx])
+			if len(fired) > 0 {
+				shotBullets = append(shotBullets, fired...)
+				shipTargetIdx++
 			}
 		}
 	}

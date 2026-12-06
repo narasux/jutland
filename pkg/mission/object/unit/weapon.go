@@ -199,6 +199,21 @@ func (w *ShipWeapon) MissileAmmoLeft() int {
 	return total
 }
 
+// AntiShipMissilesReadyCount 返回已装填、只用于对舰的导弹发射架数量；
+// 防空导弹不占用反舰目标名额，避免两套分配互相抢发射架。
+func (w *ShipWeapon) AntiShipMissilesReadyCount() int {
+	if w.MissileDisabled {
+		return 0
+	}
+	ready := 0
+	for _, m := range w.Missiles {
+		if m != nil && m.AntiShip && !m.AntiAircraft && !m.Disable && m.Reloaded() {
+			ready++
+		}
+	}
+	return ready
+}
+
 // AnyReloaded 是否还有一门没被禁用、并且已经能开火的武器。
 func (w *ShipWeapon) AnyReloaded() bool {
 	return gunsReady(w.MainGunDisabled, w.MainGuns) ||
