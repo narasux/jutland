@@ -29,6 +29,17 @@ type missilePlaneCandidate struct {
 	distance float64
 }
 
+// missileShipCandidate 逐舰择敌时暂存的敌舰与距离，用于按距离分配给反舰导弹发射架。
+type missileShipCandidate struct {
+	ship     *objUnit.BattleShip
+	distance float64
+}
+
+// antiShipMissileTargetCap 同一敌舰同时最多被几发反舰导弹瞄准（含在空导弹）。
+// 反舰导弹单发伤害远高于普通炮弹，没有上限时一艘带 16 发弹的舰会把全部弹药
+// 砸向同一目标，溢出伤害超过目标总血量两倍，后续目标反而无人处理。
+const antiShipMissileTargetCap = 2
+
 // maxAirAttackersPerTarget 同一架敌机同时最多被几架飞机追击。
 // 敌机在迷雾下常常只有一两架可见，没有名额限制时一个基地的整个 CAP
 // 都会扑向同一架飞机（例如 4 艘航母各派 10 架零式围殴一架手动侦察机）。
@@ -133,11 +144,21 @@ func (m *MissionManager) updateShipWeaponFire() {
 		m.missileTargetReservations = map[string]bool{}
 	}
 	clear(m.missileTargetReservations)
+	if m.antiShipMissileReservations == nil {
+		m.antiShipMissileReservations = map[string]int{}
+	}
+	clear(m.antiShipMissileReservations)
 	// 已经在飞的导弹继续占用目标：不同舰的发射架装填相位不同，如果只看本拍
 	// 认领，会在下一拍重复朝同一架飞机补射，第一发击落后其余全部浪费。
 	for _, bt := range m.state.Arena.ForwardingBullets {
-		if bt.Type == objBullet.TypeMissile && bt.TargetPlaneUid != "" {
+		if bt.Type != objBullet.TypeMissile {
+			continue
+		}
+		if bt.TargetPlaneUid != "" {
 			m.missileTargetReservations[bt.TargetPlaneUid] = true
+		}
+		if bt.TargetShipUid != "" {
+			m.antiShipMissileReservations[bt.TargetShipUid]++
 		}
 	}
 	maxBulletDiameter := 0
@@ -289,6 +310,62 @@ func (m *MissionManager) shipFireTargets(ship *objUnit.BattleShip) objUnit.FireT
 			m.missileTargets = append(m.missileTargets, candidate.plane)
 		}
 		targets.MissileTargets = m.missileTargets
+	}
+	// 反舰导弹逐座分配目标：按距离从近到远先保证每艘敌舰一发，还有发射架再补第二发，
+	// 同一敌舰同时最多两发（含在空导弹）。目标占满就跳过，宁可让发射架空等，
+	// 也不把整舰弹药全砸向一艘舰。
+	if ready := ship.Weapon.AntiShipMissilesReadyCount(); ready > 0 {
+		if m.antiShipMissileReservations == nil {
+			m.antiShipMissileReservations = map[string]int{}
+		}
+		m.antiShipCandidates = m.antiShipCandidates[:0]
+		m.combatBuckets.eachShip(
+			ship.CurPos.RX, ship.CurPos.RY, ship.Weapon.MaxToShipRange,
+			func(enemy *objUnit.BattleShip) bool {
+				if ship.BelongPlayer == enemy.BelongPlayer {
+					return false
+				}
+				distance := ship.CurPos.Distance(enemy.CurPos)
+				if distance > ship.Weapon.MaxToShipRange {
+					return false
+				}
+				if !m.state.CanSeeShip(ship.BelongPlayer, enemy) {
+					return false
+				}
+				// 反舰导弹打不到下潜潜艇，只选水面舰。
+				if enemy.Submerged() {
+					return false
+				}
+				m.antiShipCandidates = append(m.antiShipCandidates, missileShipCandidate{
+					ship: enemy, distance: distance,
+				})
+				return false
+			},
+		)
+		if len(m.antiShipCandidates) > 0 {
+			sort.Slice(m.antiShipCandidates, func(i, j int) bool {
+				if m.antiShipCandidates[i].distance != m.antiShipCandidates[j].distance {
+					return m.antiShipCandidates[i].distance < m.antiShipCandidates[j].distance
+				}
+				return m.antiShipCandidates[i].ship.Uid < m.antiShipCandidates[j].ship.Uid
+			})
+			m.antiShipTargets = m.antiShipTargets[:0]
+			for round := 1; round <= antiShipMissileTargetCap; round++ {
+				for _, candidate := range m.antiShipCandidates {
+					if len(m.antiShipTargets) >= ready {
+						break
+					}
+					if m.antiShipMissileReservations[candidate.ship.Uid] >= round {
+						continue
+					}
+					m.antiShipMissileReservations[candidate.ship.Uid]++
+					m.antiShipTargets = append(m.antiShipTargets, candidate.ship)
+				}
+			}
+			if len(m.antiShipTargets) > 0 {
+				targets.AntiShipTargets = m.antiShipTargets
+			}
+		}
 	}
 	if ship.AntiTorpedoReady() {
 		if torpedo := m.nearestEnemyTorpedo(ship); torpedo != nil {
