@@ -7098,6 +7098,37 @@
     ],
   },
   {
+    name: "kentucky_bbg_1956",
+    displayName: "Kentucky",
+    type: "Anti-aircraft Battleship",
+    armaments: [
+      {
+        label: "Anti-air Missiles",
+        value: "4x2 RIM-8 Talos",
+      },
+      {
+        label: "Anti-air Missiles",
+        value: "12x1 RIM-24 Tartar",
+      },
+      {
+        label: "Ballistic Missiles",
+        value: "2x8 UGM-27A Polaris A-1",
+      },
+    ],
+    description: "In spring 1956 the Long Range Objectives Group studied a guided-missile conversion of the unfinished Kentucky: Polaris ballistic missiles and the SCANFAR phased-array radar would have turned the battleship into a surface counterpart of Long Beach, at an estimated $252 million and 42 months of work. BuShips expected completion by July 1961, but Polaris moved to submarines and the money disappeared; the design stayed on paper.",
+    author: "TZoli",
+    links: [
+      {
+        name: "USS Kentucky Guided Missile Battleship 1956 by Tzoli",
+        url: "https://www.deviantart.com/tzoli/art/USS-Kentucky-Guided-Missile-Battleship-1956-798556573",
+      },
+      {
+        name: "Wikipedia - USS Kentucky (BB-66)",
+        url: "https://en.wikipedia.org/wiki/USS_Kentucky_%28BB-66%29",
+      },
+    ],
+  },
+  {
     name: "montana",
     displayName: "Montana",
     type: "Battleship",

@@ -7098,6 +7098,37 @@
     ],
   },
   {
+    name: "kentucky_bbg_1956",
+    displayName: "Кентукки",
+    type: "Зенитный линкор",
+    armaments: [
+      {
+        label: "Зенитные ракеты",
+        value: "4x2 RIM-8 Talos",
+      },
+      {
+        label: "Зенитные ракеты",
+        value: "12x1 RIM-24 Tartar",
+      },
+      {
+        label: "Баллистические ракеты",
+        value: "2x8 UGM-27A Polaris A-1",
+      },
+    ],
+    description: "Весной 1956 года группа перспективных исследований рассмотрела проект переоборудования недостроенного «Кентукки» в ракетный линкор: баллистические ракеты «Поларис» и РЛС с фазированной решёткой должны были превратить линкор в надводный аналог «Лонг-Бич». Стоимость оценивалась в 252 млн долларов при 42 месяцах работ, а завершение — к июлю 1961 года; но «Поларис» перешёл на подводные лодки, и проект остался на бумаге.",
+    author: "TZoli",
+    links: [
+      {
+        name: "USS Kentucky Guided Missile Battleship 1956 by Tzoli",
+        url: "https://www.deviantart.com/tzoli/art/USS-Kentucky-Guided-Missile-Battleship-1956-798556573",
+      },
+      {
+        name: "Википедия - USS Kentucky (BB-66)",
+        url: "https://ru.wikipedia.org/wiki/USS_Kentucky_%28BB-66%29",
+      },
+    ],
+  },
+  {
     name: "montana",
     displayName: "Монтана",
     type: "Линкор",

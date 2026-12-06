@@ -2058,6 +2058,37 @@
     ],
   },
   {
+    name: "kentucky_bbg_1956",
+    displayName: "肯塔基",
+    type: "防空戰列艦",
+    armaments: [
+      {
+        label: "防空導彈",
+        value: "4x2 RIM-8 黃銅騎士",
+      },
+      {
+        label: "防空導彈",
+        value: "12x1 RIM-24 韃靼人",
+      },
+      {
+        label: "彈道導彈",
+        value: "2x8 UGM-27A 北極星 A-1",
+      },
+    ],
+    description: "1956 年春，長程目標小組為停工多年的肯塔基號艦體提出導彈戰列艦改造案：以北極星彈道導彈與黃銅騎士、韃靼人防空導彈取代全部主炮，並計劃安裝與長灘號同源的 SCANFAR 相控陣雷達。估算造價約 2.52 億美元、工期 42 個月，BuShips 預計 1961 年 7 月完工；隨著北極星改由潛艇攜帶、預算緊縮，該案最終停留在圖紙上。",
+    author: "TZoli",
+    links: [
+      {
+        name: "USS Kentucky Guided Missile Battleship 1956 by Tzoli",
+        url: "https://www.deviantart.com/tzoli/art/USS-Kentucky-Guided-Missile-Battleship-1956-798556573",
+      },
+      {
+        name: "維基百科 - 肯塔基號戰艦 (BB-66)",
+        url: "https://zh.wikipedia.org/wiki/%E8%82%AF%E5%A1%94%E5%9F%BA%E8%99%9F%E6%88%B0%E8%89%A6_%28BB-66%29",
+      },
+    ],
+  },
+  {
     name: "montana",
     displayName: "蒙大拿",
     type: "戰列艦",
