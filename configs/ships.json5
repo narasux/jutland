@@ -6667,6 +6667,175 @@
     }
   },
   // --------- 战列舰 ----------
+  // 肯塔基（衣阿华级 1956 年防空战列舰改造案）
+  // 拆掉全部主炮，改为 4 座双联 Talos、12 座单臂 Tartar 与 2 座北极星垂直发射筒；
+  // 4 座 Talos 全部沿中轴线：舰首两座（0.52 / 0.42）、舰尾两座（-0.6 / -0.71），不是左右并排；
+  // Tartar 两舷各六座（0.16 ~ -0.22），北极星左右舷各一座，均在 -0.26。
+  {
+    name: "kentucky_bbg_1956",
+    nation: "us",
+    type: "battleship",
+    typeAbbr: "BBG",
+    year: 1956,
+    historical: "paper",
+    // 沿用衣阿华级舰体，满载排水量按 58000 吨计
+    totalHP: 58000,
+    horizontalDamageReduction: 0.5,
+    verticalDamageReduction: 0.3,
+    maxSpeed: 33,
+    acceleration: 0.3,
+    rotateSpeed: 0.85,
+    length: 270,
+    width: 33,
+    // 导弹单价高，整舰费用按衣阿华（620）的三倍计
+    fundsCost: 1860,
+    timeCost: 363,
+    ram: {
+      damage: 21750,
+      cooldown: 4,
+      selfDamageRatio: 0.1237,
+      minSpeed: 4,
+      bowArc: 60,
+    },
+    weapon: {
+      mainGuns: [],
+      secondaryGuns: [],
+      antiAircraftGuns: [],
+      missiles: [
+        // 舰首 Talos（沿中轴线两座）
+        {
+          name: "US/Mk12/2/RIM-8G",
+          posPercent: 0.52,
+          rightFiringArc: [0, 120],
+          leftFiringArc: [240, 360],
+          ammo: 80
+        },
+        {
+          name: "US/Mk12/2/RIM-8G",
+          posPercent: 0.42,
+          rightFiringArc: [0, 120],
+          leftFiringArc: [240, 360],
+          ammo: 80
+        },
+        // 舰尾 Talos（沿中轴线两座）
+        {
+          name: "US/Mk12/2/RIM-8G",
+          posPercent: -0.6,
+          rightFiringArc: [60, 180],
+          leftFiringArc: [180, 300],
+          ammo: 80
+        },
+        {
+          name: "US/Mk12/2/RIM-8G",
+          posPercent: -0.71,
+          rightFiringArc: [60, 180],
+          leftFiringArc: [180, 300],
+          ammo: 80
+        },
+        // 右舷 Tartar（六座）
+        {
+          name: "US/Mk13/1/RIM-24",
+          posPercent: 0.16,
+          rightFiringArc: [0, 180],
+          leftFiringArc: [360, 360],
+          ammo: 42
+        },
+        {
+          name: "US/Mk13/1/RIM-24",
+          posPercent: 0.09,
+          rightFiringArc: [0, 180],
+          leftFiringArc: [360, 360],
+          ammo: 42
+        },
+        {
+          name: "US/Mk13/1/RIM-24",
+          posPercent: 0.02,
+          rightFiringArc: [0, 180],
+          leftFiringArc: [360, 360],
+          ammo: 42
+        },
+        {
+          name: "US/Mk13/1/RIM-24",
+          posPercent: -0.07,
+          rightFiringArc: [0, 180],
+          leftFiringArc: [360, 360],
+          ammo: 42
+        },
+        {
+          name: "US/Mk13/1/RIM-24",
+          posPercent: -0.14,
+          rightFiringArc: [0, 180],
+          leftFiringArc: [360, 360],
+          ammo: 42
+        },
+        {
+          name: "US/Mk13/1/RIM-24",
+          posPercent: -0.22,
+          rightFiringArc: [0, 180],
+          leftFiringArc: [360, 360],
+          ammo: 42
+        },
+        // 左舷 Tartar（六座）
+        {
+          name: "US/Mk13/1/RIM-24",
+          posPercent: 0.16,
+          rightFiringArc: [0, 0],
+          leftFiringArc: [180, 360],
+          ammo: 42
+        },
+        {
+          name: "US/Mk13/1/RIM-24",
+          posPercent: 0.09,
+          rightFiringArc: [0, 0],
+          leftFiringArc: [180, 360],
+          ammo: 42
+        },
+        {
+          name: "US/Mk13/1/RIM-24",
+          posPercent: 0.02,
+          rightFiringArc: [0, 0],
+          leftFiringArc: [180, 360],
+          ammo: 42
+        },
+        {
+          name: "US/Mk13/1/RIM-24",
+          posPercent: -0.07,
+          rightFiringArc: [0, 0],
+          leftFiringArc: [180, 360],
+          ammo: 42
+        },
+        {
+          name: "US/Mk13/1/RIM-24",
+          posPercent: -0.14,
+          rightFiringArc: [0, 0],
+          leftFiringArc: [180, 360],
+          ammo: 42
+        },
+        {
+          name: "US/Mk13/1/RIM-24",
+          posPercent: -0.22,
+          rightFiringArc: [0, 0],
+          leftFiringArc: [180, 360],
+          ammo: 42
+        },
+        // 北极星垂直发射筒（左右舷各一座，单管 8 发备弹，全向发射）
+        {
+          name: "US/Polaris/1/UGM-27A",
+          posPercent: -0.26,
+          rightFiringArc: [0, 180],
+          leftFiringArc: [180, 360],
+          ammo: 8
+        },
+        {
+          name: "US/Polaris/1/UGM-27A",
+          posPercent: -0.26,
+          rightFiringArc: [0, 180],
+          leftFiringArc: [180, 360],
+          ammo: 8
+        }
+      ]
+    }
+  },
   // 蒙大拿
   {
     name: "montana",

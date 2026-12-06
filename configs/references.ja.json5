@@ -7098,6 +7098,37 @@
     ],
   },
   {
+    name: "kentucky_bbg_1956",
+    displayName: "ケンタッキー",
+    type: "防空戦艦",
+    armaments: [
+      {
+        label: "対空ミサイル",
+        value: "4x2 RIM-8 タロス",
+      },
+      {
+        label: "対空ミサイル",
+        value: "12x1 RIM-24 ターター",
+      },
+      {
+        label: "弾道ミサイル",
+        value: "2x8 UGM-27A ポラリス A-1",
+      },
+    ],
+    description: "1956 年春、長距離目標グループは未完成のケンタッキー船体を使ったミサイル戦艦への改装案を検討した。ポラリス弾道弾とフェーズドアレイ・レーダーを備えた「水上のロングビーチ」で、総額約 2 億 5200 万ドル・工期 42 か月と見積もられ、1961 年 7 月の完成が予定されたが、ポラリスは潜水艦へ移され、予算も縮小して計画は図面の上に残った。",
+    author: "TZoli",
+    links: [
+      {
+        name: "USS Kentucky Guided Missile Battleship 1956 by Tzoli",
+        url: "https://www.deviantart.com/tzoli/art/USS-Kentucky-Guided-Missile-Battleship-1956-798556573",
+      },
+      {
+        name: "ウィキペディア - ケンタッキー (戦艦)",
+        url: "https://ja.wikipedia.org/wiki/%E3%82%B1%E3%83%B3%E3%82%BF%E3%83%83%E3%82%AD%E3%83%BC_%28%E6%88%A6%E8%89%A6%29",
+      },
+    ],
+  },
+  {
     name: "montana",
     displayName: "モンタナ",
     type: "戦艦",

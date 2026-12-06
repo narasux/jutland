@@ -2833,6 +2833,7 @@
         belongPlayer: "P1",
         maxOncomingShip: 10,
         providedShipNames: [
+          "kentucky_bbg_1956",
           "montana",
           "lowa",
           "lexington_bc",
@@ -3897,6 +3898,12 @@
         belongPlayer: "P1"
       },
       // === US BB ===
+      {
+        name: "kentucky_bbg_1956",
+        pos: [36, 44],
+        rotation: 90,
+        belongPlayer: "P1"
+      },
       {
         name: "montana",
         pos: [35, 45],
