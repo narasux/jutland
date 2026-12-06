@@ -457,8 +457,20 @@ func (d *Drawer) drawExplosionLayer(screen *ebiten.Image, ms *state.MissionState
 		if explosion.Kind.OverShips() != overShips {
 			continue
 		}
-		if !ms.View.Camera.Contains(explosion.Pos) ||
-			ms.ConcealsEnemy(explosion.BelongPlayer, explosion.Pos.MX, explosion.Pos.MY) {
+		if ms.ConcealsEnemy(explosion.BelongPlayer, explosion.Pos.MX, explosion.Pos.MY) {
+			continue
+		}
+		// 核爆半径远大于普通命中，中心刚出屏时边缘仍应可见。
+		if explosion.Kind == objExplosion.KindNuclearBlast {
+			margin := int(math.Ceil(explosion.Size/2)) + 1
+			if !ms.View.Camera.ContainsMargin(explosion.Pos, margin) {
+				continue
+			}
+			x, y := ms.CameraPosToScreen(explosion.Pos)
+			d.drawNuclearBlast(screen, explosion, x, y, ms.ZoomScale())
+			continue
+		}
+		if !ms.View.Camera.Contains(explosion.Pos) {
 			continue
 		}
 		x, y := ms.CameraPosToScreen(explosion.Pos)
@@ -668,6 +680,137 @@ func drawEffectParticles(screen *ebiten.Image, e *objExplosion.Explosion, x, y, 
 			screen, circle, px, py, 0, particleSize*imgScale,
 			p.r*float32(alpha), p.g*float32(alpha), p.b*float32(alpha), float32(alpha),
 		)
+	}
+}
+
+// drawNuclearBlast 绘制核爆的四层：冲击波环、火球、烟环、闪白。
+// 所有尺寸都从 Explosion.Size 派生，改杀伤半径时不需要再改绘制参数。
+func (d *Drawer) drawNuclearBlast(
+	screen *ebiten.Image, e *objExplosion.Explosion, x, y, zoomScale float64,
+) {
+	sizePx := e.Size * constants.MapBlockSize * zoomScale
+	if sizePx <= 0 {
+		return
+	}
+	half := sizePx / 2
+	age := e.Age
+
+	// 1. 冲击波环：0.1~0.9 秒从 0.15R 扩到 1.0R，先快后慢。
+	const (
+		ringStart = 6
+		ringTicks = 48
+	)
+	if age >= ringStart && age < ringStart+ringTicks {
+		progress := float64(age-ringStart) / ringTicks
+		ease := 1 - (1-progress)*(1-progress)
+		radius := half * (0.15 + 0.85*ease)
+		fadeIn := math.Min(1, float64(age-ringStart)/6)
+		alpha := 0.40 * fadeIn * math.Pow(1-progress, 1.5)
+		ring := textureImg.EffectRing()
+		scale := 2 * radius / (float64(textureImg.EffectRingDiameter) * textureImg.EffectRingPeakRatio)
+		drawImageCenteredColored(
+			screen, ring, x, y, 0, scale,
+			float32(alpha), float32(0.95*alpha), float32(0.88*alpha), float32(alpha),
+		)
+	}
+
+	// 2. 火球：前 3 秒完整播放 explo_2 的 0~32 帧，最后 10 tick 淡出。
+	const fireballTicks = 180
+	if age < fireballTicks {
+		frame := float64(age) / fireballTicks * float64(textureImg.MaxNuclearFireballState)
+		alpha := 1.0
+		if age > 170 {
+			alpha = 1 - float64(age-170)/10
+		}
+		fireballPx := sizePx * 0.55
+		img := textureImg.GetNuclearFireball(frame)
+		scale := fireballPx / float64(img.Bounds().Dx())
+		drawImageCenteredColored(screen, img, x, y, 0, scale, 1, 1, 1, float32(alpha))
+	}
+
+	// 3. 烟环：0.6 秒后出现，慢速膨胀到约 0.9R，中心留洞，随 8 秒寿命淡出。
+	const smokeStart = 36
+	if age >= smokeStart && e.Life > smokeStart {
+		progress := float64(age-smokeStart) / float64(e.Life-smokeStart)
+		if progress > 1 {
+			progress = 1
+		}
+		radius := half * (0.28 + 0.62*math.Sqrt(progress))
+		fadeIn := math.Min(1, float64(age-smokeStart)/6)
+		alpha := 0.75 * fadeIn * math.Pow(1-progress, 0.55)
+		drawNuclearSmoke(screen, e, x, y, radius, sizePx, alpha)
+	}
+
+	// 4. 闪白：最前面 6 tick 盖在火球上，做一次过曝。
+	const flashTicks = 6
+	if age < flashTicks {
+		alpha := 0.9 * (1 - float64(age)/flashTicks)
+		circle := textureImg.EffectCircle()
+		scale := sizePx * 0.55 / float64(textureImg.EffectCircleDiameter)
+		drawImageCenteredColored(
+			screen, circle, x, y, 0, scale,
+			float32(alpha), float32(alpha), float32(alpha), float32(alpha),
+		)
+	}
+}
+
+// drawNuclearSmoke 绘制核爆烟环：外圈 36 团、内圈 20 团，中心只留薄雾，
+// 让俯视下的烟环读成「蘑菇云帽」，而不是一整块实心烟。
+func drawNuclearSmoke(
+	screen *ebiten.Image, e *objExplosion.Explosion,
+	x, y, radius, sizePx, alpha float64,
+) {
+	if alpha <= 0.004 || radius <= 0 {
+		return
+	}
+	circle := textureImg.EffectCircle()
+	imgScale := 1 / float64(textureImg.EffectCircleDiameter)
+	puff := func(angle, dist, diameter, r, g, b, a float64) {
+		if a <= 0.004 {
+			return
+		}
+		px := x + math.Cos(angle)*dist
+		py := y + math.Sin(angle)*dist
+		drawImageCenteredColored(
+			screen, circle, px, py, 0, diameter*imgScale,
+			float32(r*a), float32(g*a), float32(b*a), float32(a),
+		)
+	}
+	// 外圈：亮灰烟团，轮廓由确定性抖动拉开，避免同心圆。
+	for i := 0; i < 36; i++ {
+		index := uint32(i)
+		angle := 2*math.Pi*float64(i)/36 + (effectRand(e.Seed, index, 71)-0.5)*0.18
+		dist := radius * (0.88 + 0.22*effectRand(e.Seed, index, 72))
+		diameter := sizePx * (0.14 + 0.06*effectRand(e.Seed, index, 73))
+		shade := 0.36 + 0.22*effectRand(e.Seed, index, 74)
+		puff(
+			angle, dist, diameter,
+			shade, shade-0.02, shade-0.04,
+			alpha*(0.55+0.35*effectRand(e.Seed, index, 75)),
+		)
+	}
+	// 内圈：更暗、更小，把中心留出一个洞。
+	for i := 0; i < 20; i++ {
+		index := uint32(i)
+		angle := 2*math.Pi*float64(i)/20 + (effectRand(e.Seed, index, 81)-0.5)*0.2
+		dist := radius * (0.55 + 0.15*effectRand(e.Seed, index, 82))
+		diameter := sizePx * (0.10 + 0.05*effectRand(e.Seed, index, 83))
+		shade := 0.22 + 0.14*effectRand(e.Seed, index, 84)
+		puff(
+			angle, dist, diameter,
+			shade, shade-0.02, shade-0.03,
+			alpha*(0.40+0.25*effectRand(e.Seed, index, 85)),
+		)
+	}
+	// 中心薄雾：不要完全空，否则像甜甜圈而不是云。
+	puff(0, 0, radius*0.70, 0.18, 0.19, 0.20, alpha*0.16)
+	// 早期余烬：只在前 2 秒出现。
+	if e.Age < 120 {
+		fade := 1 - float64(e.Age)/120
+		for i := 0; i < 6; i++ {
+			angle := 2*math.Pi*float64(i)/6 + effectRand(e.Seed, uint32(i), 91)*0.5
+			puff(angle, radius*0.28, sizePx*0.03, 1, 0.45, 0.12, alpha*0.25*fade)
+		}
 	}
 }
 

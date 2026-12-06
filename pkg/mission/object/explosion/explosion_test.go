@@ -42,13 +42,17 @@ func TestNewHitEffectClampsLife(t *testing.T) {
 	}
 }
 
-// TestOverShipsByKind 验证只有命中闪光绘制在舰船之上，水花/尘土/鱼雷水柱/火箭空爆在舰体之下。
-// 场景：爆炸层按 Kind.OverShips 决定绘制顺序；水花画在舰体上会像船在冒水，尘土会盖住甲板。
-// 预期：KindFlash.OverShips=true；Splash/Dust/TorpedoPlume/RocketAirburst 都为 false。
-// 覆盖：逐 Kind 调用 OverShips 断言布尔值。
+// TestOverShipsByKind 验证命中闪光与核爆绘制在舰船之上，水花/尘土/鱼雷水柱/火箭空爆在舰体之下。
+// 场景：爆炸层按 Kind.OverShips 决定绘制顺序；水花画在舰体上会像船在冒水，尘土会盖住甲板，
+// 核爆是覆盖整片海域的空爆，必须压在舰船之上。
+// 预期：KindFlash 与 KindNuclearBlast 的 OverShips=true；Splash/Dust/TorpedoPlume/RocketAirburst 都为 false。
+// 覆盖：逐 Kind 调用 OverShips 断言布尔值，锁死核爆不会掉到舰船下层。
 func TestOverShipsByKind(t *testing.T) {
 	if !KindFlash.OverShips() {
 		t.Fatal("hit flash should be drawn over ships")
+	}
+	if !KindNuclearBlast.OverShips() {
+		t.Fatal("nuclear blast should be drawn over ships")
 	}
 	for _, kind := range []Kind{KindSplash, KindDust, KindTorpedoPlume, KindRocketAirburst} {
 		if kind.OverShips() {

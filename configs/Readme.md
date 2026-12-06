@@ -167,8 +167,12 @@ PYTHONPYCACHEPREFIX=/tmp/jutland_pycache python3 -m py_compile \
     // 反潜弹药（可选）：true 时鱼雷与 rocket 类型的火箭深弹可命中下潜潜艇；
     // 深水炸弹本身恒可反潜。65 式反潜火箭必须同时写 type: "rocket" 与本字段
     antiSubmarine: false,
+    // 核战斗部（可选）：true 时对舰导弹按核爆 AoE 结算；命中点 blastRadius 内
+    // 所有舰船与飞机都按爆心距衰减受伤，并使用核爆专属特效。仅核弹头填写
+    nuclear: false,
     // 爆炸伤害半径（地图格，可选）：深水炸弹 / 火箭深弹 / 火箭弹等 AoE 弹药使用；
-    // 深水炸弹必须大于 0，否则落点结算会因半径 0 直接跳过，表现为投弹无伤害
+    // 深水炸弹必须大于 0，否则落点结算会因半径 0 直接跳过，表现为投弹无伤害；
+    // 对舰核导弹（nuclear: true）的 blastRadius 为核爆杀伤半径
     blastRadius: 0,
     // 显示名（可选）：按语言代码配置，供战报/UI 显示，不参与战斗。
     // 未配置的语言回退 zh-Hans，再回退弹药名末段型号。
@@ -177,7 +181,8 @@ PYTHONPYCACHEPREFIX=/tmp/jutland_pycache python3 -m py_compile \
     // mode: pursuit 纯追踪（追尾）——每拍把弹头转向目标当前位置
     // turnRate: 最大转向角速度（度/秒，60 拍基准），1x/2x 速度下自动换算
     // 制导鱼雷 / 机载制导炸弹（Fritz X）/ 导弹通用；制导弹药的寿命会按射程放宽 1.5 倍（转弯会绕路）
-    // 导弹的 blastRadius > 0 且目标为飞机时走近炸破片结算，不做直击判定
+    // 导弹的 blastRadius > 0 且目标为飞机时走近炸破片结算，不做直击判定；
+    // nuclear: true 的对舰导弹走核爆近炸分支，不看直击几何
     guidance: { mode: "pursuit", turnRate: 150 },
     // 起飞速度段（必选，仅 missile）：导弹离架先以巡航速度的 launchSpeedRatio 飞行，
     // 再在 accelerationTime 秒内加速到发射架配置的巡航速度。

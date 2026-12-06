@@ -55,7 +55,7 @@ type Hit struct {
 	TargetType      string         `json:"targetType"`
 	TargetPlayer    faction.Player `json:"targetPlayer"`
 	TargetIsPlane   bool           `json:"targetIsPlane"`
-	Kind            string         `json:"kind"` // direct, airburst, blast, depth_charge
+	Kind            string         `json:"kind"` // direct, airburst, blast, depth_charge, nuclear_blast
 	BaseDamage      float64        `json:"baseDamage"`
 	AppliedDamage   float64        `json:"appliedDamage"`
 	EffectiveDamage float64        `json:"effectiveDamage"`

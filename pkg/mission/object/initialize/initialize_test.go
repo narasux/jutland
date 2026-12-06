@@ -816,7 +816,8 @@ func TestLongBeachMountsTerrierAndTalosMissiles(t *testing.T) {
 // 预期：ShipMap 中存在 kentucky_bbg_1956，HasMissile=true、Missiles 共 18 座
 // （4 座 Talos + 12 座 Tartar + 2 座北极星），MaxToPlaneRange=28（Talos 56/2），
 // MaxToShipRange=1100（北极星 2200/2）；Tartar 射程 18.5、速度 0.155、只防空；
-// 北极星射程 1100、速度 0.3、只反舰、单管 8 发备弹；两种弹的 damage 分别为 90 与 12000；
+// 北极星射程 1100、速度 0.3、只反舰、单管 8 发备弹；两种弹的 damage 分别为 90 与 20000，
+// 北极星还配置了 nuclear=true、blastRadius=3.0、turnRate=45；
 // 北极星配置了 sections 两段，靠起飞速度段在到速时自动抛离；
 // 起飞速度段 launchSpeedRatio=0.12、accelerationTime=3.3，离架后慢速爬升到巡航速度。
 // 覆盖：读取初始化后的 ShipMap、MissileLauncherMap 与 BulletMap，逐座统计发射架类型。
@@ -891,8 +892,17 @@ func TestKentuckyBBGMountsAntiShipMissiles(t *testing.T) {
 		t.Fatalf("RIM-24 bullet damage missing or != 90")
 	}
 	polarisBullet := objBullet.Map["US/MSL/1960/UGM-27A"]
-	if polarisBullet == nil || math.Abs(polarisBullet.Damage-12000) > 1e-9 {
-		t.Fatalf("UGM-27A bullet damage missing or != 12000")
+	if polarisBullet == nil || math.Abs(polarisBullet.Damage-20000) > 1e-9 {
+		t.Fatalf("UGM-27A bullet damage missing or != 20000")
+	}
+	if !polarisBullet.Nuclear {
+		t.Fatal("UGM-27A should be flagged as a nuclear warhead")
+	}
+	if math.Abs(polarisBullet.BlastRadius-3.0) > 1e-9 {
+		t.Fatalf("UGM-27A blastRadius = %v, want 3.0", polarisBullet.BlastRadius)
+	}
+	if polarisBullet.Guidance == nil || math.Abs(polarisBullet.Guidance.TurnRate-45) > 1e-9 {
+		t.Fatalf("UGM-27A guidance turnRate = %v, want 45", polarisBullet.Guidance)
 	}
 	if len(polarisBullet.Sections) != 2 || math.Abs(polarisBullet.Sections[0]+polarisBullet.Sections[1]-1) > 1e-9 {
 		t.Fatalf("UGM-27A sections = %v, want two parts summing to 1", polarisBullet.Sections)

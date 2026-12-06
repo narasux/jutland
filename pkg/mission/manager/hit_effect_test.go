@@ -476,3 +476,29 @@ func TestASROCMissileHitSubmarineSpawnsSplash(t *testing.T) {
 		t.Fatal("non-ASW missile ship hit should not duplicate a hit effect")
 	}
 }
+
+// TestNuclearBlastHitEffect 验证核爆无论命中舰船、飞机还是水面都返回专属特效。
+// 场景：核导弹的 HitKind 被 resolveNuclearDamage 写成 nuclear_blast，落点可能是舰体、飞机或水面。
+// 预期：三种 HitObjType 都返回 KindNuclearBlast、scale=2×3.0+0.8=6.8、life=480，
+// 且该特效 OverShips=true；失败意味着核爆被普通命中闪光分支吞掉或掉到舰船下层。
+// 覆盖：hitEffect 顶部的 nuclear_blast 分支，表驱动 Ship/Plane/Water 三种落点。
+func TestNuclearBlastHitEffect(t *testing.T) {
+	for _, hitType := range []object.Type{object.TypeShip, object.TypePlane, object.TypeWater} {
+		bt := &objBullet.Bullet{
+			Type: objBullet.TypeMissile, HitKind: "nuclear_blast", HitObjType: hitType,
+			BlastRadius: 3.0,
+		}
+		kind, scale, life, ok := hitEffect(bt)
+		if !ok || kind != objExplosion.KindNuclearBlast {
+			t.Fatalf("hitEffect(%v) = (%v, %v, %v, %v), want nuclear blast", hitType, kind, scale, life, ok)
+		}
+		wantScale := 2*3.0 + nuclearBlastPaddingCells
+		if scale != wantScale || life != nuclearBlastLife {
+			t.Fatalf("nuclear effect = (%.2f, %d), want (%.2f, %d)",
+				scale, life, wantScale, nuclearBlastLife)
+		}
+		if !kind.OverShips() {
+			t.Fatal("nuclear blast should be drawn over ships")
+		}
+	}
+}

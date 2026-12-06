@@ -11,7 +11,13 @@ import (
 // EffectCircleDiameter 命中特效粒子的模板直径，绘制时按世界尺寸缩放。
 const EffectCircleDiameter = 64
 
-var softCircleImg *ebiten.Image
+// EffectRingDiameter 冲击波环模板直径。核爆会放大到近千像素，取 256 保证边缘不糊。
+const EffectRingDiameter = 256
+
+// EffectRingPeakRatio 环峰在模板半径上的位置；绘制时按它把目标半径换算成整张贴图的缩放。
+const EffectRingPeakRatio = 0.80
+
+var softCircleImg, softRingImg *ebiten.Image
 
 func init() {
 	// 命中特效走"运行时粒子"而不是序列帧：模板就是一个中心不透明、边缘平滑衰减的白色柔圆。
@@ -30,6 +36,20 @@ func init() {
 		}
 	}
 	softCircleImg.WritePixels(pixels.Pix)
+
+	// 冲击波环：一个窄的白色圆环，核爆时按半径缩放并染色。
+	softRingImg = ebiten.NewImage(EffectRingDiameter, EffectRingDiameter)
+	ringPixels := image.NewNRGBA(image.Rect(0, 0, EffectRingDiameter, EffectRingDiameter))
+	ringCenter := float64(EffectRingDiameter-1) / 2
+	for y := 0; y < EffectRingDiameter; y++ {
+		for x := 0; x < EffectRingDiameter; x++ {
+			dist := math.Hypot(float64(x)-ringCenter, float64(y)-ringCenter) / ringCenter
+			alpha := EffectRingAlpha(dist)
+			value := uint8(alpha * 255)
+			ringPixels.SetNRGBA(x, y, color.NRGBA{R: value, G: value, B: value, A: value})
+		}
+	}
+	softRingImg.WritePixels(ringPixels.Pix)
 }
 
 // EffectCircle 返回命中特效粒子用的白色柔圆模板。
@@ -42,4 +62,18 @@ func EffectCircleAlpha(dist float64) float64 {
 		return 0
 	}
 	return math.Pow(1-dist, 1.7)
+}
+
+// EffectRing 返回冲击波环用的白色窄环模板。
+func EffectRing() *ebiten.Image { return softRingImg }
+
+// EffectRingAlpha 返回窄环模板在相对半径 dist 处的透明度：峰值在 0.80，
+// 向内 / 向外快速衰减，画出来是一条有厚度的亮环而不是实心圆。
+func EffectRingAlpha(dist float64) float64 {
+	if dist <= 0 || dist >= 1 {
+		return 0
+	}
+	const ringWidth = 0.05
+	delta := (dist - EffectRingPeakRatio) / ringWidth
+	return math.Exp(-delta * delta)
 }
