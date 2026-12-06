@@ -40,10 +40,17 @@ type missileShipCandidate struct {
 // 砸向同一目标，溢出伤害超过目标总血量两倍，后续目标反而无人处理。
 const antiShipMissileTargetCap = 2
 
-// shipAttackerOverkillFactor 对舰目标允许分配的理论伤害上限（目标当前 HP 的倍数）。
+// shipAttackerOverkillFactor 单个基地对一艘敌舰允许分配的理论伤害上限（目标当前 HP 的倍数）。
 // 飞机可能被击落、投弹也可能 miss，只按残血派机往往打不完；但也不能无限堆，
 // 超过两倍残血就不再派机，让飞机优先去别的目标或返航。
+// 预算按基地独立计算：否则先起飞的几艘航母会把全场额度占满，
+// 后面航母即使甲板满载俯冲/鱼雷机也一架都派不出去。
 const shipAttackerOverkillFactor = 2.0
+
+// shipAttackerGlobalOverkillFactor 多个基地同时集火同一艘敌舰时的全局硬上限。
+// 等于两倍单基地预算，最多允许两个基地把一艘舰打满两波；再多就该换目标，
+// 避免几十艘航母把全部飞机堆到同一艘船上。
+const shipAttackerGlobalOverkillFactor = 2 * shipAttackerOverkillFactor
 
 // maxAirAttackersPerTarget 同一架敌机同时最多被几架飞机追击。
 // 敌机在迷雾下常常只有一两架可见，没有名额限制时一个基地的整个 CAP
@@ -521,7 +528,7 @@ func (m *MissionManager) updatePlaneAttackOrReturn() {
 		if target := m.state.Arena.Ships[ship.AttackTarget]; target != nil &&
 			m.state.CanSeeShip(ship.BelongPlayer, target) &&
 			m.targetHasSlotFor(
-				object.TypeShip, target.ID(), loads,
+				ship.Uid, object.TypeShip, target.ID(), loads,
 				maxGroupPayloadDamage(&ship.Aircraft, object.TypeShip),
 			) {
 			plane := ship.Aircraft.TakeOff(ship, object.TypeShip)
@@ -535,7 +542,7 @@ func (m *MissionManager) updatePlaneAttackOrReturn() {
 			plane.CurAttackTarget = target.ID()
 			// 给飞机下达攻击指令
 			m.instructionSet.Add(instr.NewPlaneAttack(plane.Uid, object.TypeShip, target.ID()))
-			addAttackerLoad(loads, target.ID(), payloadDamage(plane))
+			addAttackerLoad(loads, target.ID(), ship.Uid, payloadDamage(plane))
 			continue
 		}
 
@@ -544,7 +551,7 @@ func (m *MissionManager) updatePlaneAttackOrReturn() {
 			m.state.Arena.PutPlane(plane)
 			plane.CurAttackTarget = targetUID
 			m.instructionSet.Add(instr.NewPlaneAttack(plane.Uid, targetType, targetUID))
-			addAttackerLoad(loads, targetUID, payloadDamage(plane))
+			addAttackerLoad(loads, targetUID, ship.Uid, payloadDamage(plane))
 		}
 	}
 
@@ -574,7 +581,7 @@ func (m *MissionManager) updatePlaneAttackOrReturn() {
 		targetType := plane.AttackObjType()
 		if plane.CurAttackTarget != "" && !m.targetReachableByPlane(plane, plane.CurAttackTarget, targetType) {
 			m.instructionSet.Remove(instrUid)
-			removeAttackerLoad(loads, plane.CurAttackTarget, payloadDamage(plane))
+			removeAttackerLoad(loads, plane.CurAttackTarget, plane.BelongShip, payloadDamage(plane))
 			plane.CurAttackTarget = ""
 			m.markTargetingDirty()
 		}
@@ -613,43 +620,58 @@ func (m *MissionManager) updatePlaneAttackOrReturn() {
 		}
 		plane.CurAttackTarget = targetUID
 		m.instructionSet.Add(instr.NewPlaneAttack(plane.Uid, targetType, targetUID))
-		addAttackerLoad(loads, targetUID, payloadDamage(plane))
+		addAttackerLoad(loads, targetUID, plane.BelongShip, payloadDamage(plane))
 	}
 }
 
 // targetAttackerLoads 统计每个目标已被多少架飞机锁定、这些飞机还能投放多少伤害。
 // 滑跑中的飞机已经认领目标，也计入名额，避免同一目标在起飞几秒里被反复超额分配。
-// 对舰目标用「已分配伤害 + 新机载弹 <= 两倍残血」判断，用实际弹药而不是架数，
-// 给击落和 miss 留出余量，同时避免无限堆机。
+// 对舰目标按基地分别累计，避免先起飞的航母占满全局额度、后续航母无目标可打。
 func (m *MissionManager) targetAttackerLoads() map[string]targetLoad {
 	loads := make(map[string]targetLoad)
 	for _, plane := range m.state.Arena.OrderedPlanes() {
 		if plane.CurHP <= 0 || plane.CurAttackTarget == "" {
 			continue
 		}
-		addAttackerLoad(loads, plane.CurAttackTarget, payloadDamage(plane))
+		addAttackerLoad(loads, plane.CurAttackTarget, plane.BelongShip, payloadDamage(plane))
 	}
 	return loads
 }
 
-// addAttackerLoad 把一架飞机的剩余载弹记到目标头上。
-// 架数用于空中目标上限，伤害用于对舰目标的溢出判断。
-func addAttackerLoad(loads map[string]targetLoad, targetUID string, payload float64) {
+// addAttackerLoad 把一架飞机的剩余载弹记到目标头上，并单独记录所属基地。
+// 总架数用于空中目标上限，基地伤害用于各航母的独立出击预算。
+func addAttackerLoad(loads map[string]targetLoad, targetUID, baseUID string, payload float64) {
 	load := loads[targetUID]
 	load.planes++
 	load.damage += payload
+	if load.byBase == nil {
+		load.byBase = map[string]targetBaseLoad{}
+	}
+	baseLoad := load.byBase[baseUID]
+	baseLoad.planes++
+	baseLoad.damage += payload
+	load.byBase[baseUID] = baseLoad
 	loads[targetUID] = load
 }
 
 // removeAttackerLoad 把一架飞机从目标的已分配火力里扣掉，避免改派后旧目标
 // 还占着伤害额度，导致新目标少派飞机。没有记录时安全返回。
-func removeAttackerLoad(loads map[string]targetLoad, targetUID string, payload float64) {
+func removeAttackerLoad(loads map[string]targetLoad, targetUID, baseUID string, payload float64) {
 	load, ok := loads[targetUID]
 	if !ok {
 		return
 	}
 	load.planes--
 	load.damage = max(load.damage-payload, 0)
+	if baseLoad, exists := load.byBase[baseUID]; exists {
+		baseLoad.planes--
+		baseLoad.damage = max(baseLoad.damage-payload, 0)
+		if baseLoad.planes <= 0 {
+			delete(load.byBase, baseUID)
+		} else {
+			load.byBase[baseUID] = baseLoad
+		}
+	}
 	if load.planes <= 0 {
 		delete(loads, targetUID)
 		return
@@ -676,7 +698,7 @@ func (m *MissionManager) releaseSurplusAirAttackers(loads map[string]targetLoad)
 			continue
 		}
 		m.instructionSet.Remove(instr.GenInstrUid(instr.NamePlaneAttack, plane.Uid))
-		removeAttackerLoad(loads, targetUID, payloadDamage(plane))
+		removeAttackerLoad(loads, targetUID, plane.BelongShip, payloadDamage(plane))
 		plane.CurAttackTarget = ""
 	}
 }
@@ -697,7 +719,7 @@ func (m *MissionManager) updateAirfieldAlertLaunch() {
 			m.state.Arena.PutPlane(plane)
 			plane.CurAttackTarget = targetUID
 			m.instructionSet.Add(instr.NewPlaneAttack(plane.Uid, targetType, targetUID))
-			addAttackerLoad(loads, targetUID, payloadDamage(plane))
+			addAttackerLoad(loads, targetUID, af.Uid, payloadDamage(plane))
 		}
 	}
 }

@@ -17,7 +17,9 @@ const (
 	// FleetClusterRadius 敌舰空间聚类距离（地图格）。
 	FleetClusterRadius = 20.0
 	// MaxQueueSize 每个基地、每种目标类型最多保留的目标数。
-	MaxQueueSize = 12
+	// 需要大于常见满编舰队规模，否则所有基地的队列都只含同一批高分目标，
+	// 后面的敌舰永远轮不到；按基地初始游标错开后，更大的队列才能把目标铺满。
+	MaxQueueSize = 32
 
 	shipBalanceWeight   = 0.35
 	shipValueWeight     = 0.30
@@ -101,6 +103,9 @@ type Plan struct {
 	ComputedTick int64
 	ExpiresTick  int64
 	BaseQueues   map[string]map[object.Type][]TargetRef
+	// BaseRank 是按位置排序的基地稳定序号，供主线程错开各基地的初始目标游标。
+	// 机场 UID 是每次启动随机生成的 UUID，不能用来排序，否则同 seed 的两局会分叉。
+	BaseRank map[string]int
 }
 
 type fleetCluster struct {
@@ -127,7 +132,36 @@ func BuildPlan(snapshot Snapshot) Plan {
 	activeCounts := activeTargetTypeCounts(snapshot.Planes)
 	appendShipQueues(snapshot, activeCounts, &plan)
 	appendAirQueues(snapshot, activeCounts, &plan)
+	plan.BaseRank = baseRanks(snapshot.Bases)
 	return plan
+}
+
+// baseRanks 返回按基地位置排序的稳定序号。
+// 机场 UID 每次启动都是随机 UUID，不能用 UID 排序；位置来自任务配置，可复现。
+func baseRanks(bases []Base) map[string]int {
+	type baseRef struct {
+		uid string
+		x   float64
+		y   float64
+	}
+	sorted := make([]baseRef, 0, len(bases))
+	for _, base := range bases {
+		sorted = append(sorted, baseRef{uid: base.UID, x: base.Pos.X, y: base.Pos.Y})
+	}
+	sort.SliceStable(sorted, func(i, j int) bool {
+		if sorted[i].x != sorted[j].x {
+			return sorted[i].x < sorted[j].x
+		}
+		if sorted[i].y != sorted[j].y {
+			return sorted[i].y < sorted[j].y
+		}
+		return sorted[i].uid < sorted[j].uid
+	})
+	ranks := make(map[string]int, len(sorted))
+	for idx, ref := range sorted {
+		ranks[ref.uid] = idx
+	}
+	return ranks
 }
 
 // appendShipQueues 为所有具备对舰能力的基地生成舰队级目标队列。
