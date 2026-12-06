@@ -44,6 +44,51 @@ func TestAaHitChanceCaliberTiers(t *testing.T) {
 	}
 }
 
+// TestVTShellBlastFactorFallsOffWithDistance 验证舰射 VT 炮弹的破片命中系数随爆心距衰减。
+// 场景：爆炸半径 0.32 格，取爆心 0、核心区 0.096（0.3×0.32）、核心区外 0.21、边缘 0.32，
+// 以及半径外 0.4；VT 引信不能保证进入爆炸半径就必中，距离越远破片命中概率越低。
+// 预期：爆心与核心区系数为 1；0.21 处介于 vtBlastEdgeFactor=0.35 与 1 之间且低于核心区；
+// 边缘为 0.35；半径外仍返回边缘系数；失败意味着 VT 仍按全概率满伤结算，防空会重新变成必中弹幕。
+// 覆盖：vtShellBlastFactor 的 distance<=0、t<=core、core<t<1、t>=1 四个分支。
+func TestVTShellBlastFactorFallsOffWithDistance(t *testing.T) {
+	const radius = 0.32
+	if got := vtShellBlastFactor(0, radius); got != 1 {
+		t.Fatalf("爆心系数 = %v, want 1", got)
+	}
+	if got := vtShellBlastFactor(radius*vtBlastCoreRatio, radius); got != 1 {
+		t.Fatalf("核心区边缘系数 = %v, want 1", got)
+	}
+	mid := vtShellBlastFactor(0.21, radius)
+	if !(mid > vtBlastEdgeFactor && mid < 1) {
+		t.Fatalf("核心区外系数 = %v, want between %v and 1", mid, vtBlastEdgeFactor)
+	}
+	if got := vtShellBlastFactor(radius, radius); got != vtBlastEdgeFactor {
+		t.Fatalf("爆炸边缘系数 = %v, want %v", got, vtBlastEdgeFactor)
+	}
+	if got := vtShellBlastFactor(radius*1.25, radius); got != vtBlastEdgeFactor {
+		t.Fatalf("半径外系数 = %v, want %v", got, vtBlastEdgeFactor)
+	}
+}
+
+// TestVTFragmentDamageFactorScalesWithVulnerability 验证 VT 破片伤害会计入飞机 FlakVulnerability。
+// 场景：vtFragmentBaseVulnerability=0.35，取 Do217K 的 0.25、常规 1，以及 0 和负值；
+// VT 近炸不能只对直射命中生效、对破片伤害完全无视机型防护。
+// 预期：0.25 折算为 0.5125、1 折算为 1；0 与负数回退常规并按 1 计算。
+// 覆盖：vtFragmentDamageFactor 的固定比例 + 缩放项，以及 vulnerability<=0 的兜底分支。
+func TestVTFragmentDamageFactorScalesWithVulnerability(t *testing.T) {
+	if got := vtFragmentDamageFactor(0.25); got != 0.5125 {
+		t.Fatalf("0.25 vulnerability factor = %v, want 0.5125", got)
+	}
+	if got := vtFragmentDamageFactor(1); got != 1 {
+		t.Fatalf("1.0 vulnerability factor = %v, want 1", got)
+	}
+	for _, vulnerability := range []float64{0, -0.5} {
+		if got := vtFragmentDamageFactor(vulnerability); got != 1 {
+			t.Fatalf("vulnerability %v should fall back to 1, got %v", vulnerability, got)
+		}
+	}
+}
+
 // TestAaHitChanceScalesWithVulnerability 验证命中率对飞机 FlakVulnerability 线性缩放，零值与负值回退常规。
 // 场景：以 127mm、脆弱度 1 的 1/9 为基准，分别取 1/3、2、0、-0.5 计算 aaHitChance。
 // 预期：1/3 精确等于 base/3，2 精确翻倍；0 与 -0.5 都回退成 base，避免手工构造实例永远打不中。

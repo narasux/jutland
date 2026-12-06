@@ -110,7 +110,7 @@ func TestAirTargetCapSendsSurplusFightersOnPatrol(t *testing.T) {
 // TestUpdatePlaneAttackOrReturnReleasesSurplusAttackers 验证已经围在同一架敌机上的超编飞机要拆开重新分配。
 // 场景：5 架战斗机全部 CurAttackTarget=enemy 且已挂 PlaneAttack 指令（模拟旧存档 20+ 架围殴一架侦察机的围攻，此处用 5 架触发上限），跑一帧 updatePlaneAttackOrReturn。
 // 预期：attackers 回落到 maxAirAttackersPerTarget=4，patrolling=1（多出那架转巡逻）。
-// 覆盖：releaseSurplusAirAttackers 按 targetAttackerCounts 回收名额，Remove 指令并清空 CurAttackTarget 后重新分配。
+// 覆盖：releaseSurplusAirAttackers 按 targetAttackerLoads 回收名额，Remove 指令并清空 CurAttackTarget 后重新分配。
 func TestUpdatePlaneAttackOrReturnReleasesSurplusAttackers(t *testing.T) {
 	const fighters = 5
 	manager, enemyUid := newAirCapTestManager(t, fighters)
@@ -257,7 +257,7 @@ func TestSurplusAirAttackerReleaseKeepsTakingOffFightersMoving(t *testing.T) {
 				takingOff = append(takingOff, plane)
 			}
 
-			manager.releaseSurplusAirAttackers(manager.targetAttackerCounts())
+			manager.releaseSurplusAirAttackers(manager.targetAttackerLoads())
 
 			for _, plane := range takingOff {
 				if !manager.instructionSet.Exists(instr.GenInstrUid(instr.NamePlaneAttack, plane.Uid)) {
