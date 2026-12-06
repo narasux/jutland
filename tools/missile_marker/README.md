@@ -78,8 +78,8 @@ python3 tools/missile_marker/server.py --check
 ```
 
 - `noSplit: false`：`sections` 是从弹头到弹尾的长度比例，必须相加为 1；前段是续航弹体，后段是抛离的助推器。
-- `noSplit: true`：整弹飞行，`configs/bullets.json5` 里不要写 `sections` / `jettisonAt`。
-- 工具只负责“切在哪里”；“飞行多远后抛离”仍由同一条目的 `jettisonAt` 控制（占标称射程的比例；近距离射击可能到命中都不分离）。
+- `noSplit: true`：整弹飞行，`configs/bullets.json5` 里不要写 `sections`。
+- 工具只负责“切在哪里”；所有导弹都必须在 `configs/bullets.json5` 配置 `launchSpeedRatio` / `accelerationTime`，分体导弹的助推段固定在这一加速段结束、刚到巡航速度的那一刻抛离；近距离射击可能到命中都不分离。
 
 ## 与运行时裁切的关系
 
