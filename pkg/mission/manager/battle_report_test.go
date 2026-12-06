@@ -5,6 +5,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/narasux/jutland/pkg/mission/faction"
 	"github.com/narasux/jutland/pkg/mission/state"
 	"github.com/narasux/jutland/pkg/utils/layout"
 )
@@ -129,4 +130,77 @@ func TestHandleBattleReportTrendModeClick(t *testing.T) {
 		int(cumulative.X+cumulative.W/2), int(cumulative.Y+cumulative.H/2),
 	))
 	require.Equal(t, state.BattleReportTrendModeCumulative, manager.state.UI.BattleReportTrendMode)
+}
+
+// TestCycleBattleReportPageWraps 验证战报页签的循环切换会真正写入 UI 状态。
+// 场景：当前停在「详情」页，连续按 Tab 前进两次再按 Shift+Tab 后退一次。
+// 预期：详情→之最→总览→之最；失败意味着 Tab 只在边界内切换或写入了非法页。
+// 覆盖：MissionManager.CycleBattleReportPage 的 +1 回绕与 -1 反向两条路径。
+func TestCycleBattleReportPageWraps(t *testing.T) {
+	manager := &MissionManager{state: &state.MissionState{
+		UI: state.MissionUIState{BattleReportPage: state.BattleReportPageEvents},
+	}}
+
+	manager.CycleBattleReportPage(1)
+	require.Equal(t, state.BattleReportPageRecords, manager.state.UI.BattleReportPage)
+
+	manager.CycleBattleReportPage(1)
+	require.Equal(t, state.BattleReportPageOverview, manager.state.UI.BattleReportPage)
+
+	manager.CycleBattleReportPage(-1)
+	require.Equal(t, state.BattleReportPageRecords, manager.state.UI.BattleReportPage)
+}
+
+// TestOpenBattleReportResetsReportUI 验证从暂停面板进入实时战报时复位页签与滚动状态。
+// 场景：上一局战报停在「详情」页，筛选为击杀、两列明细有滚动、趋势为累计模式，
+// 且滚轮累计与拖动状态都有残留；此时点击「实时战报」按钮。
+// 预期：PauseStats=true、页签回总览、筛选回全部、明细滚动与拖动偏移归零、
+// 趋势回当前兵力、滚轮累计清零；失败意味着再次打开战报会沿用旧页面。
+// 覆盖：直接调用 openBattleReport，断言 UI 的 8 个字段与 reportWheelAccum。
+func TestOpenBattleReportResetsReportUI(t *testing.T) {
+	manager := &MissionManager{state: &state.MissionState{
+		UI: state.MissionUIState{
+			BattleReportPage:             state.BattleReportPageEvents,
+			BattleReportEventScroll:      5,
+			BattleReportEventFilter:      state.BattleReportEventFilterKills,
+			BattleReportDetailScroll:     [2]int{2, 3},
+			BattleReportTrendMode:        state.BattleReportTrendModeCumulative,
+			BattleReportScrollDrag:       state.BattleReportScrollDragEvents,
+			BattleReportScrollDragOffset: 4,
+		},
+	}}
+	manager.reportWheelAccum = 3
+
+	manager.openBattleReport()
+
+	require.True(t, manager.state.UI.PauseStats)
+	require.Equal(t, state.BattleReportPageOverview, manager.state.UI.BattleReportPage)
+	require.Zero(t, manager.state.UI.BattleReportEventScroll)
+	require.Equal(t, state.BattleReportEventFilterAll, manager.state.UI.BattleReportEventFilter)
+	require.Equal(t, [2]int{}, manager.state.UI.BattleReportDetailScroll)
+	require.Equal(t, state.BattleReportTrendModeCurrent, manager.state.UI.BattleReportTrendMode)
+	require.Equal(t, state.BattleReportScrollDragNone, manager.state.UI.BattleReportScrollDrag)
+	require.Zero(t, manager.state.UI.BattleReportScrollDragOffset)
+	require.Zero(t, manager.reportWheelAccum)
+}
+
+// TestBattleReportSideStatsHidesEnemyWhileLive 验证实时战报的敌方栏读取零值，结算后恢复。
+// 场景：暂停中打开实时战报（PauseStats=true、Finalized=false），敌方已损失 4 艘；
+// 结算时 Finalized=true。右侧明细滚动和汇总都通过 battleReportSideStats 取数。
+// 预期：实时状态 side=1 返回零值，原始 Stats 仍是 4；Finalized 后 side=1 恢复 4。
+// 覆盖：直接调用 battleReportSideStats(1)，并断言原始战果未被清空。
+func TestBattleReportSideStatsHidesEnemyWhileLive(t *testing.T) {
+	stats := state.NewBattleStats()
+	stats.Sides[faction.ComputerAlpha].ShipsLost = 4
+	manager := &MissionManager{state: &state.MissionState{
+		UI:     state.MissionUIState{PauseStats: true},
+		Player: state.MissionPlayerState{CurPlayer: faction.HumanAlpha, CurEnemy: faction.ComputerAlpha},
+		Stats:  stats,
+	}}
+
+	require.Zero(t, manager.battleReportSideStats(1).ShipsLost)
+	require.Equal(t, 4, manager.state.Stats.Side(faction.ComputerAlpha).ShipsLost)
+
+	manager.state.Stats.Finalized = true
+	require.Equal(t, 4, manager.battleReportSideStats(1).ShipsLost)
 }

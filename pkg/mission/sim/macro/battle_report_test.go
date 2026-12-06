@@ -200,3 +200,83 @@ func TestBattleWeaponTextFritzXUsesName(t *testing.T) {
 		t.Fatalf("ordinary bomb weapon text = %q, want 1400kg 炸弹", got)
 	}
 }
+
+// TestBuildBattleReportExportsRecords 验证 F3 战报把双方「之最」导出为可渲染行。
+// 场景：我方 DD-2 击沉 2 艘共 4500 吨、击落 3 架，累计输出 5000（总伤害 10000）；
+// 最高单发为 460mm 三倍暴击；最大战果是敌方 36500 吨航母。
+// 预期：OwnRecords 六行，击沉值「2 艘 · 4,500 t」、击落「3 架」、输出副行「占 50%」、
+// 单发副行含「460mm 舰炮」与「暴击 ×3」、最大战果「36,500 t」且副行含击沉者；
+// 敌方没有纪录时 EnemyRecords 六行全部为「—」。
+// 覆盖：构造带 Records 的 MissionState，调用 buildBattleReport 后断言六行字段与空值行。
+func TestBuildBattleReportExportsRecords(t *testing.T) {
+	ms := &state.MissionState{
+		Player: state.MissionPlayerState{
+			CurPlayer: faction.HumanAlpha,
+			CurEnemy:  faction.ComputerAlpha,
+		},
+		Stats: state.BattleStats{
+			Sides: map[faction.Player]*state.BattleSideStats{
+				faction.HumanAlpha: {
+					DamageDealt: 10000,
+					ShipsInitialByClass: map[string]int{
+						"RecordTestDD": 2,
+					},
+					Records: state.BattleRecords{
+						BestSink: state.BattleRecordUnit{
+							UID: "HA/DD-2", Name: "RecordTestDD", Type: "destroyer",
+							Value: 2, Count: 2, Tonnage: 4500,
+						},
+						BestShootDown: state.BattleRecordUnit{
+							Name: "RecordTestFighter", Type: "fighter", IsPlane: true,
+							Value: 3, Count: 3,
+						},
+						TopDamage: state.BattleRecordUnit{
+							Name: "RecordTestDD", Type: "destroyer", Value: 5000,
+						},
+						TopTaken: state.BattleRecordUnit{
+							Name: "RecordTestDD", Type: "destroyer", Value: 6000,
+						},
+						TopHit: state.BattleRecordUnit{
+							Name: "RecordTestDD", Type: "destroyer", Value: 1200,
+							Hit: objUnit.HitInfo{
+								WeaponType: "shell", Caliber: "460", Diameter: 460,
+								Damage: 1200, Critical: objBullet.CriticalTypeThreeTimes,
+							},
+						},
+						BiggestKill: state.BattleRecordUnit{
+							Name: "RecordTestCV", Type: "aircraftCarrier",
+							Value: 36500, Tonnage: 36500,
+							Killer: state.BattleCombatant{
+								Player: faction.HumanAlpha, Name: "RecordTestDD", Type: "destroyer",
+							},
+						},
+					},
+				},
+				faction.ComputerAlpha: {},
+			},
+		},
+	}
+
+	report, _ := buildBattleReport(ms, "P1", state.MissionSuccess, 100)
+	require.NotNil(t, report)
+	require.Len(t, report.OwnRecords, 6)
+	require.Equal(t, "最佳击沉", report.OwnRecords[0].Label)
+	require.Contains(t, report.OwnRecords[0].Unit, "RecordTestDD")
+	require.Contains(t, report.OwnRecords[0].Unit, "#2")
+	require.Equal(t, "2 艘 · 4,500 t", report.OwnRecords[0].Value)
+	require.Equal(t, "3 架", report.OwnRecords[1].Value)
+	require.Equal(t, "5,000", report.OwnRecords[2].Value)
+	require.Equal(t, "占 50%", report.OwnRecords[2].Sub)
+	require.Equal(t, "1,200", report.OwnRecords[4].Value)
+	require.Contains(t, report.OwnRecords[4].Sub, "460mm 舰炮")
+	require.Contains(t, report.OwnRecords[4].Sub, "暴击 ×3")
+	require.Equal(t, "36,500 t", report.OwnRecords[5].Value)
+	require.Contains(t, report.OwnRecords[5].Sub, "RecordTestDD")
+	require.Contains(t, report.OwnRecords[5].Sub, "击沉")
+
+	require.Len(t, report.EnemyRecords, 6)
+	for _, row := range report.EnemyRecords {
+		require.Equal(t, "—", row.Unit)
+		require.Equal(t, "—", row.Value)
+	}
+}

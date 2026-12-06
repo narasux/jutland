@@ -427,7 +427,7 @@ const (
 )
 
 // handleMissionReport 处理战役总结页的操作：
-// 点击页签切换总览 / 舰艇 / 飞机 / 曲线 / 详情，点击按钮或按 Esc 返回主界面。
+// 点击页签或按 Tab 切换总览 / 舰艇 / 飞机 / 曲线 / 详情 / 之最，点击按钮或按 Esc 返回主界面。
 func (g *Game) handleMissionReport() {
 	// 战报页允许直接 Esc 退出，不必精确点中「返回主界面」按钮。
 	if inpututil.IsKeyJustPressed(ebiten.KeyEscape) {
@@ -440,6 +440,15 @@ func (g *Game) handleMissionReport() {
 			g.mode = GameModeMenuSelect
 			g.player.Close()
 		}
+		return
+	}
+	// Tab 循环切换战报页签；Shift+Tab 反向。
+	if inpututil.IsKeyJustPressed(ebiten.KeyTab) {
+		step := 1
+		if ebiten.IsKeyPressed(ebiten.KeyShift) {
+			step = -1
+		}
+		g.missionMgr.CycleBattleReportPage(step)
 		return
 	}
 	sx, sy := ebiten.CursorPosition()

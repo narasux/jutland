@@ -46,7 +46,11 @@ func (d *Drawer) drawPauseOverlay(screen *ebiten.Image, ms *state.MissionState) 
 		return
 	}
 
-	ui := state.CalcPauseUILayout(ms.View.Layout)
+	ui := state.CalcPauseUILayout(
+		ms.View.Layout,
+		ms.Core.ConfirmQuitMission,
+		ms.Core.MissionMD.TutorialScript == "",
+	)
 	vector.FillRect(
 		screen, 0, 0, float32(ms.View.Layout.Width), float32(ms.View.Layout.Height),
 		color.RGBA{R: 3, G: 10, B: 14, A: 150}, false,
@@ -73,6 +77,13 @@ func (d *Drawer) drawPauseOverlay(screen *ebiten.Image, ms *state.MissionState) 
 		color.RGBA{R: 33, G: 63, B: 69, A: 235},
 		color.RGBA{R: 117, G: 170, B: 180, A: 255},
 	)
+	if !ui.ReportButton.Empty() {
+		d.drawPauseButton(
+			screen, ui.ReportButton, i18n.Text(i18n.MsgBattleReportLiveButton),
+			color.RGBA{R: 33, G: 63, B: 69, A: 235},
+			color.RGBA{R: 117, G: 170, B: 180, A: 255},
+		)
+	}
 	d.drawPauseButton(
 		screen, ui.DangerButton, dangerText,
 		color.RGBA{R: 77, G: 37, B: 33, A: 235},
@@ -122,7 +133,9 @@ func (d *Drawer) drawPauseButton(
 
 	vector.FillRect(screen, float32(rect.X), float32(rect.Y), float32(rect.W), float32(rect.H), fill, false)
 	vector.StrokeRect(screen, float32(rect.X), float32(rect.Y), float32(rect.W), float32(rect.H), 2, border, false)
-	d.drawCenteredPauseText(screen, label, rect.X+rect.W/2, rect.Y+8, 18, colorx.White)
+	// 多语言按钮文案长度差异大（例如 en 的 Live report），放不下时缩字而不是溢出按钮。
+	fontSize := fitReportFontSize(label, rect.W-16, 18, font.LocalizedUI(font.Kai))
+	d.drawCenteredPauseText(screen, label, rect.X+rect.W/2, rect.Y+8, fontSize, colorx.White)
 }
 
 // drawCenteredPauseText 使用实际字体测量宽度，避免中文标题居中偏移

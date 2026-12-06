@@ -42,11 +42,13 @@ func TestNewHitEffectClampsLife(t *testing.T) {
 	}
 }
 
-// TestOverShipsByKind 验证命中闪光与核爆绘制在舰船之上，水花/尘土/鱼雷水柱/火箭空爆在舰体之下。
+// TestOverShipsByKind 验证命中闪光与核爆绘制在舰船之上，其余特效在舰体之下。
 // 场景：爆炸层按 Kind.OverShips 决定绘制顺序；水花画在舰体上会像船在冒水，尘土会盖住甲板，
-// 核爆是覆盖整片海域的空爆，必须压在舰船之上。
-// 预期：KindFlash 与 KindNuclearBlast 的 OverShips=true；Splash/Dust/TorpedoPlume/RocketAirburst 都为 false。
-// 覆盖：逐 Kind 调用 OverShips 断言布尔值，锁死核爆不会掉到舰船下层。
+// 核爆是覆盖整片海域的空爆，必须压在舰船之上；VT 破片硝烟则留在下层。
+// 预期：KindFlash 与 KindNuclearBlast 的 OverShips=true；
+// Splash/Dust/TorpedoPlume/RocketAirburst/FlakBurst 都为 false。
+// 覆盖：逐 Kind 调用 OverShips 断言布尔值，锁死核爆与破片硝烟的绘制层级。
+
 func TestOverShipsByKind(t *testing.T) {
 	if !KindFlash.OverShips() {
 		t.Fatal("hit flash should be drawn over ships")
@@ -54,7 +56,9 @@ func TestOverShipsByKind(t *testing.T) {
 	if !KindNuclearBlast.OverShips() {
 		t.Fatal("nuclear blast should be drawn over ships")
 	}
-	for _, kind := range []Kind{KindSplash, KindDust, KindTorpedoPlume, KindRocketAirburst} {
+	for _, kind := range []Kind{
+		KindSplash, KindDust, KindTorpedoPlume, KindRocketAirburst, KindFlakBurst,
+	} {
 		if kind.OverShips() {
 			t.Fatalf("kind %v should stay under ships", kind)
 		}
@@ -89,5 +93,26 @@ func TestNewRocketUsesAirburstKindAndScale(t *testing.T) {
 	}
 	if e.Life != textureImg.MaxPlaneExplodeState {
 		t.Fatalf("life = %d, want %d", e.Life, textureImg.MaxPlaneExplodeState)
+	}
+}
+
+// TestNewFlakBurstUsesSmallSmokeEffect 验证 VT 破片空爆使用小尺寸、短寿命的硝烟效果。
+// 场景：舰射 VT 炮弹近炸时调用 NewFlakBurst，传入位置、朝向、阵营和确定性种子。
+// 预期：Kind=KindFlakBurst、Size=0.3（远小于火箭 0.8）、Life=14、Seed 原样保留；
+// 失败意味着 VT 又回到火箭火球尺寸或粒子分布每帧相同。
+// 覆盖：断言种类、FlakBurstSize、flakBurstLife 与 Seed 四个字段。
+func TestNewFlakBurstUsesSmallSmokeEffect(t *testing.T) {
+	e := NewFlakBurst(objPos.NewR(7, 8), 30, faction.HumanAlpha, 42)
+	if e.Kind != KindFlakBurst {
+		t.Fatalf("kind = %v, want flak burst", e.Kind)
+	}
+	if e.Size != FlakBurstSize {
+		t.Fatalf("size = %v, want %v", e.Size, FlakBurstSize)
+	}
+	if e.Life != flakBurstLife {
+		t.Fatalf("life = %d, want %d", e.Life, flakBurstLife)
+	}
+	if e.Seed != 42 {
+		t.Fatalf("seed = %d, want 42", e.Seed)
 	}
 }

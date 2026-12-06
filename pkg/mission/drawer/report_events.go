@@ -44,6 +44,7 @@ func (d *Drawer) drawBattleReportEventLog(
 	screen *ebiten.Image,
 	report state.BattleReportLayout,
 	ms *state.MissionState,
+	live bool,
 	scale float64,
 	bodyFont, monoFont *text.GoTextFaceSource,
 ) {
@@ -67,6 +68,17 @@ func (d *Drawer) drawBattleReportEventLog(
 		fitReportFontSize(title, titleRect.W, 22*scale, bodyFont),
 		bodyFont, battleReportTitleClr, reportAlignLeft,
 	)
+	if live {
+		d.drawBattleReportHiddenMessage(
+			screen,
+			state.BattleReportRect{
+				X: panel.X + pad, Y: panel.Y + 70*scale,
+				W: panel.W - 2*pad, H: panel.H - 90*scale,
+			},
+			scale, bodyFont,
+		)
+		return
+	}
 
 	log := d.battleReportEventLog(ms)
 	// 撞击的反作用自伤并进命中行，条数与滚动范围按合并后的行数计算。

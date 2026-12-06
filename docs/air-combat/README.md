@@ -37,7 +37,8 @@
    飞机被对方集中吃掉，后到的飞机没有掩护。
 3. **没有护航检查。** 打击机起飞时不会等待护航战斗机，也不会因为护航不足而推迟。
 4. **CAP 只是兜底。** `PlanePatrol` 只在“没有可打目标”时启用；只要场上还有敌机，
-   所有战斗机都会去追，舰队上空自然没有 CAP。
+   所有战斗机都会去追，舰队上空自然没有 CAP。目前已给 AI 侧补了按基地战斗机编制 25%
+   的常备 CAP 上限，超出的无目标战斗机返航待命，但还没有真正的角色划分与轮换。
 5. **目标优先级偏向“高战力”而不是“高威胁”。** 对空威胁分直接取
    `CombatPower.Total / 100`，B-29/B-17 这类高血量、多炮塔的轰炸机分数很高，
    战斗机被吸过去啃轰炸机箱，而不是优先拦截来袭的打击机。
@@ -56,7 +57,7 @@
 | 机场起飞 | [`updateAirfieldAlertLaunch`](../../pkg/mission/manager/combat.go:444) | 每个机场每帧最多 2 架 | 同上，且机场与航母各打各的 |
 | 目标规划 | [`targeting.BuildPlan`](../../pkg/mission/targeting/targeting.go) | 对空分 = 0.40 均衡 + 0.35 威胁 + 0.25 距离 | 威胁 = `CombatPower.Total/100`，重型轰炸机优先 |
 | 追击 | [`PlaneAttack.Exec`](../../pkg/mission/instruction/plane.go:110) | 单机直追提前点，投完对舰弹药才脱离 | 没有队形、高度、护航半径、脱离条件 |
-| CAP | [`PlanePatrol`](../../pkg/mission/instruction/patrol.go:28) | 只在无目标时绕基地 2.5 格、朝敌情前出 10 格 | 有目标就永远不巡逻；没有 CAP 配额 |
+| CAP | [`PlanePatrol`](../../pkg/mission/instruction/patrol.go:28) | 只在无目标时绕基地 2.5 格、朝敌情前出 10 格；AI 侧每基地保留 25% 战斗机（4–12 架）巡逻，超出返航 | 有目标仍全员追击；没有舰队级 CAP、轮换和紧急升空 |
 | 自卫火力 | [`updatePlaneDefensiveFire`](../../pkg/mission/manager/combat.go:622) | 每帧选 1 架敌机，全部炮塔开火 | 宽射界 + 无跟踪时间 + 多炮塔瞬间集火 |
 | 追击名额 | [`maxAirAttackersPerTarget = 4`](../../pkg/mission/manager/combat.go:32) | 每架敌机最多 4 架战斗机追击 | 800 架战斗机仍能各自找到目标，全部投入 |
 | 机炮射界 | [`Gun.InShotRange`](../../pkg/mission/object/unit/gun.go:83) | 目标提前点必须在当前机头 ±20° 射界内 | 战斗机必须转机头；轰炸机炮塔不需要 |
@@ -117,7 +118,8 @@ Idle
 - **紧急升空**：发现敌方打击编队（≥3 架打击机、朝己方舰队飞）时，CAP 比例临时升到 50%–60%，
   从 `reserve` 或甲板补机；敌方打击编队脱离后恢复。
 
-`PlanePatrol` 可以作为 CAP 的基础实现，但需要补：
+`PlanePatrol` 可以作为 CAP 的基础实现；当前已先加“每基地 25% 常备 CAP、超出返航”的最小配额，
+还需要补：
 - 按舰队质心而不是单基地定位；
 - 拦截圈/脱战圈；
 - 目标优先级（只打进入圈的威胁）；

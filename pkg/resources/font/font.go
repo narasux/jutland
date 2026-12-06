@@ -96,6 +96,11 @@ func ForText(value string, preferred *text.GoTextFaceSource) *text.GoTextFaceSou
 		if unicode.In(r, unicode.Han, unicode.Hangul, unicode.Bopomofo) {
 			hasHan = true
 		}
+		// 全角标点（U+FF00–FFEF）不在 Han 区，但英文字体通常没有这些字形；
+		// 混排时同样交给 CJK 字体兜底，避免出现豆腐块。
+		if r >= 0xFF00 && r <= 0xFFEF {
+			hasHan = true
+		}
 	}
 	if hasHan {
 		if i18n.CurrentLanguage() == i18n.LanguageJapanese {

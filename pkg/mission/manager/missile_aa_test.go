@@ -3,11 +3,14 @@ package manager
 import (
 	"testing"
 
+	"github.com/stretchr/testify/require"
+
 	"github.com/narasux/jutland/pkg/config"
 	"github.com/narasux/jutland/pkg/mission/faction"
 	"github.com/narasux/jutland/pkg/mission/metadata"
 	"github.com/narasux/jutland/pkg/mission/object"
 	objBullet "github.com/narasux/jutland/pkg/mission/object/bullet"
+	objExplosion "github.com/narasux/jutland/pkg/mission/object/explosion"
 	objPos "github.com/narasux/jutland/pkg/mission/object/position"
 	objUnit "github.com/narasux/jutland/pkg/mission/object/unit"
 	"github.com/narasux/jutland/pkg/mission/state"
@@ -134,4 +137,48 @@ func TestMissileFuelBurnsFasterWhileTurning(t *testing.T) {
 	if bt.Guidance != nil {
 		t.Fatal("guidance still active after fuel exhausted")
 	}
+}
+
+// TestVTShellAirburstUsesFlakBurstEffect 验证舰射 VT 炮弹空爆使用小破片硝烟，而不是火箭火球。
+// 场景：127mm 对空编程炮弹在飞机正上方近炸，引信触发后结算破片伤害并生成特效。
+// 预期：特效列表至少有一个 KindFlakBurst，且不含 KindRocketAirburst；失败意味着 VT 又套用了
+// 火箭空爆的飞机爆炸帧，一轮弹幕会在天空叠出抢眼的橙色火球。
+// 覆盖：updateShotBullets 的 HasAirburst 分支、resolveRocketDamage 的命中/落水两条路径，
+// 遍历 Arena.Explosions 断言特效种类与 FlakBurstSize。
+func TestVTShellAirburstUsesFlakBurstEffect(t *testing.T) {
+	oldSettings := config.G
+	config.G = config.NewDefaultGameSettings()
+	t.Cleanup(func() { config.G = oldSettings })
+
+	m, plane, _ := newMissileAATestManager(objPos.NewR(10, 10))
+	bt := &objBullet.Bullet{
+		Name:            "test-vt-shell",
+		Type:            objBullet.TypeShell,
+		Diameter:        127,
+		Damage:          20,
+		TargetObjType:   object.TypePlane,
+		Shooter:         "shooter",
+		ShooterObjType:  object.TypeShip,
+		BelongPlayer:    faction.HumanAlpha,
+		CurPos:          plane.CurPos,
+		TargetPos:       plane.CurPos,
+		Speed:           0,
+		Life:            10,
+		ProximityRadius: 0.5,
+		BlastRadius:     0.8,
+	}
+	m.state.Arena.ForwardingBullets = []*objBullet.Bullet{bt}
+
+	m.updateShotBullets()
+
+	found := false
+	for _, effect := range m.state.Arena.Explosions {
+		require.NotEqual(t, objExplosion.KindRocketAirburst, effect.Kind)
+		if effect.Kind != objExplosion.KindFlakBurst {
+			continue
+		}
+		found = true
+		require.Equal(t, objExplosion.FlakBurstSize, effect.Size)
+	}
+	require.True(t, found, "VT airburst should spawn a flak burst effect")
 }

@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"testing"
 
+	"github.com/stretchr/testify/require"
+
 	"github.com/narasux/jutland/pkg/config"
 	"github.com/narasux/jutland/pkg/mission/faction"
 	instr "github.com/narasux/jutland/pkg/mission/instruction"
@@ -277,4 +279,109 @@ func TestSurplusAirAttackerReleaseKeepsTakingOffFightersMoving(t *testing.T) {
 			}
 		})
 	}
+}
+
+// newCapQuotaManager 造一个带真实航母基地的 CAP 配额环境。
+// 航母机库按 fighterCapacity 配置战斗机，空中放 fighters 架同型战斗机；没有敌机目标。
+func newCapQuotaManager(t *testing.T, fighters, fighterCapacity int) *MissionManager {
+	t.Helper()
+	const fighterName = "cap-quota-fighter"
+	registerCapTestFighter(t, fighterName)
+
+	carrier := &objUnit.BattleShip{
+		Uid: "carrier", Name: "test-carrier", Type: objUnit.ShipTypeAircraftCarrier,
+		BelongPlayer: faction.HumanAlpha,
+		Aircraft: objUnit.ShipAircraft{Groups: []objUnit.PlaneGroup{{
+			Name: fighterName, MaxCount: int64(fighterCapacity),
+			CurCount: int64(fighterCapacity), TargetType: object.TypePlane,
+		}}},
+	}
+	planes := make(map[string]*objUnit.Plane, fighters)
+	for idx := 0; idx < fighters; idx++ {
+		uid := fmt.Sprintf("cap-%02d", idx)
+		planes[uid] = &objUnit.Plane{
+			Uid: uid, Name: fighterName, Type: objUnit.PlaneTypeFighter,
+			CurHP: 20, RemainRange: 100, BelongPlayer: faction.HumanAlpha,
+			BelongShip: carrier.Uid, CurPos: objPos.NewR(10, 10),
+			Flight: objUnit.FlightState{Phase: objUnit.PlaneFlightPhaseCruising},
+		}
+	}
+	return &MissionManager{
+		headless: true,
+		state: &state.MissionState{
+			Arena: state.MissionArenaState{
+				Planes: planes,
+				Ships:  map[string]*objUnit.BattleShip{carrier.Uid: carrier},
+			},
+		},
+		instructionSet: NewInstructionSet(),
+		targetingPlan: targeting.Plan{
+			BaseQueues: map[string]map[object.Type][]targeting.TargetRef{carrier.Uid: {}},
+		},
+		targetingCursors: map[string]map[object.Type]int{},
+	}
+}
+
+// countPatrolAndReturn 统计当前挂着巡逻 / 返航指令的飞机数。
+func countPatrolAndReturn(t *testing.T, m *MissionManager) (patrol, returning int) {
+	t.Helper()
+	for uid := range m.state.Arena.Planes {
+		if m.instructionSet.Exists(instr.GenInstrUid(instr.NamePlanePatrol, uid)) {
+			patrol++
+		}
+		if m.instructionSet.Exists(instr.GenInstrUid(instr.NamePlaneReturn, uid)) {
+			returning++
+		}
+	}
+	return patrol, returning
+}
+
+// TestCapQuotaLimitsIdleFighters 验证 AI 侧常备 CAP 按航母战斗机编制的 25% 封顶。
+// 场景：航母机库 24 架战斗机、空中 12 架同型机，没有任何敌机目标；旧行为会让 12 架全部巡逻。
+// 预期：capPatrolLimit=6，6 架挂 PlanePatrol，其余 6 架挂 PlaneReturn 返航待命。
+// 覆盖：capPatrolLimit 的编组求和与 25% 夹取，updatePlaneAttackOrReturn 无目标分支的
+// 配额判断和返航指令生成。
+func TestCapQuotaLimitsIdleFighters(t *testing.T) {
+	manager := newCapQuotaManager(t, 12, 24)
+	require.Equal(t, 6, manager.capPatrolLimit("carrier"))
+
+	manager.updatePlaneAttackOrReturn()
+
+	patrol, returning := countPatrolAndReturn(t, manager)
+	require.Equal(t, 6, patrol)
+	require.Equal(t, 6, returning)
+}
+
+// TestCapQuotaSendsExcessPatrolHome 验证已经超编的巡逻机要主动返航，而不是维持原状。
+// 场景：航母编制 24 架，空中 8 架全部已挂 PlanePatrol；配额为 6。
+// 预期：更新后保留 6 架巡逻、2 架改挂 PlaneReturn；失败意味着配额只能阻止新巡逻，
+// 旧存档里已经形成的 CAP 云不会收缩。
+// 覆盖：updatePlaneAttackOrReturn 的 patrolling 超额分支、Remove(patrol) 与返航指令。
+func TestCapQuotaSendsExcessPatrolHome(t *testing.T) {
+	manager := newCapQuotaManager(t, 8, 24)
+	for uid := range manager.state.Arena.Planes {
+		manager.instructionSet.Add(instr.NewPlanePatrol(uid))
+	}
+
+	manager.updatePlaneAttackOrReturn()
+
+	patrol, returning := countPatrolAndReturn(t, manager)
+	require.Equal(t, 6, patrol)
+	require.Equal(t, 2, returning)
+}
+
+// TestCapQuotaSkipsManualPlayer 验证玩家手动控制时不套用 CAP 配额。
+// 场景：同一套 12 架战斗机 + 24 架编制的航母，但玩家侧未托管（headless=false、CurPlayer=HA）。
+// 预期：12 架全部保持 / 转入巡逻，不生成返航指令；避免 AI 配额收走玩家刻意拉起的 CAP。
+// 覆盖：updatePlaneAttackOrReturn 的 aiControlled 分支，与 TestCapQuotaLimitsIdleFighters 对照。
+func TestCapQuotaSkipsManualPlayer(t *testing.T) {
+	manager := newCapQuotaManager(t, 12, 24)
+	manager.headless = false
+	manager.state.Player.CurPlayer = faction.HumanAlpha
+
+	manager.updatePlaneAttackOrReturn()
+
+	patrol, returning := countPatrolAndReturn(t, manager)
+	require.Equal(t, 12, patrol)
+	require.Zero(t, returning)
 }

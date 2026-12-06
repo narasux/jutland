@@ -34,6 +34,8 @@ func TestForTextFallsBackForCJKContent(t *testing.T) {
 	require.Same(t, Kai, ForText("Ship: 初春", JetbrainsMono))
 	require.Same(t, Kai, ForText("零式艦上戦闘機", JetbrainsMono))
 	require.Same(t, JetbrainsMono, ForText("Ship: Hatsuharu", JetbrainsMono))
+	// 全角括号不在 Han 区，但英文字体没有字形；应回退到能覆盖它的 CJK 字体。
+	require.Same(t, Kai, ForText("Zeke 52（A6M5）", JetbrainsMono))
 	require.Same(t, Hang, ForText("初春", Hang))
 	require.Same(t, GolosText, ForText("Русский", JetbrainsMono))
 	previousLanguage := i18n.CurrentLanguage()

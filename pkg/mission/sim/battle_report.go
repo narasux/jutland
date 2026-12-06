@@ -29,6 +29,14 @@ type BattleReportDetailRow struct {
 	Remaining int    `json:"remaining"`
 }
 
+// BattleReportRecordRow 是「本局之最」的一行，字段均已格式化。
+type BattleReportRecordRow struct {
+	Label string `json:"label"`
+	Unit  string `json:"unit"`
+	Value string `json:"value"`
+	Sub   string `json:"sub,omitempty"`
+}
+
 // BattleReportTrendPoint 是一个战况采样点，供 HTML 图表使用。
 type BattleReportTrendPoint struct {
 	Minute          int `json:"minute"`
@@ -83,6 +91,9 @@ type BattleReport struct {
 	EnemyShipRows  []BattleReportDetailRow `json:"enemyShipRows"`
 	OwnPlaneRows   []BattleReportDetailRow `json:"ownPlaneRows"`
 	EnemyPlaneRows []BattleReportDetailRow `json:"enemyPlaneRows"`
+
+	OwnRecords   []BattleReportRecordRow `json:"ownRecords,omitempty"`
+	EnemyRecords []BattleReportRecordRow `json:"enemyRecords,omitempty"`
 
 	Kills         []BattleReportEvent `json:"kills"`
 	KillsTotal    int                 `json:"killsTotal"`

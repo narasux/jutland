@@ -108,8 +108,12 @@ other = "Сбито врагов: {{.Count}}"
 other = "В т.ч. на потопленных кораблях {{.Count}}"
 [BattleReportBack]
 other = "В главное меню"
+[BattleReportLiveHidden]
+other = "Во время боя неизвестно"
+[BattleReportLiveButton]
+other = "Отчёт"
 [BattleReportLiveHint]
-other = "[Tab] Назад  [Esc] Продолжить"
+other = "[Tab] Сменить вкладку  [Esc] Продолжить"
 [BattleReportNoLoss]
 other = "Без потерь"
 [BattleReportNoData]
@@ -124,6 +128,44 @@ other = "Самолёты"
 other = "Графики"
 [BattleReportPageEvents]
 other = "Детали"
+[BattleReportPageRecords]
+other = "Рекорды"
+[BattleReportRecordTitle]
+other = "{{.Side}}: рекорды"
+[BattleReportRecordBestSink]
+other = "Лучшее потопление"
+[BattleReportRecordBestDown]
+other = "Лучший по сбитым"
+[BattleReportRecordTopDamage]
+other = "Макс. урон"
+[BattleReportRecordTopTaken]
+other = "Макс. полученный урон"
+[BattleReportRecordTopHit]
+other = "Макс. единичный удар"
+[BattleReportRecordBiggestKill]
+other = "Крупнейшая цель"
+[BattleReportRecordSinkValue]
+other = "{{.Count}} потопл."
+[BattleReportRecordTonnage]
+other = "{{.Tonnage}} т"
+[BattleReportRecordAirCombat]
+other = "Воздушный бой"
+[BattleReportRecordAntiAir]
+other = "ПВО"
+[BattleReportRecordDownValue]
+other = "{{.Count}} сбито"
+[BattleReportRecordShare]
+other = "{{.Share}}% от общего"
+[BattleReportRecordAfloat]
+other = "В строю"
+[BattleReportRecordSunk]
+other = "Потоплен"
+[BattleReportRecordKilledBy]
+other = "Потоплен: {{.Actor}}"
+[BattleReportRecordCritical]
+other = "Крит. ×{{.Times}}"
+[BattleReportRecordFootnote]
+other = "Урон включает избыточный; потери с кораблями и падения не считаются сбитыми."
 [BattleReportEventTitle]
 other = "Детали боя"
 [BattleReportEventFilterAll]

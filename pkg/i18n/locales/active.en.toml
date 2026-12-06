@@ -108,8 +108,12 @@ other = "{{.Count}} enemy downed"
 other = "{{.Count}} aircraft lost with ship"
 [BattleReportBack]
 other = "Back to main menu"
+[BattleReportLiveHidden]
+other = "Unknown during battle"
+[BattleReportLiveButton]
+other = "Report"
 [BattleReportLiveHint]
-other = "[Tab] Back  [Esc] Resume"
+other = "[Tab] Switch tab  [Esc] Resume"
 [BattleReportNoLoss]
 other = "No losses"
 [BattleReportNoData]
@@ -124,6 +128,44 @@ other = "Aircraft"
 other = "Charts"
 [BattleReportPageEvents]
 other = "Details"
+[BattleReportPageRecords]
+other = "Records"
+[BattleReportRecordTitle]
+other = "{{.Side}} records"
+[BattleReportRecordBestSink]
+other = "Best sinking"
+[BattleReportRecordBestDown]
+other = "Best shoot-down"
+[BattleReportRecordTopDamage]
+other = "Top damage"
+[BattleReportRecordTopTaken]
+other = "Top damage taken"
+[BattleReportRecordTopHit]
+other = "Biggest hit"
+[BattleReportRecordBiggestKill]
+other = "Biggest kill"
+[BattleReportRecordSinkValue]
+other = "{{.Count}} sunk"
+[BattleReportRecordTonnage]
+other = "{{.Tonnage}} t"
+[BattleReportRecordAirCombat]
+other = "Air combat"
+[BattleReportRecordAntiAir]
+other = "AA"
+[BattleReportRecordDownValue]
+other = "{{.Count}} downed"
+[BattleReportRecordShare]
+other = "{{.Share}}% of total"
+[BattleReportRecordAfloat]
+other = "Afloat"
+[BattleReportRecordSunk]
+other = "Sunk"
+[BattleReportRecordKilledBy]
+other = "Sunk by {{.Actor}}"
+[BattleReportRecordCritical]
+other = "Critical ×{{.Times}}"
+[BattleReportRecordFootnote]
+other = "Damage includes overkill; planes lost with ships or crashed are not shoot-downs."
 [BattleReportEventTitle]
 other = "Battle Details"
 [BattleReportEventFilterAll]

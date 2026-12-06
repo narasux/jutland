@@ -8,30 +8,58 @@ import (
 	"github.com/narasux/jutland/pkg/utils/layout"
 )
 
-// TestCalcPauseUILayoutCentersPanelAndButtons 验证暂停面板居中、两按钮同高且以面板中线对称。
-// 场景：1280×720 窗口打开暂停面板；面板 420×220，两个 112×38 按钮间距 34，需整体居中。
-// 预期：Panel=(430,250,420,220)；按钮 Y=376；Primary 在左、Danger 在右，二者整体中心与面板中心重合。
-// 覆盖：CalcPauseUILayout 后断言 Panel 坐标、按钮 Y、左右顺序、间距与整体中心。
+// TestCalcPauseUILayoutCentersPanelAndButtons 验证暂停面板居中、三按钮同高且以面板中线对称。
+// 场景：1280×720 窗口打开普通暂停面板；面板 500×206，三个 112×38 按钮间距 20，
+// 「战报」插在「继续」和「放弃」中间；按钮行底部留白收到 42px。
+// 预期：Panel=(390,257,500,206)；按钮 Y=383；Primary/Report/Danger 从左到右等距，
+// 三按钮整体中心与面板中心重合，ReportButton 非空。
+// 覆盖：CalcPauseUILayout(..., false, true) 后断言 Panel、按钮 Y、左右顺序、两段间距与整体中心。
 func TestCalcPauseUILayoutCentersPanelAndButtons(t *testing.T) {
-	ui := CalcPauseUILayout(layout.ScreenLayout{Width: 1280, Height: 720})
+	ui := CalcPauseUILayout(layout.ScreenLayout{Width: 1280, Height: 720}, false, true)
 
-	require.Equal(t, 430.0, ui.Panel.X)
-	require.Equal(t, 250.0, ui.Panel.Y)
-	require.Equal(t, 420.0, ui.Panel.W)
-	require.Equal(t, 220.0, ui.Panel.H)
+	require.Equal(t, 390.0, ui.Panel.X)
+	require.Equal(t, 257.0, ui.Panel.Y)
+	require.Equal(t, 500.0, ui.Panel.W)
+	require.Equal(t, 206.0, ui.Panel.H)
 
+	require.Equal(t, ui.PrimaryButton.Y, ui.ReportButton.Y)
 	require.Equal(t, ui.PrimaryButton.Y, ui.DangerButton.Y)
-	require.Less(t, ui.PrimaryButton.X, ui.DangerButton.X)
-	require.InDelta(t, 34, ui.DangerButton.X-(ui.PrimaryButton.X+ui.PrimaryButton.W), 1e-9)
-	pairCenter := (ui.PrimaryButton.X + ui.DangerButton.X + ui.DangerButton.W) / 2
-	require.InDelta(t, ui.Panel.X+ui.Panel.W/2, pairCenter, 1e-9)
+	require.Less(t, ui.PrimaryButton.X, ui.ReportButton.X)
+	require.Less(t, ui.ReportButton.X, ui.DangerButton.X)
+	require.InDelta(t, 20, ui.ReportButton.X-(ui.PrimaryButton.X+ui.PrimaryButton.W), 1e-9)
+	require.InDelta(t, 20, ui.DangerButton.X-(ui.ReportButton.X+ui.ReportButton.W), 1e-9)
+	threeCenter := (ui.PrimaryButton.X + ui.DangerButton.X + ui.DangerButton.W) / 2
+	require.InDelta(t, ui.Panel.X+ui.Panel.W/2, threeCenter, 1e-9)
+}
+
+// TestCalcPauseUILayoutHidesReport 验证确认放弃 / 教学暂停只保留两个操作按钮。
+// 场景：confirmQuit=true 或 withReport=false 时，面板不能再出现可点的「战报」。
+// 预期：ReportButton.Empty() 为 true；Primary/Danger 间距保持 34，两按钮整体仍居中。
+// 覆盖：表驱动 (true,true) 与 (false,false) 两组参数，断言空按钮、间距与中心。
+func TestCalcPauseUILayoutHidesReport(t *testing.T) {
+	for _, tc := range []struct {
+		name        string
+		confirmQuit bool
+		withReport  bool
+	}{
+		{name: "confirm quit", confirmQuit: true, withReport: true},
+		{name: "tutorial", confirmQuit: false, withReport: false},
+	} {
+		ui := CalcPauseUILayout(layout.ScreenLayout{Width: 1280, Height: 720}, tc.confirmQuit, tc.withReport)
+		require.True(t, ui.ReportButton.Empty(), tc.name)
+		require.InDelta(t, 34, ui.DangerButton.X-(ui.PrimaryButton.X+ui.PrimaryButton.W), 1e-9, tc.name)
+		pairCenter := (ui.PrimaryButton.X + ui.DangerButton.X + ui.DangerButton.W) / 2
+		require.InDelta(t, ui.Panel.X+ui.Panel.W/2, pairCenter, 1e-9, tc.name)
+	}
 }
 
 // TestPauseUIRectContainsUsesClosedEdges 验证暂停按钮命中测试包含左/上边界并排除右/下边界外一点。
 // 场景：鼠标点在按钮边缘时，UI 应把边界算作命中，避免“差一像素点不到”；点击外部则必须放行。
-// 预期：左上角、右下角、内部点、边界内一点为 true；右侧/下方越界一点为 false。
+// 预期：左上角、右下角、内部点、边界内一点为 true；右侧/下方越界一点为 false；空矩形不命中。
 // 覆盖：Rect(10,20,100,50) 上调用 Contains，逐点断言。
 func TestPauseUIRectContainsUsesClosedEdges(t *testing.T) {
+	require.False(t, PauseUIRect{}.Contains(0, 0), "empty rect should not hit")
+
 	rect := PauseUIRect{X: 10, Y: 20, W: 100, H: 50}
 	for _, tc := range []struct {
 		name string

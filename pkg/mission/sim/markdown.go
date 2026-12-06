@@ -110,6 +110,11 @@ func buildSummary(result *Result, manifest Manifest) string {
 				fmt.Fprintf(&b, "- `%s` %s %s\n", event.Time, event.Side, event.Summary)
 			}
 		}
+		if len(report.OwnRecords) > 0 || len(report.EnemyRecords) > 0 {
+			b.WriteString("\n### 本局之最\n\n| 阵营 | 纪录 | 保持者 | 数值 | 说明 |\n|---|---|---|---|---|\n")
+			writeBattleRecordRows(&b, "我方", report.OwnRecords)
+			writeBattleRecordRows(&b, "敌方", report.EnemyRecords)
+		}
 	}
 	b.WriteString("\n## 关键指标\n\n| 分组 | 指标 | 值 | CI |\n|---|---|---|---|\n")
 	for _, row := range result.Metrics {
@@ -346,4 +351,11 @@ func previousDiffMarkdown(diff *CompareReport) string {
 		fmt.Fprintf(&b, "消失 finding：%s\n\n", strings.Join(ids, ", "))
 	}
 	return b.String()
+}
+
+// writeBattleRecordRows 把一侧纪录写成 Markdown 表格行。
+func writeBattleRecordRows(b *strings.Builder, side string, rows []BattleReportRecordRow) {
+	for _, row := range rows {
+		fmt.Fprintf(b, "| %s | %s | %s | %s | %s |\n", side, row.Label, row.Unit, row.Value, row.Sub)
+	}
 }

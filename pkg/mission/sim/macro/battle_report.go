@@ -65,6 +65,8 @@ func buildBattleReport(
 	report.EnemyShipRows = battleShipRows(enemy)
 	report.OwnPlaneRows = battlePlaneRows(own)
 	report.EnemyPlaneRows = battlePlaneRows(enemy)
+	report.OwnRecords = battleRecordRows(own, enemy)
+	report.EnemyRecords = battleRecordRows(enemy, own)
 
 	fullLog := make([]sim.BattleReportEvent, 0, len(ms.Stats.BattleLog))
 	kills := make([]sim.BattleReportEvent, 0, 64)
@@ -497,4 +499,155 @@ func formatThousands(value int64) string {
 		builder.WriteString(digits[idx : idx+3])
 	}
 	return builder.String()
+}
+
+// battleRecordRows 把一侧的「之最」整理成 HTML / Markdown 可直接渲染的行。
+// 报告是中文单语输出，文案与游戏内保持一致的关键词（最佳击沉 / 最高伤害等）。
+func battleRecordRows(side, opponent state.BattleSideStats) []sim.BattleReportRecordRow {
+	records := side.Records
+	rows := []sim.BattleReportRecordRow{
+		{
+			Label: "最佳击沉",
+			Unit:  battleRecordUnitText(side, records.BestSink),
+			Value: battleRecordSinkText(records.BestSink),
+		},
+		{
+			Label: "最佳击落",
+			Unit:  battleRecordUnitText(side, records.BestShootDown),
+			Value: battleRecordDownText(records.BestShootDown),
+		},
+		{
+			Label: "最高伤害",
+			Unit:  battleRecordUnitText(side, records.TopDamage),
+			Value: battleRecordDamageText(records.TopDamage),
+		},
+		{
+			Label: "最高承伤",
+			Unit:  battleRecordUnitText(side, records.TopTaken),
+			Value: battleRecordDamageText(records.TopTaken),
+		},
+		{
+			Label: "最高单发",
+			Unit:  battleRecordUnitText(side, records.TopHit),
+			Value: battleRecordDamageText(records.TopHit),
+		},
+		{
+			Label: "最大战果",
+			Unit:  battleRecordUnitText(opponent, records.BiggestKill),
+			Value: battleRecordBigKillText(records.BiggestKill),
+		},
+	}
+
+	if side.DamageDealt > 0 && records.TopDamage.Value > 0 {
+		rows[2].Sub = fmt.Sprintf(
+			"占 %d%%",
+			int(math.Round(records.TopDamage.Value/side.DamageDealt*100)),
+		)
+	}
+	if records.TopTaken.Name != "" {
+		rows[3].Sub = "存活"
+		if !records.TopTaken.Alive {
+			rows[3].Sub = "已沉"
+		}
+	}
+	rows[4].Sub = battleRecordHitSub(records.TopHit)
+	if records.BiggestKill.Killer.Name != "" {
+		rows[5].Sub = "由 " + battleCombatantText(
+			records.BiggestKill.Killer.Name,
+			records.BiggestKill.Killer.Type,
+			records.BiggestKill.Killer.IsPlane,
+		) + " 击沉"
+	}
+	return rows
+}
+
+// battleRecordUnitText 返回纪录保持者的显示名；同名舰追加 UID 序号。
+func battleRecordUnitText(stats state.BattleSideStats, record state.BattleRecordUnit) string {
+	if record.Name == "" {
+		return "—"
+	}
+	text := battleCombatantText(record.Name, record.Type, record.IsPlane)
+	if record.IsPlane {
+		return text
+	}
+	total := stats.ShipsInitialByClass[record.Name] + stats.ShipsBuiltByClass[record.Name]
+	if total <= 1 {
+		return text
+	}
+	if ordinal := battleRecordOrdinal(record.UID); ordinal > 0 {
+		return fmt.Sprintf("%s #%d", text, ordinal)
+	}
+	return text
+}
+
+// battleRecordOrdinal 从 HA/DD-2 这类 UID 里取战斗序号。
+func battleRecordOrdinal(uid string) int {
+	idx := strings.LastIndex(uid, "-")
+	if idx < 0 || idx == len(uid)-1 {
+		return 0
+	}
+	ordinal, err := strconv.Atoi(uid[idx+1:])
+	if err != nil {
+		return 0
+	}
+	return ordinal
+}
+
+// battleRecordSinkText 返回击沉主值：艘数与累计吨位。
+func battleRecordSinkText(record state.BattleRecordUnit) string {
+	if record.Name == "" {
+		return "—"
+	}
+	return fmt.Sprintf(
+		"%d 艘 · %s t",
+		record.Count,
+		formatThousands(int64(math.Round(record.Tonnage))),
+	)
+}
+
+// battleRecordDownText 返回击落主值：架数。
+func battleRecordDownText(record state.BattleRecordUnit) string {
+	if record.Name == "" {
+		return "—"
+	}
+	return fmt.Sprintf("%d 架", record.Count)
+}
+
+// battleRecordDamageText 返回伤害类主值。
+func battleRecordDamageText(record state.BattleRecordUnit) string {
+	if record.Name == "" {
+		return "—"
+	}
+	return battleDamageText(record.Value)
+}
+
+// battleRecordBigKillText 返回最大战果主值：被击沉舰艇吨位。
+func battleRecordBigKillText(record state.BattleRecordUnit) string {
+	if record.Name == "" {
+		return "—"
+	}
+	return formatThousands(int64(math.Round(record.Tonnage))) + " t"
+}
+
+// battleRecordHitSub 返回最高单发的武器与暴击说明。
+func battleRecordHitSub(record state.BattleRecordUnit) string {
+	if record.Name == "" {
+		return ""
+	}
+	entry := state.BattleLogEntry{
+		Hit:           record.Hit,
+		ActorIsPlane:  record.IsPlane,
+		TargetIsPlane: record.TargetIsPlane,
+	}
+	parts := make([]string, 0, 2)
+	if weapon := battleWeaponText(entry); weapon != "" {
+		parts = append(parts, weapon)
+	}
+	switch record.Hit.Critical {
+	case objBullet.CriticalTypeThreeTimes:
+		parts = append(parts, "暴击 ×3")
+	case objBullet.CriticalTypeTenTimes:
+		parts = append(parts, "暴击 ×10")
+	}
+	return strings.Join(parts, " · ")
 }

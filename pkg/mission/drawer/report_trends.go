@@ -215,6 +215,20 @@ func buildBattleReportTrendCharts(
 	}
 }
 
+// hideEnemyTrendSeries 删除实时战报中敌方的曲线，只保留我方趋势。
+func hideEnemyTrendSeries(charts []battleReportTrendChart, enemy faction.Player) {
+	for idx := range charts {
+		kept := charts[idx].Series[:0]
+		for _, series := range charts[idx].Series {
+			if series.Player == enemy {
+				continue
+			}
+			kept = append(kept, series)
+		}
+		charts[idx].Series = kept
+	}
+}
+
 // battleReportTrendPlotRect 把图表卡片换算成内部坐标区。
 // 左侧留纵轴刻度，顶部留标题和示例线，底部留时间刻度。
 func battleReportTrendPlotRect(rect state.BattleReportRect, scale float64) battleReportTrendPlot {
@@ -492,6 +506,7 @@ func (d *Drawer) drawBattleReportTrends(
 	screen *ebiten.Image,
 	report state.BattleReportLayout,
 	ms *state.MissionState,
+	live bool,
 	scale float64,
 	bodyFont, monoFont *text.GoTextFaceSource,
 ) {
@@ -532,6 +547,9 @@ func (d *Drawer) drawBattleReportTrends(
 	d.drawBattleReportTrendModes(screen, report, mode, scale, bodyFont)
 
 	charts := buildBattleReportTrendCharts(ms.Player.CurPlayer, ms.Player.CurEnemy, mode)
+	if live {
+		hideEnemyTrendSeries(charts, ms.Player.CurEnemy)
+	}
 	chartRects := report.TrendChartRects(mode)
 	hoverTick := int64(0)
 	hoverActive, hoveredChart := false, -1

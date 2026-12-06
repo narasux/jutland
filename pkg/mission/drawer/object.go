@@ -559,6 +559,36 @@ func effectParticles(e *objExplosion.Explosion, buf []effectParticle) []effectPa
 				r:        0.8, g: 0.9, b: 1,
 			})
 		}
+	case objExplosion.KindFlakBurst:
+		// VT 引信靠破片杀伤，表现上只有一小团灰白硝烟和几粒暗色破片，
+		// 不画橙色亮核，避免连续空爆看起来像核爆。
+		add(effectParticle{
+			size: 0.26, sizeGrow: 0.7, alpha: 0.30, alphaPow: 1.4, rise: true,
+			r: 0.78, g: 0.78, b: 0.76,
+		})
+		for i := 0; i < 7; i++ {
+			add(effectParticle{
+				angle:    effectRand(seed, uint32(i), 71) * 2 * math.Pi,
+				distance: 0.15 + 0.45*effectRand(seed, uint32(i), 72),
+				size:     0.18 + 0.18*effectRand(seed, uint32(i), 73),
+				sizeGrow: 0.8 + 0.7*effectRand(seed, uint32(i), 74),
+				alpha:    0.16 + 0.12*effectRand(seed, uint32(i), 75),
+				alphaPow: 1.2,
+				rise:     true,
+				r:        0.64, g: 0.64, b: 0.62,
+			})
+		}
+		for i := 0; i < 4; i++ {
+			add(effectParticle{
+				angle:    effectRand(seed, uint32(i), 81) * 2 * math.Pi,
+				distance: 0.3 + 0.4*effectRand(seed, uint32(i), 82),
+				size:     0.05 + 0.03*effectRand(seed, uint32(i), 83),
+				sizeGrow: 0,
+				alpha:    0.4 + 0.2*effectRand(seed, uint32(i), 84),
+				alphaPow: 2.6,
+				r:        0.4, g: 0.4, b: 0.38,
+			})
+		}
 	case objExplosion.KindDust:
 		for i := 0; i < 10; i++ {
 			add(effectParticle{

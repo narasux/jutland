@@ -85,6 +85,45 @@ func bulletBombWeight(name string) int {
 	return 0
 }
 
+// recordBattleRecords 把一次命中写入战报「之最」累计。
+// 承伤对所有命中生效；输出与击杀只记敌方命中，友伤不参与纪录。
+func (m *MissionManager) recordBattleRecords(
+	bt *objBullet.Bullet,
+	actorName, actorType string,
+	actorIsPlane bool,
+	applied float64,
+	hit objUnit.HitInfo,
+	tick int64,
+	target state.BattleCombatant,
+	targetTaken, tonnage float64,
+	killed bool,
+) {
+	if m.state == nil || bt == nil {
+		return
+	}
+	if applied > 0 {
+		m.state.Stats.RecordDamageTaken(target, targetTaken, tick)
+	}
+	if bt.BelongPlayer == "" || bt.BelongPlayer == target.Player || actorName == "" {
+		return
+	}
+	actor := state.BattleCombatant{
+		Player: bt.BelongPlayer, UID: bt.Shooter,
+		Name: actorName, Type: actorType, IsPlane: actorIsPlane,
+	}
+	if applied > 0 {
+		m.state.Stats.RecordDamageDealt(actor, target, applied, hit, tick)
+	}
+	if !killed {
+		return
+	}
+	if target.IsPlane {
+		m.state.Stats.RecordPlaneShootDown(actor, target, tick)
+		return
+	}
+	m.state.Stats.RecordShipSink(actor, target, tonnage, tick)
+}
+
 // hurtShip 记录攻击者后结算伤害；未沉没时追加一条命中记录，击沉由 RecordShipLost 记录。
 func (m *MissionManager) hurtShip(ship *objUnit.BattleShip, bt *objBullet.Bullet) {
 	if ship == nil || ship.CurHP <= 0 {
@@ -119,12 +158,20 @@ func (m *MissionManager) hurtShip(ship *objUnit.BattleShip, bt *objBullet.Bullet
 		effective,
 		overkill,
 	)
+	tick := objUnit.SimTick()
+	m.recordBattleRecords(
+		bt, name, actorType, isPlane, applied, info, tick,
+		state.BattleCombatant{
+			Player: ship.BelongPlayer, UID: ship.Uid, Name: ship.Name, Type: string(ship.Type),
+		},
+		ship.Damage.DamageTaken, ship.Tonnage, ship.CurHP <= 0,
+	)
 	if ship.CurHP <= 0 {
 		ship.Damage.KilledByHit = true
 		return
 	}
 	m.state.Stats.RecordBattleLog(state.BattleLogEntry{
-		Tick:         objUnit.SimTick(),
+		Tick:         tick,
 		ActorPlayer:  bt.BelongPlayer,
 		ActorName:    name,
 		ActorType:    actorType,
@@ -172,12 +219,21 @@ func (m *MissionManager) hurtPlane(plane *objUnit.Plane, bt *objBullet.Bullet) {
 		effective,
 		overkill,
 	)
+	tick := objUnit.SimTick()
+	m.recordBattleRecords(
+		bt, name, actorType, isPlane, applied, info, tick,
+		state.BattleCombatant{
+			Player: plane.BelongPlayer, UID: plane.Uid, Name: plane.Name,
+			Type: string(plane.Type), IsPlane: true,
+		},
+		0, 0, plane.CurHP <= 0,
+	)
 	if plane.CurHP <= 0 {
 		plane.Damage.KilledByHit = true
 		return
 	}
 	m.state.Stats.RecordBattleLog(state.BattleLogEntry{
-		Tick:          objUnit.SimTick(),
+		Tick:          tick,
 		ActorPlayer:   bt.BelongPlayer,
 		ActorName:     name,
 		ActorType:     actorType,
@@ -194,7 +250,7 @@ func (m *MissionManager) hurtPlane(plane *objUnit.Plane, bt *objBullet.Bullet) {
 
 // ScrollBattleReportEvents 滚动战况记录；0 为最新，增大向历史翻。
 func (m *MissionManager) ScrollBattleReportEvents(delta int) {
-	if m.state == nil || delta == 0 {
+	if m.state == nil || delta == 0 || m.battleReportEnemyHidden() {
 		return
 	}
 	total := state.FilteredBattleLogCount(
@@ -283,6 +339,9 @@ func (m *MissionManager) battleReportScrollbarAt(
 ) (int, state.BattleReportScrollbar, bool) {
 	layout := m.BattleReportLayout(true)
 	if m.state.UI.BattleReportPage == state.BattleReportPageEvents {
+		if m.battleReportEnemyHidden() {
+			return 0, state.BattleReportScrollbar{}, false
+		}
 		total := state.FilteredBattleLogCount(
 			m.state.Stats.BattleLog, m.state.UI.BattleReportEventFilter,
 		)
@@ -386,8 +445,18 @@ func (m *MissionManager) currentBattleReportScrollbar(kind int) (state.BattleRep
 	return state.BattleReportScrollbar{}, false
 }
 
+// battleReportEnemyHidden 返回实时战报是否应隐藏敌方数据。
+// 结算页（Finalized=true）与普通游戏中（PauseStats=false）都不隐藏。
+func (m *MissionManager) battleReportEnemyHidden() bool {
+	return m.state.UI.PauseStats && !m.state.Stats.Finalized
+}
+
 // battleReportSideStats 返回战报左侧（0）或右侧（1）阵营的战果。
+// 实时战报隐藏敌方时，右侧返回零值，滚动条也按 0 行处理。
 func (m *MissionManager) battleReportSideStats(side int) state.BattleSideStats {
+	if side == 1 && m.battleReportEnemyHidden() {
+		return state.BattleSideStats{}
+	}
 	player := m.state.Player.CurPlayer
 	if side == 1 {
 		player = m.state.Player.CurEnemy
@@ -459,13 +528,9 @@ func (m *MissionManager) scrollBattleReportDetail(rows, side int) {
 	if side < 0 || side > 1 || rows == 0 {
 		return
 	}
-	player := m.state.Player.CurPlayer
-	if side == 1 {
-		player = m.state.Player.CurEnemy
-	}
 	layout := m.BattleReportLayout(true)
 	visible := state.BattleReportDetailVisibleRows(layout.DetailSides[side].H, layout.Scale)
-	total := m.battleReportDetailTotal(m.state.Stats.Side(player))
+	total := m.battleReportDetailTotal(m.battleReportSideStats(side))
 	maxScroll := max(0, total-visible)
 	if maxScroll == 0 {
 		m.state.UI.BattleReportDetailScroll[side] = 0
