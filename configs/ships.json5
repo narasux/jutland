@@ -6687,9 +6687,10 @@
     rotateSpeed: 0.85,
     length: 270,
     width: 33,
-    // 导弹单价高，整舰费用按衣阿华（620）的三倍计
-    fundsCost: 1860,
-    timeCost: 363,
+    // 导弹单价高，且 3 格核爆显著提高战力；整舰费用按衣阿华（620）的 5.1 倍计
+    // （原 3 倍基础上再上浮 70%）
+    fundsCost: 3162,
+    timeCost: 617,
     ram: {
       damage: 21750,
       cooldown: 4,
