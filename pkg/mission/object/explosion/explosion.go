@@ -18,8 +18,10 @@ const (
 	KindDust
 	// KindTorpedoPlume 鱼雷命中舰体的水下爆炸水柱（复用 splash 放大）
 	KindTorpedoPlume
-	// KindRocketAirburst 火箭 / 近炸引信空爆（复用飞机爆炸帧，倒序播放）
+	// KindRocketAirburst 火箭空爆（复用飞机爆炸帧，倒序播放）
 	KindRocketAirburst
+	// KindFlakBurst 对空近炸引信破片爆开：只留灰白硝烟，没有火球
+	KindFlakBurst
 	// KindNuclearBlast 核爆：闪白 / 火球 / 冲击波环 / 慢速烟环，绘制在舰船之上
 	KindNuclearBlast
 )
@@ -34,6 +36,13 @@ func (k Kind) OverShips() bool {
 
 // RocketAirburstSize 火箭空爆的目标直径（地图格）：复用被压到 1/4（64px）的飞机爆炸帧。
 const RocketAirburstSize = 0.8
+
+// FlakBurstSize 对空近炸引信破片效果的目标直径（地图格）。
+// VT 引信主要靠破片杀伤，没有火箭 / 炸弹那样的明显火球，尺寸压到火箭空爆的一半左右。
+const FlakBurstSize = 0.45
+
+// flakBurstLife 破片硝烟的持续时间（tick）：比火箭火球短，避免连续空爆糊住空战画面。
+const flakBurstLife = 18
 
 // Explosion 表示短生命周期的局部爆炸效果。
 type Explosion struct {
@@ -82,6 +91,14 @@ func NewRocket(pos objPos.MapPos, rotation float64, owner faction.Player) *Explo
 	return NewHitEffect(
 		KindRocketAirburst, pos, rotation,
 		RocketAirburstSize, textureImg.MaxPlaneExplodeState, 0, owner,
+	)
+}
+
+// NewFlakBurst 创建对空近炸引信破片效果；seed 用于让每次爆开的硝烟分布不同。
+func NewFlakBurst(pos objPos.MapPos, rotation float64, owner faction.Player, seed uint32) *Explosion {
+	return NewHitEffect(
+		KindFlakBurst, pos, rotation,
+		FlakBurstSize, flakBurstLife, seed, owner,
 	)
 }
 

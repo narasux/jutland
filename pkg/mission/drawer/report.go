@@ -154,6 +154,9 @@ func (d *Drawer) DrawBattleReport(
 
 	own := ms.Stats.Side(ms.Player.CurPlayer)
 	enemy := ms.Stats.Side(ms.Player.CurEnemy)
+	// 实时战报不能展示敌方总量 / 明细 / 纪录 / 曲线，否则会泄露迷雾外的情报；
+	// 结算页 final=true 时恢复双方完整数据。
+	live := !final
 	switch ms.UI.BattleReportPage {
 	case state.BattleReportPageShips:
 		d.drawBattleReportShipDetails(
@@ -162,6 +165,7 @@ func (d *Drawer) DrawBattleReport(
 			own,
 			enemy,
 			ms.UI.BattleReportDetailScroll,
+			live,
 			scale,
 			bodyFont,
 			monoFont,
@@ -173,17 +177,20 @@ func (d *Drawer) DrawBattleReport(
 			own,
 			enemy,
 			ms.UI.BattleReportDetailScroll,
+			live,
 			scale,
 			bodyFont,
 			monoFont,
 		)
 	case state.BattleReportPageTrends:
-		d.drawBattleReportTrends(screen, report, ms, scale, bodyFont, monoFont)
+		d.drawBattleReportTrends(screen, report, ms, live, scale, bodyFont, monoFont)
 	case state.BattleReportPageEvents:
-		d.drawBattleReportEventLog(screen, report, ms, scale, bodyFont, monoFont)
+		d.drawBattleReportEventLog(screen, report, ms, live, scale, bodyFont, monoFont)
+	case state.BattleReportPageRecords:
+		d.drawBattleReportRecords(screen, report, own, enemy, live, scale, bodyFont, monoFont)
 	default:
-		d.drawBattleReportCards(screen, report, own, enemy, scale, bodyFont, monoFont)
-		d.drawBattleReportOverviewSides(screen, report, ms, own, enemy, scale, bodyFont, monoFont)
+		d.drawBattleReportCards(screen, report, own, enemy, live, scale, bodyFont, monoFont)
+		d.drawBattleReportOverviewSides(screen, report, ms, own, enemy, live, scale, bodyFont, monoFont)
 		if own.PlanesLostWithShip > 0 {
 			note := i18n.Format(i18n.MsgBattleReportWithShip, map[string]any{
 				"Count": own.PlanesLostWithShip,
@@ -195,7 +202,7 @@ func (d *Drawer) DrawBattleReport(
 			)
 		}
 	}
-	d.drawBattleReportFooter(screen, report, ms, own, scale, bodyFont)
+	d.drawBattleReportFooter(screen, report, ms, own, live, scale, bodyFont)
 
 	if final {
 		d.drawReportButton(
@@ -220,12 +227,13 @@ func (d *Drawer) drawBattleReportTabs(
 	scale float64,
 	bodyFont *text.GoTextFaceSource,
 ) {
-	labels := [5]string{
+	labels := [6]string{
 		i18n.Text(i18n.MsgBattleReportPageOverview),
 		i18n.Text(i18n.MsgBattleReportPageShips),
 		i18n.Text(i18n.MsgBattleReportPagePlanes),
 		i18n.Text(i18n.MsgBattleReportPageTrends),
 		i18n.Text(i18n.MsgBattleReportPageEvents),
+		i18n.Text(i18n.MsgBattleReportPageRecords),
 	}
 	sx, sy := ebiten.CursorPosition()
 	for idx, tab := range report.Tabs {
@@ -263,6 +271,7 @@ func (d *Drawer) drawBattleReportCards(
 	screen *ebiten.Image,
 	report state.BattleReportLayout,
 	own, enemy state.BattleSideStats,
+	live bool,
 	scale float64,
 	bodyFont, monoFont *text.GoTextFaceSource,
 ) {
@@ -300,6 +309,13 @@ func (d *Drawer) drawBattleReportCards(
 				"Count": enemy.PlanesLost,
 			}),
 		},
+	}
+
+	if live {
+		// 敌方击沉数与敌方飞机损失属于迷雾外情报，实时战报只留占位。
+		hidden := i18n.Text(i18n.MsgBattleReportNoData)
+		cards[2].value, cards[2].sub = hidden, hidden
+		cards[3].sub = hidden
 	}
 
 	for idx, card := range report.Cards {
@@ -346,15 +362,16 @@ func (d *Drawer) drawBattleReportOverviewSides(
 	report state.BattleReportLayout,
 	ms *state.MissionState,
 	own, enemy state.BattleSideStats,
+	live bool,
 	scale float64,
 	bodyFont, monoFont *text.GoTextFaceSource,
 ) {
 	d.drawBattleReportSidePanel(
-		screen, report.Sides[0], i18n.Text(i18n.MsgBattleReportPlayer), own, true,
+		screen, report.Sides[0], i18n.Text(i18n.MsgBattleReportPlayer), own, true, false,
 		ms, scale, bodyFont, monoFont,
 	)
 	d.drawBattleReportSidePanel(
-		screen, report.Sides[1], i18n.Text(i18n.MsgBattleReportEnemy), enemy, false,
+		screen, report.Sides[1], i18n.Text(i18n.MsgBattleReportEnemy), enemy, false, live,
 		ms, scale, bodyFont, monoFont,
 	)
 }
@@ -365,7 +382,7 @@ func (d *Drawer) drawBattleReportSidePanel(
 	rect state.BattleReportRect,
 	title string,
 	side state.BattleSideStats,
-	ownSide bool,
+	ownSide, hidden bool,
 	ms *state.MissionState,
 	scale float64,
 	bodyFont, monoFont *text.GoTextFaceSource,
@@ -394,6 +411,16 @@ func (d *Drawer) drawBattleReportSidePanel(
 		fitReportFontSize(title, innerW, 22*scale, bodyFont),
 		bodyFont, titleClr, reportAlignLeft,
 	)
+	if hidden {
+		d.drawBattleReportHiddenMessage(
+			screen,
+			state.BattleReportRect{
+				X: contentX, Y: rect.Y + 60*scale, W: innerW, H: rect.H - 80*scale,
+			},
+			scale, bodyFont,
+		)
+		return
+	}
 
 	headerY := rect.Y + 44*scale
 	headerH := 24 * scale
@@ -529,15 +556,18 @@ func (d *Drawer) drawBattleReportFooter(
 	report state.BattleReportLayout,
 	ms *state.MissionState,
 	own state.BattleSideStats,
+	live bool,
 	scale float64,
 	bodyFont *text.GoTextFaceSource,
 ) {
 	ratioText := i18n.Text(i18n.MsgBattleReportNoData)
-	if ratio, ok := ms.Stats.ExchangeRatio(ms.Player.CurPlayer, ms.Player.CurEnemy); ok {
-		if math.IsInf(ratio, 1) {
-			ratioText = i18n.Text(i18n.MsgBattleReportNoLoss)
-		} else {
-			ratioText = fmt.Sprintf("%.1f:1", ratio)
+	if !live {
+		if ratio, ok := ms.Stats.ExchangeRatio(ms.Player.CurPlayer, ms.Player.CurEnemy); ok {
+			if math.IsInf(ratio, 1) {
+				ratioText = i18n.Text(i18n.MsgBattleReportNoLoss)
+			} else {
+				ratioText = fmt.Sprintf("%.1f:1", ratio)
+			}
 		}
 	}
 	rateText := i18n.Text(i18n.MsgBattleReportNoData)
@@ -553,6 +583,21 @@ func (d *Drawer) drawBattleReportFooter(
 		screen, footer, report.Footer,
 		fitReportFontSize(footer, report.Footer.W, 16*scale, bodyFont),
 		bodyFont, battleReportSubtitleClr, reportAlignLeft,
+	)
+}
+
+// drawBattleReportHiddenMessage 在敌方栏内绘制「作战中无法确认」占位。
+func (d *Drawer) drawBattleReportHiddenMessage(
+	screen *ebiten.Image,
+	rect state.BattleReportRect,
+	scale float64,
+	bodyFont *text.GoTextFaceSource,
+) {
+	msg := i18n.Text(i18n.MsgBattleReportLiveHidden)
+	d.drawReportText(
+		screen, msg, rect,
+		fitReportFontSize(msg, rect.W-20*scale, 16*scale, bodyFont),
+		bodyFont, battleReportSubtitleClr, reportAlignCenter,
 	)
 }
 

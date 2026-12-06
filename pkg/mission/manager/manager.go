@@ -251,6 +251,30 @@ func (m *MissionManager) BattleReportPage() state.BattleReportPage {
 	return m.state.UI.BattleReportPage
 }
 
+// openBattleReport 打开实时战报，并复位页签、滚动与筛选状态。
+func (m *MissionManager) openBattleReport() {
+	if m == nil || m.state == nil {
+		return
+	}
+	m.state.UI.PauseStats = true
+	m.state.UI.BattleReportPage = state.BattleReportPageOverview
+	m.state.UI.BattleReportEventScroll = 0
+	m.state.UI.BattleReportEventFilter = state.BattleReportEventFilterAll
+	m.state.UI.BattleReportDetailScroll = [2]int{}
+	m.state.UI.BattleReportTrendMode = state.BattleReportTrendModeCurrent
+	m.state.UI.BattleReportScrollDrag = state.BattleReportScrollDragNone
+	m.state.UI.BattleReportScrollDragOffset = 0
+	m.reportWheelAccum = 0
+}
+
+// CycleBattleReportPage 循环切换战报页签；普通 Tab 向下一页，Shift+Tab 向上一页。
+func (m *MissionManager) CycleBattleReportPage(step int) {
+	if m == nil || m.state == nil {
+		return
+	}
+	m.SetBattleReportPage(m.state.UI.BattleReportPage.Cycle(step))
+}
+
 // SetBattleReportPage 切换到指定战报页。
 func (m *MissionManager) SetBattleReportPage(page state.BattleReportPage) {
 	if !page.Valid() {

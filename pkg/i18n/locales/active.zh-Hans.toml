@@ -108,8 +108,12 @@ other = "击落敌机 {{.Count}}"
 other = "飞机损失含随舰沉没 {{.Count}}"
 [BattleReportBack]
 other = "返回主界面"
+[BattleReportLiveHidden]
+other = "作战中无法确认"
+[BattleReportLiveButton]
+other = "战报"
 [BattleReportLiveHint]
-other = "[Tab] 返回暂停  [Esc] 继续"
+other = "[Tab] 切换页签  [Esc] 继续"
 [BattleReportNoLoss]
 other = "无损失"
 [BattleReportNoData]
@@ -124,6 +128,44 @@ other = "飞机"
 other = "曲线"
 [BattleReportPageEvents]
 other = "详情"
+[BattleReportPageRecords]
+other = "之最"
+[BattleReportRecordTitle]
+other = "{{.Side}}之最"
+[BattleReportRecordBestSink]
+other = "最佳击沉"
+[BattleReportRecordBestDown]
+other = "最佳击落"
+[BattleReportRecordTopDamage]
+other = "最高伤害"
+[BattleReportRecordTopTaken]
+other = "最高承伤"
+[BattleReportRecordTopHit]
+other = "最高单发"
+[BattleReportRecordBiggestKill]
+other = "最大战果"
+[BattleReportRecordSinkValue]
+other = "{{.Count}} 艘"
+[BattleReportRecordTonnage]
+other = "{{.Tonnage}} t"
+[BattleReportRecordAirCombat]
+other = "空战"
+[BattleReportRecordAntiAir]
+other = "防空"
+[BattleReportRecordDownValue]
+other = "{{.Count}} 架"
+[BattleReportRecordShare]
+other = "占 {{.Share}}%"
+[BattleReportRecordAfloat]
+other = "存活"
+[BattleReportRecordSunk]
+other = "已沉"
+[BattleReportRecordKilledBy]
+other = "{{.Actor}} 击沉"
+[BattleReportRecordCritical]
+other = "暴击 ×{{.Times}}"
+[BattleReportRecordFootnote]
+other = "统计口径：伤害含溢出；随舰损失与坠毁不计击落。"
 [BattleReportEventTitle]
 other = "战况详情"
 [BattleReportEventFilterAll]

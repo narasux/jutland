@@ -39,18 +39,26 @@ func TestGetPlaneTitleUsesNicknameThenCode(t *testing.T) {
 }
 
 // TestGetPlaneTitleFollowsCurrentLanguage 验证图鉴标题跟随当前界面语言切换。
-// 场景：玩家在中文/日文之间切换，同一架 F4F-3 应显示对应语言的昵称，编号保持不变。
-// 预期：zh-Hans 返回“野猫（F4F-3-test）”，ja 返回“ワイルドキャット（F4F-3-test）”。
-// 覆盖：分别 SetLanguage 后调用 GetPlaneTitle，断言两种语言结果。
+// 场景：玩家在中文/日文/英文/俄文之间切换，同一架 F4F-3 应显示对应语言的昵称，编号保持不变。
+// 预期：zh-Hans 返回“野猫（F4F-3-test）”，ja 返回“ワイルドキャット（F4F-3-test）”，
+// en 返回“Wildcat (F4F-3-test)”，ru 返回“Уайлдкэт (F4F-3-test)”；英文/俄文必须用 ASCII 括号，
+// 否则 JetBrainsMono / GolosText 缺全角括号字形，战报里会显示成豆腐块。
+// 覆盖：分别 SetLanguage 后调用 GetPlaneTitle，断言四种语言结果。
 func TestGetPlaneTitleFollowsCurrentLanguage(t *testing.T) {
 	previousLanguage := i18n.CurrentLanguage()
 	t.Cleanup(func() { i18n.SetLanguage(string(previousLanguage)) })
 
 	objRef.SetReference(i18n.LanguageZhHans, "F4F-3-test", &objRef.Reference{DisplayName: "野猫"})
 	objRef.SetReference(i18n.LanguageJapanese, "F4F-3-test", &objRef.Reference{DisplayName: "ワイルドキャット"})
+	objRef.SetReference(i18n.LanguageEnglish, "F4F-3-test", &objRef.Reference{DisplayName: "Wildcat"})
+	objRef.SetReference(i18n.LanguageRussian, "F4F-3-test", &objRef.Reference{DisplayName: "Уайлдкэт"})
 
 	i18n.SetLanguage(string(i18n.LanguageZhHans))
 	require.Equal(t, "野猫（F4F-3-test）", GetPlaneTitle("F4F-3-test"))
 	i18n.SetLanguage(string(i18n.LanguageJapanese))
 	require.Equal(t, "ワイルドキャット（F4F-3-test）", GetPlaneTitle("F4F-3-test"))
+	i18n.SetLanguage(string(i18n.LanguageEnglish))
+	require.Equal(t, "Wildcat (F4F-3-test)", GetPlaneTitle("F4F-3-test"))
+	i18n.SetLanguage(string(i18n.LanguageRussian))
+	require.Equal(t, "Уайлдкэт (F4F-3-test)", GetPlaneTitle("F4F-3-test"))
 }

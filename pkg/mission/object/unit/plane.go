@@ -736,6 +736,7 @@ func GetPlaneDisplayName(name string) string {
 
 // GetPlaneTitle 获取战机图鉴标题，统一拼成“昵称（编号）”，例如“无畏（SBD-3）”。
 // 昵称里已经包含编号时不再追加括号，避免“腓特烈港 FF.33e（FF33E）”这类重复。
+// 英文 / 俄文使用 ASCII 括号：这两套字体没有全角括号字形，直接拼“（”会显示成豆腐块。
 // 雷达图、编队列表等窄栏仍应使用 GetPlaneDisplayName，避免标题被挤爆。
 func GetPlaneTitle(name string) string {
 	ref := objRef.GetReference(name)
@@ -749,7 +750,11 @@ func GetPlaneTitle(name string) string {
 	if containsPlaneCode(ref.DisplayName, name) {
 		return ref.DisplayName
 	}
-	return ref.DisplayName + "（" + name + "）"
+	open, close := "（", "）"
+	if lang := i18n.CurrentLanguage(); lang == i18n.LanguageEnglish || lang == i18n.LanguageRussian {
+		open, close = " (", ")"
+	}
+	return ref.DisplayName + open + name + close
 }
 
 // containsPlaneCode 判断展示名是否已经包含编号，忽略大小写、空格、连字符和点。

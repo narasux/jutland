@@ -15,7 +15,8 @@ import (
 
 const (
 	aiTakeoverBadgeX = 12.0
-	aiTakeoverBadgeY = 12.0
+	// aiTakeoverBadgeY 让开左上角 16px 高的 "VER x FPS y" 行，并留 6px 余量。
+	aiTakeoverBadgeY = 22.0
 )
 
 // drawAITakeoverBadge 在运行态左上角提示玩家当前由 AI 托管。

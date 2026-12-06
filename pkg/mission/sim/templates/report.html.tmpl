@@ -204,6 +204,35 @@
   </div>
 </section>
 
+<section id="battle-records">
+  <h2>本局之最</h2>
+  <p class="battle-note">统计口径：伤害含溢出；随舰损失与坠毁不计击落。舰艇按单舰实例记录，飞机按机型聚合。</p>
+  <div class="grid">
+    <div class="card">
+      <h3 class="side-own">我方之最</h3>
+      {{if .OwnRecords}}
+      <table>
+        <thead><tr><th>纪录</th><th>保持者</th><th>数值</th><th>说明</th></tr></thead>
+        <tbody>
+        {{range .OwnRecords}}<tr><td>{{.Label}}</td><td>{{.Unit}}</td><td>{{.Value}}</td><td>{{.Sub}}</td></tr>{{end}}
+        </tbody>
+      </table>
+      {{else}}<p class="muted">无记录。</p>{{end}}
+    </div>
+    <div class="card">
+      <h3 class="side-enemy">敌方之最</h3>
+      {{if .EnemyRecords}}
+      <table>
+        <thead><tr><th>纪录</th><th>保持者</th><th>数值</th><th>说明</th></tr></thead>
+        <tbody>
+        {{range .EnemyRecords}}<tr><td>{{.Label}}</td><td>{{.Unit}}</td><td>{{.Value}}</td><td>{{.Sub}}</td></tr>{{end}}
+        </tbody>
+      </table>
+      {{else}}<p class="muted">无记录。</p>{{end}}
+    </div>
+  </div>
+</section>
+
 <section id="battle-ships">
   <h2>舰艇明细</h2>
   <div class="grid">

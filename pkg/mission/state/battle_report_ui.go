@@ -40,12 +40,30 @@ const (
 	BattleReportPageTrends
 	// BattleReportPageEvents 战况记录
 	BattleReportPageEvents
+	// BattleReportPageRecords 本局之最
+	BattleReportPageRecords
 	battleReportPageCount
 )
 
 // Valid 是否为有效页签。
 func (p BattleReportPage) Valid() bool {
 	return p >= 0 && int(p) < int(battleReportPageCount)
+}
+
+// Cycle 按 step 循环切换页签，step 为负时向上一页；非法起始页回退到总览。
+func (p BattleReportPage) Cycle(step int) BattleReportPage {
+	count := int(battleReportPageCount)
+	if count <= 0 {
+		return BattleReportPageOverview
+	}
+	if !p.Valid() {
+		p = BattleReportPageOverview
+	}
+	idx := (int(p) + step%count) % count
+	if idx < 0 {
+		idx += count
+	}
+	return BattleReportPage(idx)
 }
 
 // 明细列表的固定几何（设计尺寸，绘制与滚动上限共用同一套计算）。
@@ -200,10 +218,12 @@ type BattleReportLayout struct {
 	Title       BattleReportRect
 	Subtitle    BattleReportRect
 	Badge       BattleReportRect
-	Tabs        [5]BattleReportRect
+	Tabs        [6]BattleReportRect
 	Cards       [4]BattleReportRect
 	Sides       [2]BattleReportRect
 	DetailSides [2]BattleReportRect
+	// RecordSides 「之最」页双方纪录栏，几何与明细页一致
+	RecordSides [2]BattleReportRect
 	Content     BattleReportRect
 	// TrendHeader 趋势页顶部说明区
 	TrendHeader BattleReportRect
@@ -275,7 +295,7 @@ func CalcBattleReportLayout(screenW, screenH int, withButtons bool) BattleReport
 	tabsW := float64(battleReportPageCount)*battleReportTabW +
 		float64(battleReportPageCount-1)*battleReportTabGap
 	tabsX := battleReportPadX + innerW - battleReportBadgeW - 16 - tabsW
-	tabs := [5]BattleReportRect{}
+	tabs := [6]BattleReportRect{}
 	for idx := range tabs {
 		tabs[idx] = rect(
 			tabsX+float64(idx)*(battleReportTabW+battleReportTabGap),
@@ -302,6 +322,8 @@ func CalcBattleReportLayout(screenW, screenH int, withButtons bool) BattleReport
 		rect(battleReportPadX, 136, sideW, 480),
 		rect(battleReportPadX+sideW+sideGap, 136, sideW, 480),
 	}
+	// 「之最」页与舰艇 / 飞机明细共用两栏几何。
+	recordSides := detailSides
 
 	// 趋势页：顶部说明条 + 2×2 曲线图。图高固定，保证四张图的坐标轴刻度对齐。
 	trendGap := 16.0
@@ -338,6 +360,7 @@ func CalcBattleReportLayout(screenW, screenH int, withButtons bool) BattleReport
 		Cards:        cards,
 		Sides:        sides,
 		DetailSides:  detailSides,
+		RecordSides:  recordSides,
 		Content:      rect(battleReportPadX, 128, innerW, 496),
 		TrendHeader:  rect(battleReportPadX, 136, innerW, 28),
 		TrendCharts:  trendCharts,

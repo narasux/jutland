@@ -153,6 +153,7 @@ func (d *Drawer) drawBattleReportShipDetails(
 	report state.BattleReportLayout,
 	own, enemy state.BattleSideStats,
 	scroll [2]int,
+	live bool,
 	scale float64,
 	bodyFont, monoFont *text.GoTextFaceSource,
 ) {
@@ -167,6 +168,7 @@ func (d *Drawer) drawBattleReportShipDetails(
 		battleReportRowBadge{
 			icon: func(name string) *ebiten.Image { return battleReportShipIcon(name, true) },
 		},
+		false,
 		scroll[0],
 		scale, bodyFont, monoFont,
 	)
@@ -181,6 +183,7 @@ func (d *Drawer) drawBattleReportShipDetails(
 		battleReportRowBadge{
 			icon: func(name string) *ebiten.Image { return battleReportShipIcon(name, false) },
 		},
+		live,
 		scroll[1],
 		scale, bodyFont, monoFont,
 	)
@@ -192,6 +195,7 @@ func (d *Drawer) drawBattleReportPlaneDetails(
 	report state.BattleReportLayout,
 	own, enemy state.BattleSideStats,
 	scroll [2]int,
+	live bool,
 	scale float64,
 	bodyFont, monoFont *text.GoTextFaceSource,
 ) {
@@ -207,6 +211,7 @@ func (d *Drawer) drawBattleReportPlaneDetails(
 			label: battleReportPlaneTypeAbbr,
 			color: battleReportOwnClr,
 		},
+		false,
 		scroll[0],
 		scale, bodyFont, monoFont,
 	)
@@ -222,6 +227,7 @@ func (d *Drawer) drawBattleReportPlaneDetails(
 			label: battleReportPlaneTypeAbbr,
 			color: battleReportLostClr,
 		},
+		live,
 		scroll[1],
 		scale, bodyFont, monoFont,
 	)
@@ -317,6 +323,7 @@ func (d *Drawer) drawBattleReportDetailPanel(
 	totals battleReportDetailRow,
 	nameOf func(string) string,
 	badge battleReportRowBadge,
+	hidden bool,
 	scroll int,
 	scale float64,
 	bodyFont, monoFont *text.GoTextFaceSource,
@@ -341,6 +348,16 @@ func (d *Drawer) drawBattleReportDetailPanel(
 		fitReportFontSize(title, innerW, 22*scale, bodyFont),
 		bodyFont, battleReportTitleClr, reportAlignLeft,
 	)
+	if hidden {
+		d.drawBattleReportHiddenMessage(
+			screen,
+			state.BattleReportRect{
+				X: contentX, Y: rect.Y + 60*scale, W: innerW, H: rect.H - 80*scale,
+			},
+			scale, bodyFont,
+		)
+		return
+	}
 
 	rowH := state.BattleReportDetailRowHeight * scale
 	totalH := 32 * scale

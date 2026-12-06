@@ -31,8 +31,8 @@ func requireInsideScreen(t *testing.T, rect BattleReportRect, screenW, screenH i
 
 // TestBattleReportLayoutFitsCommonScreens 验证四种常见分辨率下战报面板完整落在屏幕内且各区域不重叠。
 // 场景：结算页按 1280×760 设计尺寸缩放，需在 1920×1080、1280×720、1024×768、800×600 都不越界。
-// 预期：Scale>0、Panel 居中；卡片/页签/趋势图互不重叠且 PageAt 命中自身；纵向 Cards→Sides→Note→Footer→按钮。
-// 覆盖：遍历四组尺寸，用 requireInsideRect/insideScreen/overlap 与 InDelta 断言所有子矩形与顺序。
+// 预期：Scale>0、Panel 居中；卡片/页签/趋势图/明细与纪录栏互不重叠且 PageAt 命中自身；纵向 Cards→Sides→Note→Footer→按钮。
+// 覆盖：遍历四组尺寸，用 requireInsideRect/insideScreen/overlap 与 InDelta 断言所有子矩形与顺序，含 DetailSides / RecordSides。
 func TestBattleReportLayoutFitsCommonScreens(t *testing.T) {
 	sizes := []struct{ w, h int }{
 		{1920, 1080},
@@ -65,6 +65,7 @@ func TestBattleReportLayoutFitsCommonScreens(t *testing.T) {
 				report.Note, report.Footer, report.BackButton,
 				report.Sides[0], report.Sides[1],
 				report.DetailSides[0], report.DetailSides[1],
+				report.RecordSides[0], report.RecordSides[1],
 			} {
 				requireInsideRect(t, rect, report.Panel)
 			}
@@ -88,8 +89,11 @@ func TestBattleReportLayoutFitsCommonScreens(t *testing.T) {
 			requireInsideRect(t, report.Sides[1], report.Content)
 			requireInsideRect(t, report.DetailSides[0], report.Content)
 			requireInsideRect(t, report.DetailSides[1], report.Content)
+			requireInsideRect(t, report.RecordSides[0], report.Content)
+			requireInsideRect(t, report.RecordSides[1], report.Content)
 			require.False(t, battleReportRectsOverlap(report.Sides[0], report.Sides[1]))
 			require.False(t, battleReportRectsOverlap(report.DetailSides[0], report.DetailSides[1]))
+			require.False(t, battleReportRectsOverlap(report.RecordSides[0], report.RecordSides[1]))
 
 			// 趋势页：顶部说明条、模式按钮与 2×2 图表都必须在内容区内且互不重叠。
 			requireInsideRect(t, report.TrendHeader, report.Content)
@@ -192,4 +196,18 @@ func TestBattleReportTrendChartRectsSwitchLayout(t *testing.T) {
 			require.False(t, battleReportRectsOverlap(current[prev], current[idx]))
 		}
 	}
+}
+
+// TestBattleReportPageCycleWraps 验证 Tab / Shift+Tab 的页签循环在首尾正确回绕。
+// 场景：战报共 6 页，玩家在总览按 Tab 前进、在「之最」再按 Tab 应回总览；
+// 在总览按 Shift+Tab 应回到「之最」；非法页值可能来自旧状态。
+// 预期：Overview+1=Ships、Records+1=Overview、Overview-1=Records、
+// Records-1=Events；非法页先归总览再前进到 Ships。
+// 覆盖：对四个边界页与一个非法页调用 Cycle，断言返回值；不依赖窗口。
+func TestBattleReportPageCycleWraps(t *testing.T) {
+	require.Equal(t, BattleReportPageShips, BattleReportPageOverview.Cycle(1))
+	require.Equal(t, BattleReportPageOverview, BattleReportPageRecords.Cycle(1))
+	require.Equal(t, BattleReportPageRecords, BattleReportPageOverview.Cycle(-1))
+	require.Equal(t, BattleReportPageEvents, BattleReportPageRecords.Cycle(-1))
+	require.Equal(t, BattleReportPageShips, BattleReportPage(-1).Cycle(1))
 }

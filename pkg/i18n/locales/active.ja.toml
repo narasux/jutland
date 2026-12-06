@@ -108,8 +108,12 @@ other = "敵機撃墜 {{.Count}}"
 other = "航空機損失には随艦沈没 {{.Count}} を含む"
 [BattleReportBack]
 other = "メインメニューへ"
+[BattleReportLiveHidden]
+other = "交戦中は不明"
+[BattleReportLiveButton]
+other = "戦報"
 [BattleReportLiveHint]
-other = "[Tab] 一時停止へ  [Esc] 再開"
+other = "[Tab] タブ切替  [Esc] 再開"
 [BattleReportNoLoss]
 other = "損失なし"
 [BattleReportNoData]
@@ -124,6 +128,44 @@ other = "航空機"
 other = "グラフ"
 [BattleReportPageEvents]
 other = "詳細"
+[BattleReportPageRecords]
+other = "記録"
+[BattleReportRecordTitle]
+other = "{{.Side}}の記録"
+[BattleReportRecordBestSink]
+other = "最多撃沈"
+[BattleReportRecordBestDown]
+other = "最多撃墜"
+[BattleReportRecordTopDamage]
+other = "最大与ダメージ"
+[BattleReportRecordTopTaken]
+other = "最大被ダメージ"
+[BattleReportRecordTopHit]
+other = "最大単発ダメージ"
+[BattleReportRecordBiggestKill]
+other = "最大戦果"
+[BattleReportRecordSinkValue]
+other = "{{.Count}} 隻"
+[BattleReportRecordTonnage]
+other = "{{.Tonnage}} t"
+[BattleReportRecordAirCombat]
+other = "空戦"
+[BattleReportRecordAntiAir]
+other = "防空"
+[BattleReportRecordDownValue]
+other = "{{.Count}} 機"
+[BattleReportRecordShare]
+other = "全体の {{.Share}}%"
+[BattleReportRecordAfloat]
+other = "生存"
+[BattleReportRecordSunk]
+other = "沈没"
+[BattleReportRecordKilledBy]
+other = "{{.Actor}} による撃沈"
+[BattleReportRecordCritical]
+other = "クリティカル ×{{.Times}}"
+[BattleReportRecordFootnote]
+other = "集計基準：ダメージは超過分を含む。随艦損失と墜落は撃墜に含まない。"
 [BattleReportEventTitle]
 other = "戦況詳細"
 [BattleReportEventFilterAll]

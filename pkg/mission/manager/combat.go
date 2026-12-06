@@ -65,6 +65,16 @@ const shipAttackerGlobalOverkillFactor = 2 * shipAttackerOverkillFactor
 // 放宽到 4 后同样局面可接战约 188 架，仍保留「不整队围殴一架」的初衷。
 const maxAirAttackersPerTarget = 4
 
+// 常备 CAP 配额：历史上航母不会把整个战斗机编制同时放在空中，
+// 通常只留 25%–35% 的战斗机在舰队上空轮换，其余在甲板待命或执行护航。
+// 当前没有完整的 AirCommander，这里先用「每基地战斗机编制的 25%」限制
+// 无目标时转入巡逻的架数，避免几十架战斗机长期绕舰队盘旋。
+const (
+	capPatrolRatio = 0.25
+	minCapPatrol   = 4
+	maxCapPatrol   = 12
+)
+
 // VT 近炸炮弹的伤害模型常数。VT 引信能显著提高命中概率，但不是进入爆炸半径
 // 就必中：破片是否命中机体仍是一个概率，且随爆心距衰减。如果按满伤全概率结算，
 // 几艘 Atlanta 的 5"/38 会变成必中弹幕，Fritz X 测试场这类密集编队会被瞬间清空。
@@ -511,6 +521,27 @@ func primaryTargetScore(ship *objUnit.BattleShip) float64 {
 	return value * (1 - ship.CurHP/ship.TotalHP)
 }
 
+// capPatrolLimit 返回单个基地常备 CAP 的战斗机上限。
+// 按战斗机编制（TargetType=Plane 的机库编组）的 25% 估算，并夹在 minCapPatrol..maxCapPatrol；
+// 基地已经不存在时给最小配额，让失去母舰的飞机由返航流程处理。
+func (m *MissionManager) capPatrolLimit(baseUID string) int {
+	base, ok := m.state.FindAircraftBase(baseUID)
+	if !ok {
+		return minCapPatrol
+	}
+	fighters := int64(0)
+	for _, group := range base.BaseAircraft().Groups {
+		if group.TargetType == object.TypePlane {
+			fighters += group.MaxCount
+		}
+	}
+	if fighters <= 0 {
+		return minCapPatrol
+	}
+	limit := int(math.Ceil(float64(fighters) * capPatrolRatio))
+	return min(maxCapPatrol, max(minCapPatrol, limit))
+}
+
 // updatePlaneAttackOrReturn 负责飞机出动、目标重分配和返航决策。
 // 出动机型由基地队列决定；已经锁定有效目标的飞机保持目标粘性。
 func (m *MissionManager) updatePlaneAttackOrReturn() {
@@ -518,6 +549,27 @@ func (m *MissionManager) updatePlaneAttackOrReturn() {
 	// 「已分配伤害 / 两倍残血」判断再加一架会不会超预算；在出动、改派和下面拆超编三处共用。
 	loads := m.targetAttackerLoads()
 	m.releaseSurplusAirAttackers(loads)
+
+	// 无目标时转入 CAP 的战斗机按基地配额限制；AI 托管 / 电脑侧生效，
+	// 玩家手动控制时保持原行为，避免把玩家刻意拉起的战斗机强行收回。
+	patrolCounts := map[string]int{}
+	for _, plane := range m.state.Arena.OrderedPlanes() {
+		if plane == nil || plane.CurHP <= 0 {
+			continue
+		}
+		if m.instructionSet.Exists(instr.GenInstrUid(instr.NamePlanePatrol, plane.Uid)) {
+			patrolCounts[plane.BelongShip]++
+		}
+	}
+	patrolLimits := map[string]int{}
+	capLimitFor := func(baseUID string) int {
+		if limit, ok := patrolLimits[baseUID]; ok {
+			return limit
+		}
+		limit := m.capPatrolLimit(baseUID)
+		patrolLimits[baseUID] = limit
+		return limit
+	}
 
 	for _, ship := range m.state.Arena.OrderedShips() {
 		// 战舰上没有飞机的，跳过
@@ -581,6 +633,10 @@ func (m *MissionManager) updatePlaneAttackOrReturn() {
 			m.instructionSet.Add(instr.NewPlaneReturn(plane.Uid))
 			continue
 		}
+		// 已在返航的飞机不再重新接敌或转巡逻，否则会被 CAP 配额反复拉起。
+		if m.instructionSet.Exists(instr.GenInstrUid(instr.NamePlaneReturn, plane.Uid)) {
+			continue
+		}
 		instrUid := instr.GenInstrUid(instr.NamePlaneAttack, plane.Uid)
 		targetType := plane.AttackObjType()
 		if plane.CurAttackTarget != "" && !m.targetReachableByPlane(plane, plane.CurAttackTarget, targetType) {
@@ -601,11 +657,33 @@ func (m *MissionManager) updatePlaneAttackOrReturn() {
 				continue
 			}
 			// 战斗机没有可打的目标时留在基地 / 舰队上空巡逻：目标随时会出现，
-			// 整个 CAP 直接降落待命等于把制空权让出去。
+			// 整个 CAP 直接降落待命等于把制空权让出去；但 AI 侧只保留配额内的常备 CAP，
+			// 多出的飞机返航待命，避免整个战斗机编制长期在空中盘旋。
 			if targetType == object.TypePlane {
-				if !patrolling {
-					m.instructionSet.Add(instr.NewPlanePatrol(plane.Uid))
+				aiControlled := m.headless || m.state.Core.PlayerAIControl ||
+					plane.BelongPlayer != m.state.Player.CurPlayer
+				if !aiControlled {
+					if !patrolling {
+						m.instructionSet.Add(instr.NewPlanePatrol(plane.Uid))
+					}
+					continue
 				}
+				baseUID := plane.BelongShip
+				limit := capLimitFor(baseUID)
+				if patrolling {
+					if patrolCounts[baseUID] > limit {
+						m.instructionSet.Remove(patrolUid)
+						patrolCounts[baseUID]--
+						m.instructionSet.Add(instr.NewPlaneReturn(plane.Uid))
+					}
+					continue
+				}
+				if patrolCounts[baseUID] < limit {
+					m.instructionSet.Add(instr.NewPlanePatrol(plane.Uid))
+					patrolCounts[baseUID]++
+					continue
+				}
+				m.instructionSet.Add(instr.NewPlaneReturn(plane.Uid))
 				continue
 			}
 			// 没有可攻击对象，返航
@@ -621,6 +699,9 @@ func (m *MissionManager) updatePlaneAttackOrReturn() {
 		// 巡逻中的飞机接到新目标就脱离巡逻。
 		if patrolling {
 			m.instructionSet.Remove(patrolUid)
+			if patrolCounts[plane.BelongShip] > 0 {
+				patrolCounts[plane.BelongShip]--
+			}
 		}
 		plane.CurAttackTarget = targetUID
 		m.instructionSet.Add(instr.NewPlaneAttack(plane.Uid, targetType, targetUID))
@@ -1342,10 +1423,22 @@ func (m *MissionManager) updateShotBullets() {
 		if bt.HitObjType == object.TypeNone {
 			bt.HitObjType = object.TypeWater
 		}
-		m.state.Arena.Explosions = append(
-			m.state.Arena.Explosions,
-			objExplosion.NewRocket(bt.CurPos.Copy(), bt.Rotation, bt.BelongPlayer),
-		)
+		// VT 引信炮弹只有破片，没有火箭 / 炸弹那种明显火球；用单独的小硝烟效果，
+		// 避免一轮防空弹幕在天空叠出一片“核爆”。
+		if bt.Type == objBullet.TypeShell {
+			m.effectSeq++
+			m.state.Arena.Explosions = append(
+				m.state.Arena.Explosions,
+				objExplosion.NewFlakBurst(
+					bt.CurPos.Copy(), bt.Rotation, bt.BelongPlayer, m.effectSeq,
+				),
+			)
+		} else {
+			m.state.Arena.Explosions = append(
+				m.state.Arena.Explosions,
+				objExplosion.NewRocket(bt.CurPos.Copy(), bt.Rotation, bt.BelongPlayer),
+			)
+		}
 		if !m.headless && m.state.View.Camera.Contains(bt.CurPos) {
 			m.weaponFirePlayer.PlayRocketExplode()
 		}
@@ -1709,6 +1802,11 @@ func hitEffect(bt *objBullet.Bullet) (objExplosion.Kind, float64, int, bool) {
 	// 核爆：不论命中舰船、飞机还是落水 / 落陆都要出专属多层特效。
 	if bt.HitKind == "nuclear_blast" {
 		return objExplosion.KindNuclearBlast, bt.BlastRadius*2 + nuclearBlastPaddingCells, nuclearBlastLife, true
+	}
+	// VT 引信炮弹在空爆点已经生成了专门的破片硝烟，不再补落水 / 落陆水花，
+	// 否则同一个空爆点会同时出现“灰烟 + 白色水花”，仍然显得杂乱。
+	if bt.Type == objBullet.TypeShell && bt.HasAirburst() {
+		return objExplosion.KindFlash, 0, 0, false
 	}
 	// 深水炸弹：命中潜艇用水下爆炸水柱，落水给一圈更大的水花
 	if bt.Type == objBullet.TypeDepthCharge {

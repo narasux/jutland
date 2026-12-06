@@ -284,3 +284,25 @@ func TestBattleReportTrendLegendItemsRightAligned(t *testing.T) {
 		require.Less(t, longItems[idx].LabelX+longItems[idx].LabelW, longItems[idx+1].LineX)
 	}
 }
+
+// TestHideEnemyTrendSeriesLeavesOwnSide 验证实时战报只保留我方趋势曲线。
+// 场景：结算前敌方初始/在役/损失/伤害曲线都属于迷雾外情报，实时战报不能画出；
+// 累计模式首图有 HA/HA/CA/CA 四条曲线，需要确保敌方两条被移除且不破坏我方顺序。
+// 预期：每张图剩余曲线全部属于 HA；首图剩 2 条且指标仍为 Built/Lost；敌方 CA 不再出现。
+// 覆盖：构造累计模式四张图后调用 hideEnemyTrendSeries，逐图断言 Player 集合与首图指标。
+func TestHideEnemyTrendSeriesLeavesOwnSide(t *testing.T) {
+	charts := buildBattleReportTrendCharts(
+		faction.HumanAlpha, faction.ComputerAlpha, state.BattleReportTrendModeCumulative,
+	)
+	hideEnemyTrendSeries(charts, faction.ComputerAlpha)
+
+	require.Len(t, charts[0].Series, 2)
+	require.Equal(t, battleReportTrendShipsBuilt, charts[0].Series[0].Metric)
+	require.Equal(t, battleReportTrendShipsLost, charts[0].Series[1].Metric)
+	for _, chart := range charts {
+		require.NotEmpty(t, chart.Series)
+		for _, series := range chart.Series {
+			require.Equal(t, faction.HumanAlpha, series.Player)
+		}
+	}
+}

@@ -84,9 +84,11 @@ func (m *MissionManager) updateMissionStatus() {
 		// 实时战报页独立处理输入，避免点击到被遮住的暂停按钮。
 		if m.state.UI.PauseStats {
 			if inpututil.IsKeyJustPressed(ebiten.KeyTab) {
-				m.state.UI.PauseStats = false
-				m.state.UI.BattleReportScrollDrag = state.BattleReportScrollDragNone
-				m.state.UI.BattleReportScrollDragOffset = 0
+				step := 1
+				if ebiten.IsKeyPressed(ebiten.KeyShift) {
+					step = -1
+				}
+				m.CycleBattleReportPage(step)
 				return
 			}
 			if inpututil.IsKeyJustPressed(ebiten.KeyEscape) {
@@ -124,15 +126,7 @@ func (m *MissionManager) updateMissionStatus() {
 		}
 		// 确认放弃期间不允许打开实时战报，避免与退出确认互相遮挡。
 		if m.tutorial == nil && inpututil.IsKeyJustPressed(ebiten.KeyTab) && !m.state.Core.ConfirmQuitMission {
-			m.state.UI.PauseStats = true
-			m.state.UI.BattleReportPage = state.BattleReportPageOverview
-			m.state.UI.BattleReportEventScroll = 0
-			m.state.UI.BattleReportEventFilter = state.BattleReportEventFilterAll
-			m.state.UI.BattleReportDetailScroll = [2]int{}
-			m.state.UI.BattleReportTrendMode = state.BattleReportTrendModeCurrent
-			m.state.UI.BattleReportScrollDrag = state.BattleReportScrollDragNone
-			m.state.UI.BattleReportScrollDragOffset = 0
-			m.reportWheelAccum = 0
+			m.openBattleReport()
 			return
 		}
 
@@ -143,7 +137,15 @@ func (m *MissionManager) updateMissionStatus() {
 			input = state.PauseInputResume
 		} else if inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft) {
 			sx, sy := ebiten.CursorPosition()
-			ui := state.CalcPauseUILayout(m.state.View.Layout)
+			ui := state.CalcPauseUILayout(
+				m.state.View.Layout,
+				m.state.Core.ConfirmQuitMission,
+				m.tutorial == nil,
+			)
+			if ui.ReportButton.Contains(sx, sy) {
+				m.openBattleReport()
+				return
+			}
 			if ui.PrimaryButton.Contains(sx, sy) {
 				input = state.PauseInputResume
 			} else if ui.DangerButton.Contains(sx, sy) {

@@ -33,9 +33,9 @@ func TestCameraContainsClosedBounds(t *testing.T) {
 }
 
 // TestBattleReportPageValid 验证战报页签的有效范围。
-// 场景：面板页签由鼠标点击，只接受总览、舰艇、飞机、趋势、战况五页；越界值可能来自旧状态或错误索引。
-// 预期：0..4 为 true，-1/5 为 false；失败意味着绘制或点击命中会落到不存在的页。
-// 覆盖：遍历五个合法页与 -1、5 两个越界值，断言 Valid。
+// 场景：面板页签由鼠标点击，接受总览、舰艇、飞机、趋势、战况、之最六页；越界值可能来自旧状态或错误索引。
+// 预期：0..5 为 true，-1/6 为 false；失败意味着绘制或点击命中会落到不存在的页。
+// 覆盖：遍历六个合法页与 -1、6 两个越界值，断言 Valid。
 func TestBattleReportPageValid(t *testing.T) {
 	for _, page := range []BattleReportPage{
 		BattleReportPageOverview,
@@ -43,11 +43,12 @@ func TestBattleReportPageValid(t *testing.T) {
 		BattleReportPagePlanes,
 		BattleReportPageTrends,
 		BattleReportPageEvents,
+		BattleReportPageRecords,
 	} {
 		require.True(t, page.Valid(), page)
 	}
 	require.False(t, BattleReportPage(-1).Valid())
-	require.False(t, BattleReportPage(5).Valid())
+	require.False(t, BattleReportPage(6).Valid())
 }
 
 // TestRecordPlaneBuiltAggregatesBySideAndType 验证飞机完工统计按阵营累计总数与机型计数。

@@ -494,8 +494,16 @@ func (m *MissionManager) applyRamSelfDamage(attacker *objUnit.BattleShip, selfDa
 	attacker.CurHP = max(0, attacker.CurHP-selfDamage)
 	attacker.Damage.DamageTaken += selfDamage
 	attacker.Damage.LastHit = objUnit.HitInfo{WeaponType: "ram", Damage: selfDamage}
+	tick := objUnit.SimTick()
+	m.state.Stats.RecordDamageTaken(
+		state.BattleCombatant{
+			Player: attacker.BelongPlayer, UID: attacker.Uid,
+			Name: attacker.Name, Type: string(attacker.Type),
+		},
+		attacker.Damage.DamageTaken, tick,
+	)
 	m.state.Stats.RecordBattleLog(state.BattleLogEntry{
-		Tick:         objUnit.SimTick(),
+		Tick:         tick,
 		ActorPlayer:  attacker.BelongPlayer,
 		ActorName:    attacker.Name,
 		ActorType:    string(attacker.Type),

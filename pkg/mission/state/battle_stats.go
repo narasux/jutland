@@ -69,6 +69,13 @@ type BattleSideStats struct {
 
 	// 造成伤害（实际命中后的 RealDamage 累计，含溢出伤害）
 	DamageDealt float64
+
+	// Records 本局「之最」纪录，只在本局事件点更新，绘制层只读
+	Records BattleRecords
+	// tallies 按攻击者累计的输出与击杀，用于比较纪录
+	tallies map[string]*battleTally
+	// sunk 已沉没舰艇 UID，避免沉没舰的在飞弹药刷新纪录存活态
+	sunk map[string]struct{}
 }
 
 // BattleStats 本局战果累计。
@@ -102,6 +109,8 @@ func NewBattleSideStats() *BattleSideStats {
 		PlanesInitialByType: map[string]int{},
 		PlanesBuiltByType:   map[string]int{},
 		PlanesLostByType:    map[string]int{},
+		tallies:             map[string]*battleTally{},
+		sunk:                map[string]struct{}{},
 	}
 }
 
@@ -223,6 +232,7 @@ func (s *BattleStats) RecordShipLost(ship *objUnit.BattleShip) {
 	if ship == nil {
 		return
 	}
+	s.MarkShipSunk(ship.BelongPlayer, ship.Uid)
 	stats := s.side(ship.BelongPlayer)
 	stats.ShipsLost++
 	stats.SunkTonnage += ship.Tonnage
