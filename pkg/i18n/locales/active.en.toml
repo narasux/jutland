@@ -642,6 +642,20 @@ other = "Torpedoes"
 other = "Rockets"
 [UnitPanelMissile]
 other = "Missiles"
+[UnitPanelPort]
+other = "Port"
+[UnitPanelStarboard]
+other = "Stbd"
+[UnitPanelBothSides]
+other = "Both"
+[UnitPanelMissileAA]
+other = "AA"
+[UnitPanelMissileAS]
+other = "AS"
+[UnitPanelMissileASW]
+other = "ASW"
+[UnitPanelMissileMulti]
+other = "Multi"
 [UnitPanelAllowed]
 other = "Allowed"
 [UnitPanelDisabled]

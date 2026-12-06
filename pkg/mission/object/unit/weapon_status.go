@@ -245,3 +245,78 @@ func (w *ShipWeapon) ReloadStatus(weaponType WeaponType, nowMillis int64) Weapon
 		return WeaponReloadStatus{Ammo: -1}
 	}
 }
+
+// MountReloadStatus 是单个炮位在某一时刻的装填快照。
+// Progress 表示下一发装填进度，取值 [0, 1]；Ready 为 true 时恒为 1。
+type MountReloadStatus struct {
+	Ready    bool
+	Progress float64
+}
+
+// mountReloadStatus 把装填 gate 换算成单炮位展示状态。
+func mountReloadStatus(gate reloadGate, now int64) MountReloadStatus {
+	if gate.remainingAt(now) <= 0 {
+		return MountReloadStatus{Ready: true, Progress: 1}
+	}
+	return MountReloadStatus{Progress: gate.progressAt(now)}
+}
+
+// MountStatus 返回单门火炮在 now 时刻的装填状态。
+// now 与 ReloadStatus 使用同一时钟：有 ReloadStartTick 时是游戏拍，否则是毫秒时间戳。
+func (g *Gun) MountStatus(now int64) MountReloadStatus {
+	return mountReloadStatus(gunReloadGate(g), now)
+}
+
+// MissileMountStatus 是单座导弹发射装置的装填与弹仓快照。
+// RoundsLeft 为弹仓剩余待发弹；弹仓打空后的整仓装填期间为 0。
+// Ammo 为发射架剩余导弹总数（含弹仓待发弹与弹库备弹）；Empty 表示已无弹可装填。
+type MissileMountStatus struct {
+	Ready      bool
+	Progress   float64
+	RoundsLeft int
+	Capacity   int
+	Ammo       int
+	Empty      bool
+}
+
+// MountStatus 返回单座导弹发射装置在 now 时刻的装填与余弹状态。
+// 弹仓内两发之间按 ShotInterval 计时；整仓装填按 ReloadTime 计时。
+func (m *MissileLauncher) MountStatus(now int64) MissileMountStatus {
+	capacity := m.magazineSize()
+	status := MissileMountStatus{Capacity: capacity, Ammo: m.AmmoLeft()}
+	// 备弹打空后发射架不再装填，保持空仓，等待补给或本局结束。
+	if status.Ammo <= 0 {
+		status.Empty = true
+		return status
+	}
+	// 整仓装填中：弹仓视为全空，进度即整仓装填进度。
+	if m.ReloadStartTick > 0 {
+		reload := reloadGate{
+			startAt:   m.ReloadStartTick,
+			duration:  ReloadTicks(m.ReloadTime),
+			tickClock: true,
+		}
+		if reload.remainingAt(now) > 0 {
+			status.Progress = reload.progressAt(now)
+			return status
+		}
+	}
+	if rounds := capacity - m.ShotCountBeforeReload; rounds > 0 {
+		status.RoundsLeft = rounds
+	}
+	// 同一弹仓内相邻两发之间的发射间隔。
+	if m.LatestFireTick > 0 && m.ShotInterval > 0 {
+		interval := reloadGate{
+			startAt:   m.LatestFireTick,
+			duration:  ReloadTicks(m.ShotInterval),
+			tickClock: true,
+		}
+		if interval.remainingAt(now) > 0 {
+			status.Progress = interval.progressAt(now)
+			return status
+		}
+	}
+	status.Ready = status.RoundsLeft > 0
+	status.Progress = 1
+	return status
+}

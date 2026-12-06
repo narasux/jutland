@@ -9,11 +9,11 @@ import (
 	"github.com/narasux/jutland/pkg/mission/state"
 )
 
-// TestWeaponRowsHideUnequippedAndReportMixedState 验证武器行只为实际装备的类型生成，并按启用/禁用给出混合态。
+// TestWeaponGroupsHideUnequippedAndReportMixedState 验证武器分组只为实际装备的类型生成，并按启用/禁用给出混合态。
 // 场景：两舰都装主炮但 b 关闭主炮；只有 a 装鱼雷且已关闭；未装备的类型不应出现在控制列表。
-// 预期：仅主炮、鱼雷 2 行，Toggle 分别为 mixed、disabled；失败意味着未装备类型混入或状态判断错。
-// 覆盖：panelTestState 构造 a（主炮+禁用鱼雷）、b（主炮+禁用主炮），weaponRows(ms,10_000) 断言行与状态。
-func TestWeaponRowsHideUnequippedAndReportMixedState(t *testing.T) {
+// 预期：仅主炮、鱼雷 2 组，Toggle 分别为 mixed、disabled；失败意味着未装备类型混入或状态判断错。
+// 覆盖：panelTestState 构造 a（主炮+禁用鱼雷）、b（主炮+禁用主炮），buildWeaponSnapshot 断言行与状态。
+func TestWeaponGroupsHideUnequippedAndReportMixedState(t *testing.T) {
 	first := &objUnit.BattleShip{
 		Uid: "a",
 		Weapon: objUnit.ShipWeapon{
@@ -32,16 +32,320 @@ func TestWeaponRowsHideUnequippedAndReportMixedState(t *testing.T) {
 		CurHP: 1,
 	}
 	missionState := panelTestState(first, second)
+	panel := New()
+	panel.buildWeaponSnapshot(missionState, 10_000)
 
-	rows := weaponRows(missionState, 10_000)
-	if len(rows) != 2 {
-		t.Fatalf("rows = %d, want only main guns and torpedoes", len(rows))
+	groups := panel.weaponGroups
+	if len(groups) != 2 {
+		t.Fatalf("groups = %d, want only main guns and torpedoes", len(groups))
 	}
-	if rows[0].Type != objUnit.WeaponTypeMainGun || rows[0].Toggle != toggleMixed {
-		t.Fatalf("main gun row = %+v", rows[0])
+	if groups[0].Type != objUnit.WeaponTypeMainGun || groups[0].Toggle != toggleMixed {
+		t.Fatalf("main gun group = %+v", groups[0])
 	}
-	if rows[1].Type != objUnit.WeaponTypeTorpedo || rows[1].Toggle != toggleDisabled {
-		t.Fatalf("torpedo row = %+v", rows[1])
+	if groups[1].Type != objUnit.WeaponTypeTorpedo || groups[1].Toggle != toggleDisabled {
+		t.Fatalf("torpedo group = %+v", groups[1])
+	}
+	if groups[0].detail || groups[1].detail {
+		t.Fatal("multi-ship selection must stay on summary rows")
+	}
+	for _, group := range groups {
+		if !group.switchOnly {
+			t.Fatalf("multi-ship group %v = %+v, want switch-only row", group.Type, group)
+		}
+	}
+}
+
+// TestWeaponMountSidesAndSteps 验证单舰主炮按舷别分组，并把装填进度量化为 8 档。
+// 场景：4 门主炮，2 门只能射左舷、2 门只能射右舷；其中一门开火后装填到一半（tick 100 开火、装填 1s、now=130）。
+// 预期：detail=true、sideCount=2，先左舷后右舷；半装填炮 steps=4 且未就绪，其余就绪；失败意味着舷别判断或进度量化错。
+// 覆盖：构造四门不同射界/ReloadStartTick 的主炮，buildWeaponSnapshot 后断言分组顺序、Ready 与 steps。
+func TestWeaponMountSidesAndSteps(t *testing.T) {
+	if config.G == nil {
+		config.G = config.NewDefaultGameSettings()
+	}
+	portArc := objUnit.FiringArc{Start: 180, End: 360}
+	starArc := objUnit.FiringArc{Start: 0, End: 180}
+	emptyArc := objUnit.FiringArc{Start: 0, End: 0}
+	ship := &objUnit.BattleShip{
+		Uid: "ship", Name: "bismarck", CurHP: 1,
+		Weapon: objUnit.ShipWeapon{
+			MainGuns: []*objUnit.Gun{
+				{PosPercent: 0.5, LeftFiringArc: portArc, RightFiringArc: emptyArc},
+				{
+					PosPercent:      0.3,
+					LeftFiringArc:   portArc,
+					RightFiringArc:  emptyArc,
+					ReloadStartTick: 100,
+					ReloadTime:      1,
+				},
+				{PosPercent: 0.4, LeftFiringArc: emptyArc, RightFiringArc: starArc},
+				{PosPercent: 0.2, LeftFiringArc: emptyArc, RightFiringArc: starArc},
+			},
+		},
+	}
+	panel := New()
+	panel.buildWeaponSnapshot(panelTestState(ship), 130)
+
+	group := panel.weaponGroups[0]
+	if !group.detail || group.sideCount != 2 {
+		t.Fatalf("group = %+v, want 2 detail side rows", group)
+	}
+	if group.sideRuns[0].side != mountSidePort || group.sideRuns[1].side != mountSideStarboard {
+		t.Fatalf("side runs = %+v, want port then starboard", group.sideRuns)
+	}
+	if group.Ready != 3 || group.Equipped != 4 {
+		t.Fatalf("ready/equipped = %d/%d, want 3/4", group.Ready, group.Equipped)
+	}
+	mounts := panel.weaponMounts[group.MountStart : group.MountStart+group.MountCount]
+	if mounts[0].pos < mounts[1].pos {
+		t.Fatalf("port mounts not sorted bow→stern: %+v", mounts[:2])
+	}
+	if mounts[1].ready || mounts[1].steps != 4 {
+		t.Fatalf("reloading mount = %+v, want steps=4", mounts[1])
+	}
+}
+
+// TestGunMountColumnsUseMaxSideCount 验证灯列按组内最多一行炮位数等宽切分，左右舷序号可对齐。
+// 场景：左舷 3 门、右舷 2 门副炮；若每行按自身数量均分，1/2 号灯会错位，旧实现就是这样。
+// 预期：mountColumns=3，左舷 3 个灯占满 3 列，右舷前 2 列与左舷对齐、第 3 列留空；失败意味着左右舷灯位仍各算各的。
+// 覆盖：构造 3 左 + 2 右副炮，buildWeaponSnapshot 后断言 mountColumns 与两侧 sideRuns 数量。
+func TestGunMountColumnsUseMaxSideCount(t *testing.T) {
+	port := objUnit.FiringArc{Start: 180, End: 360}
+	star := objUnit.FiringArc{Start: 0, End: 180}
+	empty := objUnit.FiringArc{}
+	mount := func(pos float64, left, right objUnit.FiringArc) *objUnit.Gun {
+		return &objUnit.Gun{PosPercent: pos, LeftFiringArc: left, RightFiringArc: right, ReloadTime: 3}
+	}
+	ship := &objUnit.BattleShip{
+		Uid: "ship", Name: "test", CurHP: 1,
+		Weapon: objUnit.ShipWeapon{
+			SecondaryGuns: []*objUnit.Gun{
+				mount(0.3, port, empty), mount(0.2, port, empty), mount(0.1, port, empty),
+				mount(0.3, empty, star), mount(0.2, empty, star),
+			},
+		},
+	}
+	panel := New()
+	panel.buildWeaponSnapshot(panelTestState(ship), 100)
+
+	group := panel.weaponGroups[0]
+	if group.mountColumns != 3 {
+		t.Fatalf("mountColumns = %d, want 3 (max side count)", group.mountColumns)
+	}
+	if group.sideCount != 2 || group.sideRuns[0].count != 3 || group.sideRuns[1].count != 2 {
+		t.Fatalf("side runs = %+v, want 3 port then 2 starboard", group.sideRuns)
+	}
+}
+
+// TestWeaponGroupInlineRules 验证主炮灯并入标题行的条件：单舷、最多 4 门。
+// 场景：战列舰常见 3-4 门双舷主炮可并成一行；5 门以上或分舷主炮（航母舷侧炮）仍要独立灯带。
+// 预期：3 门单舷 true；5 门单舷 false；4 门分舷 false；副炮单舷 false；失败意味着内联条件放得过宽。
+// 覆盖：表驱动构造 detail/sideCount/MountCount/Type 组合，直接调用 weaponGroupInline。
+func TestWeaponGroupInlineRules(t *testing.T) {
+	cases := []struct {
+		name  string
+		group weaponGroupRow
+		want  bool
+	}{
+		{
+			"3-both-main",
+			weaponGroupRow{Type: objUnit.WeaponTypeMainGun, detail: true, sideCount: 1, MountCount: 3},
+			true,
+		},
+		{
+			"5-both-main",
+			weaponGroupRow{Type: objUnit.WeaponTypeMainGun, detail: true, sideCount: 1, MountCount: 5},
+			false,
+		},
+		{
+			"4-split-main",
+			weaponGroupRow{Type: objUnit.WeaponTypeMainGun, detail: true, sideCount: 2, MountCount: 4},
+			false,
+		},
+		{
+			"secondary",
+			weaponGroupRow{Type: objUnit.WeaponTypeSecondaryGun, detail: true, sideCount: 1, MountCount: 4},
+			false,
+		},
+	}
+	for _, testCase := range cases {
+		if got := weaponGroupInline(testCase.group); got != testCase.want {
+			t.Fatalf("%s: inline = %v, want %v", testCase.name, got, testCase.want)
+		}
+	}
+}
+
+// TestAATypeRowsAggregateByGunModel 验证防空炮按型号聚合成一行，不再是一条长进度条。
+// 场景：3 座 25mm×3 高炮（2 座就绪、1 座装填到一半）+ 2 座 127mm×2 双联高炮（全部就绪）。
+// 预期：防空组 detail=true、只有 2 个型号行；25mm 行 2/3 就绪且 steps=4，127mm 行 2/2 就绪且 steps=8。
+// 覆盖：构造同型号混合装填状态，buildWeaponSnapshot 后断言型号标签、容量/就绪数与量化档位。
+func TestAATypeRowsAggregateByGunModel(t *testing.T) {
+	if config.G == nil {
+		config.G = config.NewDefaultGameSettings()
+	}
+	mount := func(name string, startTick int64) *objUnit.Gun {
+		return &objUnit.Gun{Name: name, ReloadTime: 1, ReloadStartTick: startTick}
+	}
+	ship := &objUnit.BattleShip{
+		Uid: "ship", Name: "yamato", CurHP: 1,
+		Weapon: objUnit.ShipWeapon{
+			AntiAircraftGuns: []*objUnit.Gun{
+				mount("JP/25/60/3/Type96", 0),
+				mount("JP/25/60/3/Type96", 0),
+				mount("JP/25/60/3/Type96", 100),
+				mount("JP/127/40/2/Type89/DP", 0),
+				mount("JP/127/40/2/Type89/DP", 0),
+			},
+		},
+	}
+	panel := New()
+	panel.buildWeaponSnapshot(panelTestState(ship), 130)
+
+	group := panel.weaponGroups[0]
+	if !group.detail || group.MountCount != 2 {
+		t.Fatalf("AA group = %+v, want 2 model rows", group)
+	}
+	if group.Ready != 4 || group.Equipped != 5 {
+		t.Fatalf("AA totals = %d/%d, want 4/5", group.Ready, group.Equipped)
+	}
+	rows := panel.weaponMounts[group.MountStart : group.MountStart+group.MountCount]
+	if rows[0].name != "25mm×3 Type96" || rows[0].capacity != 3 || rows[0].rounds != 2 {
+		t.Fatalf("25mm row = %+v, want 2/3", rows[0])
+	}
+	if rows[0].ready || rows[0].steps != 4 {
+		t.Fatalf("25mm row = %+v, want reloading at 4/8", rows[0])
+	}
+	if rows[1].name != "127mm×2 Type89" || rows[1].capacity != 2 || rows[1].rounds != 2 || !rows[1].ready {
+		t.Fatalf("127mm row = %+v, want 2/2 ready", rows[1])
+	}
+}
+
+// TestGunTypeLabelParsesConfigName 验证从武器配置名提取型号短标签，兼容有/无联装数与 DP 后缀。
+// 场景：防空炮配置名格式不统一：有的带联装数和型号，有的只有口径/倍径，双用途炮带 /DP 后缀。
+// 预期：JP/25/60/3/Type96 → 25mm×3 Type96；US/40/56/4 → 40mm×4；UK/20/70 → 20mm；JP/127/40/2/Type89/DP → 127mm×2 Type89；空名返回空串。
+// 覆盖：表驱动 5 个配置名，断言 gunTypeLabel 输出。
+func TestGunTypeLabelParsesConfigName(t *testing.T) {
+	cases := map[string]string{
+		"JP/25/60/3/Type96":     "25mm×3 Type96",
+		"US/40/56/4":            "40mm×4",
+		"UK/20/70":              "20mm",
+		"JP/127/40/2/Type89/DP": "127mm×2 Type89",
+		"":                      "",
+	}
+	for name, want := range cases {
+		if got := gunTypeLabel(name); got != want {
+			t.Fatalf("gunTypeLabel(%q) = %q, want %q", name, got, want)
+		}
+	}
+}
+
+// TestGunMountSideFromFiringArcs 验证舷别只看射界是否为空，不按覆盖角度猜。
+// 场景：配置里单舷炮一侧射界为 [0,0]/[360,360]，双舷炮两侧都有角度。
+// 预期：空右射界→左舷，空左射界→右舷，两侧都有→双舷；失败意味着分舷展示会把左右舷搞反。
+// 覆盖：表驱动三种射界组合，直接调用 gunMountSide。
+func TestGunMountSideFromFiringArcs(t *testing.T) {
+	cases := []struct {
+		name  string
+		left  objUnit.FiringArc
+		right objUnit.FiringArc
+		want  weaponMountSide
+	}{
+		{"port", objUnit.FiringArc{Start: 180, End: 360}, objUnit.FiringArc{}, mountSidePort},
+		{"starboard", objUnit.FiringArc{}, objUnit.FiringArc{Start: 0, End: 180}, mountSideStarboard},
+		{"both", objUnit.FiringArc{Start: 200, End: 360}, objUnit.FiringArc{Start: 0, End: 160}, mountSideBoth},
+	}
+	for _, testCase := range cases {
+		gun := &objUnit.Gun{LeftFiringArc: testCase.left, RightFiringArc: testCase.right}
+		if got := gunMountSide(gun); got != testCase.want {
+			t.Fatalf("%s: side = %v, want %v", testCase.name, got, testCase.want)
+		}
+	}
+}
+
+// TestMissileMountsExposeRoleAndRounds 验证导弹按用途排序并显示弹仓余弹。
+// 场景：一艘舰同时有舰空导弹（弹仓 2 发、刚打空在整仓装填）与反潜导弹（8 发满仓待发）。
+// 预期：detail=true，舰空在前、反潜在后；舰空 rounds=0、未就绪，反潜 rounds=8、就绪；失败意味着导弹行仍被合并或余弹算错。
+// 覆盖：构造两座不同 AntiAircraft/AntiSubmarine 的 MissileLauncher，buildWeaponSnapshot 后断言 role/rounds/ready。
+func TestMissileMountsExposeRoleAndRounds(t *testing.T) {
+	if config.G == nil {
+		config.G = config.NewDefaultGameSettings()
+	}
+	ship := &objUnit.BattleShip{
+		Uid: "ship", Name: "long_beach", CurHP: 1,
+		Weapon: objUnit.ShipWeapon{
+			Missiles: []*objUnit.MissileLauncher{
+				{
+					Name: "US/Mk10/2/RIM-2D", BulletName: "US/MSL/1962/RIM-2D",
+					BulletCount: 2, AntiAircraft: true, ReloadStartTick: 100, ReloadTime: 15,
+				},
+				{
+					Name: "US/Mk16/8/ASROC", BulletName: "US/MSL/1961/ASROC",
+					BulletCount: 8, AntiSubmarine: true,
+				},
+			},
+		},
+	}
+	panel := New()
+	panel.buildWeaponSnapshot(panelTestState(ship), 130)
+
+	group := panel.weaponGroups[0]
+	if !group.detail || group.MountCount != 2 {
+		t.Fatalf("group = %+v, want 2 missile detail rows", group)
+	}
+	mounts := panel.weaponMounts[group.MountStart : group.MountStart+group.MountCount]
+	if mounts[0].role != missileRoleAntiAircraft || mounts[1].role != missileRoleAntiSubmarine {
+		t.Fatalf("roles = %v/%v, want AA then ASW", mounts[0].role, mounts[1].role)
+	}
+	if mounts[0].rounds != 0 || mounts[0].ready {
+		t.Fatalf("empty AA mount = %+v, want 0 rounds and reloading", mounts[0])
+	}
+	if mounts[1].rounds != 8 || !mounts[1].ready {
+		t.Fatalf("ASW mount = %+v, want 8/8 ready", mounts[1])
+	}
+}
+
+// TestMissileGroupAggregatesAmmoAndMarksEmptyMounts 验证导弹组汇总剩余弹量并把打空的发射架标成不可用。
+// 场景：一艘舰两座舰空导弹：一座弹库剩 4 发、本批已打 1 发（合计 5 发），另一座弹库为 0 且本批已打光。
+// 预期：group.Ammo=5、Ready=1/2；空弹发射架 empty=true、ready=false；失败意味着面板仍按无限弹显示或空弹仍算就绪。
+// 覆盖：两座 SpareAmmo/ShotCountBeforeReload 不同的 MissileLauncher，buildWeaponSnapshot 后断言聚合值与 mount 字段。
+func TestMissileGroupAggregatesAmmoAndMarksEmptyMounts(t *testing.T) {
+	if config.G == nil {
+		config.G = config.NewDefaultGameSettings()
+	}
+	ship := &objUnit.BattleShip{
+		Uid: "ship", Name: "long_beach", CurHP: 1,
+		Weapon: objUnit.ShipWeapon{
+			Missiles: []*objUnit.MissileLauncher{
+				{
+					Name: "US/Mk10/2/RIM-2D", BulletName: "US/MSL/1962/RIM-2D",
+					BulletCount: 2, AntiAircraft: true, SpareAmmo: 4, ShotCountBeforeReload: 1,
+				},
+				{
+					Name: "US/Mk10/2/RIM-2D", BulletName: "US/MSL/1962/RIM-2D",
+					BulletCount: 2, AntiAircraft: true, LatestFireTick: 100, ShotCountBeforeReload: 2,
+				},
+			},
+		},
+	}
+	panel := New()
+	panel.buildWeaponSnapshot(panelTestState(ship), 200)
+
+	group := panel.weaponGroups[0]
+	if group.Ammo != 5 || group.Ready != 1 || group.Equipped != 2 {
+		t.Fatalf("group = %+v, want 1/2 ready with ammo 5", group)
+	}
+	mounts := panel.weaponMounts[group.MountStart : group.MountStart+group.MountCount]
+	emptyMounts := 0
+	for _, mount := range mounts {
+		if mount.empty {
+			emptyMounts++
+			if mount.ready || mount.steps != 0 {
+				t.Fatalf("empty mount = %+v, want not ready and no progress", mount)
+			}
+		}
+	}
+	if emptyMounts != 1 {
+		t.Fatalf("empty mounts = %d, want 1", emptyMounts)
 	}
 }
 
@@ -127,36 +431,66 @@ func speedRowValue(t *testing.T, groups []infoGroup) string {
 	return ""
 }
 
-// TestWeaponRowsReportFiniteMissileAmmo 验证单位面板的导弹行会汇总有限备弹，
-// 并在弹库打空且没有装填计时时标记 Empty、把进度条压到 0。
-// 场景：单舰一座双联装导弹架，弹库剩 3 发（总 5 发）；随后弹库耗尽，发射架无弹可装。
-// 预期：有弹时 Ammo=6、Ready=1；空弹时 Ammo=0、Ready=0、Empty=true、Progress=0。
-// 覆盖：直接构造 MissileLauncher 的 SpareAmmo/ShotCountBeforeReload 两种状态，调用 weaponRows 断言聚合字段。
-func TestWeaponRowsReportFiniteMissileAmmo(t *testing.T) {
-	loaded := &objUnit.MissileLauncher{
-		BulletCount: 2, ReloadTime: 15, SpareAmmo: 4,
+// BenchmarkBuildWeaponSnapshot 量化逐炮位武器快照的每帧构建成本。
+// 数据在 Panel 上复用切片，目标是稳态下只有选中舰/武器类型列表的少量分配。
+func BenchmarkBuildWeaponSnapshot(b *testing.B) {
+	port := objUnit.FiringArc{Start: 180, End: 360}
+	star := objUnit.FiringArc{Start: 0, End: 180}
+	empty := objUnit.FiringArc{}
+	gun := func(pos float64, left, right objUnit.FiringArc) *objUnit.Gun {
+		return &objUnit.Gun{PosPercent: pos, LeftFiringArc: left, RightFiringArc: right, ReloadTime: 3}
 	}
 	ship := &objUnit.BattleShip{
-		Uid: "a", CurHP: 1,
-		Weapon: objUnit.ShipWeapon{Missiles: []*objUnit.MissileLauncher{loaded}},
+		Uid: "ship", Name: "bismarck", CurHP: 1,
+		Weapon: objUnit.ShipWeapon{
+			MainGuns: []*objUnit.Gun{
+				gun(0.55, port, star), gun(0.4, port, star), gun(-0.45, port, star), gun(-0.6, port, star),
+			},
+			AntiAircraftGuns: []*objUnit.Gun{
+				gun(0.1, port, star), gun(-0.1, port, star),
+			},
+			Missiles: []*objUnit.MissileLauncher{
+				{BulletName: "US/MSL/1962/RIM-2D", BulletCount: 2, AntiAircraft: true},
+				{BulletName: "US/MSL/1961/ASROC", BulletCount: 8, AntiSubmarine: true},
+			},
+		},
 	}
-	rows := weaponRows(panelTestState(ship), 0)
-	if len(rows) != 1 || rows[0].Type != objUnit.WeaponTypeMissile {
-		t.Fatalf("rows = %+v, want one missile row", rows)
+	for range 7 {
+		ship.Weapon.SecondaryGuns = append(
+			ship.Weapon.SecondaryGuns,
+			gun(0.2, port, empty), gun(0.2, empty, star),
+			gun(0.1, port, empty), gun(0.1, empty, star),
+			gun(0.0, port, empty), gun(0.0, empty, star),
+			gun(-0.1, port, empty), gun(-0.1, empty, star),
+			gun(-0.2, port, empty), gun(-0.2, empty, star),
+			gun(-0.3, port, empty), gun(-0.3, empty, star),
+			gun(-0.4, port, empty), gun(-0.4, empty, star),
+		)
 	}
-	if rows[0].Ammo != 6 || rows[0].Ready != 1 || rows[0].Empty {
-		t.Fatalf("loaded missile row = %+v, want ammo=6 ready=1 empty=false", rows[0])
+	ms := panelTestState(ship)
+	panel := New()
+	b.ReportAllocs()
+	b.ResetTimer()
+	for range b.N {
+		panel.buildWeaponSnapshot(ms, 10_000)
 	}
+}
 
-	empty := &objUnit.MissileLauncher{
-		BulletCount: 2, ReloadTime: 15, SpareAmmo: 0, ShotCountBeforeReload: 2,
+// BenchmarkRefreshWeaponSnapshotCached 验证同拍内重复刷新直接命中缓存。
+// 布局测量/命中/绘制同拍会多次调用刷新，缓存命中路径应接近零成本、零分配。
+func BenchmarkRefreshWeaponSnapshotCached(b *testing.B) {
+	ship := &objUnit.BattleShip{
+		Uid: "ship", Name: "bismarck", CurHP: 1,
+		Weapon: objUnit.ShipWeapon{
+			MainGuns: []*objUnit.Gun{{PosPercent: 0.5, ReloadTime: 3}},
+		},
 	}
-	ship = &objUnit.BattleShip{
-		Uid: "b", CurHP: 1,
-		Weapon: objUnit.ShipWeapon{Missiles: []*objUnit.MissileLauncher{empty}},
-	}
-	rows = weaponRows(panelTestState(ship), 0)
-	if rows[0].Ammo != 0 || rows[0].Ready != 0 || !rows[0].Empty || rows[0].Progress != 0 {
-		t.Fatalf("empty missile row = %+v, want ammo=0 ready=0 empty=true progress=0", rows[0])
+	ms := panelTestState(ship)
+	panel := New()
+	panel.refreshWeaponSnapshot(ms)
+	b.ReportAllocs()
+	b.ResetTimer()
+	for range b.N {
+		panel.refreshWeaponSnapshot(ms)
 	}
 }

@@ -645,6 +645,20 @@ other = "Торпеды"
 other = "Ракеты"
 [UnitPanelMissile]
 other = "Ракеты"
+[UnitPanelPort]
+other = "Лев"
+[UnitPanelStarboard]
+other = "Прав"
+[UnitPanelBothSides]
+other = "Оба"
+[UnitPanelMissileAA]
+other = "ЗРК"
+[UnitPanelMissileAS]
+other = "ПКР"
+[UnitPanelMissileASW]
+other = "ПЛО"
+[UnitPanelMissileMulti]
+other = "Унив"
 [UnitPanelAllowed]
 other = "Разрешено"
 [UnitPanelDisabled]

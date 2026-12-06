@@ -642,6 +642,20 @@ other = "鱼雷"
 other = "火箭炮"
 [UnitPanelMissile]
 other = "导弹"
+[UnitPanelPort]
+other = "左舷"
+[UnitPanelStarboard]
+other = "右舷"
+[UnitPanelBothSides]
+other = "双舷"
+[UnitPanelMissileAA]
+other = "舰空"
+[UnitPanelMissileAS]
+other = "反舰"
+[UnitPanelMissileASW]
+other = "反潜"
+[UnitPanelMissileMulti]
+other = "多能"
 [UnitPanelAllowed]
 other = "允许"
 [UnitPanelDisabled]
