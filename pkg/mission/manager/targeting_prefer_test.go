@@ -161,8 +161,9 @@ func TestUpdatePlaneAttackOrReturnReturnsPlaneWithoutPayload(t *testing.T) {
 
 // TestTakeOffFromBasePrefersOneSalvoKillableShip 验证机场起飞分配目标时同样优先一波可带走的残血舰。
 // 场景：机场 (50,50) 库存 1 架 500 伤害测试轰炸机；wounded 100/3000 在 (60,50)、healthy 9000/9000 在 (70,50)，队列 [healthy, wounded]。
-// 预期：takeOffFromBase 返回飞机且目标为 wounded，而不是游标在前的 healthy；伤害按基地可出机型的最大单机载弹估算。
-// 覆盖：maxGroupPayloadDamage(aircraft, TypeShip) 配合 oneSalvoKillablePrefer 注入 peekTargetUIDWhere，使用真实 Airfield/StockPlane。
+// 预期：takeOffFromBase 返回飞机且目标为 wounded，而不是游标在前的 healthy；伤害按基地可出机型的最大单机载弹估算；
+// 游标停在 wounded（下一架继续打同一目标），不会像旧实现那样每架飞机轮换目标。
+// 覆盖：maxGroupPayloadDamage(aircraft, TypeShip) 配合 oneSalvoKillablePrefer 注入 peekTargetUIDWhere，使用真实 Airfield/StockPlane，并断言 targetCursor 未推进。
 func TestTakeOffFromBasePrefersOneSalvoKillableShip(t *testing.T) {
 	oldSettings := config.G
 	config.G = config.NewDefaultGameSettings()
@@ -208,6 +209,10 @@ func TestTakeOffFromBasePrefersOneSalvoKillableShip(t *testing.T) {
 	if targetType != object.TypeShip || targetUID != "wounded" {
 		t.Fatalf("target = %q (%v), want wounded ship (killable in one salvo)", targetUID, targetType)
 	}
+	// 起飞后游标停在当前目标：同一基地应先把这一波打完，而不是每架飞机换一艘船。
+	if cursor := manager.targetCursor(af.Uid, object.TypeShip); cursor != 1 {
+		t.Fatalf("cursor = %d, want 1 (keep striking the current target)", cursor)
+	}
 }
 
 // TestNextTargetUIDForPlaneSkipsSurfaceTargetWithoutPayload 验证只剩反潜弹的飞机不会再接水面舰任务。
@@ -251,11 +256,11 @@ func TestNextTargetUIDForPlaneSkipsSurfaceTargetWithoutPayload(t *testing.T) {
 
 // TestShipTargetSlotsSpreadBombers 验证多架轰炸机不会全部堆向同一艘低血量敌舰。
 // 场景：测试轰炸机载弹 500；wounded 100 HP、transport 900 HP、bb 2000 HP，目标队列 [wounded, transport, bb]；
-// 连续为 6 架飞机调用 nextTargetUIDForPlane，并像真实分配链路一样同步累加 targetLoad.damage。
+// 连续为 6 架飞机调用 nextTargetUIDForPlane，并像真实分配链路一样同步累加 base 的 targetLoad.damage。
 // 预期：wounded 只分到 1 架（再派就超过 2×100=200 的预算）、transport 分到 3 架
 // （3×500=1500，未超过 2×900=1800）、bb 分到 2 架（受 6 架总数与游标轮转限制）；
 // 失败意味着对舰目标仍没有容量限制，或 oneSalvoKillablePrefer 会绕过预算继续把所有飞机导向 wounded。
-// 覆盖：targetHasSlotFor 的 TypeShip 分支、两倍残血预算与已分配伤害的累加，以及 prefer 与游标轮转的配合。
+// 覆盖：targetHasSlotFor 的 TypeShip 分支、单基地两倍残血预算与已分配伤害的累加，以及 prefer 与游标轮转的配合。
 func TestShipTargetSlotsSpreadBombers(t *testing.T) {
 	registerPreferTestBomber(t)
 	wounded := &objUnit.BattleShip{
@@ -303,7 +308,7 @@ func TestShipTargetSlotsSpreadBombers(t *testing.T) {
 		if !ok {
 			t.Fatalf("bomber %d got no target", i)
 		}
-		addAttackerLoad(loads, uid, payloadDamage(plane))
+		addAttackerLoad(loads, uid, "base", payloadDamage(plane))
 		counts[uid]++
 	}
 
@@ -337,8 +342,8 @@ func TestShipTargetSlotBudgetMatchesMissionTargets(t *testing.T) {
 		}}
 		loads := map[string]targetLoad{}
 		got := 0
-		for manager.targetHasSlotFor(object.TypeShip, ship.Uid, loads, 10000) {
-			addAttackerLoad(loads, ship.Uid, 10000)
+		for manager.targetHasSlotFor("base", object.TypeShip, ship.Uid, loads, 10000) {
+			addAttackerLoad(loads, ship.Uid, "base", 10000)
 			got++
 			if got > 1000 {
 				t.Fatalf("%s 名额计算没有收敛", tc.name)
@@ -363,12 +368,15 @@ func TestShipTargetSlotBudgetCapsAtTwiceRemainingHP(t *testing.T) {
 			},
 		},
 	}
-	loads := map[string]targetLoad{target.Uid: {planes: 3, damage: 1500}}
-	if !manager.targetHasSlotFor(object.TypeShip, target.Uid, loads, 500) {
+	loads := map[string]targetLoad{target.Uid: {
+		planes: 3, damage: 1500,
+		byBase: map[string]targetBaseLoad{"base": {planes: 3, damage: 1500}},
+	}}
+	if !manager.targetHasSlotFor("base", object.TypeShip, target.Uid, loads, 500) {
 		t.Fatal("1500+500=2000 正好两倍残血，应允许加派")
 	}
-	addAttackerLoad(loads, target.Uid, 500)
-	if manager.targetHasSlotFor(object.TypeShip, target.Uid, loads, 500) {
+	addAttackerLoad(loads, target.Uid, "base", 500)
+	if manager.targetHasSlotFor("base", object.TypeShip, target.Uid, loads, 500) {
 		t.Fatal("2000+500 超过两倍残血，不应继续加派")
 	}
 }
@@ -391,10 +399,10 @@ func TestShipTargetSlotsScaleWithTargetHP(t *testing.T) {
 	}
 	loads := map[string]targetLoad{}
 	for assigned := 0; assigned < 16; assigned++ {
-		if !manager.targetHasSlotFor(object.TypeShip, duck.Uid, loads, 1000) {
+		if !manager.targetHasSlotFor("base", object.TypeShip, duck.Uid, loads, 1000) {
 			t.Fatalf("assigned=%d 时高血量目标不再接受飞机", assigned)
 		}
-		addAttackerLoad(loads, duck.Uid, 1000)
+		addAttackerLoad(loads, duck.Uid, "base", 1000)
 	}
 }
 
@@ -402,7 +410,7 @@ func TestShipTargetSlotsScaleWithTargetHP(t *testing.T) {
 // 场景：2000 HP 目标已被 4 架各 100 伤害的飞机锁定（共 400 伤害），再派一架 500 载弹的飞机；
 // 旧的「架数 < HP/单机载弹」实现会因 4 >= 2000/500 拒绝，尽管 400+500 远未溢出。
 // 预期：targetHasSlotFor 返回 true；失败意味着混合载弹机群会被架数上限卡住，目标吃不满火力。
-// 覆盖：targetHasSlotFor 的 TypeShip 分支用 targetLoad.damage 与残血比较的路径。
+// 覆盖：targetHasSlotFor 的 TypeShip 分支用 byBase 中该基地的 damage 与残血比较的路径。
 func TestShipTargetSlotBudgetUsesCommittedDamage(t *testing.T) {
 	target := &objUnit.BattleShip{Uid: "target", CurHP: 2000, TotalHP: 2000}
 	manager := &MissionManager{
@@ -412,8 +420,69 @@ func TestShipTargetSlotBudgetUsesCommittedDamage(t *testing.T) {
 			},
 		},
 	}
-	loads := map[string]targetLoad{target.Uid: {planes: 4, damage: 400}}
-	if !manager.targetHasSlotFor(object.TypeShip, target.Uid, loads, 500) {
+	loads := map[string]targetLoad{target.Uid: {
+		planes: 4, damage: 400,
+		byBase: map[string]targetBaseLoad{"base": {planes: 4, damage: 400}},
+	}}
+	if !manager.targetHasSlotFor("base", object.TypeShip, target.Uid, loads, 500) {
 		t.Fatal("已分配 400 伤害、残血 2000 时，再派 500 载弹不应被拒绝")
+	}
+}
+
+// TestShipTargetSlotBudgetIsPerBase 验证一个基地占满自身预算后不会阻止其他基地继续向同一目标派机。
+// 场景：4000 HP 敌舰，base-a 已派 8 架共 8000 伤害（自身两倍残血预算用尽），base-b 尚未派机；
+// 全局已分配 8000 伤害仍低于四倍残血的全局硬上限 16000。
+// 预期：base-a 再加 1000 载弹被拒绝，base-b 的 1000 载弹仍被接受；失败意味着预算又变回全场共享，
+// 先起飞的航母会再次把后续航母饿死，出现甲板满载却全程不出动的现象。
+// 覆盖：targetHasSlotFor 的 TypeShip 分支中 byBase 基地预算，以及 shipAttackerGlobalOverkillFactor 全局兜底。
+func TestShipTargetSlotBudgetIsPerBase(t *testing.T) {
+	target := &objUnit.BattleShip{Uid: "target", CurHP: 4000, TotalHP: 4000}
+	manager := &MissionManager{
+		state: &state.MissionState{
+			Arena: state.MissionArenaState{
+				Ships: map[string]*objUnit.BattleShip{target.Uid: target},
+			},
+		},
+	}
+	loads := map[string]targetLoad{target.Uid: {
+		planes: 8, damage: 8000,
+		byBase: map[string]targetBaseLoad{"base-a": {planes: 8, damage: 8000}},
+	}}
+
+	if manager.targetHasSlotFor("base-a", object.TypeShip, target.Uid, loads, 1000) {
+		t.Fatal("base-a 已用尽两倍残血预算，不应继续加派")
+	}
+	if !manager.targetHasSlotFor("base-b", object.TypeShip, target.Uid, loads, 1000) {
+		t.Fatal("base-b 尚未派机，应能向同一目标派出自己的第一架")
+	}
+}
+
+// TestClampTargetingCursorsSeedsDistinctStarts 验证多个基地首次拿到目标计划时从队列不同位置起手。
+// 场景：3 个基地（UID a/b/c）共享同一份 [ship-0, ship-1, ship-2] 对舰队列，游标表为空。
+// 预期：三个基地的对舰游标分别为 0/1/2，失败会让所有航母第一波同时砸向第一艘敌舰。
+// 覆盖：clampTargetingCursors 对缺失游标的基地按排序后序号取模播种，同时保留已有游标的钳制路径。
+func TestClampTargetingCursorsSeedsDistinctStarts(t *testing.T) {
+	queue := []targeting.TargetRef{
+		{UID: "ship-0", TargetType: object.TypeShip},
+		{UID: "ship-1", TargetType: object.TypeShip},
+		{UID: "ship-2", TargetType: object.TypeShip},
+	}
+	manager := &MissionManager{
+		targetingPlan: targeting.Plan{
+			BaseQueues: map[string]map[object.Type][]targeting.TargetRef{
+				"a": {object.TypeShip: queue},
+				"b": {object.TypeShip: queue},
+				"c": {object.TypeShip: queue},
+			},
+		},
+		targetingCursors: map[string]map[object.Type]int{},
+	}
+
+	manager.clampTargetingCursors()
+
+	for idx, baseUID := range []string{"a", "b", "c"} {
+		if cursor := manager.targetCursor(baseUID, object.TypeShip); cursor != idx {
+			t.Fatalf("base %s cursor = %d, want %d", baseUID, cursor, idx)
+		}
 	}
 }

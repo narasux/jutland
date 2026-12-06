@@ -366,7 +366,7 @@ func (m *MissionManager) nextTargetUIDForPlane(plane *objUnit.Plane, loads map[s
 	targetType := plane.AttackObjType()
 	payload := payloadDamage(plane)
 	accept := func(uid string) bool {
-		if !m.targetHasSlotFor(targetType, uid, loads, payload) ||
+		if !m.targetHasSlotFor(plane.BelongShip, targetType, uid, loads, payload) ||
 			!m.targetReachableByPlane(plane, uid, targetType) {
 			return false
 		}
@@ -392,19 +392,28 @@ func (m *MissionManager) nextTargetUIDForPlane(plane *objUnit.Plane, loads map[s
 
 // targetLoad 记录一个目标当前已分配的火力。
 // 空中目标只关心 planes 是否已达 maxAirAttackersPerTarget；
-// 对舰目标用 damage 判断再派一架会不会超过两倍残血预算。
+// 对舰目标同时按基地累计 damage：每艘航母/机场拥有自己的出击预算，
+// 先起飞的基地占满全局额度后，后面的航母仍能派出自己的攻击波。
 type targetLoad struct {
+	planes int
+	damage float64
+	byBase map[string]targetBaseLoad
+}
+
+// targetBaseLoad 是一个基地对同一目标已承诺的架数与理论载弹伤害。
+type targetBaseLoad struct {
 	planes int
 	damage float64
 }
 
 // targetHasSlotFor 判断这个目标还能不能再分给一架飞机。
 // 空中目标用固定名额，避免迷雾下整个 CAP 围殴一两架可见敌机；
-// 对舰目标按「残血 / 已分配伤害」判断：飞机可能被击落、投弹可能 miss，
-// 所以允许理论伤害堆到目标当前 HP 的 shipAttackerOverkillFactor 倍，
-// 超过就不再派机，优先去别的目标或返航。至少放行第一架，避免残血目标无人收尾。
+// 对舰目标按基地独立预算：每个基地允许把理论伤害堆到目标当前 HP 的
+// shipAttackerOverkillFactor 倍（飞机可能被击落、投弹可能 miss）；
+// 多个基地同时集火时再用全局 shipAttackerGlobalOverkillFactor 兜底。
+// 任何基地对空目标的第一架都放行，避免残血目标无人收尾。
 func (m *MissionManager) targetHasSlotFor(
-	targetType object.Type, uid string, loads map[string]targetLoad, payload float64,
+	baseUID string, targetType object.Type, uid string, loads map[string]targetLoad, payload float64,
 ) bool {
 	if loads == nil {
 		return true
@@ -426,8 +435,17 @@ func (m *MissionManager) targetHasSlotFor(
 		if payload <= 0 {
 			return false
 		}
-		// 已分配伤害 + 这架飞机的载弹不超过两倍残血，才继续加派。
-		return load.damage+payload <= target.CurHP*shipAttackerOverkillFactor
+		baseLoad := load.byBase[baseUID]
+		// 每个基地的第一架不受其他基地的预算影响，避免先起飞的航母把后续航母饿死。
+		if baseLoad.planes == 0 {
+			return load.damage+payload <= target.CurHP*shipAttackerGlobalOverkillFactor
+		}
+		// 每个基地按自己的两倍残血预算判断，不吃其他基地的额度。
+		if baseLoad.damage+payload > target.CurHP*shipAttackerOverkillFactor {
+			return false
+		}
+		// 多个基地同时集火时，全局理论伤害不超过四倍残血。
+		return load.damage+payload <= target.CurHP*shipAttackerGlobalOverkillFactor
 	default:
 		return true
 	}
@@ -572,13 +590,39 @@ func (m *MissionManager) advanceTargetCursor(baseUID string, targetType object.T
 	m.markTargetingDirty()
 }
 
-// clampTargetingCursors 在新计划到达后把旧游标限制到新队列范围内。
+// clampTargetingCursors 在新计划到达后把旧游标限制到新队列范围内，
+// 并给还没有游标的基地设置稳定错开的起始位置，避免所有航母同时把第一波
+// 砸向队列第一艘船、后面的航母因目标预算被占满而一架都派不出去。
 func (m *MissionManager) clampTargetingCursors() {
-	for baseUID, byType := range m.targetingCursors {
-		for targetType, cursor := range byType {
-			queue := m.targetingPlan.BaseQueues[baseUID][targetType]
+	if m.targetingCursors == nil {
+		m.targetingCursors = map[string]map[object.Type]int{}
+	}
+	baseUIDs := make([]string, 0, len(m.targetingPlan.BaseQueues))
+	for baseUID := range m.targetingPlan.BaseQueues {
+		baseUIDs = append(baseUIDs, baseUID)
+	}
+	if len(m.targetingPlan.BaseRank) > 0 {
+		sort.SliceStable(baseUIDs, func(i, j int) bool {
+			return m.targetingPlan.BaseRank[baseUIDs[i]] < m.targetingPlan.BaseRank[baseUIDs[j]]
+		})
+	} else {
+		// 手工构造 Plan 的测试/旧计划没有 BaseRank，退回 UID 排序。
+		sort.Strings(baseUIDs)
+	}
+	for baseIdx, baseUID := range baseUIDs {
+		byType := m.targetingCursors[baseUID]
+		if byType == nil {
+			byType = map[object.Type]int{}
+			m.targetingCursors[baseUID] = byType
+		}
+		for targetType, queue := range m.targetingPlan.BaseQueues[baseUID] {
 			if len(queue) == 0 {
 				byType[targetType] = 0
+				continue
+			}
+			cursor, exists := byType[targetType]
+			if !exists {
+				byType[targetType] = baseIdx % len(queue)
 				continue
 			}
 			byType[targetType] = cursor % len(queue)
@@ -634,7 +678,7 @@ func (m *MissionManager) takeOffFromBase(
 			prefer = m.oneSalvoKillablePrefer(payload)
 		}
 		targetUID, ok := m.peekTargetUIDWhere(baseUID, targetType, func(uid string) bool {
-			if !m.targetHasSlotFor(targetType, uid, loads, payload) {
+			if !m.targetHasSlotFor(baseUID, targetType, uid, loads, payload) {
 				return false
 			}
 			distance, exists := m.targetDistanceFrom(base.BasePos(), uid, targetType)
@@ -661,8 +705,10 @@ func (m *MissionManager) takeOffFromBase(
 		if plane == nil {
 			continue
 		}
-		m.advanceTargetCursor(baseUID, targetType, m.targetCursor(baseUID, targetType))
+		// 不推进游标：同一基地连续出击时先打完当前目标，形成成规模的攻击波；
+		// 目标预算满后 peekTargetUIDWhere 会自动跳到队列中的下一个目标。
 		m.takeoffTypeCursors[baseUID] = (idx + 1) % len(targetTypes)
+		m.markTargetingDirty()
 		return plane, targetType, targetUID, true
 	}
 	return nil, object.TypeNone, "", false
