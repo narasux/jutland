@@ -428,31 +428,10 @@ func (b *Bullet) SplashdownTerminalTorpedo() bool {
 	return true
 }
 
-// TerminalTorpedoDrawScale 返回末端鱼雷本体的额外绘制倍率。
-// 324mm 这类细雷的通用贴图只有 1px 宽，默认缩放下几乎不可见；
-// 入水后至少按 terminalTorpedoMinBodyWidth 像素宽绘制。未入水返回 1。
-func (b *Bullet) TerminalTorpedoDrawScale() float64 {
-	if !b.terminalTorpedoEntered {
-		return 1
-	}
-	width := GetImgOf(b).Bounds().Dx()
-	if width <= 0 {
-		return 1
-	}
-	return max(1, terminalTorpedoMinBodyWidth/float64(width))
-}
-
 const (
 	// 炮弹和鱼雷大约每飞过半个地图格留一个尾迹点，一拍最多一个。
 	trailSampleDistance = 0.5
 	rocketTrailInterval = 3
-	// terminalTorpedoMinBodyWidth 末端鱼雷本体的最小绘制宽度（像素）。
-	// 324mm 通用鱼雷贴图只有 1px 宽，默认缩放下几乎看不见。
-	terminalTorpedoMinBodyWidth = 2.0
-	// terminalTorpedoWakeSize 末端鱼雷白色尾迹的最小宽度（像素）。
-	// 尾迹宽度同时决定尾迹生命值，1px 宽的尾迹只有 8 拍生命、alpha 不足 4%，
-	// 默认缩放下等于没有；至少按 4px 绘制才能看见一条浅浅的水下航迹。
-	terminalTorpedoWakeSize = 4.0
 )
 
 // GenTrails 生成尾流
@@ -483,16 +462,10 @@ func (b *Bullet) GenTrails() []*trail.Trail {
 
 	// 不同类型的尾流特性不同
 	diffusionRate, multipleSizeAsLife, lifeReductionRate := 0.1, 7.0, 2.0
-	size := float64(GetImgWidth(b.Name, b.Type, b.Diameter))
 	if b.Type == TypeTorpedo {
 		diffusionRate, multipleSizeAsLife, lifeReductionRate = 0.5, 8.0, 3.0
-		// 末端鱼雷入水后在水下航行，只能靠白色航迹标出位置：
-		// 324mm 贴图太细，按贴图宽度算出的尾迹几乎不可见，单独加宽并延长。
-		if b.terminalTorpedoEntered {
-			size = max(size, terminalTorpedoWakeSize)
-			multipleSizeAsLife = 12.0
-		}
 	}
+	size := float64(GetImgWidth(b.Name, b.Type, b.Diameter))
 	return []*trail.Trail{
 		trail.New(
 			b.CurPos, textureImg.TrailShapeRect,

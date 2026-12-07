@@ -81,10 +81,20 @@ func init() {
 		if err != nil {
 			log.Fatalf("missing %s: %s", path, err)
 		}
-		// 缩放到原图的 1/4
+		// 鱼雷贴图缓存尺寸沿用原图的 1/5。324mm 原图只有 9px 宽，/5 后只剩 1px，
+		// 鱼雷本体和按宽度推导的尾迹都会消失；对这类过细贴图改为按至少 3px 宽等比缩放，
+		// 其余鱼雷保持原尺寸。
 		opts := &ebiten.DrawImageOptions{Filter: ebiten.FilterLinear}
 		opts.GeoM.Scale(0.25, 0.25)
-		zoomImg := ebiten.NewImage(img.Bounds().Dx()/5, img.Bounds().Dy()/5)
+		width, height := img.Bounds().Dx()/5, img.Bounds().Dy()/5
+		if width < 3 {
+			scale := 3.0 / float64(img.Bounds().Dx())
+			opts.GeoM.Reset()
+			opts.GeoM.Scale(scale, scale)
+			width = 3
+			height = max(1, int(float64(img.Bounds().Dy())*scale))
+		}
+		zoomImg := ebiten.NewImage(width, height)
 		zoomImg.DrawImage(img, opts)
 		torpedoes[diameter] = zoomImg
 	}
