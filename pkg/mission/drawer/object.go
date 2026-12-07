@@ -1281,9 +1281,6 @@ func (d *Drawer) drawShotBullets(screen *ebiten.Image, ms *state.MissionState) {
 		}
 
 		img := objBullet.GetImgOf(b)
-		// 末端鱼雷的 324mm 通用贴图只有 1px 宽，按原始尺寸绘制会直接消失；
-		// 入水后按至少 2px 宽绘制。其他弹药倍率为 1，行为不变。
-		drawScale := ms.ZoomScale() * b.TerminalTorpedoDrawScale()
 
 		rotation := b.Rotation
 		offsetX, offsetY := 0.0, 0.0
@@ -1293,7 +1290,7 @@ func (d *Drawer) drawShotBullets(screen *ebiten.Image, ms *state.MissionState) {
 			if ratio := b.MissileBodyRatio(); ratio < 1 {
 				fullH := float64(img.Bounds().Dy())
 				img = b.MissileBodyImg()
-				shift := fullH * (1 - ratio) * drawScale / 2
+				shift := fullH * (1 - ratio) * ms.ZoomScale() / 2
 				offsetX += shift * math.Sin(rotation*math.Pi/180)
 				offsetY -= shift * math.Cos(rotation*math.Pi/180)
 			}
@@ -1303,11 +1300,11 @@ func (d *Drawer) drawShotBullets(screen *ebiten.Image, ms *state.MissionState) {
 		// 修复：将中心向射击方向前移 h/2，使图片尾部对齐弹丸，
 		// 光束仅向射击正方向延伸。
 		if b.Type == objBullet.TypeLaser {
-			halfH := float64(img.Bounds().Dy()) * drawScale / 2.0
+			halfH := float64(img.Bounds().Dy()) * ms.ZoomScale() / 2.0
 			offsetX = halfH * math.Sin(rotation*math.Pi/180)
 			offsetY = -halfH * math.Cos(rotation*math.Pi/180)
 		}
 		x, y := ms.CameraPosToScreen(b.CurPos)
-		drawImageCentered(screen, img, x+offsetX, y+offsetY, rotation, drawScale)
+		drawImageCentered(screen, img, x+offsetX, y+offsetY, rotation, ms.ZoomScale())
 	}
 }
