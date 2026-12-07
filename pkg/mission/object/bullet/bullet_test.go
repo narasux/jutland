@@ -496,10 +496,11 @@ func TestMissileBoosterJettisonByDistance(t *testing.T) {
 // 先推进到抛离点，再调用 SplashdownTerminalTorpedo。
 // 预期：分离前调用返回 false 且仍是导弹；分离后首次返回 true，Type 变成 torpedo、Diameter=324、
 // PenetrationMM=486、Sections=nil、Fuel=0、Guidance 切到鱼雷模板的 turnRate，CanHitSubmerged 仍为 true；
-// 再次调用返回 false，不会重复入水；入水后 GenTrails 生成白色矩形鱼雷尾迹。
-// 失败意味着 ASROC 分离后仍按导弹飞完剩余航程，或入水转换重复触发、尾迹仍是导弹尾焰。
+// 再次调用返回 false，不会重复入水；入水后 GenTrails 生成白色矩形鱼雷尾迹，
+// 尾迹至少 4px 宽、48 拍生命，本体绘制倍率至少 2（324mm 贴图只有 1px 宽）。
+// 失败意味着 ASROC 分离后仍按导弹飞完剩余航程，或入水转换重复触发、尾迹/本体仍然不可见。
 // 覆盖：BoosterJettisoned 门槛、terminalTorpedoEntered 去重、模板 Type/Diameter/Guidance 复制、
-// 鱼雷口径穿深折算、TypeTorpedo 的白色尾迹分支。
+// 鱼雷口径穿深折算、TypeTorpedo 的白色尾迹分支与末端鱼雷可见性下限。
 func TestASROCTerminalTorpedoEntersWaterAfterBoosterJettison(t *testing.T) {
 	const terminalName = "test/terminal-torpedo"
 	oldTorpedo, hadTorpedo := Map[terminalName]
@@ -534,6 +535,7 @@ func TestASROCTerminalTorpedoEntersWaterAfterBoosterJettison(t *testing.T) {
 		bt.Forward()
 	}
 	assert.Equal(t, TypeMissile, bt.Type)
+	assert.Equal(t, 1.0, bt.TerminalTorpedoDrawScale())
 	assert.True(t, bt.SplashdownTerminalTorpedo())
 	assert.Equal(t, TypeTorpedo, bt.Type)
 	assert.Equal(t, 324, bt.Diameter)
@@ -545,9 +547,11 @@ func TestASROCTerminalTorpedoEntersWaterAfterBoosterJettison(t *testing.T) {
 	require.NotNil(t, bt.Guidance)
 	assert.Equal(t, 150.0, bt.Guidance.TurnRate)
 	assert.True(t, bt.CanHitSubmerged())
+	assert.Equal(t, 2.0, bt.TerminalTorpedoDrawScale())
 	assert.False(t, bt.SplashdownTerminalTorpedo(), "terminal torpedo must enter water only once")
 
 	// 入水后走 TypeTorpedo 的尾迹分支：白色（Color=nil）矩形水痕，而不是导弹尾焰。
+	// 324mm 贴图只有 1px 宽，尾迹必须加宽、延长，默认缩放下才不会消失。
 	bt.ForwardAge = 11
 	bt.Speed = 0.5
 	bt.trailCarry = 0
@@ -555,6 +559,8 @@ func TestASROCTerminalTorpedoEntersWaterAfterBoosterJettison(t *testing.T) {
 	require.Len(t, trails, 1)
 	assert.Equal(t, textureImg.TrailShapeRect, trails[0].Shape)
 	assert.Nil(t, trails[0].Color)
+	assert.GreaterOrEqual(t, trails[0].CurSize, terminalTorpedoWakeSize)
+	assert.GreaterOrEqual(t, trails[0].CurLife, terminalTorpedoWakeSize*12)
 }
 
 // TestBoosterFallsAlongHeading 验证被抛离的助推段沿抛出方向直线减速坠海，不再持续转向。
