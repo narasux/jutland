@@ -168,6 +168,9 @@ type Bullet struct {
 	// Sections 弹体分段（弹头→弹尾的长度比例，和应为 1）；例如 [0.5, 0.5]
 	// 表示前段续航弹体、后段助推器。为空表示整弹飞行、不做分离；目前只支持两段。
 	Sections []float64 `json:"sections"`
+	// TerminalTorpedo 反潜导弹助推段分离后入水变成的鱼雷弹药名（如 ASROC -> 324mm 反潜鱼雷）。
+	// 为空表示分离后仍按导弹飞行；非空时分离后的前段会切换成该鱼雷的类型、口径与贴图。
+	TerminalTorpedo string `json:"terminalTorpedo"`
 	// Fuel 导弹剩余燃料（拍）；<=0 表示旧弹药/不限制燃料。
 	// 直飞每拍消耗 1，转弯按转角额外消耗；耗尽后不再制导，只惯性飞行到寿命结束。
 	Fuel float64 `json:"-"`
@@ -192,6 +195,8 @@ type Bullet struct {
 	JettisonDistance float64 `json:"-"`
 	// boosterSpawned 助推段是否已经生成到战场，保证只抛一次
 	boosterSpawned bool
+	// terminalTorpedoEntered 末端鱼雷是否已经入水，保证转换与水花只发生一次
+	terminalTorpedoEntered bool
 }
 
 // CanHitSubmerged 能否命中完全下潜的潜艇。
@@ -391,6 +396,36 @@ func (b *Bullet) MissileBodyImg() *ebiten.Image {
 		return img
 	}
 	return sub
+}
+
+// SplashdownTerminalTorpedo 把刚抛离助推段的反潜导弹前段转成普通鱼雷。
+// 返回 true 表示本拍刚入水，管理端据此生成入水水花；同一发弹只会转换一次。
+func (b *Bullet) SplashdownTerminalTorpedo() bool {
+	if b.terminalTorpedoEntered || b.TerminalTorpedo == "" ||
+		b.Type != TypeMissile || !b.AntiSubmarine || !b.BoosterJettisoned() {
+		return false
+	}
+	tpl, ok := Map[b.TerminalTorpedo]
+	if !ok || tpl == nil || tpl.Type != TypeTorpedo {
+		return false
+	}
+
+	b.terminalTorpedoEntered = true
+	b.Type = tpl.Type
+	b.Diameter = tpl.Diameter
+	// 入水后按鱼雷口径折算穿深，与普通鱼雷一致。
+	b.PenetrationMM = float64(b.Diameter) * 1.5
+	// 入水后按鱼雷模板的转向能力追踪；模板没写制导时保留导弹段的制导，
+	// 避免末端鱼雷退化成直航雷。
+	if tpl.Guidance != nil {
+		b.Guidance = tpl.Guidance
+	}
+	// 入水后不再有火箭加速与助推段；燃料逻辑也切回普通鱼雷（不受燃料限制）。
+	b.accel = 0
+	b.MaxSpeed = b.Speed
+	b.Fuel = 0
+	b.Sections = nil
+	return true
 }
 
 const (

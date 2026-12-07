@@ -200,6 +200,11 @@ PYTHONPYCACHEPREFIX=/tmp/jutland_pycache python3 -m py_compile \
     // 不写 sections 表示整弹飞行。
     // 分离点用 `make missile-marker` 在贴图上标记后自动生成，不要目测填写。
     // sections: [0.5, 0.5]
+    // 末端鱼雷（可选，仅分体反潜导弹）：助推段分离后前段入水，切换成这里引用的鱼雷。
+    // 引用必须是 bullets.json5 中 type=torpedo、antiSubmarine=true 的弹药；
+    // 入水后使用该鱼雷的贴图、口径、穿深与转向能力，按普通反潜鱼雷继续追踪目标，
+    // 不再按导弹飞完剩余航程。例如 ASROC 引用 324mm Mk44。
+    // terminalTorpedo: "US/TB/324/1957/Mk44"
   }
 ]
 ```
@@ -427,7 +432,7 @@ name: "US/MSL/1961/ASROC"
 - 没有齐射 / 散布 / 分组的概念；命中与追踪由弹药自身的 `guidance` 决定。
 - 反舰导弹需要把 `antiShip` 设为 true，并在 `bullets.json5` 里使用 `type: "missile"`。
 - 防空导弹只打飞机；反潜导弹只打潜艇；没有对应目标时发射装置不会开火。
-- ASROC 和 RAT 用末端鱼雷自导的追踪近似；目标在射界外时仍受发射架射界限制。
+- ASROC 的助推段分离后前段鱼雷入水，按普通反潜鱼雷继续追踪；RAT 仍用末端鱼雷自导的追踪近似。目标在射界外时仍受发射架射界限制。
 - 射界限制的是发射架而不是导弹：目标在射界外时，导弹朝最近射界边缘出管，离架后再转向目标；转弯会额外消耗燃料，燃料耗尽后不再制导。
 
 ## 飞机火箭发射器配置（plane_rocket_launchers.json5）
