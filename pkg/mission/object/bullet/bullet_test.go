@@ -490,6 +490,73 @@ func TestMissileBoosterJettisonByDistance(t *testing.T) {
 	assert.Equal(t, bt.BelongPlayer, booster.BelongPlayer)
 }
 
+// TestASROCTerminalTorpedoEntersWaterAfterBoosterJettison 验证 ASROC 助推段分离后前段鱼雷入水变成普通鱼雷。
+// 场景：注册一个 324mm 反潜鱼雷模板，构造 ASROC 导弹：TypeMissile、AntiSubmarine、
+// Sections [0.662,0.338]、JettisonDistance=0.5、Speed=0.25、TerminalTorpedo=模板名、Fuel=100；
+// 先推进到抛离点，再调用 SplashdownTerminalTorpedo。
+// 预期：分离前调用返回 false 且仍是导弹；分离后首次返回 true，Type 变成 torpedo、Diameter=324、
+// PenetrationMM=486、Sections=nil、Fuel=0、Guidance 切到鱼雷模板的 turnRate，CanHitSubmerged 仍为 true；
+// 再次调用返回 false，不会重复入水；入水后 GenTrails 生成白色矩形鱼雷尾迹。
+// 失败意味着 ASROC 分离后仍按导弹飞完剩余航程，或入水转换重复触发、尾迹仍是导弹尾焰。
+// 覆盖：BoosterJettisoned 门槛、terminalTorpedoEntered 去重、模板 Type/Diameter/Guidance 复制、
+// 鱼雷口径穿深折算、TypeTorpedo 的白色尾迹分支。
+func TestASROCTerminalTorpedoEntersWaterAfterBoosterJettison(t *testing.T) {
+	const terminalName = "test/terminal-torpedo"
+	oldTorpedo, hadTorpedo := Map[terminalName]
+	Map[terminalName] = &Bullet{
+		Name: terminalName, Type: TypeTorpedo, Diameter: 324, AntiSubmarine: true,
+		Guidance: &Guidance{Mode: GuidanceModePursuit, TurnRate: 150},
+	}
+	t.Cleanup(func() {
+		if hadTorpedo {
+			Map[terminalName] = oldTorpedo
+		} else {
+			delete(Map, terminalName)
+		}
+	})
+
+	bt := &Bullet{
+		Name:             "US/MSL/1961/ASROC",
+		Type:             TypeMissile,
+		AntiSubmarine:    true,
+		Sections:         []float64{0.662, 0.338},
+		JettisonDistance: 0.5,
+		Speed:            0.25,
+		MaxSpeed:         0.25,
+		Fuel:             100,
+		Life:             100,
+		TerminalTorpedo:  terminalName,
+		CurPos:           objPos.NewR(0, 0),
+	}
+
+	for !bt.BoosterJettisoned() {
+		assert.False(t, bt.SplashdownTerminalTorpedo(), "must not splash down before booster separation")
+		bt.Forward()
+	}
+	assert.Equal(t, TypeMissile, bt.Type)
+	assert.True(t, bt.SplashdownTerminalTorpedo())
+	assert.Equal(t, TypeTorpedo, bt.Type)
+	assert.Equal(t, 324, bt.Diameter)
+	assert.InDelta(t, 324*1.5, bt.PenetrationMM, 1e-9)
+	assert.Nil(t, bt.Sections)
+	assert.Zero(t, bt.Fuel)
+	assert.Zero(t, bt.accel)
+	assert.InDelta(t, bt.Speed, bt.MaxSpeed, 1e-9)
+	require.NotNil(t, bt.Guidance)
+	assert.Equal(t, 150.0, bt.Guidance.TurnRate)
+	assert.True(t, bt.CanHitSubmerged())
+	assert.False(t, bt.SplashdownTerminalTorpedo(), "terminal torpedo must enter water only once")
+
+	// 入水后走 TypeTorpedo 的尾迹分支：白色（Color=nil）矩形水痕，而不是导弹尾焰。
+	bt.ForwardAge = 11
+	bt.Speed = 0.5
+	bt.trailCarry = 0
+	trails := bt.GenTrails()
+	require.Len(t, trails, 1)
+	assert.Equal(t, textureImg.TrailShapeRect, trails[0].Shape)
+	assert.Nil(t, trails[0].Color)
+}
+
 // TestBoosterFallsAlongHeading 验证被抛离的助推段沿抛出方向直线减速坠海，不再持续转向。
 // 场景：朝正东（Rotation=90）、速度 0.25 格/拍、Life=2 的助推段推进两拍。
 // 预期：第一拍后 Life=1、速度衰减为 0.25*boosterDrag、朝向保持 90°、x 前进且 y 不变；

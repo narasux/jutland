@@ -449,9 +449,10 @@ func TestMissileFallOnWaterSpawnsSplash(t *testing.T) {
 	}
 }
 
-// TestASROCMissileHitSubmarineSpawnsSplash 验证反潜导弹命中潜艇时在潜艇位置生成海面水花。
-// 场景：ASROC 命中后 HitObjType 被结算成 TypeShip，旧逻辑把所有导弹对舰命中都当成
-// 「目标自身爆炸」直接返回 false，导致潜艇只掉血、海面没有任何入水效果。
+// TestASROCMissileHitSubmarineSpawnsSplash 验证未分离的反潜导弹命中潜艇时在潜艇位置生成海面水花。
+// 场景：ASROC 在助推段分离前（近距离射击）直接命中潜艇，HitObjType 被结算成 TypeShip；
+// 旧逻辑把所有导弹对舰命中都当成「目标自身爆炸」直接返回 false，导致潜艇只掉血、海面没有任何入水效果。
+// 分离后的前段已经转成 TypeTorpedo，命中时走鱼雷水柱分支，不会进入本分支。
 // 预期：TypeMissile + AntiSubmarine + TypeShip 返回 KindSplash、scale=asrocSplashCells、
 // life=asrocSplashLife；普通防空导弹对舰命中仍不重复生成特效。
 // 覆盖：hitEffect 的反潜导弹对潜分支与普通导弹对舰默认分支。

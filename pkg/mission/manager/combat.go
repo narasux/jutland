@@ -1219,6 +1219,10 @@ func (m *MissionManager) updateShotBullets() {
 		if booster := bt.TakeJettisonedBooster(); booster != nil {
 			m.state.Arena.Boosters = append(m.state.Arena.Boosters, booster)
 		}
+		// 反潜导弹的助推段分离后，前段鱼雷入水，按普通反潜鱼雷继续追踪目标。
+		if bt.SplashdownTerminalTorpedo() {
+			m.spawnTorpedoEntrySplash(bt)
+		}
 	}
 	m.rebuildCombatBuckets()
 
@@ -1604,6 +1608,24 @@ func (m *MissionManager) updateShotBullets() {
 	}
 }
 
+// spawnTorpedoEntrySplash 在反潜导弹的末端鱼雷入水点补一圈海面水花。
+// 与命中特效一样受 DisplayHitEffects 控制；落在陆地时改画尘土。
+func (m *MissionManager) spawnTorpedoEntrySplash(bt *objBullet.Bullet) {
+	if !m.state.UI.GameOpts.DisplayHitEffects {
+		return
+	}
+	kind := objExplosion.KindSplash
+	if mapCfg := m.state.Core.MissionMD.MapCfg; mapCfg != nil &&
+		mapCfg.Map.IsLand(bt.CurPos.MX, bt.CurPos.MY) {
+		kind = objExplosion.KindDust
+	}
+	m.effectSeq++
+	m.state.Arena.Explosions = append(m.state.Arena.Explosions, objExplosion.NewHitEffect(
+		kind, bt.CurPos.Copy(), bt.Rotation,
+		asrocSplashCells, asrocSplashLife, m.effectSeq, bt.BelongPlayer,
+	))
+}
+
 // guideBullet 推进制导弹药的纯追踪：把弹头转向目标当前位置。
 // 目标被击沉 / 移除后保留最后一次已知位置，弹药继续朝该点飞行直到寿命结束。
 func (m *MissionManager) guideBullet(bt *objBullet.Bullet) {
@@ -1742,7 +1764,8 @@ const (
 	// 导弹燃料耗尽 / 脱靶落水：弹体大，水花要明显大于普通炮弹
 	missileSplashCells = 0.9
 	missileSplashLife  = 50
-	// ASROC 命中水下潜艇：弹体入水，海面水花要比普通脱靶导弹更大
+	// ASROC 弹体入水：助推段分离后鱼雷入水、近距离未分离直接命中潜艇，
+	// 海面水花都要比普通脱靶导弹更大
 	asrocSplashCells = 1.1
 	asrocSplashLife  = 55
 	// 撞击命中：整舰动能冲击，闪光要明显大于普通大口径炮弹
@@ -1831,8 +1854,9 @@ func hitEffect(bt *objBullet.Bullet) (objExplosion.Kind, float64, int, bool) {
 	// 导弹燃料耗尽后落水 / 落陆：补一个明显的弹体入水水花 / 尘土。
 	// 对舰 / 对空命中仍由目标自身的爆炸或空爆效果表现，避免重复叠特效。
 	if bt.Type == objBullet.TypeMissile {
-		// 反潜导弹命中潜艇时弹体已经入水：在潜艇位置补一圈海面水花，
-		// 不能走普通对舰命中的「无特效」分支。
+		// 反潜导弹在助推段分离前就命中潜艇（近距离射击）：弹体入水，
+		// 在潜艇位置补一圈海面水花。分离后的前段已经转成 TypeTorpedo，
+		// 走下面的鱼雷水柱分支。
 		if bt.AntiSubmarine && bt.HitObjType == object.TypeShip {
 			return objExplosion.KindSplash, asrocSplashCells, asrocSplashLife, true
 		}

@@ -90,6 +90,10 @@ func initBulletMap() {
 		validateMissileAcceleration(b)
 		objBullet.Map[b.Name] = &b
 	}
+	// 末端鱼雷引用可能指向文件里靠后定义的弹药，全部装入 Map 后再校验。
+	for _, b := range bullets {
+		validateTerminalTorpedo(b)
+	}
 	log.Println("bullets data loaded from json5 file")
 }
 
@@ -140,6 +144,36 @@ func validateMissileSections(b objBullet.Bullet) {
 	}
 	if math.Abs(sum-1) > 0.01 {
 		log.Fatalf("bullet %q section ratios must sum to 1, got %v", b.Name, b.Sections)
+	}
+}
+
+// validateTerminalTorpedo 启动期校验反潜导弹的末端鱼雷：只有分体反潜导弹能配置，
+// 且引用必须是存在、有贴图的反潜鱼雷。配错会让 ASROC 分离后画红块或继续按导弹结算。
+func validateTerminalTorpedo(b objBullet.Bullet) {
+	if b.TerminalTorpedo == "" {
+		return
+	}
+	if b.Type != objBullet.TypeMissile || !b.AntiSubmarine {
+		log.Fatalf("bullet %q has terminalTorpedo but is not an anti-submarine missile", b.Name)
+	}
+	if len(b.Sections) != 2 {
+		log.Fatalf("bullet %q has terminalTorpedo but no two-stage sections", b.Name)
+	}
+	tpl, ok := objBullet.Map[b.TerminalTorpedo]
+	if !ok || tpl == nil {
+		log.Fatalf("bullet %q terminalTorpedo %q not found", b.Name, b.TerminalTorpedo)
+	}
+	if tpl.Type != objBullet.TypeTorpedo || !tpl.AntiSubmarine {
+		log.Fatalf(
+			"bullet %q terminalTorpedo %q must be an anti-submarine torpedo",
+			b.Name, b.TerminalTorpedo,
+		)
+	}
+	if bulletImg.GetTorpedo(tpl.Diameter) == bulletImg.NotFount {
+		log.Fatalf(
+			"terminal torpedo %q missing sprite bullets/torpedoes/%d.png",
+			b.TerminalTorpedo, tpl.Diameter,
+		)
 	}
 }
 

@@ -479,7 +479,7 @@ func (s *BattleShip) FireAt(targets FireTargets) (shotBullets []*objBullet.Bulle
 			shotBullets = append(shotBullets, gun.Fire(s, antiAircraftTarget)...)
 		}
 	}
-	// 反潜导弹单独打潜艇；ASROC 是无制导弹道弹，不参与上面的对空目标分配。
+	// 反潜导弹单独打潜艇；ASROC 末端是入水鱼雷，不参与上面的对空目标分配。
 	if !gunsBlocked && targets.AntiSubmarine != nil {
 		for _, missile := range s.Weapon.Missiles {
 			if !missile.AntiSubmarine || missile.Disable || !missile.Reloaded() {
