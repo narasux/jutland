@@ -968,11 +968,8 @@ name: "US/MSL/1961/ASROC"
   "enableFogOfWar": false,
   // 撞击伤害总开关，默认 false；只影响普通战舰的 ram 配置，
   // ram.alwaysOn=true 的特殊单位（水滴 / 巨大剑鱼）不受影响。
-  // 注意：敌方舰船的碰撞分离 / 掉速由 enableShipCollision 控制，与本开关无关。
+  // 注意：舰体碰撞分离 / 掉速始终开启，与撞击伤害开关无关。
   "enableRamming": false,
-  // 舰体碰撞检查总开关，默认 true；开启后不同阵营水面舰船接触时互相推开并掉速，
-  // 友军仍保持穿行
-  "enableShipCollision": true,
   // 小地图总开关；开启时开局自动展开右上战术面板显示小地图
   "enableMinimap": true,
   // 命中特效总开关；关闭后命中舰体 / 落水 / 落陆不再生成特效
