@@ -272,17 +272,16 @@ func TestHighSpeedRamSweepsThroughTarget(t *testing.T) {
 }
 
 // TestShipContactSeparatesAndSlowsHeadOn 验证敌舰接触会按吨位分离并产生正撞掉速。
-// 场景：开启撞击伤害与舰体碰撞检查，两艘 4000 吨、200m 长的驱逐舰中心距 0.75 格
+// 场景：开启撞击伤害，两艘 4000 吨、200m 长的驱逐舰中心距 0.75 格
 // （最小平移深度 0.1875 格），撞击舰以 13.6 节舰艏正撞静止目标。
 // 预期：一拍后两舰不再接触（中心距约 0.9375 格），撞击舰航速降到 20%，
 // 静止目标保持不动；失败说明碰撞响应没有推开舰体，或掉速把航速清成 0。
 // 覆盖：resolveShipContact 的法线方向、吨位权重、单拍分离上限与 applyContactSpeedLoss；
-// 舰体碰撞开关关闭时掉速/分离不生效另由 TestShipCollisionSeparatesEnemyHullsOnlyWhenEnabled 覆盖。
+// 舰体碰撞始终开启，不依赖撞击伤害开关。
 func TestShipContactSeparatesAndSlowsHeadOn(t *testing.T) {
 	oldSettings := config.G
 	config.G = config.NewDefaultGameSettings()
 	config.G.EnableRamming = true
-	config.G.EnableShipCollision = true
 	objUnit.SetSimTick(0)
 	t.Cleanup(func() {
 		config.G = oldSettings
@@ -317,7 +316,6 @@ func TestShipContactSlowsEveryTickWhilePinned(t *testing.T) {
 	oldSettings := config.G
 	config.G = config.NewDefaultGameSettings()
 	config.G.EnableRamming = false
-	config.G.EnableShipCollision = true
 	objUnit.SetSimTick(0)
 	t.Cleanup(func() {
 		config.G = oldSettings
@@ -350,7 +348,6 @@ func TestShipContactCapsLateralScrapeSpeed(t *testing.T) {
 	oldSettings := config.G
 	config.G = config.NewDefaultGameSettings()
 	config.G.EnableRamming = false
-	config.G.EnableShipCollision = true
 	objUnit.SetSimTick(0)
 	t.Cleanup(func() {
 		config.G = oldSettings
@@ -430,16 +427,14 @@ func TestRamSelfDamageAppearsInBattleLog(t *testing.T) {
 	require.InDelta(t, 450, selfHit.Hit.Damage, 1e-9)
 }
 
-// TestShipCollisionSeparatesEnemyHullsOnlyWhenEnabled 验证舰体碰撞开关控制敌方舰船分离，
-// 且分离不依赖撞击伤害开关。
-// 场景：两艘不同阵营舰船 OBB 重叠；先关闭舰体碰撞检查调用一次，再打开后调用一次。
-// 预期：关闭时双方位置完全不变；打开后双方被推开、不再接触，但撞击伤害关闭所以 HP 不变。
-// 覆盖：同一对舰连续两次 updateShipContacts，比较前后 CurPos 与 shipRectContactAt，断言 HP 未变。
-func TestShipCollisionSeparatesEnemyHullsOnlyWhenEnabled(t *testing.T) {
+// TestShipCollisionSeparatesEnemyHulls 验证敌舰重叠时始终执行分离，与撞击伤害开关无关。
+// 场景：关闭撞击伤害，两艘不同阵营舰船 OBB 重叠。
+// 预期：双方被推开、不再接触，HP 不变；失败说明舰体碰撞仍受已删除的开关影响。
+// 覆盖：一对敌舰调用 updateShipContacts，比较 CurPos、Contact 与 CurHP。
+func TestShipCollisionSeparatesEnemyHulls(t *testing.T) {
 	oldSettings := config.G
 	config.G = config.NewDefaultGameSettings()
 	config.G.EnableRamming = false
-	config.G.EnableShipCollision = false
 	objUnit.SetSimTick(0)
 	t.Cleanup(func() {
 		config.G = oldSettings
@@ -452,80 +447,273 @@ func TestShipCollisionSeparatesEnemyHullsOnlyWhenEnabled(t *testing.T) {
 	beforeA, beforeB := a.CurPos.Copy(), b.CurPos.Copy()
 
 	m.updateShipContacts()
-	require.Equal(t, beforeA, a.CurPos, "collision check off must not move ships")
-	require.Equal(t, beforeB, b.CurPos, "collision check off must not move ships")
-
-	config.G.EnableShipCollision = true
-	m.updateShipContacts()
-	require.NotEqual(t, beforeA, a.CurPos, "enemy hulls must separate when enabled")
-	require.NotEqual(t, beforeB, b.CurPos, "enemy hulls must separate when enabled")
+	require.NotEqual(t, beforeA, a.CurPos, "enemy hulls must separate")
+	require.NotEqual(t, beforeB, b.CurPos, "enemy hulls must separate")
 	require.False(t, shipRectContactAt(a, a.CurPos.RX, a.CurPos.RY, b).OK)
 	require.Equal(t, 4000.0, a.CurHP, "collision separation must not deal ram damage")
 	require.Equal(t, 4000.0, b.CurHP, "collision separation must not deal ram damage")
 }
 
-// TestShipCollisionSkipsFriendlyHulls 验证舰体碰撞检查只作用于不同阵营，友军仍可穿行。
-// 场景：关闭撞击伤害、打开舰体碰撞检查，两艘同阵营舰船 OBB 重叠。
-// 预期：双方位置与 HP 都不变，仍保持接触；失败说明友军被误分离，AI 编队会互相顶开。
-// 覆盖：同阵营一对舰调用 updateShipContacts，比较 CurPos、CurHP 与 contact 结果。
-func TestShipCollisionSkipsFriendlyHulls(t *testing.T) {
+// TestFriendlyShipCollisionPausesHitterThenPasses 验证友军碰撞时撞上去的一方短暂停船，
+// 暂停结束后放行，不会推着停船走、也不会反复点头。
+// 场景：后船以 13.6 节从正后方顶住静止友舰，随后继续执行向北的移动指令。
+// 预期：首次接触后撞上去的后船 CurSpeed=0、进入暂停且位置冻结；暂停结束后恢复移动，
+// 放行窗口内不再重复暂停；最终后船越过前船，前船只允许被横向推开、不被向前推走，双方 HP 不变。
+// 失败说明暂停没有冻结移动层，或放行窗口缺失导致反复撞停/推挤。
+func TestFriendlyShipCollisionPausesHitterThenPasses(t *testing.T) {
 	oldSettings := config.G
 	config.G = config.NewDefaultGameSettings()
 	config.G.EnableRamming = false
-	config.G.EnableShipCollision = true
 	objUnit.SetSimTick(0)
 	t.Cleanup(func() {
 		config.G = oldSettings
 		objUnit.SetSimTick(0)
 	})
 
-	a := ramTestShip("a-friendly-collision", faction.HumanAlpha, 10, 10, 0, 0, false)
-	b := ramTestShip("b-friendly-collision", faction.HumanAlpha, 10, 9.25, 90, 0, false)
-	m := newRamTestMission(a, b)
-	beforeA, beforeB := a.CurPos.Copy(), b.CurPos.Copy()
+	rows := mapcfg.MapData{
+		"SSSSSSSSSSSSSSSSSSSS", "SSSSSSSSSSSSSSSSSSSS", "SSSSSSSSSSSSSSSSSSSS", "SSSSSSSSSSSSSSSSSSSS",
+		"SSSSSSSSSSSSSSSSSSSS", "SSSSSSSSSSSSSSSSSSSS", "SSSSSSSSSSSSSSSSSSSS", "SSSSSSSSSSSSSSSSSSSS",
+		"SSSSSSSSSSSSSSSSSSSS", "SSSSSSSSSSSSSSSSSSSS", "SSSSSSSSSSSSSSSSSSSS", "SSSSSSSSSSSSSSSSSSSS",
+		"SSSSSSSSSSSSSSSSSSSS", "SSSSSSSSSSSSSSSSSSSS", "SSSSSSSSSSSSSSSSSSSS", "SSSSSSSSSSSSSSSSSSSS",
+		"SSSSSSSSSSSSSSSSSSSS", "SSSSSSSSSSSSSSSSSSSS", "SSSSSSSSSSSSSSSSSSSS", "SSSSSSSSSSSSSSSSSSSS",
+	}
+	mapCfg := &mapcfg.MapCfg{Map: rows, Cells: rows.ToGridCells(), Width: 20, Height: 20}
+	pusher := ramTestShip("a-friendly-pusher", faction.HumanAlpha, 10, 10, 0, 0, false)
+	stopped := ramTestShip("b-friendly-stopped", faction.HumanAlpha, 10, 9.0, 0, 0, false)
+	stopped.CurSpeed = 0
+	pusher.Acceleration = 0.002
+	m := newRamTestMission(pusher, stopped)
+	m.state.Core.MissionMD.MapCfg = mapCfg
+	target := objPos.NewR(10, 4)
+	beforeStopped := stopped.CurPos.Copy()
 
 	m.updateShipContacts()
-	require.Equal(t, beforeA, a.CurPos, "friendly hulls must keep passing through")
-	require.Equal(t, beforeB, b.CurPos, "friendly hulls must keep passing through")
-	require.True(t, shipRectContactAt(a, a.CurPos.RX, a.CurPos.RY, b).OK)
-	require.Equal(t, 4000.0, a.CurHP)
-	require.Equal(t, 4000.0, b.CurHP)
+	require.Zero(t, pusher.CurSpeed, "the hitting ship must stop for the bump pause")
+	require.Greater(t, pusher.FriendlyBumpPauseUntil, objUnit.SimTick())
+	require.Equal(t, beforeStopped, stopped.CurPos, "the stopped ship must not be pushed")
+	require.False(t, pusher.InContact(), "friendly bump must not pause the wake through MarkContact")
+	require.Equal(t, 4000.0, pusher.CurHP)
+	require.Equal(t, 4000.0, stopped.CurHP)
+
+	// 暂停期间移动指令必须被冻结。
+	beforePusher := pusher.CurPos.Copy()
+	pusher.MoveTo(mapCfg, target, true)
+	require.Zero(t, pusher.CurSpeed)
+	require.Equal(t, beforePusher, pusher.CurPos, "MoveTo must not move a paused ship")
+
+	// 暂停结束、放行窗口内恢复移动，且不重复触发暂停。
+	objUnit.SetSimTick(pusher.FriendlyBumpPauseUntil + 1)
+	pusher.MoveTo(mapCfg, target, true)
+	require.Greater(t, pusher.CurSpeed, 0.0, "the ship must resume after the bump pause")
+	pauseUntil := pusher.FriendlyBumpPauseUntil
+	m.updateShipContacts()
+	require.Equal(t, pauseUntil, pusher.FriendlyBumpPauseUntil, "pass window must not re-trigger the pause")
+
+	for tick := objUnit.SimTick(); tick < 300; tick++ {
+		objUnit.SetSimTick(tick)
+		pusher.MoveTo(mapCfg, target, true)
+		m.updateShipContacts()
+	}
+	require.InDelta(
+		t, beforeStopped.RY, stopped.CurPos.RY, 1e-3,
+		"the stopped ship must not be pushed forward while being passed",
+	)
+	require.Less(t, pusher.CurPos.RY, stopped.CurPos.RY, "the hitting ship must eventually pass the stopped ship")
 }
 
-// TestRamAndCollisionSwitchesAreIndependent 验证撞击伤害与舰体碰撞可以分别开关。
-// 场景：同一对重叠敌舰，先只开撞击伤害（碰撞检查关），再只开舰体碰撞检查（撞击伤害关）。
-// 预期：只开撞击伤害时目标掉血但双方位置不变；只开舰体碰撞时双方分开但都不掉血。
-// 覆盖：两组独立状态各调用一次 updateShipContacts，分别断言 CurHP 与 CurPos。
-func TestRamAndCollisionSwitchesAreIndependent(t *testing.T) {
+// TestFriendlyFollowCapSlowsTrailingShip 验证前向跟距会让后船在追上前船前限速。
+// 场景：两艘同阵营驱逐舰同向，前船 10 节，后船 20 节，船体净距约 0.24 格，
+// 位于后船正前方 3 格锥形内。
+// 预期：后船 FriendlyFollowCapActive 为 true，限速低于后船当前航速且大于 0；
+// 失败说明后船会直接追尾，靠位置修正只会造成重叠或闪动。
+// 覆盖：updateFriendlyFollowCaps 的锥形/横向/净距分支，断言限速值范围。
+func TestFriendlyFollowCapSlowsTrailingShip(t *testing.T) {
 	oldSettings := config.G
 	config.G = config.NewDefaultGameSettings()
+	config.G.EnableRamming = false
 	objUnit.SetSimTick(0)
 	t.Cleanup(func() {
 		config.G = oldSettings
 		objUnit.SetSimTick(0)
 	})
 
-	ramA := ramTestShip("a-ram-only", faction.HumanAlpha, 10, 10, 0, 1800, false)
-	ramB := ramTestShip("b-ram-only", faction.ComputerAlpha, 10, 9.25, 90, 0, false)
-	config.G.EnableRamming = true
-	config.G.EnableShipCollision = false
-	ramMission := newRamTestMission(ramA, ramB)
-	beforeRamA, beforeRamB := ramA.CurPos.Copy(), ramB.CurPos.Copy()
-	ramMission.updateShipContacts()
-	require.InDelta(t, 2200, ramB.CurHP, 1e-9, "ram damage must still apply")
-	require.Equal(t, beforeRamA, ramA.CurPos, "ram-only mode must not separate hulls")
-	require.Equal(t, beforeRamB, ramB.CurPos, "ram-only mode must not separate hulls")
+	rear := ramTestShip("a-follow-rear", faction.HumanAlpha, 10, 10, 0, 0, false)
+	front := ramTestShip("b-follow-front", faction.HumanAlpha, 10, 8.2, 0, 0, false)
+	rear.CurSpeed = 20.0 / objUnit.ShipSpeedScale
+	front.CurSpeed = 10.0 / objUnit.ShipSpeedScale
+	m := newRamTestMission(rear, front)
+	m.updateFriendlyFollowCaps()
+	require.True(t, rear.FriendlyFollowCapActive)
+	require.Greater(t, rear.FriendlyFollowCap, 0.0)
+	require.Less(t, rear.FriendlyFollowCap, rear.CurSpeed)
 
-	collisionA := ramTestShip("a-collision-only", faction.HumanAlpha, 10, 10, 0, 1800, false)
-	collisionB := ramTestShip("b-collision-only", faction.ComputerAlpha, 10, 9.25, 90, 0, false)
+	front.CurPos = objPos.NewR(12, 10)
+	rear.FriendlyFollowCapActive = false
+	m.updateFriendlyFollowCaps()
+	require.False(t, rear.FriendlyFollowCapActive, "a friendly beside the ship must not cap speed")
+}
+
+// TestFriendlyFollowCapTimesOutBehindStoppedShip 验证前方友军长时间停住时后船不会永久等待。
+// 场景：前船完全停住，后船 20 节追到最小净距内，连续 60 拍被跟距限速压到 0。
+// 预期：达到阈值后 FriendlyFollowIgnoreUntil 被设置、当拍不再限速；失败说明停船能锁死队列。
+// 覆盖：updateFriendlyFollowCaps 连续推进 SimTick，断言超时前后的 Active/IgnoreUntil。
+func TestFriendlyFollowCapTimesOutBehindStoppedShip(t *testing.T) {
+	oldSettings := config.G
+	config.G = config.NewDefaultGameSettings()
 	config.G.EnableRamming = false
-	config.G.EnableShipCollision = true
-	collisionMission := newRamTestMission(collisionA, collisionB)
-	beforeCollisionA, beforeCollisionB := collisionA.CurPos.Copy(), collisionB.CurPos.Copy()
-	collisionMission.updateShipContacts()
-	require.Equal(t, 4000.0, collisionB.CurHP, "collision-only mode must not deal ram damage")
-	require.NotEqual(t, beforeCollisionA, collisionA.CurPos, "collision-only mode must separate hulls")
-	require.NotEqual(t, beforeCollisionB, collisionB.CurPos, "collision-only mode must separate hulls")
+	objUnit.SetSimTick(0)
+	t.Cleanup(func() {
+		config.G = oldSettings
+		objUnit.SetSimTick(0)
+	})
+
+	rear := ramTestShip("a-follow-wait", faction.HumanAlpha, 10, 10, 0, 0, false)
+	front := ramTestShip("b-follow-block", faction.HumanAlpha, 10, 9.0, 0, 0, false)
+	rear.CurSpeed = 20.0 / objUnit.ShipSpeedScale
+	front.CurSpeed = 0
+	m := newRamTestMission(rear, front)
+	for tick := int64(0); tick < int64(friendlyFollowBlockedTicks)-1; tick++ {
+		objUnit.SetSimTick(tick)
+		m.updateFriendlyFollowCaps()
+	}
+	require.Zero(t, rear.FriendlyFollowCap, "the trailing ship must stop at the minimum gap")
+	require.True(t, rear.FriendlyFollowCapActive, "the ship must wait before the timeout")
+
+	objUnit.SetSimTick(int64(friendlyFollowBlockedTicks) - 1)
+	m.updateFriendlyFollowCaps()
+	require.Greater(t, rear.FriendlyFollowIgnoreUntil, objUnit.SimTick(), "blocked follow must time out")
+	require.False(t, rear.FriendlyFollowCapActive, "timed-out follow must not cap speed")
+}
+
+// TestFriendlyFollowCapSkipsOppositeTraffic 验证前向跟距只作用于同向队列，
+// 对向/大角度交叉的友军不被互相限速，交给让行逻辑处理。
+// 场景：两艘同阵营驱逐舰正对对开，各 20 节，彼此都在对方正前方 3 格内。
+// 预期：双方的 FriendlyFollowCapActive 都为 false；失败说明进出港对向船会互相
+// 当成前车而同时停车，形成死锁。
+// 覆盖：updateFriendlyFollowCaps 的同向航向点积过滤分支。
+func TestFriendlyFollowCapSkipsOppositeTraffic(t *testing.T) {
+	oldSettings := config.G
+	config.G = config.NewDefaultGameSettings()
+	config.G.EnableRamming = false
+	objUnit.SetSimTick(0)
+	t.Cleanup(func() {
+		config.G = oldSettings
+		objUnit.SetSimTick(0)
+	})
+
+	a := ramTestShip("a-opposite", faction.HumanAlpha, 10, 10, 0, 0, false)
+	b := ramTestShip("b-opposite", faction.HumanAlpha, 10, 7.5, 180, 0, false)
+	a.CurSpeed = 20.0 / objUnit.ShipSpeedScale
+	b.CurSpeed = 20.0 / objUnit.ShipSpeedScale
+	m := newRamTestMission(a, b)
+	m.updateFriendlyFollowCaps()
+	require.False(t, a.FriendlyFollowCapActive, "opposite traffic must not cap each other")
+	require.False(t, b.FriendlyFollowCapActive, "opposite traffic must not cap each other")
+}
+
+// TestFriendlyOppositeTrafficPasses 验证进出港对向友军不会互相限速死锁，最终能交错通过。
+// 场景：两艘同阵营驱逐舰在窄水道正对对开，各 20 节，目标在对方身后；每拍计算跟距并移动。
+// 预期：两舰都能越过对方（a 的 y 小于 b 的 y），不会停在原地互相顶住。
+// 失败说明对向船被跟距同时压停，或让行/放行没有解除阻挡。
+// 覆盖：updateFriendlyFollowCaps + MoveTo + updateShipContacts 连续 1200 拍。
+func TestFriendlyOppositeTrafficPasses(t *testing.T) {
+	oldSettings := config.G
+	config.G = config.NewDefaultGameSettings()
+	config.G.EnableRamming = false
+	objUnit.SetSimTick(0)
+	t.Cleanup(func() {
+		config.G = oldSettings
+		objUnit.SetSimTick(0)
+	})
+
+	rows := mapcfg.MapData{
+		"SSSSSSSSSSSSSSSSSSSS", "SSSSSSSSSSSSSSSSSSSS", "SSSSSSSSSSSSSSSSSSSS", "SSSSSSSSSSSSSSSSSSSS",
+		"SSSSSSSSSSSSSSSSSSSS", "SSSSSSSSSSSSSSSSSSSS", "SSSSSSSSSSSSSSSSSSSS", "SSSSSSSSSSSSSSSSSSSS",
+		"SSSSSSSSSSSSSSSSSSSS", "SSSSSSSSSSSSSSSSSSSS", "SSSSSSSSSSSSSSSSSSSS", "SSSSSSSSSSSSSSSSSSSS",
+		"SSSSSSSSSSSSSSSSSSSS", "SSSSSSSSSSSSSSSSSSSS", "SSSSSSSSSSSSSSSSSSSS", "SSSSSSSSSSSSSSSSSSSS",
+		"SSSSSSSSSSSSSSSSSSSS", "SSSSSSSSSSSSSSSSSSSS", "SSSSSSSSSSSSSSSSSSSS", "SSSSSSSSSSSSSSSSSSSS",
+	}
+	mapCfg := &mapcfg.MapCfg{Map: rows, Cells: rows.ToGridCells(), Width: 20, Height: 20}
+	a := ramTestShip("a-opposite-pass", faction.HumanAlpha, 10, 10, 0, 0, false)
+	b := ramTestShip("b-opposite-pass", faction.HumanAlpha, 10, 6, 180, 0, false)
+	a.CurSpeed, b.CurSpeed = 20.0/objUnit.ShipSpeedScale, 20.0/objUnit.ShipSpeedScale
+	a.Acceleration, b.Acceleration = 0.002, 0.002
+	m := newRamTestMission(a, b)
+	m.state.Core.MissionMD.MapCfg = mapCfg
+	targetA, targetB := objPos.NewR(10, 0), objPos.NewR(10, 20)
+	for tick := 0; tick < 1200; tick++ {
+		objUnit.SetSimTick(int64(tick))
+		m.updateFriendlyFollowCaps()
+		a.MoveTo(mapCfg, targetA, false)
+		b.MoveTo(mapCfg, targetB, false)
+		m.updateShipContacts()
+	}
+	require.Less(t, a.CurPos.RY, b.CurPos.RY, "opposite traffic must cross each other")
+}
+
+// TestFriendlySameSpeedColumnYields 验证同向同速的友军纵队重叠时由后船暂停让行，
+// 而不是把两艘船横向硬推。
+// 场景：两艘同阵营驱逐舰同向、同速、舰体重叠（纵队中后船追上前船的稳定重叠状态）。
+// 预期：后船 CurSpeed 归零并进入暂停，前船继续航行；双方位置不发生瞬时位移，
+// 不触发掉速或伤害。失败说明同速纵队被横向硬推（闪动），或没有让行继续重叠。
+// 覆盖：同阵营同速重叠调用一次 updateShipContacts，断言暂停方、速度、位置与 HP。
+func TestFriendlySameSpeedColumnYields(t *testing.T) {
+	oldSettings := config.G
+	config.G = config.NewDefaultGameSettings()
+	config.G.EnableRamming = false
+	objUnit.SetSimTick(0)
+	t.Cleanup(func() {
+		config.G = oldSettings
+		objUnit.SetSimTick(0)
+	})
+
+	rear := ramTestShip("a-friendly-rear", faction.HumanAlpha, 10, 10, 0, 0, false)
+	front := ramTestShip("b-friendly-front", faction.HumanAlpha, 10, 9.0, 0, 0, false)
+	beforeRear, beforeFront := rear.CurPos.Copy(), front.CurPos.Copy()
+	frontSpeed := front.CurSpeed
+	m := newRamTestMission(rear, front)
+
+	m.updateShipContacts()
+	require.Zero(t, rear.CurSpeed, "the rear ship must yield")
+	require.Greater(t, rear.FriendlyBumpPauseUntil, objUnit.SimTick())
+	require.Equal(t, frontSpeed, front.CurSpeed, "the front ship must keep sailing")
+	require.Equal(t, beforeRear, rear.CurPos, "yielding must not teleport the rear ship")
+	require.Equal(t, beforeFront, front.CurPos, "yielding must not teleport the front ship")
+	require.Equal(t, 4000.0, rear.CurHP)
+	require.Equal(t, 4000.0, front.CurHP)
+}
+
+// TestFriendlyShipsAtRestSoftSeparate 验证双方都停住时的友军堆叠仍会被软分离推开。
+// 场景：两艘静止友舰完全叠在同一点（模拟玩家把多艘船拖到同一位置）。
+// 预期：连续若干拍后不再接触，CurSpeed 保持 0，HP 不变；失败说明低速软分离被暂停逻辑完全取代。
+// 覆盖：同阵营静止重叠连续 8 次 updateShipContacts，断言接触、速度与 HP。
+func TestFriendlyShipsAtRestSoftSeparate(t *testing.T) {
+	oldSettings := config.G
+	config.G = config.NewDefaultGameSettings()
+	config.G.EnableRamming = false
+	objUnit.SetSimTick(0)
+	t.Cleanup(func() {
+		config.G = oldSettings
+		objUnit.SetSimTick(0)
+	})
+
+	a := ramTestShip("a-friendly-stack", faction.HumanAlpha, 20, 20, 0, 0, false)
+	b := ramTestShip("b-friendly-stack", faction.HumanAlpha, 20, 20, 0, 0, false)
+	a.CurSpeed, b.CurSpeed = 0, 0
+	m := newRamTestMission(a, b)
+	for i := 0; i < 8; i++ {
+		m.updateShipContacts()
+	}
+	require.False(
+		t, shipRectContactAt(a, a.CurPos.RX, a.CurPos.RY, b).OK,
+		"soft separation must clear a deep friendly stack over ticks",
+	)
+	require.Zero(t, a.CurSpeed)
+	require.Zero(t, b.CurSpeed)
+	require.Zero(t, a.FriendlyBumpPauseUntil)
+	require.Zero(t, b.FriendlyBumpPauseUntil)
+	require.Equal(t, 4000.0, a.CurHP)
+	require.Equal(t, 4000.0, b.CurHP)
 }
 
 // TestShipCollisionSeparatesDeepOverlapOverTicks 验证深穿透不会被一拍弹开：
@@ -540,7 +728,6 @@ func TestShipCollisionSeparatesDeepOverlapOverTicks(t *testing.T) {
 	oldSettings := config.G
 	config.G = config.NewDefaultGameSettings()
 	config.G.EnableRamming = false
-	config.G.EnableShipCollision = true
 	objUnit.SetSimTick(0)
 	t.Cleanup(func() {
 		config.G = oldSettings
@@ -572,7 +759,6 @@ func TestShipCollisionDistributesByMass(t *testing.T) {
 	oldSettings := config.G
 	config.G = config.NewDefaultGameSettings()
 	config.G.EnableRamming = false
-	config.G.EnableShipCollision = true
 	objUnit.SetSimTick(0)
 	t.Cleanup(func() {
 		config.G = oldSettings
@@ -604,7 +790,6 @@ func TestShipCollisionRejectsPushOntoLand(t *testing.T) {
 	oldSettings := config.G
 	config.G = config.NewDefaultGameSettings()
 	config.G.EnableRamming = false
-	config.G.EnableShipCollision = true
 	objUnit.SetSimTick(0)
 	t.Cleanup(func() {
 		config.G = oldSettings
@@ -644,7 +829,6 @@ func TestShipCollisionSkipsSubmergedSubmarine(t *testing.T) {
 	oldSettings := config.G
 	config.G = config.NewDefaultGameSettings()
 	config.G.EnableRamming = false
-	config.G.EnableShipCollision = true
 	objUnit.SetSimTick(0)
 	t.Cleanup(func() {
 		config.G = oldSettings

@@ -167,6 +167,18 @@ type BattleShip struct {
 	// 单独用 bool 标记，避免 SimTick=0 时的零值歧义。
 	contactTick int64
 	contactSeen bool
+	// FriendlyBumpPauseUntil 友军碰撞后的短暂停船截止拍；移动层在此前保持静止。
+	FriendlyBumpPauseUntil int64
+	// FriendlyBumpPassUntil 停船结束后允许穿越友军的截止拍，避免同一对舰反复触发暂停。
+	FriendlyBumpPassUntil int64
+	// FriendlyFollowCap 本拍友军前向跟距限速（格/拍）；Active 为 false 时不限速。
+	FriendlyFollowCap       float64
+	FriendlyFollowCapActive bool
+	// FriendlyFollowBlockedTicks 连续被前向友军挡住的拍数；超过阈值后短暂忽略跟距，
+	// 避免前方停船把整条队列永久锁死。
+	FriendlyFollowBlockedTicks int
+	// FriendlyFollowIgnoreUntil 忽略跟距的截止拍。
+	FriendlyFollowIgnoreUntil int64
 	// 是否已经记录过普通水面尾流位置
 	wakeTrailInitialized bool
 	// 停船后旧尾流淡出的状态：用于识别原地转向并加快淡出
@@ -1042,6 +1054,11 @@ func (s *BattleShip) MoveTo(mapCfg *mapcfg.MapCfg, targetPos objPos.MapPos, near
 	if s.CurHP <= 0 {
 		return true, false
 	}
+	// 友军碰撞后的短暂停船：保持航速为 0 且不转向，等待计时结束再恢复原指令。
+	if s.FriendlyBumpPauseUntil > SimTick() {
+		s.CurSpeed = 0
+		return false, false
+	}
 	// 先把目标夹到地图内，保证界外 / 贴边的点击也有可达的终点可判定 arrival。
 	borderX, borderY := shipMapBorder(mapCfg)
 	targetPos.EnsureBorder(borderX, borderY)
@@ -1083,6 +1100,10 @@ func (s *BattleShip) MoveTo(mapCfg *mapcfg.MapCfg, targetPos objPos.MapPos, near
 	// 到目标位置附近，逐渐减速
 	if nearGoal && s.CurPos.Near(targetPos, s.Length/constants.MapBlockSize*1.5) {
 		s.CurSpeed = max(acceleration*20, s.CurSpeed-acceleration*10)
+	}
+	// 前方友军跟距限速：在进入对方船尾前就降速，而不是叠上后再做位置修正。
+	if s.FriendlyFollowCapActive && s.CurSpeed > s.FriendlyFollowCap {
+		s.CurSpeed = s.FriendlyFollowCap
 	}
 	targetRotation := s.CurPos.Angle(targetPos)
 	// 逐渐转向：沿最短方向转，单帧最多转 rotateSpeed 度

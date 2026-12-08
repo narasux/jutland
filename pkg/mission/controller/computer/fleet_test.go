@@ -664,7 +664,7 @@ func TestScoutStopsShortOfTheEnemy(t *testing.T) {
 }
 
 // TestFormationSpiral 验证锚点环形阵位的 0 号与 1 号槽位坐标。
-// 场景：阵位按 formationStep=2 的方环螺旋展开，0 号占锚点本身，
+// 场景：默认阵位按 formationStepDefault=2 的方环螺旋展开，0 号占锚点本身，
 // 1 号落在第一环西北角，偏移 (-1,-1) 再乘 2 格。
 // 预期：formationPos((10,10),0)==(10,10)、formationPos((10,10),1)==(8,8)。
 // 覆盖：直接调用 formationPos，用 samePos 做整数格比较。
@@ -675,6 +675,27 @@ func TestFormationSpiral(t *testing.T) {
 	}
 	if got := formationPos(origin, 1); !samePos(got, objPos.New(8, 8)) {
 		t.Fatalf("slot 1 = %s", got.String())
+	}
+}
+
+// TestFormationStepForScalesWithMaxHull 验证 AI 阵位间距随编队最大舰长放大。
+// 场景：空舰队、150m 驱逐舰、320m 战列舰三种输入。
+// 预期：分别返回 3、3、4 格；空舰队退回最小 3 格，避免除零或零间距。
+// 覆盖：表驱动调用 formationStepFor，断言最大舰长换算到格后的向上取整结果。
+func TestFormationStepForScalesWithMaxHull(t *testing.T) {
+	cases := []struct {
+		name  string
+		ships []*objUnit.BattleShip
+		want  int
+	}{
+		{"empty", nil, 3},
+		{"destroyer", []*objUnit.BattleShip{{Length: 150}}, 3},
+		{"battleship", []*objUnit.BattleShip{{Length: 320}}, 4},
+	}
+	for _, tc := range cases {
+		if got := formationStepFor(tc.ships); got != tc.want {
+			t.Fatalf("%s: formationStepFor = %d, want %d", tc.name, got, tc.want)
+		}
 	}
 }
 

@@ -320,8 +320,6 @@ other = "显示伤害数字"
 other = "常显战舰状态"
 [SettingsRamming]
 other = "撞击伤害"
-[SettingsShipCollision]
-other = "舰体碰撞检查"
 [SettingsOn]
 other = "开"
 [SettingsOff]

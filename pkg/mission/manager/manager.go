@@ -467,6 +467,7 @@ func missionStatusRunsSimulation(status state.MissionStatus) bool {
 // updateCommandPhase 更新玩家和电脑指令并执行已就绪指令
 func (m *MissionManager) updateCommandPhase() {
 	m.updateInstructions()
+	m.updateFriendlyFollowCaps()
 	m.executeInstructions()
 }
 
