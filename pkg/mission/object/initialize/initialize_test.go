@@ -3,7 +3,11 @@ package initialize
 import (
 	"fmt"
 	"math"
+	"os"
+	"path/filepath"
 	"testing"
+
+	"github.com/yosuke-furukawa/json5/encoding/json5"
 
 	"github.com/narasux/jutland/pkg/config"
 	"github.com/narasux/jutland/pkg/mission/faction"
@@ -417,13 +421,55 @@ func TestASROCFiresAtSubmergedSubmarine(t *testing.T) {
 	}
 }
 
-// TestMissileDisplayNamesComeFromConfig 验证导弹中文/英文/日文显示名来自 bullets.json5 的 displayNames，
-// 不在战报代码里按型号写 if。
-// 场景：ASROC 的中文必须显示“阿斯洛克”而不是型号代码；RIM-8G 显示“黄铜骑士”。
+// TestChaozhouAntiShipMissilesLaunchBroadside 验证潮州舰两座鹰击-83 从舷侧出管而不是朝舰艏直射。
+// 场景：两座发射箱的射界是垂直舰体左右各 5°；曾经被改成前向大夹角，导致两发同向直飞，
+// 目标在正前方时也看不出左右舷差别。目标放在舰艏正前方 10 格，两座各分到一个目标。
+// 预期：FireAt 返回 2 枚反舰导弹，出管方向一个落在舰体右半侧、一个落在左半侧，
+// 且两者离艏艉轴都不小于 45°，即确实按舷侧横向出管后再转向目标。
+// 覆盖：用 ShipMap 的 chaozhou 模板 NewShip，直接调用 FireAt 的反舰分支，
+// 按 Rotation 归一化后只断言左右侧归属与大体横向，不锁定具体角度数值。
+func TestChaozhouAntiShipMissilesLaunchBroadside(t *testing.T) {
+	oldSettings := config.G
+	config.G = config.NewDefaultGameSettings()
+	t.Cleanup(func() { config.G = oldSettings })
+
+	gen := objUnit.NewShipUidGenerator(faction.HumanAlpha)
+	shooter := objUnit.NewShip(gen, "chaozhou", objPos.NewR(20, 20), 0, faction.HumanAlpha)
+	target := &objUnit.BattleShip{
+		Uid: "target", Type: objUnit.ShipTypeDestroyer, CurHP: 5000, Length: 120, Width: 12,
+		CurPos: objPos.NewR(30, 20), BelongPlayer: faction.ComputerAlpha,
+	}
+	// 目标在舰艏正前方时，两座发射架都只能夹到舷侧射界。
+	shooter.CurRotation = shooter.CurPos.Angle(target.CurPos)
+	bullets := shooter.FireAt(objUnit.FireTargets{
+		AntiShipTargets: []objUnit.Hurtable{target, target},
+	})
+	if len(bullets) != 2 {
+		t.Fatalf("chaozhou fired %d anti-ship missiles, want 2", len(bullets))
+	}
+	right, left := false, false
+	for _, bt := range bullets {
+		rel := math.Mod(bt.Rotation-shooter.CurRotation+720, 360)
+		switch {
+		case rel > 45 && rel < 135:
+			right = true
+		case rel > 225 && rel < 315:
+			left = true
+		}
+	}
+	if !right || !left {
+		t.Fatalf("launch bearings right=%v left=%v, want one broadside to each side", right, left)
+	}
+}
+
+// TestMissileDisplayNamesComeFromReferences 验证导弹中文/英文/日文显示名来自 references 图鉴（启动期回填），
+// 不在战报代码里按型号写 if，也不在 bullets.json5 重复维护。
+// 场景：ASROC 的中文必须显示“阿斯洛克”而不是型号代码；RIM-8G 显示“黄铜骑士”；
+// 图鉴 displayName 由 initReferenceMap 在启动时通过 objBullet.SetDisplayName 登记到显示名缓存。
 // 预期：ASROC 在 zh-Hans / en / ja 下分别为“阿斯洛克”/“ASROC”/“アスロック”；
 // RIM-8G 在 zh-Hans 下为“黄铜骑士”；未配置语言回退 zh-Hans；未知弹药回退型号名。
-// 覆盖：objBullet.DisplayName 的语言键查表、zh-Hans 回退与 ModelName 兜底。
-func TestMissileDisplayNamesComeFromConfig(t *testing.T) {
+// 覆盖：objBullet.DisplayName 的语言键查表、zh-Hans 回退、ModelName 兜底与图鉴回填结果。
+func TestMissileDisplayNamesComeFromReferences(t *testing.T) {
 	cases := []struct {
 		name string
 		lang string
@@ -436,6 +482,50 @@ func TestMissileDisplayNamesComeFromConfig(t *testing.T) {
 		{"US/MSL/1962/RIM-2D", "zh-Hans", "小猎犬"},
 		{"US/MSL/1961/ASROC", "unknown-lang", "阿斯洛克"},
 		{"US/NOT/CONFIGURED", "zh-Hans", "CONFIGURED"},
+	}
+	for _, tc := range cases {
+		if got := objBullet.DisplayName(tc.name, tc.lang); got != tc.want {
+			t.Fatalf("DisplayName(%q, %q) = %q, want %q", tc.name, tc.lang, got, tc.want)
+		}
+	}
+}
+
+// TestBulletDisplayNameOnlyLivesInReferences 验证弹药显示名只存在于 references 图鉴。
+// 场景：显示名曾被允许写在 bullets.json5 的 displayNames 里，同一份名称要在弹药配置和图鉴各维护一遍；
+// 现在只允许图鉴登记，弹药配置写回会静默失效，必须有测试拦住。
+// 预期：bullets.json5 中任何条目都不含 displayNames；zh-Hans/en/ja 查询仍能拿到图鉴里的
+// “海红旗-10”“鹰击-83”“小猎犬”“UGM-27A ポラリス A-1”。
+// 覆盖：解析 bullets.json5 全量断言无 displayNames，再按多语言查询 DisplayName 比对图鉴登记结果。
+func TestBulletDisplayNameOnlyLivesInReferences(t *testing.T) {
+	configDir := filepath.Join("..", "..", "..", "..", "configs")
+	data, err := os.ReadFile(filepath.Join(configDir, "bullets.json5"))
+	if err != nil {
+		t.Fatalf("read bullets.json5: %v", err)
+	}
+	var configured []struct {
+		Name         string            `json:"name"`
+		Type         string            `json:"type"`
+		DisplayNames map[string]string `json:"displayNames"`
+	}
+	if err := json5.Unmarshal(data, &configured); err != nil {
+		t.Fatalf("parse bullets.json5: %v", err)
+	}
+	for _, b := range configured {
+		if len(b.DisplayNames) != 0 {
+			t.Fatalf("bullet %q still configures displayNames in bullets.json5", b.Name)
+		}
+	}
+	cases := []struct {
+		name string
+		lang string
+		want string
+	}{
+		{"CN/MSL/2013/HQ-10", "zh-Hans", "海红旗-10"},
+		{"CN/MSL/2013/HQ-10", "en", "HQ-10"},
+		{"CN/MSL/2004/YJ-83", "zh-Hans", "鹰击-83"},
+		{"CN/MSL/2004/YJ-83", "en", "YJ-83"},
+		{"US/MSL/1962/RIM-2D", "zh-Hans", "小猎犬"},
+		{"US/MSL/1960/UGM-27A", "ja", "UGM-27A ポラリス A-1"},
 	}
 	for _, tc := range cases {
 		if got := objBullet.DisplayName(tc.name, tc.lang); got != tc.want {

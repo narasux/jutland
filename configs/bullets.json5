@@ -18,6 +18,14 @@
     damage: 55,
     criticalRate: 0.001
   },
+  // 中国海军 H/PJ-26 型 76mm 舰炮弹
+  {
+    name: "CN/GB/76/2010",
+    type: "shell",
+    diameter: 76,
+    damage: 35,
+    criticalRate: 0.001
+  },
   // 中国海军 37mm 舰炮弹
   {
     name: "CN/GB/37/1960",
@@ -25,6 +33,26 @@
     diameter: 37,
     damage: 4,
     criticalRate: 0.001
+  },
+  // 中国海军 H/PJ-17 型 30mm 遥控炮炮弹
+  // 单发 3 点伤害在 20% 对空命中率下几乎是挠痒，按 8 配；仍远低于 76mm 的 35
+  {
+    name: "CN/GB/30/2010",
+    type: "shell",
+    diameter: 30,
+    damage: 8,
+    criticalRate: 0.001
+  },
+  // --------- 鱼雷 ----------
+  // 中国海军 324mm 鱼-7 反潜鱼雷（仿美 Mk 46；056 型三联装发射管）
+  {
+    name: "CN/TB/324/2005/Yu7",
+    type: "torpedo",
+    diameter: 324,
+    damage: 1600,
+    criticalRate: 0.025,
+    antiSubmarine: true,
+    guidance: { mode: "pursuit", turnRate: 150 }
   },
   // --------- 火箭弹 ----------
   // 中国海军 250mm 65 式反潜火箭深弹（RBU-1200 仿制型；按火箭弹飞行，落点按深弹 AoE 结算，只伤潜艇；
@@ -45,6 +73,61 @@
     diameter: 122,
     damage: 28,
     criticalRate: 0.0005
+  },
+  // --------- 导弹 ----------
+  // 中国海军 海红旗-10 近程舰空导弹（FL-3000N；056 型八联装发射装置）
+  // 红外成像制导，拦截距离约 9km，只打飞机
+  {
+    name: "CN/MSL/2013/HQ-10",
+    type: "missile",
+    // 轻弹体战斗部比「小猎犬」「黄铜骑士」小，但足以一发打掉单发/双发机：
+    // 飞机普遍减伤 0.5，130 折算 65 点，覆盖 D3A1(40)、B5N2(45)、A6M5(30) 这一档；
+    // 原来的 80 折算只剩 40，连 B5N2 都打不死
+    damage: 130,
+    criticalRate: 0,
+    // 近程防空导弹命中率（不按口径推导）
+    antiAirHitChance: 0.10,
+    // 近炸触发半径（地图格）
+    proximityRadius: 0.3,
+    // 破片杀伤半径（地图格）
+    blastRadius: 0.35,
+    // 高速轻弹体，末段修正能力强
+    guidance: { mode: "pursuit", turnRate: 360 },
+    launchSpeedRatio: 0.60,
+    accelerationTime: 0.25
+  },
+  // 中国海军 鹰击-83 反舰导弹（YJ-83；056 型两座双联装发射箱）
+  // 高亚音速掠海突防，半穿甲战斗部，只打舰船
+  {
+    name: "CN/MSL/2004/YJ-83",
+    type: "missile",
+    damage: 3200,
+    criticalRate: 0,
+    // 近失时的小范围爆炸伤害（地图格）
+    blastRadius: 0.5,
+    // 巡航段航路修正较缓，末段才做机动
+    guidance: { mode: "pursuit", turnRate: 120 },
+    launchSpeedRatio: 0.45,
+    accelerationTime: 0.5,
+    // 弹体分两段：前段续航弹体占 81%，后段助推段占 19%，
+    // 加速到巡航速度时抛离助推段；分离点用 tools/missile_marker 标定。
+    sections: [0.81, 0.19]
+  },
+  // 中国海军 鹰击-8 反舰导弹（YJ-8 / C-801；053H2 等早期导弹护卫舰使用）
+  // 高亚音速掠海突防，半穿甲战斗部，只打舰船
+  {
+    name: "CN/MSL/1988/YJ-8",
+    type: "missile",
+    damage: 2800,
+    criticalRate: 0,
+    // 近失时的小范围爆炸伤害（地图格）
+    blastRadius: 0.5,
+    guidance: { mode: "pursuit", turnRate: 120 },
+    launchSpeedRatio: 0.45,
+    accelerationTime: 0.5,
+    // 弹体分两段：前段续航弹体占 79.9%，后段助推段占 20.1%，
+    // 加速到巡航速度时抛离助推段；分离点用 tools/missile_marker 标定。
+    sections: [0.799, 0.201]
   },
   // --------- 镭射 ----------
   // 镭射
@@ -574,13 +657,6 @@
   {
     name: "US/MSL/1962/RIM-2D",
     type: "missile",
-    displayNames: {
-      "zh-Hans": "小猎犬",
-      "zh-Hant": "小獵犬",
-      en: "RIM-2D Terrier",
-      ja: "RIM-2D テリア",
-      ru: "RIM-2D Terrier"
-    },
     damage: 120,
     criticalRate: 0,
     // 防空导弹命中率（不按口径推导）；导弹专架专用，口径不参与配置
@@ -605,13 +681,6 @@
   {
     name: "US/MSL/1959/RIM-8G",
     type: "missile",
-    displayNames: {
-      "zh-Hans": "黄铜骑士",
-      "zh-Hant": "黃銅騎士",
-      en: "RIM-8G Talos",
-      ja: "RIM-8G タロス",
-      ru: "RIM-8G Talos"
-    },
     damage: 220,
     criticalRate: 0,
     antiAirHitChance: 0.07,
@@ -634,13 +703,6 @@
   {
     name: "US/MSL/1962/RIM-24",
     type: "missile",
-    displayNames: {
-      "zh-Hans": "鞑靼人",
-      "zh-Hant": "韃靼人",
-      en: "RIM-24 Tartar",
-      ja: "RIM-24 ターター",
-      ru: "RIM-24 Tartar"
-    },
     damage: 90,
     criticalRate: 0,
     // 防空导弹命中率（不按口径推导）
@@ -660,13 +722,6 @@
   {
     name: "US/MSL/1961/ASROC",
     type: "missile",
-    displayNames: {
-      "zh-Hans": "阿斯洛克",
-      "zh-Hant": "阿斯洛克",
-      en: "ASROC",
-      ja: "アスロック",
-      ru: "ASROC"
-    },
     damage: 900,
     criticalRate: 0,
     antiSubmarine: true,
@@ -684,13 +739,6 @@
   {
     name: "US/MSL/1958/RAT",
     type: "missile",
-    displayNames: {
-      "zh-Hans": "RAT",
-      "zh-Hant": "RAT",
-      en: "RAT",
-      ja: "RAT",
-      ru: "RAT"
-    },
     damage: 600,
     criticalRate: 0,
     antiSubmarine: true,
@@ -709,13 +757,6 @@
   {
     name: "US/MSL/1960/UGM-27A",
     type: "missile",
-    displayNames: {
-      "zh-Hans": "北极星 A-1",
-      "zh-Hant": "北極星 A-1",
-      en: "UGM-27A Polaris A-1",
-      ja: "UGM-27A ポラリス A-1",
-      ru: "UGM-27A Polaris A-1"
-    },
     // 核战斗部：3 格内按爆心距衰减，对舰船与飞机都结算；伤害远大于战列舰主炮弹药
     damage: 20000,
     criticalRate: 0,

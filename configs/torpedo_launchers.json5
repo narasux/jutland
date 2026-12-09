@@ -21,6 +21,19 @@
     bulletSpeed: 45,
     fundsCost: 100
   },
+  // 中国
+  // --------- 鱼雷 ----------
+  // 中国海军 324mm 三联装鱼雷发射管（鱼-7 反潜鱼雷；056 型两舷各一座）
+  {
+    name: "CN/324/3/Yu7",
+    bulletName: "CN/TB/324/2005/Yu7",
+    bulletCount: 3,
+    shotInterval: 1,
+    reloadTime: 25,
+    range: 14,
+    bulletSpeed: 45,
+    fundsCost: 30
+  },
   // 苏联
   // --------- 鱼雷 ----------
   // 苏联海军 533mm 五联装鱼雷发射管（30-бис 型实装型号 ПТА-53-30БИС；同族方案期型号 2-Н，2+3 上下叠放）

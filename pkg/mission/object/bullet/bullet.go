@@ -93,9 +93,6 @@ type Bullet struct {
 	Diameter int `json:"diameter"`
 	// PenetrationMM 运行时穿深，默认由口径折算；穿甲开关关闭时不参与伤害。
 	PenetrationMM float64 `json:"-"`
-	// DisplayNames 按语言代码的显示名，用于战报/UI；不参与战斗计算。
-	// 例如 ASROC: {"zh-Hans": "阿斯洛克", "en": "ASROC"}。
-	DisplayNames map[string]string `json:"displayNames"`
 	// 防空导弹对空命中率；导弹不按口径推导，0 表示走通用口径逻辑
 	AntiAirHitChance float64 `json:"antiAirHitChance"`
 	// 伤害数值
@@ -218,14 +215,29 @@ func (b *Bullet) IsASWRocket() bool {
 
 // IsGuided 是否制导弹药
 
+// displayNames 弹药显示名缓存，按型号名与语言代码索引。
+// 显示名只能来自 references 图鉴，启动时由 initialize 调用 SetDisplayName 登记；
+// bullets.json5 不允许配置显示名，避免同一份名称在弹药配置和图鉴里各写一遍。
+var displayNames = map[string]map[string]string{}
+
+// SetDisplayName 登记弹药在某语言的显示名，仅供初始化阶段从 references 回填。
+func SetDisplayName(name, lang, display string) {
+	if name == "" || lang == "" || display == "" {
+		return
+	}
+	if displayNames[name] == nil {
+		displayNames[name] = map[string]string{}
+	}
+	displayNames[name][lang] = display
+}
+
 // DisplayName 按语言返回弹药显示名；缺省回退 zh-Hans，再回退型号名。
 func DisplayName(name, lang string) string {
-	bullet, ok := Map[name]
-	if ok && bullet != nil {
-		if display := bullet.DisplayNames[lang]; display != "" {
+	if byLang := displayNames[name]; byLang != nil {
+		if display := byLang[lang]; display != "" {
 			return display
 		}
-		if display := bullet.DisplayNames["zh-Hans"]; display != "" {
+		if display := byLang["zh-Hans"]; display != "" {
 			return display
 		}
 	}

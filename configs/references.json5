@@ -7287,6 +7287,41 @@
     ],
   },
   {
+    name: "chaozhou",
+    displayName: "潮州",
+    type: "护卫舰",
+    armaments: [
+      {
+        label: "主炮",
+        value: "1x1 76mm H/PJ-26",
+      },
+      {
+        label: "防空炮",
+        value: "2x1 30mm H/PJ-17",
+      },
+      {
+        label: "防空导弹",
+        value: "1x8 海红旗-10",
+      },
+      {
+        label: "反舰导弹",
+        value: "2x2 鹰击-83",
+      },
+      {
+        label: "鱼雷",
+        value: "2x3 324mm 鱼-7",
+      },
+    ],
+    description: "潮州舰（舷号 595）是 056 型轻护卫舰，2014 年 11 月入列南海舰队。该型采用隐身舰体，装备 76 毫米主炮、30 毫米遥控炮、反舰导弹与近程舰空导弹，主要担负近海巡逻、护渔护航与对海作战任务。",
+    author: "Gemini",
+        links: [
+      {
+        name: "维基百科 - 056型护卫舰",
+        url: "https://zh.wikipedia.org/wiki/056%E5%9E%8B%E6%8A%A4%E5%8D%AB%E8%88%B0",
+      },
+    ],
+  },
+  {
     name: "jiujiang",
     displayName: "九江",
     type: "护卫舰",
@@ -9247,6 +9282,20 @@
     ],
   },
   {
+    name: "CN/76/59/1/PJ26",
+    displayName: "中国海军 H/PJ-26 型单管 76mm 舰炮",
+    type: "武器",
+    armaments: [],
+    description: "中国海军 H/PJ-26 型单管 76 毫米舰炮，在俄制 AK-176 基础上改进而成，采用隐身炮塔，装备 056 型轻护卫舰与 054A 型护卫舰，用于对海、对空与近程反导。",
+    author: "",
+    links: [
+      {
+        name: "维基百科 - H/PJ-26型单管76毫米舰炮",
+        url: "https://zh.wikipedia.org/wiki/H/PJ-26%E5%9E%8B%E5%8D%95%E7%AE%A176%E6%AF%AB%E7%B1%B3%E8%88%B0%E7%82%AE",
+      },
+    ],
+  },
+  {
     name: "CN/37/63/2/Type76A",
     displayName: "中国海军 76A 式双联装 37mm 炮",
     type: "武器",
@@ -9257,6 +9306,76 @@
       {
         name: "维基百科 - Type 76 twin 37 mm naval gun",
         url: "https://en.wikipedia.org/wiki/Type_76_twin_37_mm_naval_gun",
+      },
+    ],
+  },
+  {
+    name: "CN/30/70/1/PJ17",
+    displayName: "中国海军 H/PJ-17 型单管 30mm 遥控炮",
+    type: "武器",
+    armaments: [],
+    description: "中国海军 H/PJ-17 型单管 30 毫米遥控武器站，装备 056 型轻护卫舰等舰艇，由舰内遥控操作，用于近距离对海警戒与轻目标打击。",
+    author: "",
+    links: [
+      {
+        name: "维基百科 - H/PJ-17型单管30毫米舰炮",
+        url: "https://zh.wikipedia.org/wiki/H/PJ-17%E5%9E%8B%E5%8D%95%E7%AE%A130%E6%AF%AB%E7%B1%B3%E8%88%B0%E7%82%AE",
+      },
+    ],
+  },
+  {
+    name: "CN/324/3/Yu7",
+    displayName: "324mm 三联装鱼雷发射管（鱼-7）",
+    type: "武器",
+    armaments: [],
+    description: "中国海军 324 毫米三联装反潜鱼雷发射管，发射鱼-7 反潜鱼雷，可回转瞄准，装备 056 型等护卫舰。",
+    author: "",
+    links: [
+      {
+        name: "维基百科 - 鱼-7鱼雷",
+        url: "https://zh.wikipedia.org/wiki/%E9%B1%BC-7%E9%B1%BC%E9%9B%B7",
+      },
+    ],
+  },
+  {
+    name: "CN/MSL/2013/HQ-10",
+    displayName: "海红旗-10",
+    type: "武器",
+    armaments: [],
+    description: "海红旗-10（FL-3000N）是中国研制的近程舰空导弹系统，采用红外成像制导与发射后不管能力，用于拦截反舰导弹和飞机。",
+    author: "",
+    links: [
+      {
+        name: "维基百科 - 红旗-10近程防空导弹",
+        url: "https://zh.wikipedia.org/wiki/%E7%BA%A2%E6%97%97-10%E8%BF%91%E7%A8%8B%E9%98%B2%E7%A9%BA%E5%AF%BC%E5%BC%B9",
+      },
+    ],
+  },
+  {
+    name: "CN/MSL/2004/YJ-83",
+    displayName: "鹰击-83",
+    type: "武器",
+    armaments: [],
+    description: "鹰击-83（YJ-83）是中国研制的亚音速反舰导弹，采用掠海飞行弹道与半穿甲战斗部，可由舰艇和飞机发射。",
+    author: "",
+    links: [
+      {
+        name: "维基百科 - 鹰击-83",
+        url: "https://zh.wikipedia.org/wiki/%E9%B9%B0%E5%87%BB-83",
+      },
+    ],
+  },
+  {
+    name: "CN/MSL/1988/YJ-8",
+    displayName: "鹰击-8",
+    type: "武器",
+    armaments: [],
+    description: "鹰击-8（YJ-8，出口型 C-801）是中国研制的第一代亚音速反舰导弹，采用掠海飞行弹道与半穿甲战斗部，装备 053H2 等早期导弹护卫舰。",
+    author: "",
+    links: [
+      {
+        name: "维基百科 - 鹰击8反舰导弹",
+        url: "https://zh.wikipedia.org/wiki/%E9%B9%B0%E5%87%BB8%E5%8F%8D%E8%88%B0%E5%AF%BC%E5%BC%B9",
       },
     ],
   },
@@ -12439,6 +12558,90 @@
       {
         name: "维基百科 - Mark 32 surface vessel torpedo tubes",
         url: "https://en.wikipedia.org/wiki/Mark_32_surface_vessel_torpedo_tubes",
+      },
+    ],
+  },
+  {
+    name: "US/MSL/1962/RIM-2D",
+    displayName: "小猎犬",
+    type: "武器",
+    armaments: [],
+    description: "RIM-2D「小猎犬」是美国海军 1950 年代服役的舰载中程防空导弹，采用连续杆战斗部与近炸引信，装备 Mk 10 双臂发射装置，承担舰队区域防空。",
+    author: "",
+    links: [
+      {
+        name: "维基百科 - RIM-2 Terrier",
+        url: "https://en.wikipedia.org/wiki/RIM-2_Terrier",
+      },
+    ],
+  },
+  {
+    name: "US/MSL/1959/RIM-8G",
+    displayName: "黄铜骑士",
+    type: "武器",
+    armaments: [],
+    description: "RIM-8G「黄铜骑士」是美国海军第一代远程舰空导弹，采用冲压发动机，装备 Mk 12 双臂发射装置，负责远程区域防空。",
+    author: "",
+    links: [
+      {
+        name: "维基百科 - RIM-8 Talos",
+        url: "https://en.wikipedia.org/wiki/RIM-8_Talos",
+      },
+    ],
+  },
+  {
+    name: "US/MSL/1962/RIM-24",
+    displayName: "鞑靼人",
+    type: "武器",
+    armaments: [],
+    description: "RIM-24「鞑靼人」是美国海军 1960 年代的中近程舰空导弹，弹体轻、反应快，用于点防御与近程补漏。",
+    author: "",
+    links: [
+      {
+        name: "维基百科 - RIM-24 Tartar",
+        url: "https://en.wikipedia.org/wiki/RIM-24_Tartar",
+      },
+    ],
+  },
+  {
+    name: "US/MSL/1961/ASROC",
+    displayName: "阿斯洛克",
+    type: "武器",
+    armaments: [],
+    description: "RUR-5 ASROC 是美国海军 1961 年服役的火箭助飞反潜鱼雷，由 Mk 16 八联装发射箱发射，末端由 Mk 46 鱼雷自导。",
+    author: "",
+    links: [
+      {
+        name: "维基百科 - RUR-5 ASROC",
+        url: "https://en.wikipedia.org/wiki/RUR-5_ASROC",
+      },
+    ],
+  },
+  {
+    name: "US/MSL/1958/RAT",
+    displayName: "RAT",
+    type: "武器",
+    armaments: [],
+    description: "RAT 是美国海军 1950 年代末的早期火箭助飞鱼雷，采用火箭助推与降落伞入水，是 ASROC 的前身。",
+    author: "",
+    links: [
+      {
+        name: "维基百科 - RUR-5 ASROC",
+        url: "https://en.wikipedia.org/wiki/RUR-5_ASROC",
+      },
+    ],
+  },
+  {
+    name: "US/MSL/1960/UGM-27A",
+    displayName: "北极星 A-1",
+    type: "武器",
+    armaments: [],
+    description: "UGM-27A「北极星」A-1 是美国海军第一代潜射弹道导弹，1960 年服役，携带核战斗部，射程约 2200 公里。",
+    author: "",
+    links: [
+      {
+        name: "维基百科 - UGM-27 Polaris",
+        url: "https://en.wikipedia.org/wiki/UGM-27_Polaris",
       },
     ],
   },
