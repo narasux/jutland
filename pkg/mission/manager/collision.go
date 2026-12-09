@@ -21,33 +21,60 @@ import (
 // 舰体通常只有 1~2 格长，用炮弹的 8 格桶会把大量不相邻的船放进同一候选集。
 const ramContactCellSize = 2.0
 
-// maxContactSeparation 单舰单拍的最大分离位移（地图格）。
+// maxContactSeparation 敌舰单舰单拍的最大分离位移（地图格）。
 // 深穿透时分多拍推开，避免把船瞬间弹到另一侧。
 const maxContactSeparation = 0.5
+
+// friendlyContactSeparation 友军软分离单舰单拍的最大位移（地图格）。
+// 友军不掉速、不结算撞击，只把重叠的舰体轻轻推开；上限取敌舰的 1/5，
+// 避免编队行军时被分离位移横拖出明显的滑步。
+const friendlyContactSeparation = 0.1
+
+const (
+	// friendlyBumpPauseTicks 友军碰撞后撞上去的一方暂停的拍数（约 0.5 秒）。
+	friendlyBumpPauseTicks = 30
+	// friendlyBumpPassTicks 暂停结束后允许穿越友军的拍数（约 1.5 秒）。
+	// 没有这段放行窗口，暂停结束会立刻再次撞上同一艘船，变成反复点头。
+	friendlyBumpPassTicks = 90
+	// friendlyBumpMinClosingKnots 判定“主动撞上去”的最小接近速度（节）。
+	friendlyBumpMinClosingKnots = 4.0
+	// friendlyPauseMinKnots 只要有一方在航行，重叠就由应让行的一方暂停。
+	friendlyPauseMinKnots = 1.5
+	// friendlySeparatingKnots 已经在互相远离超过该速度时不再处理，避免干扰脱离接触。
+	friendlySeparatingKnots = 1.0
+	// friendlyFollowLookahead 前向跟距检测距离（格）：只对正前方这个范围内的友军限速。
+	friendlyFollowLookahead = 3.0
+	// friendlyFollowGap 期望的船体净距（格）：小于该值时后船开始降速。
+	// 1 格净距会让港口队列拉得过长、通过变慢，0.35 格仍能保证不接触。
+	friendlyFollowGap = 0.35
+	// friendlyFollowMinGap 最小船体净距（格）：小于该值时后船停车。
+	friendlyFollowMinGap = 0.05
+	// friendlyFollowLateral 跟距锥形半宽余量（格）：并排但不在船尾方向的友军不触发。
+	friendlyFollowLateral = 0.35
+	// friendlyFollowSameHeadingDot 只对同向航行的友军做跟距；对向/大角度交叉交给让行。
+	// cos(60°)=0.5，航向差超过 60° 不触发。
+	friendlyFollowSameHeadingDot = 0.5
+	// friendlyFollowBlockedTicks 连续被挡多少拍后忽略跟距（约 0.75 秒）。
+	friendlyFollowBlockedTicks = 45
+	// friendlyFollowIgnoreTicks 忽略跟距的持续时间（约 1.5 秒），让后船有机会通过。
+	friendlyFollowIgnoreTicks = 90
+)
 
 // contactSpeedKeep 舰艏正撞后保留的航速比例：正撞几乎停船，擦碰只掉少量航速。
 // 同时作为接触期间允许的最高航速比例，避免横向擦碰时舰体被分离位移以满速拖走。
 const contactSpeedKeep = 0.2
 
-// updateShipContacts 检测敌方舰船之间的接触：结算撞击伤害，并做碰撞分离与掉速。
-// 碰撞响应由 enableShipCollision 单独控制，与 enableRamming 无关：关闭撞击伤害时
-// 舰船仍会互相阻挡，关闭碰撞检查时只结算撞击伤害、舰体可继续重叠。
-// 友军不参与：不检测、不阻挡、不分离，保持现有的穿行行为。
+// updateShipContacts 检测舰船之间的接触：敌方结算撞击伤害，并做碰撞分离与掉速；
+// 友军航行中重叠时由应让行的一方短暂停船让行，停船重叠时才做软分离（不掉速、不结算撞击）。
+// 舰体碰撞始终开启；enableRamming 只控制撞击伤害，关闭时舰船仍会互相阻挡。
 func (m *MissionManager) updateShipContacts() {
 	ships := m.state.Arena.OrderedShips()
 	if len(ships) == 0 {
 		return
 	}
 	ramActive := m.anyRamActive(ships)
-	collisionActive := shipCollisionActive()
-	if !ramActive && !collisionActive {
-		return
-	}
 	// 每艘舰每拍只处理一次分离，避免同一艘船被多对接触连续推走。
-	var separated map[string]struct{}
-	if collisionActive {
-		separated = make(map[string]struct{}, 8)
-	}
+	separated := make(map[string]struct{}, 8)
 
 	buckets := make(map[uint64][]*objUnit.BattleShip, len(ships))
 	maxHalf, maxMove := 0.0, 0.0
@@ -71,7 +98,7 @@ func (m *MissionManager) updateShipContacts() {
 		for iy := by - rings; iy <= by+rings; iy++ {
 			for ix := bx - rings; ix <= bx+rings; ix++ {
 				for _, b := range buckets[ramBucketKey(ix, iy)] {
-					if b.Uid <= a.Uid || b.BelongPlayer == a.BelongPlayer {
+					if b.Uid <= a.Uid {
 						continue
 					}
 					if !contactShipAlive(b) {
@@ -81,17 +108,22 @@ func (m *MissionManager) updateShipContacts() {
 					if !ok {
 						continue
 					}
-					// 先按撞击瞬间的航速结算伤害，再掉速 / 分离；
-					// 否则正撞会先把自己减到最低速，低于 minSpeed 而漏掉伤害。
-					// 接触开始标记只服务撞击伤害：碰撞掉速每拍都要施加，否则顶着对方会重新加速。
-					beganA := a.RamContactBegan(b.Uid)
-					beganB := b.RamContactBegan(a.Uid)
-					if ramActive {
+					samePlayer := a.BelongPlayer == b.BelongPlayer
+					if ramActive && !samePlayer {
+						// 先按撞击瞬间的航速结算伤害，再掉速 / 分离；
+						// 否则正撞会先把自己减到最低速，低于 minSpeed 而漏掉伤害。
+						// 接触开始标记只服务撞击伤害：碰撞掉速每拍都要施加，否则顶着对方会重新加速。
+						beganA := a.RamContactBegan(b.Uid)
+						beganB := b.RamContactBegan(a.Uid)
 						m.tryRamShip(a, b, ct.PointX, ct.PointY, ct.NormalX, ct.NormalY, beganA)
 						m.tryRamShip(b, a, ct.PointX, ct.PointY, -ct.NormalX, -ct.NormalY, beganB)
 					}
-					if collisionActive && a.CurHP > 0 && b.CurHP > 0 {
-						m.resolveShipContact(a, b, ct, separated)
+					if a.CurHP > 0 && b.CurHP > 0 {
+						if samePlayer {
+							m.resolveFriendlyContact(a, b, separated)
+						} else {
+							m.resolveShipContact(a, b, ct, separated)
+						}
 					}
 				}
 			}
@@ -232,15 +264,6 @@ func ramSettingActive(ship *objUnit.BattleShip) bool {
 	return config.G != nil && config.G.EnableRamming
 }
 
-// shipCollisionActive 舰体碰撞检查是否开启；与撞击伤害开关相互独立。
-// 默认开启：配置尚未加载时也按开启处理，避免旧配置缺少字段时舰体重新穿行。
-func shipCollisionActive() bool {
-	if config.G == nil {
-		return true
-	}
-	return config.G.EnableShipCollision
-}
-
 // anyRamActive 本拍是否存在可结算撞击的舰船；用于跳过无关的接触/撞机遍历。
 func (m *MissionManager) anyRamActive(ships []*objUnit.BattleShip) bool {
 	for _, ship := range ships {
@@ -263,7 +286,163 @@ func (m *MissionManager) resolveShipContact(
 	b.MarkContact()
 	applyContactSpeedLoss(a, ct.NormalX, ct.NormalY)
 	applyContactSpeedLoss(b, -ct.NormalX, -ct.NormalY)
-	m.trySeparateShips(a, b, separated)
+	m.trySeparateShips(a, b, separated, maxContactSeparation)
+}
+
+// updateFriendlyFollowCaps 每拍为每艘航行中的舰计算前方友军跟距限速。
+// 只对本舰正前方锥形内的同阵营舰生效：前方船体净距小于期望值时按比例降速，
+// 小于最小净距时完全停车。这样航行中的队列会在进入船尾前减速，而不是叠上后
+// 才靠位置修正横推。
+func (m *MissionManager) updateFriendlyFollowCaps() {
+	now := objUnit.SimTick()
+	ships := m.state.Arena.OrderedShips()
+	for _, ship := range ships {
+		ship.FriendlyFollowCapActive = false
+		ship.FriendlyFollowCap = 0
+		if ship.FriendlyFollowIgnoreUntil > now {
+			ship.FriendlyFollowBlockedTicks = 0
+		}
+	}
+	for _, self := range ships {
+		if !contactShipAlive(self) || self.CurSpeed <= 0 {
+			continue
+		}
+		if self.FriendlyFollowIgnoreUntil > now {
+			continue
+		}
+		sin, cos := math.Sin(self.CurRotation*math.Pi/180), math.Cos(self.CurRotation*math.Pi/180)
+		fx, fy := sin, -cos
+		rx, ry := cos, sin
+		cap := math.Inf(1)
+		for _, other := range ships {
+			if other == self || other.BelongPlayer != self.BelongPlayer || !contactShipAlive(other) {
+				continue
+			}
+			or := other.CurRotation * math.Pi / 180
+			if math.Sin(or)*fx+(-math.Cos(or))*fy < friendlyFollowSameHeadingDot {
+				continue
+			}
+			dx := other.CurPos.RX - self.CurPos.RX
+			dy := other.CurPos.RY - self.CurPos.RY
+			ahead := dx*fx + dy*fy
+			if ahead <= 0 || ahead > friendlyFollowLookahead {
+				continue
+			}
+			lateral := math.Abs(dx*rx + dy*ry)
+			if lateral > (self.Width+other.Width)/2/constants.MapBlockSize+friendlyFollowLateral {
+				continue
+			}
+			gap := math.Hypot(dx, dy) - (self.Length+other.Length)/2/constants.MapBlockSize
+			if gap <= friendlyFollowMinGap {
+				cap = 0
+				break
+			}
+			if gap < friendlyFollowGap {
+				ratio := (gap - friendlyFollowMinGap) / (friendlyFollowGap - friendlyFollowMinGap)
+				cap = min(cap, other.CurSpeed*ratio)
+			}
+		}
+		if math.IsInf(cap, 1) {
+			self.FriendlyFollowBlockedTicks = 0
+			continue
+		}
+		if cap <= 0 {
+			self.FriendlyFollowBlockedTicks++
+			if self.FriendlyFollowBlockedTicks >= friendlyFollowBlockedTicks {
+				// 前方友军长时间不动：短暂忽略跟距，让后船靠近后由让行/软分离处理，
+				// 而不是整条出港队列一起死等。
+				self.FriendlyFollowIgnoreUntil = now + friendlyFollowIgnoreTicks
+				self.FriendlyFollowBlockedTicks = 0
+				continue
+			}
+		} else {
+			self.FriendlyFollowBlockedTicks = 0
+		}
+		self.FriendlyFollowCap = max(0, cap)
+		self.FriendlyFollowCapActive = true
+	}
+}
+
+// resolveFriendlyContact 处理一次友军接触。
+// 航行中的友军也持续做软分离，否则同向同速的纵队会一直叠着走；真正朝对方
+// 撞过去的舰先短暂停船，暂停结束后进入放行窗口，窗口内只分离、不再重复暂停。
+// 不掉速是关键：编队行军时友军擦碰很频繁，套用敌舰的 contactSpeedKeep 会把
+// 整支舰队压到 20% 航速；不调用 MarkContact 也是同理，友军软分离不改变自航，
+// 继续画尾流才能看出舰船仍在前进。
+func (m *MissionManager) resolveFriendlyContact(
+	a, b *objUnit.BattleShip, separated map[string]struct{},
+) {
+	now := objUnit.SimTick()
+	if a.FriendlyBumpPauseUntil > now || b.FriendlyBumpPauseUntil > now {
+		return
+	}
+	if a.FriendlyBumpPassUntil > now || b.FriendlyBumpPassUntil > now {
+		return
+	}
+	closing, ux, uy := friendlyRelativeClosing(a, b)
+	// 已经在脱离接触：不再暂停或横推，让它们自然分开。
+	if closing < -friendlySeparatingKnots {
+		return
+	}
+	// 航行中的重叠由应让行的一方暂停，避免位置硬推造成“闪到旁边”。
+	if a.CurSpeedKnots() > friendlyPauseMinKnots || b.CurSpeedKnots() > friendlyPauseMinKnots {
+		if yielder := friendlyYielder(a, b, closing, ux, uy); yielder != nil {
+			yielder.FriendlyBumpPauseUntil = now + friendlyBumpPauseTicks
+			yielder.FriendlyBumpPassUntil = now + friendlyBumpPauseTicks + friendlyBumpPassTicks
+			yielder.CurSpeed = 0
+			return
+		}
+	}
+	// 双方都停住才做位置软分离，处理停泊堆叠。
+	m.trySeparateShips(a, b, separated, friendlyContactSeparation)
+}
+
+// friendlyRelativeClosing 返回相对速度沿两舰中心连线的投影（节）与单位方向。
+// 不能用 SAT 接触法线：同轴追尾时最小穿透轴是舰宽，法线会指向正侧方。
+func friendlyRelativeClosing(a, b *objUnit.BattleShip) (closing, ux, uy float64) {
+	dx := b.CurPos.RX - a.CurPos.RX
+	dy := b.CurPos.RY - a.CurPos.RY
+	dist := math.Hypot(dx, dy)
+	if dist < 1e-9 {
+		return 0, 0, 0
+	}
+	ux, uy = dx/dist, dy/dist
+	avx, avy := shipVelocity(a)
+	bvx, bvy := shipVelocity(b)
+	return (avx-bvx)*ux + (avy-bvy)*uy, ux, uy
+}
+
+// friendlyYielder 返回重叠时应暂停让行的一方。
+// 迎面/追尾接近时由撞上去的一方让；同向同速时由后船让；速度不同时由快的让。
+func friendlyYielder(a, b *objUnit.BattleShip, closing, ux, uy float64) *objUnit.BattleShip {
+	avx, avy := shipVelocity(a)
+	bvx, bvy := shipVelocity(b)
+	aToward := avx*ux + avy*uy
+	bToward := -(bvx*ux + bvy*uy)
+	if closing >= friendlyBumpMinClosingKnots {
+		if aToward >= bToward {
+			return a
+		}
+		return b
+	}
+	if a.CurSpeedKnots() > b.CurSpeedKnots()+0.5 {
+		return a
+	}
+	if b.CurSpeedKnots() > a.CurSpeedKnots()+0.5 {
+		return b
+	}
+	// 同速：按两舰平均航向判断谁在后。
+	radA, radB := a.CurRotation*math.Pi/180, b.CurRotation*math.Pi/180
+	hx, hy := math.Sin(radA)+math.Sin(radB), -(math.Cos(radA) + math.Cos(radB))
+	if hlen := math.Hypot(hx, hy); hlen > 1e-9 {
+		hx, hy = hx/hlen, hy/hlen
+		if proj := (b.CurPos.RX-a.CurPos.RX)*hx + (b.CurPos.RY-a.CurPos.RY)*hy; proj > 0 {
+			return a
+		} else if proj < 0 {
+			return b
+		}
+	}
+	return a
 }
 
 // applyContactSpeedLoss 吃掉舰船朝对方运动的那部分航速。
@@ -286,7 +465,7 @@ func applyContactSpeedLoss(ship *objUnit.BattleShip, nx, ny float64) {
 // trySeparateShips 对一对接触舰船做一次位置分离。
 // 同一艘舰每拍只分离一次，余下的接触留到下一拍处理，避免多对接触叠加推挤。
 func (m *MissionManager) trySeparateShips(
-	a, b *objUnit.BattleShip, separated map[string]struct{},
+	a, b *objUnit.BattleShip, separated map[string]struct{}, maxShift float64,
 ) {
 	if _, done := separated[a.Uid]; done {
 		return
@@ -294,7 +473,7 @@ func (m *MissionManager) trySeparateShips(
 	if _, done := separated[b.Uid]; done {
 		return
 	}
-	if !m.separateShips(a, b) {
+	if !m.separateShips(a, b, maxShift) {
 		return
 	}
 	separated[a.Uid] = struct{}{}
@@ -304,7 +483,7 @@ func (m *MissionManager) trySeparateShips(
 // separateShips 用当前重叠深度沿接触法线把双方推开，位移按吨位反比分配。
 // 只修正位置，不结算伤害；掉速在 resolveShipContact 里单独处理。
 // 某一边会被推上岸时只放弃该舰的位移，另一边仍可正常分开。
-func (m *MissionManager) separateShips(a, b *objUnit.BattleShip) bool {
+func (m *MissionManager) separateShips(a, b *objUnit.BattleShip, maxShift float64) bool {
 	ct := shipRectContactAt(a, a.CurPos.RX, a.CurPos.RY, b)
 	if !ct.OK || ct.Depth <= 0 || math.IsNaN(ct.Depth) {
 		return false
@@ -315,8 +494,8 @@ func (m *MissionManager) separateShips(a, b *objUnit.BattleShip) bool {
 		return false
 	}
 	// 法线从 B 指向 A：A 沿法线推出，B 沿反方向推出；大舰的位移更小。
-	shiftA := min(ct.Depth*massB/totalMass, maxContactSeparation)
-	shiftB := min(ct.Depth*massA/totalMass, maxContactSeparation)
+	shiftA := min(ct.Depth*massB/totalMass, maxShift)
+	shiftB := min(ct.Depth*massA/totalMass, maxShift)
 
 	mapCfg := m.state.Core.MissionMD.MapCfg
 	moved := false

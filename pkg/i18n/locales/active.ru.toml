@@ -320,8 +320,6 @@ other = "Числа урона"
 other = "Состояние корабля"
 [SettingsRamming]
 other = "Урон тарана"
-[SettingsShipCollision]
-other = "Столкновения корпусов"
 [SettingsOn]
 other = "Вкл."
 [SettingsOff]

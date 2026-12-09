@@ -5,6 +5,7 @@ import (
 	"math"
 	"sort"
 
+	"github.com/narasux/jutland/pkg/common/constants"
 	"github.com/narasux/jutland/pkg/config"
 	instr "github.com/narasux/jutland/pkg/mission/instruction"
 	objBuilding "github.com/narasux/jutland/pkg/mission/object/building"
@@ -65,6 +66,11 @@ func (h *ComputerDecisionHandler) snapshot(misState *state.MissionState) *battle
 	sort.Slice(snap.points, func(i, j int) bool {
 		return snap.points[i].Uid < snap.points[j].Uid
 	})
+	// 阵位间距按本轮舰队最大舰长放大：固定 2 格会让战列舰/航母和相邻舰重叠。
+	// 显式固定的间距（测试）不覆盖；否则随舰队最大舰长变化重算。
+	if !h.formationStepFixed {
+		h.formationStep = formationStepFor(snap.own)
+	}
 	// 第一拍记下初始舰队的任务给定站位：没有增援集结点时靠它保持原始阵型。
 	if h.stations == nil && len(snap.points) == 0 {
 		h.stations = make(map[string]objPos.MapPos, len(snap.own))
@@ -1183,13 +1189,21 @@ func fastest(ships []*objUnit.BattleShip) float64 {
 	return speed
 }
 
-// formationPos 把成员排在锚点外间距 2 格的方环上，0 号占锚点本身。
+// formationPos 使用默认间距把成员排在锚点外的方环上；测试和未计算舰长的场景使用。
 func formationPos(anchor objPos.MapPos, index int) objPos.MapPos {
-	dx, dy := spiralOffset(index)
+	return formationPosWithStep(anchor, index, formationStepDefault)
+}
+
+// formationPosWithStep 把成员排在锚点外、间距 step 格的方环上，0 号占锚点本身。
+func formationPosWithStep(anchor objPos.MapPos, index, step int) objPos.MapPos {
+	if step < 2 {
+		step = 2
+	}
+	dx, dy := spiralOffset(index, step)
 	return objPos.New(anchor.MX+dx, anchor.MY+dy)
 }
 
-func spiralOffset(index int) (int, int) {
+func spiralOffset(index, step int) (int, int) {
 	if index <= 0 {
 		return 0, 0
 	}
@@ -1199,11 +1213,27 @@ func spiralOffset(index int) (int, int) {
 		capacity := 8 * ring
 		if remaining <= capacity {
 			x, y := ringPoint(ring, remaining-1)
-			return x * formationStep, y * formationStep
+			return x * step, y * step
 		}
 		remaining -= capacity
 		ring++
 	}
+}
+
+// formationStepFor 返回编队阵位间距（格）：至少 formationStepDefault，
+// 并随最大舰长增加，保证舰船停在槽位容差内时仍不会和相邻槽位重叠。
+func formationStepFor(ships []*objUnit.BattleShip) int {
+	maxLen := 0.0
+	for _, ship := range ships {
+		if ship == nil {
+			continue
+		}
+		maxLen = max(maxLen, ship.Length/constants.MapBlockSize)
+	}
+	if maxLen <= 0 {
+		return 3
+	}
+	return max(3, int(math.Ceil(maxLen+1.0)))
 }
 
 func ringPoint(ring, index int) (int, int) {

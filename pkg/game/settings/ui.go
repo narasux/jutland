@@ -219,7 +219,6 @@ type UI struct {
 	localFog           bool
 	localMinimap       bool
 	localRam           bool
-	localShipCollision bool
 	localLand          bool
 	// 命中特效 / 伤害数字 / 常显战舰状态：显示类开关，2026-10 从侧栏关卡设置迁入
 	localHitEffects    bool
@@ -307,7 +306,6 @@ func (s *UI) loadFromSettings(settings *config.GameSettings) {
 	s.localFog = settings.EnableFogOfWar
 	s.localMinimap = settings.EnableMinimap
 	s.localRam = settings.EnableRamming
-	s.localShipCollision = settings.EnableShipCollision
 	s.localLand = settings.EnableLandAirfield
 	s.localHitEffects = settings.DisplayHitEffects
 	s.localDamageNumbers = settings.DisplayDamageNumber
@@ -715,13 +713,6 @@ func (s *UI) buildRows(
 		)
 		rows.AddChild(
 			s.settingRow(
-				i18n.MsgSettingsShipCollision,
-				s.switchControl(&s.localShipCollision),
-				labelFace,
-			),
-		)
-		rows.AddChild(
-			s.settingRow(
 				i18n.MsgSettingsRamming,
 				s.switchControl(&s.localRam),
 				labelFace,
@@ -1112,7 +1103,6 @@ func (s *UI) save() {
 	config.G.EnableFogOfWar = s.localFog
 	config.G.EnableMinimap = s.localMinimap
 	config.G.EnableRamming = s.localRam
-	config.G.EnableShipCollision = s.localShipCollision
 	config.G.EnableLandAirfield = s.localLand
 	config.G.DisplayHitEffects = s.localHitEffects
 	config.G.DisplayDamageNumber = s.localDamageNumbers

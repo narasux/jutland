@@ -41,6 +41,9 @@ func TestNearShoreAnchorFleetSettles(t *testing.T) {
 	handler := NewHandler(faction.ComputerAlpha)
 	handler.anchor = anchor
 	handler.anchorFixed = true
+	// 本用例验证近岸吸附，固定 2 格间距以保留“阵位压陆”的回归前提。
+	handler.formationStep = 2
+	handler.formationStepFixed = true
 
 	kinds := []objUnit.ShipType{
 		objUnit.ShipTypeBattleShip, objUnit.ShipTypeBattleShip,
@@ -168,6 +171,9 @@ func TestStationPosStaysOnWater(t *testing.T) {
 	handler := NewHandler(faction.ComputerAlpha)
 	handler.anchor = anchor
 	handler.anchorFixed = true
+	// 本用例验证近岸吸附，固定 2 格间距以保留“阵位压陆”的回归前提。
+	handler.formationStep = 2
+	handler.formationStepFixed = true
 	snap := handler.snapshot(misState)
 
 	shipRegion := mapCfg.WaterRegionAt(ship.CurPos.MX, ship.CurPos.MY)

@@ -5,7 +5,7 @@
 
 **一句话**：把撞击从「射程 1.5 格、装填 0.001 秒的火炮」改成船体上的 `ram` 属性；把「接触检测 → 碰撞响应 → 撞击伤害」拆成三层，先交付伤害层，后续接入真正的船-船碰撞时 `ram` 配置不改。
 
-**已定决策**：水滴用 `canHitPlanes` 保留撞机；冲角数值见 §5.4 的定稿表；友军不检测、不阻挡、不分离；`enableRamming` 默认关闭，控制战列舰 / 巡洋舰 / 驱逐舰 / 护卫舰的撞击伤害，`alwaysOn` 特殊单位不受影响；敌方舰船的碰撞分离与掉速由独立的 `enableShipCollision` 控制，默认开启。
+**已定决策**：水滴用 `canHitPlanes` 保留撞机；冲角数值见 §5.4 的定稿表；友军不结算撞击，碰撞后由应让行的一方短暂停船让行，停船重叠时才做软分离；`enableRamming` 默认关闭，控制战列舰 / 巡洋舰 / 驱逐舰 / 护卫舰的撞击伤害，`alwaysOn` 特殊单位不受影响；舰体碰撞分离始终开启，不再提供开关。
 
 **性能结论**：原型实测当前 57 舰任务每拍额外约 0.01ms（占 16.7ms 帧 0.06%）；200 舰密集约 0.08ms p50 / 0.1ms p99（<0.6% 帧）。碰撞不会造成可感知的帧率下降，风险只在每拍分配 map/slice 带来的 GC。
 
@@ -71,14 +71,15 @@
 | 术语 | 含义 | 是否造成伤害 |
 |---|---|---|
 | **接触（contact）** | 两艘舰船的舰体轮廓发生重叠或扫掠相交 | 否 |
-| **碰撞（collision）** | 接触后的物理响应：阻挡、分离、掉速 | 默认开启（`enableShipCollision`） |
+| **碰撞（collision）** | 接触后的物理响应：阻挡、分离、掉速 | 始终开启 |
 | **撞击（ram）** | 有冲角的舰船以舰艏、足够接近速度撞上敌舰 | 是 |
 
 三层职责：
 
 ```text
 几何层  detectShipContacts()     纯函数：谁和谁接触、接触点、法线、穿透深度
-响应层  resolveShipContact()    分离 + 掉速（敌军已实现；友军跳过）
+响应层  resolveShipContact()    敌舰分离 + 掉速
+        resolveFriendlyContact() 友军碰撞暂停让行；停船重叠软分离
 伤害层  resolveRamImpacts()      撞击判定、伤害公式、冷却、战报与表现
 ```
 
@@ -194,11 +195,11 @@ type RamConfig struct {
 - 默认能力只覆盖战列舰 / 巡洋舰 / 驱逐舰 / 护卫舰，不进静态战力与费用（`ram.Derived=true`），
   避免打开体验开关就改变 AI 估值、图鉴战力和造价。
 
-`config.GameSettings.EnableShipCollision`（`enableShipCollision`）是独立的舰体碰撞检查开关，默认 `true`：
+舰体碰撞检查始终开启，不提供开关：
 
-- 只处理**不同阵营**水面舰船；友军仍不检测、不阻挡、不分离；
-- 开启时接触会按吨位分离并掉速，关闭时只保留撞击伤害，舰体可以继续重叠；
-- 与 `enableRamming` 互不影响，因此支持「只阻挡不伤害」「只伤害不阻挡」和「两者都开」三种组合。
+- 处理所有水面舰船：敌舰按吨位分离并掉速；友军碰撞后由应让行的一方短暂停船让行，停船重叠时才做软分离；
+- 舰船不会再因为配置缺失或关闭开关而互相穿行；
+- `enableRamming` 只控制撞击伤害，关闭时舰船仍会互相阻挡。
 
 | 舰种 | 伤害系数（× totalHP） | 自伤基数 | 冷却（秒） |
 |---|---|---|---|
@@ -273,7 +274,7 @@ func RotatedRectContact(
 
 - 任一方 `CurHP <= 0`；
 - 任一方 `Submerged()`（水下潜艇从下方通过，不接触）；
-- **同阵营直接跳过**：友军不检测、不阻挡、不分离，保持当前可互相穿行的行为；这样也不会让 AI 编队被友军碰撞堵死；
+- **同阵营不整体跳过**：友军仍做接触检测；撞上去的一方暂停 `friendlyBumpPauseTicks` 后进入放行窗口，重叠时走软分离分支；
 - 飞机只在 5.3 的 `canHitPlanes` 分支里处理，不参与舰-舰接触。
 
 ### 5.3 撞击判定
@@ -285,7 +286,7 @@ func RotatedRectContact(
 3. 撞击舰航向指向目标：`attacker→target` 方位与航向夹角 ≤ `ram.BowArc`；
 4. 接近速度 ≥ `ram.MinSpeed`（见 5.4，按节计算）；
 5. 冷却已好：`SimTick() - lastRamTick >= ReloadTicks(ram.Cooldown)`，冷却按「撞击舰 + 目标舰」成对记录，存在撞击舰的 `map[string]int64` 里（懒创建，规模等于它撞过的目标数）；
-6. 目标必须是敌舰；友军在上一步已被整体跳过，所以不存在友军撞击，`FriendlyFire` 开关不改变这一点。
+6. 目标必须是敌舰；友军接触只做暂停/放行与软分离，不进入撞击判定，`FriendlyFire` 开关不改变这一点。
 
 同一接触对要**双向**判定：A 的舰艏撞 B、B 的舰艏撞 A 是两次独立的撞击。正面对撞时双方都可能吃到对方的撞击伤害，再各自叠加自伤；按 UID 顺序结算，保证可复现。
 
@@ -389,13 +390,14 @@ base = ram.Damage × speedF × angleF
 
 ## 6. 碰撞系统（已实现）
 
-P2（位置分离 + 掉速）在同一个接触检测结果上做物理响应，当前只实现**不同阵营水面舰**，
-友军仍保持穿行。规则如下：
+P2（位置分离 + 掉速）在同一个接触检测结果上做物理响应。敌舰按接触法线分离并掉速；
+友军碰撞后由撞上去的一方短暂停船，随后进入放行窗口，避免后船推着前船走；
+航行中重叠由后船/撞船方暂停让行，避免位置硬推；双方停船后才软分离，处理停泊堆叠。规则如下：
 
 | 接触对 | 检测 | 伤害 | 响应 |
 |---|---|---|---|
 | 敌方水面舰 × 水面舰 | 是 | 满足 5.3 时撞击 | 分离 + 掉速（已实现） |
-| 友军水面舰 × 水面舰 | **否** | 无 | 无（直接穿过，保持现状） |
+| 友军水面舰 × 水面舰 | 是 | 无 | 应让行的一方暂停 0.5s，随后 1.5s 放行；双方停船时软分离 |
 | 水面舰 × 水下潜艇 | 否 | 无 | 无（从上方通过） |
 | 水下潜艇 × 水下潜艇 | 可选 | 无 | 暂不阻挡 |
 | `canHitPlanes` 舰船 × 敌机 | 是 | 撞击 | 无（飞机继续飞） |
@@ -405,14 +407,19 @@ P2（位置分离 + 掉速）在同一个接触检测结果上做物理响应，
 
 响应细节（`pkg/mission/manager/collision.go`）：
 
-1. 先按接触法线用 SAT 最小平移向量分离两舰，位移按质量代理（优先 `Tonnage`，缺失时用 `TotalHP`）反比分配，大舰几乎不动；单舰单拍位移上限 `maxContactSeparation = 0.5` 格，深穿透分几拍推开，不会瞬移；同一艘舰每拍最多参与一次分离；
+1. 先按接触法线用 SAT 最小平移向量分离两舰，位移按质量代理（优先 `Tonnage`，缺失时用 `TotalHP`）反比分配，大舰几乎不动；敌舰单舰单拍位移上限 `maxContactSeparation = 0.5` 格，友军软分离上限 `friendlyContactSeparation = 0.1` 格，深穿透分几拍推开，不会瞬移；同一艘舰每拍最多参与一次分离；
 2. 分离后的位置做边界与陆地检查（`HullLandOverlapSamples`）：会把舰体推上岸时只放弃该舰的这次位移，另一艘仍可被推开；边界夹取若把位移方向改反则同样放弃；
-3. 掉速只在**接触开始那一拍**施加：把航速朝接触法线方向的分量按 80% 吃掉，正撞保留 `contactSpeedKeep = 0.2`，擦碰只掉少量航速；持续重叠不会逐拍把航速乘到 0；
+3. 掉速只对敌舰施加：把航速朝接触法线方向的分量按 80% 吃掉，正撞保留 `contactSpeedKeep = 0.2`，擦碰只掉少量航速；持续重叠不会逐拍把航速乘到 0。友军软分离不掉速，也不暂停尾流；
 4. 撞击伤害与掉速共用同一次接触开始判定：先按撞击瞬间的航速结算伤害，再掉速 / 分离，避免正撞先把自己减到低于 `minSpeed` 而漏伤害；
-5. 友军不参与：不检测、不阻挡、不分离，避免 AI 编队互相卡死；
-6. 碰撞响应由 `enableShipCollision` 控制，不受 `enableRamming` 影响：关闭撞击伤害时敌舰仍会互相阻挡，只是不结算伤害；关闭碰撞检查时只结算伤害，舰体可继续重叠；
-7. 连续碰撞（高速、2 倍速）沿用「线段扫掠 + 单拍位置修正」，不引入物理引擎；
-8. 碰撞位移同步平移尾流采样锚点，避免把推挤画成自航尾迹。
+5. 友军碰撞由撞上去的一方暂停 `friendlyBumpPauseTicks = 30` 拍（约 0.5s），
+   随后 `friendlyBumpPassTicks = 90` 拍（约 1.5s）内放行，避免暂停结束立刻再次撞上；
+   接近速度按两舰中心连线计算（不能用 SAT 法线：同轴追尾时最小穿透轴是舰宽），
+   小于 `friendlyBumpMinClosingKnots = 4` 节或并排擦碰不触发；
+6. 友军航行中重叠由应让行的一方暂停让行：迎面/追尾接近时撞上去的一方让，同向同速时后船让，速度不同时快的让；
+   暂停结束后 1.5s 放行窗口内不再重复暂停。双方都停住时才做软分离，避免移动中位置硬推造成“闪到旁边”；
+7. 碰撞响应始终开启，不受 `enableRamming` 影响：关闭撞击伤害时敌舰仍会互相阻挡，只是不结算伤害；
+8. 连续碰撞（高速、2 倍速）沿用「线段扫掠 + 单拍位置修正」，不引入物理引擎；
+9. 碰撞位移同步平移尾流采样锚点，避免把推挤画成自航尾迹。
 
 ### 6.1 性能影响（原型实测）
 
@@ -436,7 +443,21 @@ P2（位置分离 + 掉速）在同一个接触检测结果上做物理响应，
 - 碰撞响应只在真正接触的少数对（实测 0~11 对/拍）上做位置修正，量级在 1µs 以内；撞击伤害、伤害数字和特效只在撞击发生的那一拍触发，次数远低于炮弹。
 - 因此「引入碰撞」本身不会造成可感知的帧率下降。真正的风险是实现时每拍分配 map / slice 触发 GC：生产代码应复用 scratch 桶和候选切片，实测值还能再降。
 - 200 艘全部敌对时，候选对大致翻倍，检测约 0.15ms（<1% 帧），仍在安全范围。
+- 友军软分离复用同一套检测：64 艘密集友军约 0.035ms/拍、128 艘约 0.08ms/拍，仍在 <0.5% 帧；65 艘完全叠在同一格约 0.6ms/拍（极端堆叠）。
 - 唯一需要留意的规模是「数百艘舰船挤在几十格内」的极端场景；按当前任务设计不会出现，若出现再考虑把接触网格与 `combatBuckets` 合并、或给密集区加降频。
+
+---
+
+### 6.2 编队间距（C-lite）
+
+接触/让行只能处理已经叠上的舰船，不能替它们分配空间。C-lite 在“下指令”和“AI 排队”两个入口保证落点本身不重叠：
+
+- **AI 阵位**：`formationStepFor` 取舰队最大舰长换算成格后 `ceil(maxLen + 1)`，最小值 3 格；`arrivalDistance` 从 1.0 收紧到 0.6 格，与 `MoveTo` 的到达判定一致。战列舰/航母不会再被固定 2 格的环挤到相邻槽位里。
+- **玩家多选移动**：`planGroupMoveTargets` 按选中舰船的最大舰长生成网格阵位（至少 3 格间距），单舰仍精确落在点击点；不再使用 ±2 格随机抖动。选中舰船按 UID 排序，结果可复现。
+- **前向跟距（C+ 的最小部分）**：每拍 `updateFriendlyFollowCaps` 只对本舰正前方 3 格、横向在舰宽范围内、且航向差 ≤60° 的友军计算船体净距；净距小于 0.35 格时按比例限速，小于 0.05 格时停车；连续被挡 45 拍后忽略跟距 90 拍，避免前方停船把出港队列永久锁死。对向/大角度交叉不跟距，交给让行暂停处理。限速在 `MoveTo` 加速之后生效，不会产生位置硬推或横向闪动。珍珠港 headless 复现中，开启前向跟距后 P1 友军重叠从峰值 36 对降到 0~1 对，同时仍有 29~43 艘在航行，不是把船冻住。
+- **未覆盖**：增援点在 `p.Pos` 精确生成、随后去集结点，仍可能先短暂重叠；后续可在生成时找空闲出生位。侧向交叉/窄道的避让仍属于 C+。
+
+测试：`TestPlanGroupMoveTargetsSpreadsShips`、`TestPlanGroupMoveTargetsScalesWithHullLength`、`TestFormationStepForScalesWithMaxHull`、`TestFriendlyFollowCapSlowsTrailingShip`、`TestFriendlyFollowCapTimesOutBehindStoppedShip`、`TestFriendlyFollowCapSkipsOppositeTraffic`、`TestFriendlyOppositeTrafficPasses`。
 
 ---
 
@@ -472,7 +493,8 @@ MaxProjectionRange = max(现有值, 舰长 / MapBlockSize)   // 接触距离，�
 - 撞击舰的目标选择沿用现有逻辑：`MaxToShipRange` 覆盖接触距离后，AI 会照常选敌并沿航路压上；接触即结算，不需要新的「撞击指令」。
 - 电脑舰队编组把撞击舰当战斗舰；`CombatPower.AntiShip > 0` 保证它不会被当成货轮。
 - 撤退判定不变；撞击舰残血时仍会撤退。
-- 友军之间不检测碰撞，编队与现有行为一致，不需要额外的最小间距。
+- 友军之间不结算撞击；碰撞后应让行的一方短暂停船，双方停船时软分离。
+- 编队阵位间距按舰队最大舰长计算（`formationStepFor`，至少 3 格），到阵位容差与 `MoveTo` 对齐为 0.6 格，避免大舰和相邻槽位重叠。
 - 玩家侧：不新增按键；选中舰船后右键移动即可撞击。是否增加「撞击」显式指令（指定目标、强制全速）留到 P3 评估。
 
 ### 7.4 图鉴与文案
@@ -520,7 +542,7 @@ MaxProjectionRange = max(现有值, 舰长 / MapBlockSize)   // 接触距离，�
 - `objBullet.TypeRam`、`bulletHitInfo`、战报 i18n、命中特效、音效；
 - 抽出可复用的「到达弹药表现」函数；
 - 迁移 `swordfish` / `waterdrop`；
-- 管理器 headless 测试：两舰对开 → 只结算一次、冷却内不重复、友军完全不检测、潜艇不接触、水滴撞机可一击击落（不被 60% 上限截断）；
+- 管理器 headless 测试：两舰对开 → 只结算一次、冷却内不重复、友军碰撞暂停让行/停船软分离且不结算伤害、潜艇不接触、水滴撞机可一击击落（不被 60% 上限截断）；
 - 固定 `damage` 数值先跑 F1 `duel` 场景校准。
 
 验收：两舰相撞有且只有一次伤害；战报显示「撞击」；伤害数字/特效/音效正常；撞击舰的 `CombatPower.AntiShip > 0`，水滴 `AntiAir > 0`、剑鱼 `AntiAir == 0`；`go test ./pkg/mission/...` 通过。
@@ -528,9 +550,9 @@ MaxProjectionRange = max(现有值, 舰长 / MapBlockSize)   // 接触距离，�
 ### P2：碰撞响应（敌军分离已实现）
 
 - 已实现：敌军水面舰位置分离、陆地回退、单拍位移上限、按吨位分配、接触开始掉速、尾流锚点同步；
-- 未实现：友军分离、连续碰撞的完整修正；
-- 独立开关 `enableShipCollision` 默认开启，与 `enableRamming` 互不影响；
-- 性能：按 6.1 的原型基线，接触检测占单帧 <0.5%；开关打开后需复测 F3 headless p99。
+- 友军碰撞暂停让行与停船软分离已实现；未实现：航行中友军严格阻挡、连续碰撞的完整修正；
+- 舰体碰撞始终开启，与 `enableRamming` 互不影响；
+- 性能：按 6.1 的原型基线，接触检测占单帧 <0.5%。
 
 验收：舰船不再互相穿过；不会把舰船推上岸；撞击后能脱离；F3 宏观场景无卡死。
 
@@ -563,7 +585,7 @@ MaxProjectionRange = max(现有值, 舰长 / MapBlockSize)   // 接触距离，�
 - `TestRamCooldownIsPerTarget`：冷却按目标隔离与 `ReloadTicks` 边界；
 - `TestRamSettingOnlyGatesNormalShips`：普通舰默认关闭、开启后生效、`alwaysOn` 不受开关影响；
 - `TestRamCooldownBlocksRepeatedContact`：持续重叠只结算一次，过冷却再结算；
-- `TestRamSkipsFriendlyAndSubmergedShips`：友军与水下潜艇不参与；
+- `TestRamSkipsFriendlyAndSubmergedShips` / `TestFriendlyShipCollisionPausesHitterThenPasses` / `TestFriendlySameSpeedColumnYields` / `TestFriendlyShipsAtRestSoftSeparate`：友军不结算撞击、碰撞暂停让行、同速纵队后船让行、停船软分离；水下潜艇不参与；
 - `TestSpecialShipRamsPlaneThroughWeaponCap`：水滴撞机绕过 60% 舰对空上限，一击击落。
 
 ### 仿真
@@ -581,7 +603,7 @@ MaxProjectionRange = max(现有值, 舰长 / MapBlockSize)   // 接触距离，�
 - 开窗口，让 Monterey 全速撞驱逐舰：有撞击音效、闪光、伤害数字、战报「撞击」；
 - 2 倍速下重复一次，伤害数值不变（只有发生频率变快）；
 - 停船贴住敌舰：不结算伤害；
-- 友军相撞：直接穿过，不掉血、不阻挡（保持现状）；
+- 友军相撞：后船短暂停船后越过前船，前船不被推走；双方停船后舰体被轻轻推开，不掉血、不掉速；
 - 图鉴中撞击贡献显示为「撞击 / Ramming / 体当たり / Таран」；
 - 水滴撞敌机：有闪光与伤害数字，飞机被一击击落。
 
@@ -607,7 +629,7 @@ MaxProjectionRange = max(现有值, 舰长 / MapBlockSize)   // 接触距离，�
 
 | 位置 | 作用 |
 |---|---|
-| `pkg/config/config.go` / `configs/game_settings.json5` / `pkg/game/settings/ui.go` | `enableRamming`（撞击伤害）与 `enableShipCollision`（舰体碰撞检查）两个独立开关，`enableShipCollision` 默认开启、`enableRamming` 默认关闭 |
+| `pkg/config/config.go` / `configs/game_settings.json5` / `pkg/game/settings/ui.go` | `enableRamming`（撞击伤害）开关，默认关闭；舰体碰撞始终开启、不提供开关 |
 | `pkg/mission/object/unit/ship.go` | `BattleShip` 增加 `Ram` 字段与撞击冷却状态 |
 | `pkg/mission/object/unit/ram.go`（新） | `RamConfig`、默认值、撞击能力查询 |
 | `pkg/mission/object/damage/ram.go`（新） | 纯伤害公式，供 F0 与运行时共用 |

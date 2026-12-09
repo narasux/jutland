@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/narasux/jutland/pkg/mission/object"
 	objBullet "github.com/narasux/jutland/pkg/mission/object/bullet"
 	objExplosion "github.com/narasux/jutland/pkg/mission/object/explosion"
 	objPos "github.com/narasux/jutland/pkg/mission/object/position"
@@ -87,4 +88,63 @@ func TestMissileJettisonSpawnsBoosterInBattle(t *testing.T) {
 	assert.Empty(t, m.state.Arena.Boosters)
 	assert.Len(t, m.state.Arena.Explosions, 1)
 	assert.Equal(t, objExplosion.KindSplash, m.state.Arena.Explosions[0].Kind)
+}
+
+// TestASROCTerminalTorpedoEntrySpawnsSplash 验证管理端在 ASROC 助推段分离后把前段转成鱼雷并入水。
+// 场景：注册一个 324mm 反潜鱼雷模板，构造一枚已到抛离点的 ASROC 导弹：TypeMissile、
+// AntiSubmarine、Sections [0.662,0.338]、JettisonDistance=0.2、Speed=0.25、
+// TerminalTorpedo=模板名，放在海面 (3.5,1.5)，开启命中特效，跑一拍 updateShotBullets。
+// 预期：Arena.Boosters 恰好 1 个；导弹 Type 变成 torpedo、Diameter=324、Sections=nil、Fuel=0；
+// Explosions 恰好 1 个 KindSplash，位置等于入水点；再跑一拍不会重复生成水花。
+// 失败意味着 updateShotBullets 没有把分离后的前段转成鱼雷，或入水水花缺失 / 重复。
+// 覆盖：TakeJettisonedBooster → SplashdownTerminalTorpedo → spawnTorpedoEntrySplash 的接线，
+// 以及第二次 updateShotBullets 的去重分支。
+func TestASROCTerminalTorpedoEntrySpawnsSplash(t *testing.T) {
+	const terminalName = "test/terminal-torpedo"
+	oldTorpedo, hadTorpedo := objBullet.Map[terminalName]
+	objBullet.Map[terminalName] = &objBullet.Bullet{
+		Name: terminalName, Type: objBullet.TypeTorpedo, Diameter: 324, AntiSubmarine: true,
+		Guidance: &objBullet.Guidance{Mode: objBullet.GuidanceModePursuit, TurnRate: 150},
+	}
+	t.Cleanup(func() {
+		if hadTorpedo {
+			objBullet.Map[terminalName] = oldTorpedo
+		} else {
+			delete(objBullet.Map, terminalName)
+		}
+	})
+
+	bt := &objBullet.Bullet{
+		Name:             "test/asroc",
+		Type:             objBullet.TypeMissile,
+		AntiSubmarine:    true,
+		Sections:         []float64{0.662, 0.338},
+		JettisonDistance: 0.2,
+		Speed:            0.25,
+		MaxSpeed:         0.25,
+		Fuel:             100,
+		Life:             100,
+		TerminalTorpedo:  terminalName,
+		CurPos:           objPos.NewR(3.5, 1.5),
+		TargetPos:        objPos.NewR(6, 1.5),
+		TargetObjType:    object.TypeShip,
+		Rotation:         90,
+	}
+	m := newBulletFallManager(bt)
+	m.state.UI.GameOpts.DisplayHitEffects = true
+
+	m.updateShotBullets()
+
+	require.Len(t, m.state.Arena.Boosters, 1)
+	assert.Equal(t, objBullet.TypeTorpedo, bt.Type)
+	assert.Equal(t, 324, bt.Diameter)
+	assert.Nil(t, bt.Sections)
+	assert.Zero(t, bt.Fuel)
+	require.Len(t, m.state.Arena.Explosions, 1)
+	assert.Equal(t, objExplosion.KindSplash, m.state.Arena.Explosions[0].Kind)
+	assert.Equal(t, 3.75, m.state.Arena.Explosions[0].Pos.RX)
+	assert.Equal(t, 1.5, m.state.Arena.Explosions[0].Pos.RY)
+
+	m.updateShotBullets()
+	assert.Len(t, m.state.Arena.Explosions, 1, "terminal torpedo must not splash twice")
 }

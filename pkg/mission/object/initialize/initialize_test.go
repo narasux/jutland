@@ -526,3 +526,35 @@ func TestAllMissilesHaveLaunchSpeedRamp(t *testing.T) {
 		t.Fatal("no missiles loaded from bullets.json5")
 	}
 }
+
+// TestASROCTerminalTorpedoConfigured 验证 ASROC 配置了入水后的末端鱼雷。
+// 场景：ASROC 是火箭助飞鱼雷，助推段分离后前段必须入水变成普通反潜鱼雷；
+// 若 terminalTorpedo 漏写或引用错型号，实战里会继续按导弹飞完剩余航程。
+// 预期：ASROC 的 terminalTorpedo 非空，指向 type=torpedo、antiSubmarine=true、
+// diameter=324 的弹药，且 GetTorpedo(324) 有贴图；失败说明末端鱼雷引用链断了。
+// 覆盖：初始化后的 BulletMap 配置、末端鱼雷引用存在性、反潜标记、口径与贴图资源。
+func TestASROCTerminalTorpedoConfigured(t *testing.T) {
+	asroc := objBullet.Map["US/MSL/1961/ASROC"]
+	if asroc == nil {
+		t.Fatal("ASROC bullet not loaded")
+	}
+	if asroc.TerminalTorpedo == "" {
+		t.Fatal("ASROC terminalTorpedo is empty; it would keep flying as a missile")
+	}
+	tpl := objBullet.Map[asroc.TerminalTorpedo]
+	if tpl == nil {
+		t.Fatalf("ASROC terminalTorpedo %q not loaded", asroc.TerminalTorpedo)
+	}
+	if tpl.Type != objBullet.TypeTorpedo || !tpl.AntiSubmarine {
+		t.Fatalf(
+			"ASROC terminalTorpedo %q = type %q antiSub %v, want anti-submarine torpedo",
+			asroc.TerminalTorpedo, tpl.Type, tpl.AntiSubmarine,
+		)
+	}
+	if tpl.Diameter != 324 {
+		t.Fatalf("ASROC terminalTorpedo diameter = %d, want 324", tpl.Diameter)
+	}
+	if bulletImg.GetTorpedo(tpl.Diameter) == bulletImg.NotFount {
+		t.Fatalf("ASROC terminalTorpedo %dmm has no image asset", tpl.Diameter)
+	}
+}

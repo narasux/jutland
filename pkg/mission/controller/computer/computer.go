@@ -21,7 +21,9 @@ const (
 	chaseAnchorRadius   = 12.0
 	isolatedRadius      = 15.0
 	pathRefreshDistance = 8.0
-	arrivalDistance     = 1.0
+	// arrivalDistance 是 AI 判断“到阵位”的容差。与舰船 MoveTo 的 0.6 格到达判定
+	// 对齐，避免 AI 停在离槽位 1 格的位置，和相邻槽位的舰船叠在一起。
+	arrivalDistance = 0.6
 
 	healthyHP   = 0.7
 	criticalHP  = 0.35
@@ -34,9 +36,11 @@ const (
 	raidMaxShip = 3
 
 	retreatAsternCells = 6
-	formationStep      = 2
-	scoutMaxShip       = 2
-	scoutStandoff      = isolatedRadius
+	// formationStepDefault 是 formationPos 的默认间距（格）；AI 生产路径用
+	// formationStepFor 按舰长放大，最小 3 格。
+	formationStepDefault = 2
+	scoutMaxShip         = 2
+	scoutStandoff        = isolatedRadius
 )
 
 // fleetOrder 是驻守、进攻或袭击之一。成员按 uid 排序，序号即寻路相位。
@@ -88,6 +92,10 @@ type ComputerDecisionHandler struct {
 	asw map[string]bool
 	// subSearch 缓存迷雾下每艘 AI 潜艇的搜索点，避免每个决策拍都扫全图。
 	subSearch map[string]subSearchMemo
+	// formationStep 是本轮编队的阵位间距（格），按舰队最大舰长计算。
+	formationStep int
+	// formationStepFixed 为 true 时保留显式设置的间距（测试/特殊队形用）。
+	formationStepFixed bool
 }
 
 // NewHandler ...

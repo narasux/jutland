@@ -88,6 +88,7 @@ func (m *MissionManager) advanceSimulationTick(beforeSupport, beforeCombat func(
 		// skipped so synthetic sortie/move orders still run.
 		m.updateInstructions()
 	}
+	m.updateFriendlyFollowCaps()
 	m.executeInstructions()
 	if beforeSupport != nil {
 		beforeSupport()
