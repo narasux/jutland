@@ -62,4 +62,5 @@ make build && ./jutland
 
 ## 参考资料
 
+- [设计白皮书](docs/whitepaper/README.md)：游戏的设计立场、关键取舍与已知缺口。
 - [Ebiten Engine](https://ebitengine.org/)
