@@ -306,7 +306,7 @@
 调整这个系数会同时改变所有机型的续航与出击半径；图鉴显示通过 `unit.PlaneRangeDisplayScale` 保持不变。
 
 > 空战 AI 的分层（CAP/护航/波次）与轰炸机自卫火力改造方案见
-> [docs/air-combat/README.md](../../../docs/air-combat/README.md)。
+> [docs/design/air-combat.md](../../../docs/design/air-combat.md)。
 
 ### 异步攻击目标调度
 
