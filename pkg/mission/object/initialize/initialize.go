@@ -841,6 +841,12 @@ func initReferenceMap() {
 		for idx := range references {
 			ref := &references[idx]
 			ObjRef.SetReference(lang, ref.Name, ref)
+			// 弹药显示名只从图鉴登记，bullets.json5 不配置显示名。
+			if ref.DisplayName != "" {
+				if _, ok := objBullet.Map[ref.Name]; ok {
+					objBullet.SetDisplayName(ref.Name, string(lang), ref.DisplayName)
+				}
+			}
 		}
 	}
 	log.Println("localized references data loaded from json5 files")

@@ -80,6 +80,24 @@
     antiShip: true,
     antiAircraft: true
   },
+  // 中国海军 H/PJ-26 型单管 76mm 舰炮（056 型护卫舰主炮）
+  // 配可编程近炸引信弹药：对空走近炸破片结算，对海仍走直射。
+  // 射速、散布与近炸圈都比美制 76/62 SR 更好一档：
+  // reloadTime 0.2 对 0.25，散布 20 对 25，近炸 0.24/0.38 对 0.20/0.32。
+  {
+    name: "CN/76/59/1/PJ26",
+    bulletName: "CN/GB/76/2010",
+    bulletCount: 1,
+    reloadTime: 0.2,
+    range: 16,
+    bulletSpread: 20,
+    bulletSpeed: 900,
+    proximityRadius: 0.24,
+    blastRadius: 0.38,
+    fundsCost: 10,
+    antiShip: true,
+    antiAircraft: true
+  },
   // 中国海军 76A 式双联装 37mm 炮
   {
     name: "CN/37/63/2/Type76A",
@@ -90,6 +108,22 @@
     bulletSpread: 20,
     bulletSpeed: 820,
     fundsCost: 1,
+    antiShip: true,
+    antiAircraft: true
+  },
+  // 中国海军 H/PJ-17 型单管 30mm 遥控武器站（056 型两舷各一座）
+  // 光电火控 + 稳定基座，射击散布远低于二战高炮（20~25），按 6 配置。
+  // 单管实射约 375 发/分（6.25 发/秒），游戏按 2 倍取 750 发/分 = 0.08 秒/发。
+  // range 配置值 10 → 运行时 5 格（初始化统一 ÷2）；4 格以内敌机往往已经投弹脱离
+  {
+    name: "CN/30/70/1/PJ17",
+    bulletName: "CN/GB/30/2010",
+    bulletCount: 1,
+    reloadTime: 0.08,
+    range: 10,
+    bulletSpread: 6,
+    bulletSpeed: 900,
+    fundsCost: 5,
     antiShip: true,
     antiAircraft: true
   },

@@ -380,8 +380,11 @@ func (s *BattleShip) Attack(shipUid string) {
 // FireTargets 是战舰当拍各类武器各自选定的目标。字段为空表示该类武器本拍
 // 没有可用敌人，对应类别整类跳过。
 type FireTargets struct {
-	// Primary 主炮 / 鱼雷 / 火箭的集火目标（射程内最大且血量比例最低）
+	// Primary 主炮 / 鱼雷 / 火箭的集火目标（整舰对舰射程内最大且血量比例最低，
+	// 可能只有导弹够得着；主炮要按 GunTarget 打）
 	Primary Hurtable
+	// GunTarget 主炮真正能打到的集火目标（主炮射程和射界以内）；没有时为 nil
+	GunTarget Hurtable
 	// Secondary 副炮目标（射程内最近）
 	Secondary Hurtable
 	// AntiAircraft 防空炮目标（射程内最近的敌机）
@@ -406,6 +409,19 @@ func (s *BattleShip) AntiTorpedoReady() bool {
 // Fire 向单一目标发射全部武器（Attacker 接口要求）。
 func (s *BattleShip) Fire(enemy Hurtable) []*objBullet.Bullet {
 	return s.FireAt(FireTargets{Primary: enemy, Secondary: enemy, AntiAircraft: enemy})
+}
+
+// MainGunRange 返回主炮里对舰射程最远的一门（停用炮不计），
+// 用于挑选主炮真正够得着的集火目标。
+func (s *BattleShip) MainGunRange() float64 {
+	best := 0.0
+	for _, gun := range s.Weapon.MainGuns {
+		if gun == nil || gun.Disable || !gun.AntiShip {
+			continue
+		}
+		best = max(best, gun.Range)
+	}
+	return best
 }
 
 // FireAt 按武器类别向各自目标发射武器。
@@ -462,13 +478,31 @@ func (s *BattleShip) FireAt(targets FireTargets) (shotBullets []*objBullet.Bulle
 		}
 	}
 
-	mainTarget := targets.Primary
+	// 主炮优先打 GunTarget：Primary 是按整舰对舰射程挑的，战列舰/导弹舰的集火目标
+	// 常在主炮射程之外，直接用 Primary 会让主炮一直对着够不着的敌舰空等。
+	mainTarget := targets.GunTarget
+	if mainTarget == nil {
+		mainTarget = targets.Primary
+	}
 	if mainTarget == nil {
 		mainTarget = targets.AntiAircraft
 	}
+	mainFired := false
 	if mainTarget != nil && !gunsBlocked && !gunCannotHit(mainTarget) {
 		for _, gun := range s.Weapon.MainGuns {
-			shotBullets = append(shotBullets, gun.Fire(s, mainTarget)...)
+			fired := gun.Fire(s, mainTarget)
+			if len(fired) > 0 {
+				mainFired = true
+			}
+			shotBullets = append(shotBullets, fired...)
+		}
+	}
+	// 主炮集火目标是按整舰对舰射程挑的（导弹/鱼雷也算），可能落在主炮射程或射界之外。
+	// 这时主炮会一直对着够不着的敌舰空等，飞机从头顶过也不开火；打不着就改打对空目标。
+	if !mainFired && targets.AntiAircraft != nil && targets.AntiAircraft != mainTarget &&
+		!gunsBlocked && !gunCannotHit(targets.AntiAircraft) {
+		for _, gun := range s.Weapon.MainGuns {
+			shotBullets = append(shotBullets, gun.Fire(s, targets.AntiAircraft)...)
 		}
 	}
 

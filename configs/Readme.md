@@ -174,9 +174,8 @@ PYTHONPYCACHEPREFIX=/tmp/jutland_pycache python3 -m py_compile \
     // 深水炸弹必须大于 0，否则落点结算会因半径 0 直接跳过，表现为投弹无伤害；
     // 对舰核导弹（nuclear: true）的 blastRadius 为核爆杀伤半径
     blastRadius: 0,
-    // 显示名（可选）：按语言代码配置，供战报/UI 显示，不参与战斗。
-    // 未配置的语言回退 zh-Hans，再回退弹药名末段型号。
-    // displayNames: { "zh-Hans": "小猎犬", en: "RIM-2D Terrier" },
+    // 显示名不在这里配置：一律写进 references 图鉴（references.<locale>.json5 的 displayName），
+    // 启动时按弹药名登记到运行时缓存；未登记的语言回退 zh-Hans，再回退弹名末段型号。
     // 制导参数（可选）：不写＝普通直线弹药
     // mode: pursuit 纯追踪（追尾）——每拍把弹头转向目标当前位置
     // turnRate: 最大转向角速度（度/秒，60 拍基准），1x/2x 速度下自动换算

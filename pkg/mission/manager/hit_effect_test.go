@@ -62,6 +62,32 @@ func TestHitEffectTiersByCaliber(t *testing.T) {
 	}
 }
 
+// TestAntiShipMissileHitSpawnsExplosion 验证反舰导弹命中舰体时会生成火球特效。
+// 场景：导弹命中分支曾经把所有对舰命中都当作“目标自身会爆炸”而返回无特效，
+// 于是鹰击-83 打中未沉没的敌舰时完全没有命中反馈，玩家看不出导弹是否命中。
+// 预期：反舰导弹命中舰体返回 ok=true、KindFlash 且 scale>0；反潜导弹命中潜艇仍是水面水花；
+// 导弹命中飞机仍不出特效，避免和飞机坠毁动画叠在一起。
+// 覆盖：hitEffect 的导弹分支三条落点（舰体 / 反潜命中 / 飞机），比较 kind 与 ok。
+func TestAntiShipMissileHitSpawnsExplosion(t *testing.T) {
+	hit := &objBullet.Bullet{Type: objBullet.TypeMissile, HitObjType: object.TypeShip}
+	kind, scale, _, ok := hitEffect(hit)
+	if !ok || kind != objExplosion.KindFlash || scale <= 0 {
+		t.Fatalf("anti-ship missile hit = (%v, %.2f, ok=%v), want flash with positive scale", kind, scale, ok)
+	}
+
+	asroc := &objBullet.Bullet{
+		Type: objBullet.TypeMissile, AntiSubmarine: true, HitObjType: object.TypeShip,
+	}
+	if kind, _, _, ok := hitEffect(asroc); !ok || kind != objExplosion.KindSplash {
+		t.Fatalf("ASROC hit = (%v, ok=%v), want splash", kind, ok)
+	}
+
+	plane := &objBullet.Bullet{Type: objBullet.TypeMissile, HitObjType: object.TypePlane}
+	if _, _, _, ok := hitEffect(plane); ok {
+		t.Fatal("missile hitting a plane should not spawn a hit effect")
+	}
+}
+
 // TestHedgehogHitEffectIsSmallerThanDepthCharge 验证刺猬弹使用更小的水柱 / 水花，避免 24 发齐投糊成一片白。
 // 场景：刺猬弹一次同帧投 24 发；若每发沿用普通深弹的 1.6 格水柱 / 2.4 格水花，整片海面会被白色特效淹没。
 // 预期：命中舰体为 KindTorpedoPlume 且 scale/life 小于普通深弹；落水为 KindSplash 且 scale/life 小于普通深弹。
@@ -417,8 +443,8 @@ func TestWaterSplashSkippedInsideHull(t *testing.T) {
 // 场景：导弹在 guideBullet 中燃料归零后保留惯性飞行，Life 耗尽时 HitObjType 被标成
 // TypeWater；旧 hitEffect 对所有导弹直接返回 false，海面上看不到任何入水效果。
 // 预期：TypeMissile + TypeWater 返回 KindSplash、scale=missileSplashCells、life=missileSplashLife；
-// TypeMissile + TypeLand 返回 KindDust；对舰/对空命中仍不重复生成特效。
-// 覆盖：hitEffect 的导弹落水分支、导弹落陆分支与对舰默认分支。
+// TypeMissile + TypeLand 返回 KindDust；对舰命中改走火球分支（见 TestAntiShipMissileHitSpawnsExplosion）。
+// 覆盖：hitEffect 的导弹落水分支、导弹落陆分支与对舰分支。
 func TestMissileFallOnWaterSpawnsSplash(t *testing.T) {
 	water := &objBullet.Bullet{Type: objBullet.TypeMissile, HitObjType: object.TypeWater}
 	kind, scale, life, ok := hitEffect(water)
@@ -444,8 +470,8 @@ func TestMissileFallOnWaterSpawnsSplash(t *testing.T) {
 	}
 
 	ship := &objBullet.Bullet{Type: objBullet.TypeMissile, HitObjType: object.TypeShip}
-	if _, _, _, ok := hitEffect(ship); ok {
-		t.Fatal("missile ship hit should not duplicate a hit effect")
+	if kind, _, _, ok := hitEffect(ship); !ok || kind != objExplosion.KindFlash {
+		t.Fatalf("missile ship hit = (%v, ok=%v), want flash", kind, ok)
 	}
 }
 
@@ -454,8 +480,8 @@ func TestMissileFallOnWaterSpawnsSplash(t *testing.T) {
 // 旧逻辑把所有导弹对舰命中都当成「目标自身爆炸」直接返回 false，导致潜艇只掉血、海面没有任何入水效果。
 // 分离后的前段已经转成 TypeTorpedo，命中时走鱼雷水柱分支，不会进入本分支。
 // 预期：TypeMissile + AntiSubmarine + TypeShip 返回 KindSplash、scale=asrocSplashCells、
-// life=asrocSplashLife；普通防空导弹对舰命中仍不重复生成特效。
-// 覆盖：hitEffect 的反潜导弹对潜分支与普通导弹对舰默认分支。
+// life=asrocSplashLife；反舰导弹对舰命中则走火球分支，不和水花混淆。
+// 覆盖：hitEffect 的反潜导弹对潜分支与反舰导弹对舰分支。
 func TestASROCMissileHitSubmarineSpawnsSplash(t *testing.T) {
 	asroc := &objBullet.Bullet{
 		Type: objBullet.TypeMissile, AntiSubmarine: true, HitObjType: object.TypeShip,
@@ -472,9 +498,9 @@ func TestASROCMissileHitSubmarineSpawnsSplash(t *testing.T) {
 		t.Fatal("ASROC splash should render under ships")
 	}
 
-	aa := &objBullet.Bullet{Type: objBullet.TypeMissile, HitObjType: object.TypeShip}
-	if _, _, _, ok := hitEffect(aa); ok {
-		t.Fatal("non-ASW missile ship hit should not duplicate a hit effect")
+	antiShip := &objBullet.Bullet{Type: objBullet.TypeMissile, HitObjType: object.TypeShip}
+	if kind, _, _, ok := hitEffect(antiShip); !ok || kind != objExplosion.KindFlash {
+		t.Fatalf("anti-ship missile hit = (%v, ok=%v), want flash", kind, ok)
 	}
 }
 

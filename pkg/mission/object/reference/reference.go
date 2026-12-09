@@ -41,8 +41,13 @@ var referencesByLanguage = map[i18n.Language]map[string]*Reference{}
 
 // GetReference 获取对象引用
 func GetReference(name string) *Reference {
-	for _, lang := range i18n.FallbackLanguages(i18n.CurrentLanguage()) {
-		references := referencesByLanguage[lang]
+	return GetReferenceFor(name, i18n.CurrentLanguage())
+}
+
+// GetReferenceFor 按指定语言获取对象引用（按语言回退链查找）
+func GetReferenceFor(name string, lang i18n.Language) *Reference {
+	for _, l := range i18n.FallbackLanguages(lang) {
+		references := referencesByLanguage[l]
 		if ref := references[name]; ref != nil {
 			return ref
 		}

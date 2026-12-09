@@ -1,6 +1,104 @@
 [
   // 中国海军
   // --------- 护卫舰 ----------
+  // 潮州
+  {
+    name: "chaozhou",
+    nation: "cn",
+    type: "frigate",
+    typeAbbr: "FF",
+    year: 2014,
+    historical: "real",
+    totalHP: 1440,
+    horizontalDamageReduction: 0,
+    verticalDamageReduction: 0,
+    maxSpeed: 28,
+    acceleration: 1,
+    rotateSpeed: 2,
+    length: 89,
+    width: 11.1,
+    // 056 型舰壳声呐：比二战驱逐舰的 7 格基数更远，取 9；
+    // 鱼-7 鱼雷射程 7 格，声呐先发现、再接近到鱼雷射程内攻击
+    sonarRange: 9,
+    fundsCost: 100,
+    timeCost: 37,
+    ram: {
+      damage: 374.4,
+      cooldown: 5,
+      selfDamageRatio: 0.28,
+      minSpeed: 4,
+      bowArc: 60,
+    },
+    weapon: {
+      mainGuns: [
+        // 前主炮 A（H/PJ-26 76mm）
+        {
+          name: "CN/76/59/1/PJ26",
+          posPercent: 0.59,
+          rightFiringArc: [0, 135],
+          leftFiringArc: [225, 360]
+        }
+      ],
+      antiAircraftGuns: [
+        // 左舷 30mm 遥控炮
+        {
+          name: "CN/30/70/1/PJ17",
+          posPercent: 0.2,
+          rightFiringArc: [0, 0],
+          leftFiringArc: [180, 360]
+        },
+        // 右舷 30mm 遥控炮
+        {
+          name: "CN/30/70/1/PJ17",
+          posPercent: 0.2,
+          rightFiringArc: [0, 180],
+          leftFiringArc: [360, 360]
+        }
+      ],
+      torpedoes: [
+        // 左舷 324mm 三联装鱼雷管
+        {
+          name: "CN/324/3/Yu7",
+          posPercent: -0.41,
+          rightFiringArc: [0, 0],
+          leftFiringArc: [200, 340]
+        },
+        // 右舷 324mm 三联装鱼雷管
+        {
+          name: "CN/324/3/Yu7",
+          posPercent: -0.41,
+          rightFiringArc: [20, 160],
+          leftFiringArc: [360, 360]
+        }
+      ],
+      missiles: [
+        // 左舷鹰击-83 双联装发射箱（垂直舰体向左 ±5° 出管）
+        {
+          name: "CN/YJ-83/2",
+          posPercent: 0.05,
+          rightFiringArc: [0, 0],
+          leftFiringArc: [265, 275],
+          ammo: 2
+        },
+        // 右舷鹰击-83 双联装发射箱（垂直舰体向右 ±5° 出管）
+        {
+          name: "CN/YJ-83/2",
+          posPercent: 0.02,
+          rightFiringArc: [85, 95],
+          leftFiringArc: [360, 360],
+          ammo: 2
+        },
+        // 舰尾海红旗-10 八联装发射装置
+        {
+          name: "CN/HQ-10/8",
+          posPercent: -0.43,
+          rightFiringArc: [20, 180],
+          leftFiringArc: [180, 340],
+          ammo: 8
+        }
+      ]
+    }
+  },
   // 九江
   {
     name: "jiujiang",
@@ -16791,7 +16889,7 @@
       bowArc: 60,
     },
     weapon: {
-      // 两门 5"/38 在舰体中后部左右并排；按俯视图标记，纵向位置都是 -0.24。
+      // 两门 5"/38 在舰体中后部左右并排，纵向位置都是 -0.24。
       mainGuns: [
         {
           name: "US/127/38/MK12",
@@ -16824,7 +16922,7 @@
           leftFiringArc: [190, 360]
         }
       ],
-      // 俯视图标记：0.65 / 0.38 两座 Mk 10 小猎犬，-0.66 一座 Mk 12 黄铜骑士，
+      // 0.65 / 0.38 两座 Mk 10 小猎犬，-0.66 一座 Mk 12 黄铜骑士，
       // -0.07 一座 Mk 16 ASROC 反潜导弹。
       // 备弹：长滩原装 120 枚 Terrier（两座各 60）、52 枚 Talos；ASROC 历史 20 枚，
       // 为满足八联装整架装填取 24 枚（8 的 3 倍）。

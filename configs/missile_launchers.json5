@@ -1,4 +1,39 @@
 [
+  // 中国
+  // --------- 舰空导弹 ----------
+  // 中国海军 海红旗-10 八联装发射装置（056 型后部上层建筑，全向回转）
+  // 射程 16 / 2 = 8 格，与主炮同距；HQ-10 约 2.5 马赫，700 / 4000 = 0.175 格/拍
+  {
+    name: "CN/HQ-10/8",
+    bulletName: "CN/MSL/2013/HQ-10",
+    // 八联装箱：八发打完后整箱再装填
+    bulletCount: 8,
+    shotInterval: 0.5,
+    reloadTime: 40,
+    range: 16,
+    bulletSpeed: 700,
+    antiShip: false,
+    antiAircraft: true,
+    launchRangeRatio: 0.9,
+    fundsCost: 25
+  },
+  // --------- 反舰导弹 ----------
+  // 中国海军 鹰击-83 双联装发射箱（056 型舰体中部，两座前后排列）
+  // 射程 180 / 2 = 90 格；YJ-83 高亚音速约 300 m/s，300 / 4000 = 0.075 格/拍
+  {
+    name: "CN/YJ-83/2",
+    bulletName: "CN/MSL/2004/YJ-83",
+    // 双联装：两发都打完后才装填；发射箱无海上再装填，按 120 秒长装填
+    bulletCount: 2,
+    shotInterval: 2,
+    reloadTime: 120,
+    range: 180,
+    bulletSpeed: 300,
+    antiShip: true,
+    antiAircraft: false,
+    launchRangeRatio: 0.9,
+    fundsCost: 40
+  },
   // 美国
   // --------- 舰空导弹 ----------
   // 美国海军 Mk 10 双臂导弹发射装置（RIM-2D 小猎犬；长滩号前部两座）

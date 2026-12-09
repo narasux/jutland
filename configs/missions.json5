@@ -3008,6 +3008,7 @@
         maxOncomingShip: 10,
         providedShipNames: [
           "jiujiang",
+          "chaozhou",
         ],
       },
       {
@@ -3182,6 +3183,12 @@
       {
         name: "jiujiang",
         pos: [34, 38],
+        rotation: 90,
+        belongPlayer: "P1"
+      },
+      {
+        name: "chaozhou",
+        pos: [34, 39],
         rotation: 90,
         belongPlayer: "P1"
       },

@@ -1337,6 +1337,20 @@
     links: [],
   },
   {
+    name: "CN/76/59/1/PJ26",
+    displayName: "76mm Single Mount H/PJ-26",
+    type: "Weapon",
+    armaments: [],
+    description: "The H/PJ-26 is a single 76 mm stealth-turret naval gun developed from the Russian AK-176. Fitted to Type 056 corvettes and Type 054A frigates, it engages surface and air targets and provides close-in defence.",
+    author: "",
+    links: [
+      {
+        name: "Wikipedia - H/PJ-26 76 mm naval gun",
+        url: "https://zh.wikipedia.org/wiki/H/PJ-26%E5%9E%8B%E5%8D%95%E7%AE%A176%E6%AF%AB%E7%B1%B3%E8%88%B0%E7%82%AE",
+      },
+    ],
+  },
+  {
     name: "CN/37/63/2/Type76A",
     displayName: "37mm Twin Mount Type76A",
     type: "Weapon",
@@ -1347,6 +1361,76 @@
       {
         name: "Wikipedia - Type 76 twin 37 mm naval gun",
         url: "https://en.wikipedia.org/wiki/Type_76_twin_37_mm_naval_gun",
+      },
+    ],
+  },
+  {
+    name: "CN/30/70/1/PJ17",
+    displayName: "30mm Remote Weapon Station H/PJ-17",
+    type: "Weapon",
+    armaments: [],
+    description: "The H/PJ-17 is a single 30 mm remotely operated weapon station carried by Type 056 corvettes for close-range surface watch and light targets.",
+    author: "",
+    links: [
+      {
+        name: "Wikipedia - H/PJ-17 30 mm naval gun",
+        url: "https://zh.wikipedia.org/wiki/H/PJ-17%E5%9E%8B%E5%8D%95%E7%AE%A130%E6%AF%AB%E7%B1%B3%E8%88%B0%E7%82%AE",
+      },
+    ],
+  },
+  {
+    name: "CN/324/3/Yu7",
+    displayName: "324mm Triple Torpedo Tubes (Yu-7)",
+    type: "Weapon",
+    armaments: [],
+    description: "Chinese Navy triple 324 mm anti-submarine torpedo tubes firing the Yu-7 torpedo. Trainable mounts carried by Type 056 frigates and other PLAN escorts.",
+    author: "",
+    links: [
+      {
+        name: "Wikipedia - Yu-7 torpedo",
+        url: "https://en.wikipedia.org/wiki/Yu-7_torpedo",
+      },
+    ],
+  },
+  {
+    name: "CN/MSL/2013/HQ-10",
+    displayName: "HQ-10",
+    type: "Weapon",
+    armaments: [],
+    description: "The HQ-10 (FL-3000N) is a Chinese short-range surface-to-air missile system with imaging infrared guidance and fire-and-forget capability, used against anti-ship missiles and aircraft.",
+    author: "",
+    links: [
+      {
+        name: "Wikipedia - HQ-10",
+        url: "https://en.wikipedia.org/wiki/HQ-10",
+      },
+    ],
+  },
+  {
+    name: "CN/MSL/2004/YJ-83",
+    displayName: "YJ-83",
+    type: "Weapon",
+    armaments: [],
+    description: "The YJ-83 is a Chinese subsonic anti-ship cruise missile with a sea-skimming flight profile and a semi-armour-piercing warhead, launched from ships and aircraft.",
+    author: "",
+    links: [
+      {
+        name: "Wikipedia - YJ-83",
+        url: "https://en.wikipedia.org/wiki/YJ-83",
+      },
+    ],
+  },
+  {
+    name: "CN/MSL/1988/YJ-8",
+    displayName: "YJ-8",
+    type: "Weapon",
+    armaments: [],
+    description: "The YJ-8 (C-801 for export) was China's first operational subsonic anti-ship missile, using a sea-skimming flight profile and a semi-armour-piercing warhead. It armed early missile frigates such as the Type 053H2.",
+    author: "",
+    links: [
+      {
+        name: "Wikipedia - C-801 anti-ship missile",
+        url: "https://en.wikipedia.org/wiki/C-801_anti-ship_missile",
       },
     ],
   },
@@ -5267,6 +5351,41 @@
       {
         name: "Wikipedia — Type 5 cannon",
         url: "https://en.wikipedia.org/wiki/Type_5_cannon",
+      },
+    ],
+  },
+  {
+    name: "chaozhou",
+    displayName: "Chaozhou",
+    type: "Frigate",
+    armaments: [
+      {
+        label: "Main Battery",
+        value: "1x1 76mm H/PJ-26",
+      },
+      {
+        label: "Anti-aircraft Guns",
+        value: "2x1 30mm H/PJ-17",
+      },
+      {
+        label: "Anti-air Missiles",
+        value: "1x8 HQ-10",
+      },
+      {
+        label: "Anti-ship Missiles",
+        value: "2x2 YJ-83",
+      },
+      {
+        label: "Torpedoes",
+        value: "2x3 324mm Yu-7",
+      },
+    ],
+    description: "CNS Chaozhou (595) is a Type 056 light frigate commissioned into the South Sea Fleet in November 2014. The class uses a stealthy hull and carries a 76 mm main gun, 30 mm remote mounts, anti-ship missiles, and a short-range surface-to-air missile system for offshore patrol, fishery protection, and surface warfare.",
+    author: "Gemini",
+        links: [
+      {
+        name: "Wikipedia - Type 056 corvette",
+        url: "https://en.wikipedia.org/wiki/Type_056_corvette",
       },
     ],
   },
@@ -11644,6 +11763,90 @@
       {
         name: "Wikipedia - Mark 32 surface vessel torpedo tubes",
         url: "https://en.wikipedia.org/wiki/Mark_32_surface_vessel_torpedo_tubes",
+      },
+    ],
+  },
+  {
+    name: "US/MSL/1962/RIM-2D",
+    displayName: "RIM-2D Terrier",
+    type: "Weapon",
+    armaments: [],
+    description: "The RIM-2D Terrier was a US Navy medium-range surface-to-air missile of the 1950s, using a continuous-rod warhead and proximity fuze from the Mk 10 twin-arm launcher.",
+    author: "",
+    links: [
+      {
+        name: "Wikipedia - RIM-2 Terrier",
+        url: "https://en.wikipedia.org/wiki/RIM-2_Terrier",
+      },
+    ],
+  },
+  {
+    name: "US/MSL/1959/RIM-8G",
+    displayName: "RIM-8G Talos",
+    type: "Weapon",
+    armaments: [],
+    description: "The RIM-8G Talos was the US Navy's first long-range surface-to-air missile, ramjet-powered and fired from the Mk 12 twin-arm launcher.",
+    author: "",
+    links: [
+      {
+        name: "Wikipedia - RIM-8 Talos",
+        url: "https://en.wikipedia.org/wiki/RIM-8_Talos",
+      },
+    ],
+  },
+  {
+    name: "US/MSL/1962/RIM-24",
+    displayName: "RIM-24 Tartar",
+    type: "Weapon",
+    armaments: [],
+    description: "The RIM-24 Tartar was a lighter, faster-reacting US Navy surface-to-air missile of the 1960s, used for point defence.",
+    author: "",
+    links: [
+      {
+        name: "Wikipedia - RIM-24 Tartar",
+        url: "https://en.wikipedia.org/wiki/RIM-24_Tartar",
+      },
+    ],
+  },
+  {
+    name: "US/MSL/1961/ASROC",
+    displayName: "ASROC",
+    type: "Weapon",
+    armaments: [],
+    description: "The RUR-5 ASROC is a US Navy rocket-assisted anti-submarine torpedo introduced in 1961, fired from the Mk 16 eight-cell box and terminating in a homing Mk 46 torpedo.",
+    author: "",
+    links: [
+      {
+        name: "Wikipedia - RUR-5 ASROC",
+        url: "https://en.wikipedia.org/wiki/RUR-5_ASROC",
+      },
+    ],
+  },
+  {
+    name: "US/MSL/1958/RAT",
+    displayName: "RAT",
+    type: "Weapon",
+    armaments: [],
+    description: "RAT was an early US Navy rocket-assisted torpedo of the late 1950s, using a rocket booster and parachute splashdown; it preceded ASROC.",
+    author: "",
+    links: [
+      {
+        name: "Wikipedia - RUR-5 ASROC",
+        url: "https://en.wikipedia.org/wiki/RUR-5_ASROC",
+      },
+    ],
+  },
+  {
+    name: "US/MSL/1960/UGM-27A",
+    displayName: "UGM-27A Polaris A-1",
+    type: "Weapon",
+    armaments: [],
+    description: "The UGM-27A Polaris A-1 was the US Navy's first submarine-launched ballistic missile, entering service in 1960 with a nuclear warhead and a range of about 2,200 km.",
+    author: "",
+    links: [
+      {
+        name: "Wikipedia - UGM-27 Polaris",
+        url: "https://en.wikipedia.org/wiki/UGM-27_Polaris",
       },
     ],
   },

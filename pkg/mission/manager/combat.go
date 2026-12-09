@@ -269,14 +269,20 @@ func (m *MissionManager) shipFireTargets(ship *objUnit.BattleShip) objUnit.FireT
 	if m.missileTargetReservations == nil {
 		m.missileTargetReservations = map[string]bool{}
 	}
-	var primary, nearest, antiSubmarine *objUnit.BattleShip
+	var primary, nearest, antiSubmarine, gunTarget *objUnit.BattleShip
 	nearestDistance := math.MaxFloat64
 	antiSubDistance := math.MaxFloat64
+	mainGunRange := ship.MainGunRange()
 	takeShipTarget := func(enemy *objUnit.BattleShip) {
 		if primary == nil || betterPrimaryTarget(enemy, primary) {
 			primary = enemy
 		}
 		distance := ship.CurPos.Distance(enemy.CurPos)
+		if mainGunRange > 0 && distance <= mainGunRange {
+			if gunTarget == nil || betterPrimaryTarget(enemy, gunTarget) {
+				gunTarget = enemy
+			}
+		}
 		if distance < nearestDistance {
 			nearest, nearestDistance = enemy, distance
 		}
@@ -345,6 +351,9 @@ func (m *MissionManager) shipFireTargets(ship *objUnit.BattleShip) objUnit.FireT
 	targets := objUnit.FireTargets{}
 	if primary != nil {
 		targets.Primary = primary
+	}
+	if gunTarget != nil {
+		targets.GunTarget = gunTarget
 	}
 	if nearest != nil {
 		targets.Secondary = nearest
@@ -1761,6 +1770,9 @@ const (
 	// 反鱼雷机炮击毁鱼雷：海面小水花
 	interceptSplashCells = 0.5
 	interceptSplashLife  = 30
+	// 反舰导弹命中舰体：半穿甲战斗部当量远超同口径炮弹，火球比重磅炸弹更大、亮得更久
+	missileHitCells = 1.0
+	missileHitLife  = 40
 	// 导弹燃料耗尽 / 脱靶落水：弹体大，水花要明显大于普通炮弹
 	missileSplashCells = 0.9
 	missileSplashLife  = 50
@@ -1861,6 +1873,9 @@ func hitEffect(bt *objBullet.Bullet) (objExplosion.Kind, float64, int, bool) {
 			return objExplosion.KindSplash, asrocSplashCells, asrocSplashLife, true
 		}
 		switch bt.HitObjType {
+		case object.TypeShip:
+			// 反舰导弹战斗部当量大，命中舰体必须出火球；交给舰船沉没动画只会让未沉目标的命中毫无反馈。
+			return objExplosion.KindFlash, missileHitCells, missileHitLife, true
 		case object.TypeWater:
 			return objExplosion.KindSplash, missileSplashCells, missileSplashLife, true
 		case object.TypeLand:

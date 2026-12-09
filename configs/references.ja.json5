@@ -1337,6 +1337,20 @@
     links: [],
   },
   {
+    name: "CN/76/59/1/PJ26",
+    displayName: "76mm 単装砲 H/PJ-26",
+    type: "兵器",
+    armaments: [],
+    description: "中国海軍の H/PJ-26 単装 76mm 艦砲。ロシア製 AK-176 を基に発展させたステルス砲塔型で、056 型軽フリゲートや 054A 型フリゲートに搭載され、対水上・対空・近接防御を担う。",
+    author: "",
+    links: [
+      {
+        name: "ウィキペディア - H/PJ-26 76mm 艦砲",
+        url: "https://zh.wikipedia.org/wiki/H/PJ-26%E5%9E%8B%E5%8D%95%E7%AE%A176%E6%AF%AB%E7%B1%B3%E8%88%B0%E7%82%AE",
+      },
+    ],
+  },
+  {
     name: "CN/37/63/2/Type76A",
     displayName: "37mm 連装砲 タイプ76A",
     type: "兵器",
@@ -1347,6 +1361,76 @@
       {
         name: "ウィキペディア - Type 76 twin 37 mm naval gun",
         url: "https://en.wikipedia.org/wiki/Type_76_twin_37_mm_naval_gun",
+      },
+    ],
+  },
+  {
+    name: "CN/30/70/1/PJ17",
+    displayName: "30mm 遠隔機関砲 H/PJ-17",
+    type: "兵器",
+    armaments: [],
+    description: "中国海軍の H/PJ-17 単装 30mm 遠隔操作式機関砲。056 型軽フリゲートなどに搭載され、近距離の対水上警戒や軽目標の制圧に用いられる。",
+    author: "",
+    links: [
+      {
+        name: "ウィキペディア - H/PJ-17 30mm 艦砲",
+        url: "https://zh.wikipedia.org/wiki/H/PJ-17%E5%9E%8B%E5%8D%95%E7%AE%A130%E6%AF%AB%E7%B1%B3%E8%88%B0%E7%82%AE",
+      },
+    ],
+  },
+  {
+    name: "CN/324/3/Yu7",
+    displayName: "324mm 3連装魚雷発射管（魚-7）",
+    type: "兵器",
+    armaments: [],
+    description: "中国海軍の 324mm 3連装対潜魚雷発射管。魚-7 対潜魚雷を発射し、056 型などのフリゲートに搭載される。",
+    author: "",
+    links: [
+      {
+        name: "ウィキペディア - Yu-7 魚雷",
+        url: "https://en.wikipedia.org/wiki/Yu-7_torpedo",
+      },
+    ],
+  },
+  {
+    name: "CN/MSL/2013/HQ-10",
+    displayName: "HQ-10",
+    type: "兵器",
+    armaments: [],
+    description: "HQ-10（FL-3000N）は中国製の近距離艦対空ミサイルで、赤外線画像誘導と撃ちっ放し能力を持ち、対艦ミサイルや航空機の迎撃に用いられる。",
+    author: "",
+    links: [
+      {
+        name: "ウィキペディア - HQ-10",
+        url: "https://en.wikipedia.org/wiki/HQ-10",
+      },
+    ],
+  },
+  {
+    name: "CN/MSL/2004/YJ-83",
+    displayName: "YJ-83",
+    type: "兵器",
+    armaments: [],
+    description: "YJ-83 は中国製の亜音速対艦巡航ミサイルで、海面を這う低空弾道と半徹甲弾頭を持ち、艦艇や航空機から発射される。",
+    author: "",
+    links: [
+      {
+        name: "ウィキペディア - YJ-83",
+        url: "https://en.wikipedia.org/wiki/YJ-83",
+      },
+    ],
+  },
+  {
+    name: "CN/MSL/1988/YJ-8",
+    displayName: "YJ-8",
+    type: "兵器",
+    armaments: [],
+    description: "YJ-8（輸出型 C-801）は中国初の実用亜音速対艦ミサイルで、海面を這う低空弾道と半徹甲弾頭を持ち、053H2 型などの初期のミサイルフリゲートに搭載された。",
+    author: "",
+    links: [
+      {
+        name: "ウィキペディア - C-801",
+        url: "https://en.wikipedia.org/wiki/C-801_anti-ship_missile",
       },
     ],
   },
@@ -5267,6 +5351,41 @@
       {
         name: "ウィキペディア — 五式機関砲",
         url: "https://en.wikipedia.org/wiki/Type_5_cannon",
+      },
+    ],
+  },
+  {
+    name: "chaozhou",
+    displayName: "潮州",
+    type: "フリゲート",
+    armaments: [
+      {
+        label: "主砲",
+        value: "1x1 76mm H/PJ-26",
+      },
+      {
+        label: "対空砲",
+        value: "2x1 30mm H/PJ-17",
+      },
+      {
+        label: "対空ミサイル",
+        value: "1x8 HQ-10",
+      },
+      {
+        label: "対艦ミサイル",
+        value: "2x2 YJ-83",
+      },
+      {
+        label: "魚雷",
+        value: "2x3 324mm Yu-7",
+      },
+    ],
+    description: "潮州（595）は 2014 年 11 月に南海艦隊へ就役した 056 型軽フリゲート。ステルス性の高い船体に 76mm 主砲、30mm 遠隔機関砲、対艦ミサイル、近距離艦対空ミサイルを搭載し、近海哨戒や漁業保護、対水上戦に従事する。",
+    author: "Gemini",
+        links: [
+      {
+        name: "ウィキペディア - 056型コルベット",
+        url: "https://ja.wikipedia.org/wiki/056%E5%9E%8B%E3%82%B3%E3%83%AB%E3%83%99%E3%83%83%E3%83%88",
       },
     ],
   },
@@ -11644,6 +11763,90 @@
       {
         name: "ウィキペディア - Mark 32 surface vessel torpedo tubes",
         url: "https://en.wikipedia.org/wiki/Mark_32_surface_vessel_torpedo_tubes",
+      },
+    ],
+  },
+  {
+    name: "US/MSL/1962/RIM-2D",
+    displayName: "RIM-2D テリア",
+    type: "兵器",
+    armaments: [],
+    description: "RIM-2D「テリア」は 1950 年代に就役したアメリカ海軍の中距離艦対空ミサイルで、連続ロッド弾頭と近接信管を持ち、Mk 10 連装発射機から発射される。",
+    author: "",
+    links: [
+      {
+        name: "ウィキペディア - RIM-2 Terrier",
+        url: "https://en.wikipedia.org/wiki/RIM-2_Terrier",
+      },
+    ],
+  },
+  {
+    name: "US/MSL/1959/RIM-8G",
+    displayName: "RIM-8G タロス",
+    type: "兵器",
+    armaments: [],
+    description: "RIM-8G「タロス」はアメリカ海軍初の長距離艦対空ミサイルで、ラムジェット推進、Mk 12 連装発射機から発射される。",
+    author: "",
+    links: [
+      {
+        name: "ウィキペディア - RIM-8 Talos",
+        url: "https://en.wikipedia.org/wiki/RIM-8_Talos",
+      },
+    ],
+  },
+  {
+    name: "US/MSL/1962/RIM-24",
+    displayName: "RIM-24 ターター",
+    type: "兵器",
+    armaments: [],
+    description: "RIM-24「ターター」は 1960 年代のアメリカ海軍の近・中距離艦対空ミサイルで、軽量で反応が速く、ポイント防御に用いられた。",
+    author: "",
+    links: [
+      {
+        name: "ウィキペディア - RIM-24 Tartar",
+        url: "https://en.wikipedia.org/wiki/RIM-24_Tartar",
+      },
+    ],
+  },
+  {
+    name: "US/MSL/1961/ASROC",
+    displayName: "アスロック",
+    type: "兵器",
+    armaments: [],
+    description: "RUR-5 ASROC は 1961 年に就役したアメリカ海軍のロケット助推対潜魚雷で、Mk 16 八連装発射箱から発射され、終末は Mk 46 魚雷が自導する。",
+    author: "",
+    links: [
+      {
+        name: "ウィキペディア - RUR-5 ASROC",
+        url: "https://en.wikipedia.org/wiki/RUR-5_ASROC",
+      },
+    ],
+  },
+  {
+    name: "US/MSL/1958/RAT",
+    displayName: "RAT",
+    type: "兵器",
+    armaments: [],
+    description: "RAT は 1950 年代末のアメリカ海軍の初期ロケット助推魚雷で、ロケットとパラシュート降下を用いた ASROC の前身。",
+    author: "",
+    links: [
+      {
+        name: "ウィキペディア - RUR-5 ASROC",
+        url: "https://en.wikipedia.org/wiki/RUR-5_ASROC",
+      },
+    ],
+  },
+  {
+    name: "US/MSL/1960/UGM-27A",
+    displayName: "UGM-27A ポラリス A-1",
+    type: "兵器",
+    armaments: [],
+    description: "UGM-27A「ポラリス」A-1 はアメリカ海軍初の潜水艦発射弾道ミサイルで、1960 年に就役し、核弹頭を搭載して射程は約 2200 km。",
+    author: "",
+    links: [
+      {
+        name: "ウィキペディア - UGM-27 Polaris",
+        url: "https://en.wikipedia.org/wiki/UGM-27_Polaris",
       },
     ],
   },

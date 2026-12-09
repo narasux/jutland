@@ -1337,6 +1337,20 @@
     links: [],
   },
   {
+    name: "CN/76/59/1/PJ26",
+    displayName: "76-мм одноорудийная установка H/PJ-26",
+    type: "Оружие",
+    armaments: [],
+    description: "Китайская 76-мм одноорудийная корабельная установка H/PJ-26, созданная на базе российской АК-176. Устанавливается на лёгкие фрегаты типа 056 и фрегаты типа 054A, ведёт огонь по морским и воздушным целям и обеспечивает ближнюю оборону.",
+    author: "",
+    links: [
+      {
+        name: "Википедия - H/PJ-26",
+        url: "https://zh.wikipedia.org/wiki/H/PJ-26%E5%9E%8B%E5%8D%95%E7%AE%A176%E6%AF%AB%E7%B1%B3%E8%88%B0%E7%82%AE",
+      },
+    ],
+  },
+  {
     name: "CN/37/63/2/Type76A",
     displayName: "37mm двуствольная установка тип76A",
     type: "Оружие",
@@ -1347,6 +1361,76 @@
       {
         name: "Википедия - Type 76 twin 37 mm naval gun",
         url: "https://en.wikipedia.org/wiki/Type_76_twin_37_mm_naval_gun",
+      },
+    ],
+  },
+  {
+    name: "CN/30/70/1/PJ17",
+    displayName: "30-мм дистанционная установка H/PJ-17",
+    type: "Оружие",
+    armaments: [],
+    description: "Китайская 30-мм дистанционно управляемая установка H/PJ-17, устанавливаемая на лёгких фрегатах типа 056 и других кораблях для ближнего наблюдения за морем и поражения лёгких целей.",
+    author: "",
+    links: [
+      {
+        name: "Википедия - H/PJ-17",
+        url: "https://zh.wikipedia.org/wiki/H/PJ-17%E5%9E%8B%E5%8D%95%E7%AE%A130%E6%AF%AB%E7%B1%B3%E8%88%B0%E7%82%AE",
+      },
+    ],
+  },
+  {
+    name: "CN/324/3/Yu7",
+    displayName: "324-мм трёхтрубный торпедный аппарат (Юй-7)",
+    type: "Оружие",
+    armaments: [],
+    description: "Китайский 324-мм трёхтрубный противолодочный торпедный аппарат для торпед Юй-7, устанавливаемый на фрегатах типа 056.",
+    author: "",
+    links: [
+      {
+        name: "Википедия - торпеда Юй-7",
+        url: "https://en.wikipedia.org/wiki/Yu-7_torpedo",
+      },
+    ],
+  },
+  {
+    name: "CN/MSL/2013/HQ-10",
+    displayName: "HQ-10",
+    type: "Оружие",
+    armaments: [],
+    description: "HQ-10 (FL-3000N) — китайская зенитная ракета ближнего действия с инфракрасной головкой самонаведения и принципом «выстрелил и забыл», предназначенная для перехвата противокорабельных ракет и самолётов.",
+    author: "",
+    links: [
+      {
+        name: "Википедия - HQ-10",
+        url: "https://en.wikipedia.org/wiki/HQ-10",
+      },
+    ],
+  },
+  {
+    name: "CN/MSL/2004/YJ-83",
+    displayName: "YJ-83",
+    type: "Оружие",
+    armaments: [],
+    description: "YJ-83 — китайская дозвуковая противокорабельная крылатая ракета с низкой траекторией полёта и полубронебойной боевой частью, запускаемая с кораблей и самолётов.",
+    author: "",
+    links: [
+      {
+        name: "Википедия - YJ-83",
+        url: "https://en.wikipedia.org/wiki/YJ-83",
+      },
+    ],
+  },
+  {
+    name: "CN/MSL/1988/YJ-8",
+    displayName: "YJ-8",
+    type: "Оружие",
+    armaments: [],
+    description: "YJ-8 (экспортное обозначение C-801) — первая китайская серийная дозвуковая противокорабельная ракета с низкой траекторией полёта и полубронебойной боевой частью; состояла на вооружении фрегатов типа 053H2.",
+    author: "",
+    links: [
+      {
+        name: "Википедия - C-801",
+        url: "https://en.wikipedia.org/wiki/C-801_anti-ship_missile",
       },
     ],
   },
@@ -5267,6 +5351,41 @@
       {
         name: "Wikipedia — Type 5 cannon",
         url: "https://en.wikipedia.org/wiki/Type_5_cannon",
+      },
+    ],
+  },
+  {
+    name: "chaozhou",
+    displayName: "Чаочжоу",
+    type: "Фрегат",
+    armaments: [
+      {
+        label: "Главная батарея",
+        value: "1x1 76mm H/PJ-26",
+      },
+      {
+        label: "Зенитные орудия",
+        value: "2x1 30mm H/PJ-17",
+      },
+      {
+        label: "Зенитные ракеты",
+        value: "1x8 HQ-10",
+      },
+      {
+        label: "Противокорабельные ракеты",
+        value: "2x2 YJ-83",
+      },
+      {
+        label: "Торпеды",
+        value: "2x3 324mm Yu-7",
+      },
+    ],
+    description: "«Чаочжоу» (бортовой номер 595) — лёгкий фрегат типа 056, вступивший в строй Южного флота в ноябре 2014 года. Корабль с малозаметным корпусом несёт 76-мм орудие, 30-мм дистанционные установки, противокорабельные ракеты и зенитные ракеты ближнего действия; служит для патрулирования и охраны промысла.",
+    author: "Gemini",
+        links: [
+      {
+        name: "Википедия - Корабли типа 056",
+        url: "https://ru.wikipedia.org/wiki/%D0%9A%D0%BE%D1%80%D0%B2%D0%B5%D1%82%D1%8B_%D1%82%D0%B8%D0%BF%D0%B0_056",
       },
     ],
   },
@@ -11644,6 +11763,90 @@
       {
         name: "Википедия - Mark 32 surface vessel torpedo tubes",
         url: "https://en.wikipedia.org/wiki/Mark_32_surface_vessel_torpedo_tubes",
+      },
+    ],
+  },
+  {
+    name: "US/MSL/1962/RIM-2D",
+    displayName: "RIM-2D Terrier",
+    type: "Оружие",
+    armaments: [],
+    description: "RIM-2D Terrier — американская зенитная ракета средней дальности 1950-х годов с осколочно-стержневой боевой частью и неконтактным взрывателем, запускаемая с двухплечевой установки Mk 10.",
+    author: "",
+    links: [
+      {
+        name: "Википедия - RIM-2 Terrier",
+        url: "https://en.wikipedia.org/wiki/RIM-2_Terrier",
+      },
+    ],
+  },
+  {
+    name: "US/MSL/1959/RIM-8G",
+    displayName: "RIM-8G Talos",
+    type: "Оружие",
+    armaments: [],
+    description: "RIM-8G Talos — первая американская зенитная ракета большой дальности с прямоточным воздушно-реактивным двигателем, запускаемая с установки Mk 12.",
+    author: "",
+    links: [
+      {
+        name: "Википедия - RIM-8 Talos",
+        url: "https://en.wikipedia.org/wiki/RIM-8_Talos",
+      },
+    ],
+  },
+  {
+    name: "US/MSL/1962/RIM-24",
+    displayName: "RIM-24 Tartar",
+    type: "Оружие",
+    armaments: [],
+    description: "RIM-24 Tartar — американская зенитная ракета ближней и средней дальности 1960-х годов, лёгкая и быстро реагирующая, для объектовой обороны.",
+    author: "",
+    links: [
+      {
+        name: "Википедия - RIM-24 Tartar",
+        url: "https://en.wikipedia.org/wiki/RIM-24_Tartar",
+      },
+    ],
+  },
+  {
+    name: "US/MSL/1961/ASROC",
+    displayName: "ASROC",
+    type: "Оружие",
+    armaments: [],
+    description: "RUR-5 ASROC — американская противолодочная ракета-торпеда, принятая на вооружение в 1961 году; запускается из восьмизарядной установки Mk 16, на конечном участке используется самонаводящаяся торпеда Mk 46.",
+    author: "",
+    links: [
+      {
+        name: "Википедия - RUR-5 ASROC",
+        url: "https://en.wikipedia.org/wiki/RUR-5_ASROC",
+      },
+    ],
+  },
+  {
+    name: "US/MSL/1958/RAT",
+    displayName: "RAT",
+    type: "Оружие",
+    armaments: [],
+    description: "RAT — ранняя американская противолодочная ракета-торпеда конца 1950-х годов с ракетным ускорителем и парашютным приводнением, предшественник ASROC.",
+    author: "",
+    links: [
+      {
+        name: "Википедия - RUR-5 ASROC",
+        url: "https://en.wikipedia.org/wiki/RUR-5_ASROC",
+      },
+    ],
+  },
+  {
+    name: "US/MSL/1960/UGM-27A",
+    displayName: "UGM-27A Polaris A-1",
+    type: "Оружие",
+    armaments: [],
+    description: "UGM-27A Polaris A-1 — первая американская баллистическая ракета для подводных лодок, принята на вооружение в 1960 году, несёт ядерную боевую часть и имеет дальность около 2200 км.",
+    author: "",
+    links: [
+      {
+        name: "Википедия - UGM-27 Polaris",
+        url: "https://en.wikipedia.org/wiki/UGM-27_Polaris",
       },
     ],
   },
