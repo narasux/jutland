@@ -38,6 +38,7 @@ const (
 const (
 	shipClassAll        shipClassFilter = "all"
 	shipClassCarrier    shipClassFilter = "carrier"
+	shipClassAmphibs    shipClassFilter = "amphibs"
 	shipClassBattleship shipClassFilter = "battleship"
 	shipClassCruiser    shipClassFilter = "cruiser"
 	shipClassDestroyer  shipClassFilter = "destroyer"
@@ -54,6 +55,8 @@ func (f shipClassFilter) display() string {
 	switch f {
 	case shipClassCarrier:
 		return i18n.Text(i18n.MsgShipTypeCarrier)
+	case shipClassAmphibs:
+		return i18n.Text(i18n.MsgShipTypeAmphibs)
 	case shipClassBattleship:
 		return i18n.Text(i18n.MsgShipTypeBattleship)
 	case shipClassCruiser:
@@ -80,7 +83,7 @@ func (f shipClassFilter) display() string {
 }
 
 var shipClassFilters = []shipClassFilter{
-	shipClassAll, shipClassCarrier, shipClassBattleship, shipClassCruiser,
+	shipClassAll, shipClassCarrier, shipClassAmphibs, shipClassBattleship, shipClassCruiser,
 	shipClassDestroyer, shipClassFrigate, shipClassSubmarine, shipClassTorpedo, shipClassCargo,
 	shipClassHospital, shipClassRepair, shipClassSpecial,
 }
@@ -1538,6 +1541,8 @@ func matchShipClass(shipType objUnit.ShipType, filter shipClassFilter) bool {
 		return true
 	case shipClassCarrier:
 		return shipType == objUnit.ShipTypeAircraftCarrier
+	case shipClassAmphibs:
+		return shipType == objUnit.ShipTypeAmphibs
 	case shipClassBattleship:
 		return shipType == objUnit.ShipTypeBattleShip
 	case shipClassCruiser:
@@ -1887,7 +1892,7 @@ func (c *CollectionUI) drawShipCombat(screen *ebiten.Image, ship *objUnit.Battle
 		screen, value, valueX, card.Y+15*scale,
 		24*scale, font.JetbrainsMono, colorx.White,
 	)
-	if ship.Type == objUnit.ShipTypeAircraftCarrier {
+	if ship.Type.IsCarrierLike() {
 		c.powerHits = append(c.powerHits, combatPowerHitArea{
 			Rect: image.Rect(
 				int(labelX-8*scale), int(card.Y+8*scale),

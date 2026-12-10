@@ -260,7 +260,7 @@ func torpedoFanProfile(targetType ShipType) (float64, float64) {
 	switch targetType {
 	case ShipTypeDestroyer, ShipTypeFrigate, ShipTypeTorpedoBoat, ShipTypeSubmarine:
 		return torpedoFanBaseAngleFast, torpedoFanMaxSpanFast
-	case ShipTypeBattleShip, ShipTypeAircraftCarrier,
+	case ShipTypeBattleShip, ShipTypeAircraftCarrier, ShipTypeAmphibs,
 		ShipTypeCargo, ShipTypeRepair, ShipTypeHospital:
 		return torpedoFanBaseAngleCapital, torpedoFanMaxSpanCapital
 	case ShipTypeCruiser, ShipTypeDefault:

@@ -376,6 +376,8 @@ other = "Special"
 other = "Default"
 [ShipTypeCarrier]
 other = "Aircraft Carrier"
+[ShipTypeAmphibs]
+other = "Amphibs"
 [ShipTypeBattleship]
 other = "Battleship"
 [ShipTypeCruiser]

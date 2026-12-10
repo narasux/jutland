@@ -268,7 +268,7 @@ func planeBaseLabel(ms *state.MissionState, plane *objUnit.Plane) string {
 	switch b := base.(type) {
 	case *objUnit.BattleShip:
 		kind := "ship"
-		if b.Type == objUnit.ShipTypeAircraftCarrier {
+		if b.Type.IsCarrierLike() {
 			kind = "carrier"
 		}
 		return fmt.Sprintf("%s %s(%s)", kind, objUnit.GetShipDisplayName(b.Name), b.Uid)

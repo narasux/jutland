@@ -1393,6 +1393,20 @@
     ],
   },
   {
+    name: "CN/30/70/11/PJ11",
+    displayName: "H/PJ-11 30mm 近接防御火器（1130 型）",
+    type: "兵器",
+    armaments: [],
+    description: "H/PJ-11（1130 型）は中国の 11 銃身 30mm 近接防御火器である。毎分約 11000 発を発射し、730 型の約 2 倍の射速で超音速対艦ミサイルや航空機を迎撃する。",
+    author: "",
+    links: [
+      {
+        name: "Wikipedia - Type 1130 CIWS",
+        url: "https://en.wikipedia.org/wiki/Type_1130_CIWS",
+      },
+    ],
+  },
+  {
     name: "CN/324/3/Yu7",
     displayName: "324mm 3連装魚雷発射管（魚-7）",
     type: "兵器",
@@ -5375,6 +5389,29 @@
       {
         name: "ウィキペディア — 五式機関砲",
         url: "https://en.wikipedia.org/wiki/Type_5_cannon",
+      },
+    ],
+  },
+  {
+    name: "hainan",
+    displayName: "海南",
+    type: "強襲揚陸艦",
+    armaments: [
+      {
+        label: "対空砲",
+        value: "2x11 30mm H/PJ-11",
+      },
+      {
+        label: "対空ミサイル",
+        value: "2x24 HQ-10",
+      },
+    ],
+    description: "海南（31）は 2021 年 4 月に就役した 075 型強襲揚陸艦の一番艦。全通飛行甲板と大型のウェルドックを併せ持ち、ヘリコプター、エアクッション艇、海兵隊を運用できる。中国海軍初の専用強襲揚陸艦であり、揚陸投送や遠海での機動作戦を担う。",
+    author: "不明",
+    links: [
+      {
+        name: "ウィキペディア - 075型強襲揚陸艦",
+        url: "https://ja.wikipedia.org/wiki/075%E5%9E%8B%E5%BC%B7%E8%A5%B2%E6%8F%9A%E9%99%B8%E8%89%A6",
       },
     ],
   },

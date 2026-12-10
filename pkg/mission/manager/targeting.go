@@ -251,7 +251,7 @@ func snapshotPlaneGroups(groups []objUnit.PlaneGroup) []targeting.Group {
 // shipTargetingValue 按舰种返回对舰目标的基础价值。
 func shipTargetingValue(ship *objUnit.BattleShip) float64 {
 	switch ship.Type {
-	case objUnit.ShipTypeAircraftCarrier:
+	case objUnit.ShipTypeAircraftCarrier, objUnit.ShipTypeAmphibs:
 		return 1
 	case objUnit.ShipTypeBattleShip:
 		return 0.85

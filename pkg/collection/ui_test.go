@@ -741,6 +741,18 @@ func TestSubmarineShipClassFilter(t *testing.T) {
 	require.False(t, matchShipClass(objUnit.ShipTypeSubmarine, shipClassDestroyer))
 }
 
+// TestAmphibsShipClassFilter 验证两栖战舰是独立图鉴分类，不会落进航母筛选。
+// 场景：075 型海南舰从 aircraft_carrier 改为 amphibs 后，图鉴若仍把两栖舰并进航母，
+// 筛选「两栖战舰」会漏船，筛选「航空母舰」又会多出一艘平甲板舰。
+// 预期：两栖战舰命中 amphibs 与 all，不命中 carrier；航母也不被 amphibs 命中。
+// 覆盖：四次 matchShipClass 调用，覆盖两栖/航母两种底层类型与两个筛选项的组合。
+func TestAmphibsShipClassFilter(t *testing.T) {
+	require.True(t, matchShipClass(objUnit.ShipTypeAmphibs, shipClassAmphibs))
+	require.True(t, matchShipClass(objUnit.ShipTypeAmphibs, shipClassAll))
+	require.False(t, matchShipClass(objUnit.ShipTypeAmphibs, shipClassCarrier))
+	require.False(t, matchShipClass(objUnit.ShipTypeAircraftCarrier, shipClassAmphibs))
+}
+
 // TestCollectionScaleBarGeometryMatchesHundredMeterScale 验证 100 米比例尺的像素换算与左下角定位。
 // 场景：493 米长的舰在蓝图中占 986 像素（2px/m），比例尺必须按同一比例绘制并贴蓝图左下角。
 // 预期：collectionBlueprintScaleMeters=100；pixelsPerMeter(986,493)=2；比例尺距左/底边留白相等且条高小于 5。

@@ -136,6 +136,7 @@ const (
 	MsgNationSpecial             MessageID = "NationSpecial"
 	MsgShipTypeDefault           MessageID = "ShipTypeDefault"
 	MsgShipTypeCarrier           MessageID = "ShipTypeCarrier"
+	MsgShipTypeAmphibs           MessageID = "ShipTypeAmphibs"
 	MsgShipTypeBattleship        MessageID = "ShipTypeBattleship"
 	MsgShipTypeCruiser           MessageID = "ShipTypeCruiser"
 	MsgShipTypeDestroyer         MessageID = "ShipTypeDestroyer"

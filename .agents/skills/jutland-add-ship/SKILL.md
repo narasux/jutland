@@ -24,7 +24,7 @@ description: Add or update a Jutland ship from user-confirmed transparent source
 - 原尺寸备份：`raw_resources/<ship name> side.png`、`raw_resources/<ship name> top.png`
 - 脚本：`scripts/resize_ship_image.py`；炮塔标记页 `tools/turret_marker/server.py`
 
-`type` 必须匹配 `pkg/resources/images/ship/ship.go` 扫描的现有目录：`aircraft_carrier`、`battleship`、`cruiser`、`destroyer`、`frigate`、`torpedo_boat`、`cargo`、`hospital`、`repair`。
+`type` 必须匹配 `pkg/resources/images/ship/ship.go` 扫描的现有目录：`aircraft_carrier`、`amphibs`、`battleship`、`cruiser`、`destroyer`、`frigate`、`torpedo_boat`、`cargo`、`hospital`、`repair`。
 
 ## 工作流程
 
@@ -100,7 +100,7 @@ python3 tools/turret_marker/server.py \
 
 1. **国家**：中国 `cn` → 苏联 `su` → 美国 `us` → 德国 `de` → 法国 `fr` → 日本 `jp` → 英国 `uk` → 意大利 `it` → 特殊 `special`。
    该顺序与 `pkg/mission/object/unit/types.go` 的 `AvailableNations()` 必须一致；新增国家时两处同步修改。
-2. **舰种**：航空母舰 `aircraft_carrier` → 战列舰 `battleship` → 重巡洋舰 → 轻巡洋舰 → 驱逐舰 `destroyer` → 护卫舰 `frigate` → 鱼雷艇 `torpedo_boat` → 潜艇 `submarine` → 其他。
+2. **舰种**：航空母舰 `aircraft_carrier` → 两栖战舰 `amphibs` → 战列舰 `battleship` → 重巡洋舰 → 轻巡洋舰 → 驱逐舰 `destroyer` → 护卫舰 `frigate` → 鱼雷艇 `torpedo_boat` → 潜艇 `submarine` → 其他。
    - 潜艇单独成段，横幅写 `// --------- 潜艇 ----------`，排在鱼雷艇段之后、其他（货轮/维修/医疗/测试）之前；段内按国家（见第 1 条）分组，同国按艇级代际逆序（例：`u_boat_type_viic` 在德国段、`i_168` 在日本段、`uss_nautilus` 在美国段）。
    - 巡洋舰共用 `type: "cruiser"`，按 `typeAbbr` 归段：`CA`/`CB` 属重巡洋舰段，`CL`/`CLAA`/`CM`/`CGN` 属轻巡洋舰段。
    - “其他”指 `cargo`、`repair`、`hospital` 与测试用 `default`，内部按 货轮 → 维修船 → 医疗船 → 测试单位。

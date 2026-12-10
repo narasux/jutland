@@ -427,7 +427,7 @@ func applySetup(ms *state.MissionState, setup SetupAction) {
 		// 教学演示：替玩家给航母指定最近的敌舰，航母会自动派机攻击。
 		for _, ship := range ms.Arena.Ships {
 			if ship.BelongPlayer != ms.Player.CurPlayer ||
-				ship.Type != objUnit.ShipTypeAircraftCarrier || !ship.Aircraft.HasPlane {
+				!ship.Type.IsCarrierLike() || !ship.Aircraft.HasPlane {
 				continue
 			}
 			var target *objUnit.BattleShip

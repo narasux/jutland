@@ -30,6 +30,8 @@ const (
 	ShipTypeDefault ShipType = "default"
 	// ShipTypeAircraftCarrier 航空母舰
 	ShipTypeAircraftCarrier ShipType = "aircraft_carrier"
+	// ShipTypeAmphibs 两栖战舰（LHA/LHD/LPD/LSD）：平甲板载机舰，当前沿用航母的视距、声呐与旗舰待遇
+	ShipTypeAmphibs ShipType = "amphibs"
 	// ShipTypeBattleShip 战列舰
 	ShipTypeBattleShip ShipType = "battleship"
 	// ShipTypeCruiser 巡洋舰
@@ -55,6 +57,8 @@ func (t ShipType) ToDisplay() string {
 	switch t {
 	case ShipTypeAircraftCarrier:
 		return i18n.Text(i18n.MsgShipTypeCarrier)
+	case ShipTypeAmphibs:
+		return i18n.Text(i18n.MsgShipTypeAmphibs)
 	case ShipTypeBattleShip:
 		return i18n.Text(i18n.MsgShipTypeBattleship)
 	case ShipTypeCruiser:
@@ -77,6 +81,12 @@ func (t ShipType) ToDisplay() string {
 		return i18n.Text(i18n.MsgShipTypeDefault)
 	}
 	return i18n.Text(i18n.MsgShipTypeDefault)
+}
+
+// IsCarrierLike 是否为平甲板载机舰。航空母舰与两栖战舰共用航母的视距、
+// 声呐、反鱼雷、侦察机上限与旗舰待遇；图鉴分类与舰种名仍各自独立。
+func (t ShipType) IsCarrierLike() bool {
+	return t == ShipTypeAircraftCarrier || t == ShipTypeAmphibs
 }
 
 // HospitalShipEffectRange 医疗船和维修船效果范围（地图三格）

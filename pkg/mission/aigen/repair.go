@@ -188,7 +188,7 @@ func shipCategory(model *objUnit.BattleShip) int {
 		return 6
 	}
 	switch model.Type {
-	case objUnit.ShipTypeAircraftCarrier:
+	case objUnit.ShipTypeAircraftCarrier, objUnit.ShipTypeAmphibs:
 		return 0
 	case objUnit.ShipTypeBattleShip:
 		return 1

@@ -85,7 +85,7 @@ EffectiveReloadTime =
 economicPower = HullPower + 0.25 × Burst + 0.10 × Projection
 ```
 
-以舰载机承担打击任务的单位（`aircraft_carrier`，以及搭载非 `scout` 机型的航空战列舰等混合舰）其 `Burst` / `Projection` 已混入航空贡献，为避免与运行时飞机资金重复计价，只使用 `HullPower`。判定依据是舰载机机型（`planes.json5` 的 `type`）而不是运行时航空战力分：仅带侦察机（`scout`）的舰船其航空贡献可忽略，仍按完整口径计价，`aviation` 四舍五入到 0 还是 1 不影响结论。
+以舰载机承担打击任务的单位（`aircraft_carrier`、`amphibs`，以及搭载非 `scout` 机型的航空战列舰等混合舰）其 `Burst` / `Projection` 已混入航空贡献，为避免与运行时飞机资金重复计价，只使用 `HullPower`。判定依据是舰载机机型（`planes.json5` 的 `type`）而不是运行时航空战力分：仅带侦察机（`scout`）的舰船其航空贡献可忽略，仍按完整口径计价，`aviation` 四舍五入到 0 还是 1 不影响结论。
 
 战力价与耐久保底：
 
@@ -104,6 +104,7 @@ fundsCost  = max(5, combatCost, hullFloor)
 | cruiser | 40 | 0.65 | 0.35 |
 | battleship | 230 | 0.55 | 0.80 |
 | aircraft_carrier | 80 | 0.55 | 0.65 |
+| amphibs | 80 | 0.55 | 0.65 |
 | cargo | 20 | 0.80 | 0.30 |
 | repair | 20 | 0.80 | 0.30 |
 | hospital | — | — | 0.50 |

@@ -72,6 +72,7 @@ var shipIconSpecs = map[string]shipIconSpec{
 	"BC":        {sil: silHull, mark: markSlash2},
 	"BM":        {sil: silHull, mark: markDot},
 	"CV":        {sil: silCarrier, mark: markCarrier},
+	"LHD":       {sil: silCarrier, mark: markCarrier},
 	"CVL":       {sil: silCarrier, mark: markCarrier},
 	"CVB":       {sil: silCarrier, mark: markCarrier},
 	"CVE":       {sil: silCarrier, mark: markCarrier},

@@ -17,6 +17,22 @@
     launchRangeRatio: 0.9,
     fundsCost: 25
   },
+  // 中国海军 海红旗-10 二十四联装发射装置（075 型舰岛前方 / 舰尾平台）
+  // 24 格弹箱一次装填 24 发，箱内 0.5 秒一发打完后再整箱装填；
+  // 射程 / 弹速 / 制导与八联装箱一致，差别只在弹仓容量。
+  {
+    name: "CN/HQ-10/24",
+    bulletName: "CN/MSL/2013/HQ-10",
+    bulletCount: 24,
+    shotInterval: 0.5,
+    reloadTime: 40,
+    range: 16,
+    bulletSpeed: 700,
+    antiShip: false,
+    antiAircraft: true,
+    launchRangeRatio: 0.9,
+    fundsCost: 45
+  },
   // 中国海军 H/AJK-16 型 32 单元垂直发射系统（650mm，热发射，4 × 8 模块）
   // 按总弹仓建模：32 格共用一套发射控制，射速按 4 具 8 格并联折算。
   // 弹药按 loadout 列表配置（name + count），可多型混装；射程/速度逐型填写。

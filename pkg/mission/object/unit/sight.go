@@ -52,7 +52,7 @@ func defaultShipSight(shipType ShipType) float64 {
 		return SightRangeCruiser
 	case ShipTypeBattleShip:
 		return SightRangeBattleship
-	case ShipTypeAircraftCarrier:
+	case ShipTypeAircraftCarrier, ShipTypeAmphibs:
 		return SightRangeCarrier
 	case ShipTypeCargo:
 		return SightRangeCargo

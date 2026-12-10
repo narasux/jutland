@@ -44,7 +44,7 @@ func DefaultAntiTorpedoProfile(shipType ShipType) AntiTorpedoProfile {
 		return AntiTorpedoProfile{antiTorpedoFastInterval, antiTorpedoFastChance}
 	case ShipTypeCruiser:
 		return AntiTorpedoProfile{antiTorpedoCruiserInterval, antiTorpedoCruiserChance}
-	case ShipTypeBattleShip, ShipTypeAircraftCarrier:
+	case ShipTypeBattleShip, ShipTypeAircraftCarrier, ShipTypeAmphibs:
 		return AntiTorpedoProfile{antiTorpedoCapitalInterval, antiTorpedoCapitalChance}
 	default:
 		return AntiTorpedoProfile{antiTorpedoDefaultInterval, antiTorpedoDefaultChance}

@@ -179,7 +179,7 @@ func (p *Panel) syncDefaultTab(ms *state.MissionState) {
 	}
 	p.lastFocus = uid
 	p.tab = TabWeapons
-	if ship := focusedShip(ms); ship != nil && ship.Type == objUnit.ShipTypeAircraftCarrier {
+	if ship := focusedShip(ms); ship != nil && ship.Type.IsCarrierLike() {
 		p.tab = TabAircraft
 	}
 }

@@ -511,6 +511,7 @@ AI 生成素材不登记素材来源链接（`author` 已写明生成模型）�
     nation: "us",
     // 战舰类型，可选值：
     // aircraft_carrier 航空母舰
+    // amphibs 两栖战舰（LHA/LHD/LPD/LSD；平甲板载机舰，视距/声呐/反鱼雷默认值同航母）
     // battleship 战列舰
     // cruiser 巡洋舰
     // destroyer 驱逐舰
@@ -696,7 +697,7 @@ AI 生成素材不登记素材来源链接（`author` 已写明生成模型）�
         },
       ]
     },
-    // 舰载机联队（仅航空母舰需要配置）
+    // 舰载机联队（航空母舰、两栖战舰等载机舰需要时配置）
     aircraft: {
       // 起飞间隔（单位：秒），作为所有起飞点的默认冷却
       takeOffTime: 1,

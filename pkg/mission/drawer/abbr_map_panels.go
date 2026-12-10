@@ -102,26 +102,28 @@ func shipTypeOrder(shipType objUnit.ShipType) int {
 	switch shipType {
 	case objUnit.ShipTypeAircraftCarrier:
 		return 0
-	case objUnit.ShipTypeBattleShip:
+	case objUnit.ShipTypeAmphibs:
 		return 1
-	case objUnit.ShipTypeCruiser:
+	case objUnit.ShipTypeBattleShip:
 		return 2
-	case objUnit.ShipTypeDestroyer:
+	case objUnit.ShipTypeCruiser:
 		return 3
-	case objUnit.ShipTypeFrigate:
+	case objUnit.ShipTypeDestroyer:
 		return 4
-	case objUnit.ShipTypeTorpedoBoat:
+	case objUnit.ShipTypeFrigate:
 		return 5
-	case objUnit.ShipTypeSubmarine:
+	case objUnit.ShipTypeTorpedoBoat:
 		return 6
-	case objUnit.ShipTypeRepair:
+	case objUnit.ShipTypeSubmarine:
 		return 7
-	case objUnit.ShipTypeHospital:
+	case objUnit.ShipTypeRepair:
 		return 8
-	case objUnit.ShipTypeCargo:
+	case objUnit.ShipTypeHospital:
 		return 9
-	default:
+	case objUnit.ShipTypeCargo:
 		return 10
+	default:
+		return 11
 	}
 }
 

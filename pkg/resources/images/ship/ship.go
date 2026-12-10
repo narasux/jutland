@@ -18,6 +18,7 @@ func init() {
 
 	shipTypes := []string{
 		"aircraft_carrier",
+		"amphibs",
 		"battleship",
 		"cruiser",
 		"default",

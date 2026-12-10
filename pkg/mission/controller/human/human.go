@@ -159,7 +159,7 @@ func (h *HumanInputHandler) handleShipMove(misState *state.MissionState) map[str
 			}
 			// 航母攻击的话，不要移动过去突脸
 			// FIXME 可以有其他的逻辑，比如战列舰就不该直接突脸
-			if lockOnEnemy == nil || ship.Type != objUnit.ShipTypeAircraftCarrier {
+			if lockOnEnemy == nil || !ship.Type.IsCarrierLike() {
 				var moveInstr instr.Instruction
 				if ship.CanOnLand() {
 					moveInstr = instr.NewShipMove(ship.Uid, targetPos)
