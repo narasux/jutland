@@ -807,13 +807,26 @@ func initReferenceMap() {
 		for idx := range references {
 			ref := &references[idx]
 			ObjRef.SetReference(lang, ref.Name, ref)
-			// 弹药显示名只从图鉴登记，bullets.json5 不配置显示名。
-			if ref.DisplayName != "" {
-				if _, ok := objBullet.Map[ref.Name]; ok {
-					objBullet.SetDisplayName(ref.Name, string(lang), ref.DisplayName)
-				}
-			}
 		}
 	}
+	validateMissileReferences(loaded[i18n.LanguageZhHans])
 	log.Println("localized references data loaded from json5 files")
+}
+
+// validateMissileReferences 校验每型导弹都在图鉴中登记了展示名。
+// 弹药展示名直接读图鉴，bullets.json5 不再维护；缺条目时界面和战报只能显示空串，
+// 所以把这种配置错误挡在启动阶段。各语言对象集合已由 ValidateLocales 校验一致，这里只查基准中文。
+func validateMissileReferences(references []ObjRef.Reference) {
+	byName := make(map[string]struct{}, len(references))
+	for _, ref := range references {
+		byName[ref.Name] = struct{}{}
+	}
+	for name, bullet := range objBullet.Map {
+		if bullet.Type != objBullet.TypeMissile {
+			continue
+		}
+		if _, ok := byName[name]; !ok {
+			log.Fatalf("missile bullet %q has no reference display name", name)
+		}
+	}
 }

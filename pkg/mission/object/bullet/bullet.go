@@ -4,8 +4,6 @@ import (
 	"image"
 	"log"
 	"math"
-	"path"
-	"strings"
 
 	"github.com/hajimehoshi/ebiten/v2"
 
@@ -14,6 +12,7 @@ import (
 	"github.com/narasux/jutland/pkg/mission/faction"
 	"github.com/narasux/jutland/pkg/mission/object"
 	objPos "github.com/narasux/jutland/pkg/mission/object/position"
+	objRef "github.com/narasux/jutland/pkg/mission/object/reference"
 	"github.com/narasux/jutland/pkg/mission/object/trail"
 	bulletImg "github.com/narasux/jutland/pkg/resources/images/bullet"
 	textureImg "github.com/narasux/jutland/pkg/resources/images/texture"
@@ -214,52 +213,18 @@ func (b *Bullet) IsASWRocket() bool {
 }
 
 // IsGuided 是否制导弹药
-
-// displayNames 弹药显示名缓存，按型号名与语言代码索引。
-// 显示名只能来自 references 图鉴，启动时由 initialize 调用 SetDisplayName 登记；
-// bullets.json5 不允许配置显示名，避免同一份名称在弹药配置和图鉴里各写一遍。
-var displayNames = map[string]map[string]string{}
-
-// SetDisplayName 登记弹药在某语言的显示名，仅供初始化阶段从 references 回填。
-func SetDisplayName(name, lang, display string) {
-	if name == "" || lang == "" || display == "" {
-		return
-	}
-	if displayNames[name] == nil {
-		displayNames[name] = map[string]string{}
-	}
-	displayNames[name][lang] = display
-}
-
-// DisplayName 按语言返回弹药显示名；缺省回退 zh-Hans，再回退型号名。
-func DisplayName(name, lang string) string {
-	if byLang := displayNames[name]; byLang != nil {
-		if display := byLang[lang]; display != "" {
-			return display
-		}
-		if display := byLang["zh-Hans"]; display != "" {
-			return display
-		}
-	}
-	return ModelName(name)
-}
-
-// ModelName 返回弹药型号名（配置名最后一段），用于战报显示。
-// 例如 US/MSL/1962/RIM-2D -> RIM-2D；空配置返回空串。
-func ModelName(name string) string {
-	name = strings.TrimSpace(name)
-	if name == "" {
-		return ""
-	}
-	model := path.Base(name)
-	if model == "." || model == "/" {
-		return ""
-	}
-	return model
-}
-
 func (b *Bullet) IsGuided() bool {
 	return b.Guidance != nil
+}
+
+// DisplayName 返回弹药在当前语言下的图鉴显示名。
+// 显示名只在 references 图鉴里维护，bullets.json5 不配置；启动期会校验每型导弹都有图鉴条目，
+// 这里不再回退型号名，避免把内部 ID 当成展示文案。
+func DisplayName(name string) string {
+	if ref := objRef.GetReference(name); ref != nil {
+		return ref.DisplayName
+	}
+	return ""
 }
 
 const (

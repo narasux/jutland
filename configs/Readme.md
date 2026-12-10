@@ -175,7 +175,8 @@ PYTHONPYCACHEPREFIX=/tmp/jutland_pycache python3 -m py_compile \
     // 对舰核导弹（nuclear: true）的 blastRadius 为核爆杀伤半径
     blastRadius: 0,
     // 显示名不在这里配置：一律写进 references 图鉴（references.<locale>.json5 的 displayName），
-    // 启动时按弹药名登记到运行时缓存；未登记的语言回退 zh-Hans，再回退弹名末段型号。
+    // 运行时按当前语言直接读取；未登记的名称返回空串，不回退型号名。
+    // 每型导弹（type: "missile"）都必须在图鉴中有同名条目，缺失会在启动阶段报错。
     // 制导参数（可选）：不写＝普通直线弹药
     // mode: pursuit 纯追踪（追尾）——每拍把弹头转向目标当前位置
     // turnRate: 最大转向角速度（度/秒，60 拍基准），1x/2x 速度下自动换算
@@ -262,6 +263,8 @@ name: "US/MSL/1961/ASROC"
 五个文件必须保持完全一致的 `name` 集合和武装条目数量；
 `name`、武器数量、口径、型号及素材作者署名属于稳定数据，不应在翻译时改变。
 运行时会按各语言的回退顺序读取对应条目：繁体中文 → 简体中文 → 英文，英文 → 简体中文，俄语/日语 → 英文 → 简体中文。
+每型导弹弹药（`bullets.json5` 中 `type: "missile"`）都必须在图鉴中有同名条目并填写 `displayName`，
+否则启动阶段直接报错；弹药显示名只从图鉴读取，不再回退到 `bullets.json5` 中的名称。
 
 舰船/飞机图鉴的 `links` 按固定顺序排列：第一项为素材来源，第二项为当前语言维基百科条目（缺失时回退英文）；
 武器等其他条目可以没有链接。链接标题统一写作“来源站点 - 对象名”，例如 `Pinterest - 企业号（CV-6）`；
