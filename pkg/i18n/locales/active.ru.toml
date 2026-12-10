@@ -376,6 +376,8 @@ other = "Особые"
 other = "Прочие"
 [ShipTypeCarrier]
 other = "Авианосец"
+[ShipTypeAmphibs]
+other = "Десантный корабль"
 [ShipTypeBattleship]
 other = "Линкор"
 [ShipTypeCruiser]

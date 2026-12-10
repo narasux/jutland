@@ -18,6 +18,7 @@ COMBAT_BASE_COST = {
     "cruiser": 40,
     "battleship": 230,
     "aircraft_carrier": 80,
+    "amphibs": 80,
     "cargo": 20,
     "repair": 20,
 }
@@ -29,6 +30,7 @@ COMBAT_POWER_FACTOR = {
     "cruiser": 0.65,
     "battleship": 0.55,
     "aircraft_carrier": 0.55,
+    "amphibs": 0.55,
     "cargo": 0.80,
     "repair": 0.80,
 }
@@ -41,6 +43,7 @@ HULL_FLOOR_MULTIPLIER = {
     "cruiser": 0.35,
     "battleship": 0.80,
     "aircraft_carrier": 0.65,
+    "amphibs": 0.65,
     "cargo": 0.30,
     "repair": 0.30,
     "hospital": 0.50,
@@ -100,7 +103,7 @@ def carries_strike_air_wing(ship, plane_types):
     只有这类单位的 Burst / Projection 会混入航空贡献，才需要改用 HullPower 计价；
     仅搭载侦察机（scout）的舰船其舰载机战力可忽略，仍按舰体战力计价。
     """
-    if ship.get("type") == "aircraft_carrier":
+    if ship.get("type") in ("aircraft_carrier", "amphibs"):
         return True
     for group in ship.get("aircraft", {}).get("groups", []):
         if group.get("maxCount", 0) <= 0:

@@ -617,7 +617,7 @@ func hasRaidTarget(enemies []*objUnit.BattleShip) bool {
 }
 
 func lightlyEscortedCarrier(target *objUnit.BattleShip, enemies []*objUnit.BattleShip) bool {
-	if target.Type != objUnit.ShipTypeAircraftCarrier {
+	if !target.Type.IsCarrierLike() {
 		return false
 	}
 	var others []*objUnit.BattleShip
@@ -1071,7 +1071,8 @@ func alwaysGarrisonShips(ships []*objUnit.BattleShip, retreat map[string]bool) [
 
 func isAlwaysGarrison(shipType objUnit.ShipType) bool {
 	switch shipType {
-	case objUnit.ShipTypeAircraftCarrier, objUnit.ShipTypeCargo, objUnit.ShipTypeRepair, objUnit.ShipTypeHospital:
+	case objUnit.ShipTypeAircraftCarrier, objUnit.ShipTypeAmphibs,
+		objUnit.ShipTypeCargo, objUnit.ShipTypeRepair, objUnit.ShipTypeHospital:
 		return true
 	default:
 		return false
@@ -1167,7 +1168,7 @@ func nearestCapital(ships []*objUnit.BattleShip, from *objUnit.BattleShip) *objU
 		if ship.Uid == from.Uid {
 			continue
 		}
-		if ship.Type != objUnit.ShipTypeBattleShip && ship.Type != objUnit.ShipTypeAircraftCarrier {
+		if ship.Type != objUnit.ShipTypeBattleShip && !ship.Type.IsCarrierLike() {
 			continue
 		}
 		dist := from.CurPos.Distance(ship.CurPos)

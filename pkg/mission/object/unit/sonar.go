@@ -43,7 +43,7 @@ func (s *BattleShip) SonarRange() float64 {
 		return ShipSonarRangeEscort
 	case ShipTypeCruiser, ShipTypeBattleShip:
 		return ShipSonarRangeCapital
-	case ShipTypeAircraftCarrier:
+	case ShipTypeAircraftCarrier, ShipTypeAmphibs:
 		return ShipSonarRangeCarrier
 	case ShipTypeSubmarine:
 		return HydrophoneRange

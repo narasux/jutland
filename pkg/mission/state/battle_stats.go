@@ -257,7 +257,7 @@ func (s *BattleStats) RecordShipLost(ship *objUnit.BattleShip) {
 		Kind:    BattleEventShipLost,
 		Name:    ship.Name,
 		Tonnage: ship.Tonnage,
-		Carrier: ship.Type == objUnit.ShipTypeAircraftCarrier,
+		Carrier: ship.Type.IsCarrierLike(),
 		Count:   1,
 	})
 	actorPlayer, actorName, actorType, actorIsPlane := faction.Player(""), "", "", false

@@ -1393,6 +1393,20 @@
     ],
   },
   {
+    name: "CN/30/70/11/PJ11",
+    displayName: "H/PJ-11 Type 1130 30 mm CIWS",
+    type: "Weapon",
+    armaments: [],
+    description: "The H/PJ-11, also known as the Type 1130, is a Chinese eleven-barrel 30 mm close-in weapon system. It fires about 11,000 rounds per minute, roughly twice the rate of the Type 730, to intercept supersonic anti-ship missiles and aircraft.",
+    author: "",
+    links: [
+      {
+        name: "Wikipedia - Type 1130 CIWS",
+        url: "https://en.wikipedia.org/wiki/Type_1130_CIWS",
+      },
+    ],
+  },
+  {
     name: "CN/324/3/Yu7",
     displayName: "324mm Triple Torpedo Tubes (Yu-7)",
     type: "Weapon",
@@ -5375,6 +5389,29 @@
       {
         name: "Wikipedia — Type 5 cannon",
         url: "https://en.wikipedia.org/wiki/Type_5_cannon",
+      },
+    ],
+  },
+  {
+    name: "hainan",
+    displayName: "Hainan",
+    type: "Amphibious assault ship",
+    armaments: [
+      {
+        label: "Close-In Weapon System",
+        value: "2x11 30mm H/PJ-11",
+      },
+      {
+        label: "Anti-air Missiles",
+        value: "2x24 HQ-10",
+      },
+    ],
+    description: "CNS Hainan (31) is the lead ship of the Type 075 landing helicopter dock, commissioned into the South Sea Fleet in April 2021. The class pairs a full-length flight deck with a large well deck so it can operate helicopters, air-cushion landing craft and marines. As the Chinese navy's first purpose-built amphibious assault ship, it is built for amphibious lift and distant-sea operations.",
+    author: "Unknown",
+    links: [
+      {
+        name: "Wikipedia - Type 075 landing helicopter dock",
+        url: "https://en.wikipedia.org/wiki/Type_075_landing_helicopter_dock",
       },
     ],
   },

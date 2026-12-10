@@ -1,5 +1,61 @@
 [
   // 中国海军
+  // --------- 两栖战舰 ----------
+  // 海南
+  {
+    name: "hainan",
+    nation: "cn",
+    type: "amphibs",
+    typeAbbr: "LHD",
+    year: 2021,
+    historical: "real",
+    totalHP: 40000,
+    horizontalDamageReduction: 0.22,
+    verticalDamageReduction: 0.08,
+    maxSpeed: 23,
+    acceleration: 0.24,
+    rotateSpeed: 0.62,
+    length: 237,
+    width: 36,
+    fundsCost: 250,
+    timeCost: 90,
+    weapon: {
+      antiAircraftGuns: [
+        // 左舷中前部 1130 近防炮
+        {
+          name: "CN/30/70/11/PJ11",
+          posPercent: 0.45,
+          rightFiringArc: [0, 120],
+          leftFiringArc: [160, 360]
+        },
+        // 右舷后部 1130 近防炮
+        {
+          name: "CN/30/70/11/PJ11",
+          posPercent: -0.96,
+          rightFiringArc: [0, 180],
+          leftFiringArc: [180, 350]
+        }
+      ],
+      missiles: [
+        // 右舷舯部（舰岛旁）海红旗-10 二十四联装发射装置
+        {
+          name: "CN/HQ-10/24",
+          posPercent: 0.26,
+          rightFiringArc: [0, 135],
+          leftFiringArc: [225, 360],
+          ammo: 24
+        },
+        // 左舷后部 海红旗-10 二十四联装发射装置
+        {
+          name: "CN/HQ-10/24",
+          posPercent: -0.97,
+          rightFiringArc: [25, 180],
+          leftFiringArc: [180, 360],
+          ammo: 24
+        }
+      ]
+    }
+  },
   // --------- 护卫舰 ----------
   // 潮州
   {

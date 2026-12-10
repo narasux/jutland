@@ -297,7 +297,7 @@ const CarrierManualScoutLimit = 6
 // 航母固定 CarrierManualScoutLimit 架；其他舰船与机场按起飞点（弹射器）数量，
 // 没有甲板信息时退化为 1 架。
 func ManualScoutLimit(base AircraftBase) int {
-	if ship, ok := base.(*BattleShip); ok && ship.Type == ShipTypeAircraftCarrier {
+	if ship, ok := base.(*BattleShip); ok && ship.Type.IsCarrierLike() {
 		return CarrierManualScoutLimit
 	}
 	if base != nil {

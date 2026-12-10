@@ -140,7 +140,7 @@ func (m *MissionManager) observeSink(ship *objUnit.BattleShip, planesLost int) {
 		TargetType:    string(ship.Type),
 		TargetPlayer:  ship.BelongPlayer,
 		Tonnage:       ship.Tonnage,
-		Carrier:       ship.Type == objUnit.ShipTypeAircraftCarrier,
+		Carrier:       ship.Type.IsCarrierLike(),
 		DamageTaken:   ship.Damage.DamageTaken,
 		KillerName:    killerName,
 		KillerType:    killerType,

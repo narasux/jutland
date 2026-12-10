@@ -7279,6 +7279,29 @@
     ],
   },
   {
+    name: "hainan",
+    displayName: "海南",
+    type: "两栖攻击舰",
+    armaments: [
+      {
+        label: "近防炮",
+        value: "2x11 30mm H/PJ-11",
+      },
+      {
+        label: "防空导弹",
+        value: "2x24 海红旗-10",
+      },
+    ],
+    description: "海南舰（舷号 31）是 075 型两栖攻击舰首舰，2021 年 4 月入列南海舰队。该舰采用贯通式飞行甲板与大型坞舱，可搭载直升机、气垫登陆艇和海军陆战队，是中国海军第一型专用两栖攻击舰，主要执行两栖投送、远海机动作战与人道主义救援任务。",
+    author: "未知",
+    links: [
+      {
+        name: "维基百科 - 075型两栖攻击舰",
+        url: "https://zh.wikipedia.org/wiki/075%E5%9E%8B%E4%B8%A4%E6%A0%96%E6%94%BB%E5%87%BB%E8%88%B0",
+      },
+    ],
+  },
+  {
     name: "chaozhou",
     displayName: "潮州",
     type: "护卫舰",
@@ -9365,6 +9388,20 @@
       {
         name: "维基百科 - Type 730 CIWS",
         url: "https://en.wikipedia.org/wiki/Type_730_CIWS",
+      },
+    ],
+  },
+  {
+    name: "CN/30/70/11/PJ11",
+    displayName: "中国海军 H/PJ-11 十一管 30mm 近防炮",
+    type: "武器",
+    armaments: [],
+    description: "中国海军 H/PJ-11 型十一管 30 毫米近防炮（1130 型），射速约每分钟 11000 发，是 730 型的放大升级版，用于拦截超音速反舰导弹与飞机。",
+    author: "",
+    links: [
+      {
+        name: "维基百科 - H/PJ-11型11管30毫米舰炮",
+        url: "https://zh.wikipedia.org/wiki/H%2FPJ-11%E5%9E%8B11%E7%AE%A130%E6%AF%AB%E7%B1%B3%E8%88%B0%E7%82%AE",
       },
     ],
   },

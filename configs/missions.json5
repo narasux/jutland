@@ -3007,6 +3007,7 @@
         belongPlayer: "P1",
         maxOncomingShip: 10,
         providedShipNames: [
+          "hainan",
           "huangshan",
           "jiujiang",
           "chaozhou",
@@ -3181,6 +3182,12 @@
         belongPlayer: "P1"
       },
       // === Chinese ===
+      {
+        name: "hainan",
+        pos: [36, 37],
+        rotation: 90,
+        belongPlayer: "P1"
+      },
       {
         name: "huangshan",
         pos: [34, 37],

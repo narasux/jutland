@@ -376,6 +376,8 @@ other = "特殊"
 other = "その他"
 [ShipTypeCarrier]
 other = "空母"
+[ShipTypeAmphibs]
+other = "揚陸艦"
 [ShipTypeBattleship]
 other = "戦艦"
 [ShipTypeCruiser]

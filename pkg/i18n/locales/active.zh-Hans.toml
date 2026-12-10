@@ -376,6 +376,8 @@ other = "特殊"
 other = "默认"
 [ShipTypeCarrier]
 other = "航空母舰"
+[ShipTypeAmphibs]
+other = "两栖战舰"
 [ShipTypeBattleship]
 other = "战列舰"
 [ShipTypeCruiser]

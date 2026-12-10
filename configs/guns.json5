@@ -142,6 +142,22 @@
     antiShip: true,
     antiAircraft: true
   },
+  // 中国海军 H/PJ-11 型十一管 30mm 近防炮（1130 型）
+  // 与 730 同一套长点射建模，但压满射速：一轮 78 发、间隔 0.0055 秒 ≈ 点射内 11000 发/分，
+  // 0.43 秒打完，停顿约 0.04 秒，平均约 10000 发/分，正好是 730（5000 发/分）的 2 倍。
+  {
+    name: "CN/30/70/11/PJ11",
+    bulletName: "CN/GB/30/2010",
+    burstRounds: 78,
+    burstInterval: 0.0055,
+    reloadTime: 0.47,
+    range: 10,
+    bulletSpread: 6,
+    bulletSpeed: 900,
+    fundsCost: 9,
+    antiShip: true,
+    antiAircraft: true
+  },
   // 苏联
   // --------- 舰炮 ----------
   // 苏联海军 SU/500/50 双联装舰炮
