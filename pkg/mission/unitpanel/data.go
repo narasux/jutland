@@ -6,7 +6,6 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/narasux/jutland/pkg/i18n"
 	objBuilding "github.com/narasux/jutland/pkg/mission/object/building"
 	objBullet "github.com/narasux/jutland/pkg/mission/object/bullet"
 	objUnit "github.com/narasux/jutland/pkg/mission/object/unit"
@@ -343,13 +342,12 @@ func (p *Panel) appendWeaponMounts(
 	case objUnit.WeaponTypeAntiAircraftGun:
 		p.appendAntiAircraftTypeRows(ship.Weapon.AntiAircraftGuns, now, groupDisabled, group)
 	case objUnit.WeaponTypeMissile:
-		lang := string(i18n.CurrentLanguage())
 		for _, launcher := range ship.Weapon.Missiles {
 			status := launcher.MountStatus(now)
 			mount := weaponMountRow{
 				pos:      launcher.PosPercent,
 				role:     missileMountRole(launcher),
-				name:     objBullet.DisplayName(launcher.BulletName, lang),
+				name:     objBullet.DisplayName(launcher.BulletName),
 				capacity: uint8(min(status.Capacity, 255)),
 				rounds:   uint8(min(status.RoundsLeft, 255)),
 				ammo:     uint16(min(status.Ammo, 65535)),

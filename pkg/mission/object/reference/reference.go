@@ -39,16 +39,10 @@ type Reference struct {
 
 var referencesByLanguage = map[i18n.Language]map[string]*Reference{}
 
-// GetReference 获取对象引用
+// GetReference 获取当前语言下的对象引用；缺失时按语言回退链查找（最终回退 zh-Hans）。
 func GetReference(name string) *Reference {
-	return GetReferenceFor(name, i18n.CurrentLanguage())
-}
-
-// GetReferenceFor 按指定语言获取对象引用（按语言回退链查找）
-func GetReferenceFor(name string, lang i18n.Language) *Reference {
-	for _, l := range i18n.FallbackLanguages(lang) {
-		references := referencesByLanguage[l]
-		if ref := references[name]; ref != nil {
+	for _, lang := range i18n.FallbackLanguages(i18n.CurrentLanguage()) {
+		if ref := referencesByLanguage[lang][name]; ref != nil {
 			return ref
 		}
 	}

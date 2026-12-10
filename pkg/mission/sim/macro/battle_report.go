@@ -423,7 +423,7 @@ func battleWeaponText(entry state.BattleLogEntry) string {
 		}
 		return "火箭弹"
 	case string(objBullet.TypeMissile):
-		if display := objBullet.DisplayName(entry.Hit.AmmoName, "zh-Hans"); display != "" {
+		if display := objBullet.DisplayName(entry.Hit.AmmoName); display != "" {
 			return display + " 导弹"
 		}
 		return "导弹"

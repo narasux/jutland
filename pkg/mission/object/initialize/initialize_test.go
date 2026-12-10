@@ -10,6 +10,7 @@ import (
 	"github.com/yosuke-furukawa/json5/encoding/json5"
 
 	"github.com/narasux/jutland/pkg/config"
+	"github.com/narasux/jutland/pkg/i18n"
 	"github.com/narasux/jutland/pkg/mission/faction"
 	"github.com/narasux/jutland/pkg/mission/metadata"
 	objBullet "github.com/narasux/jutland/pkg/mission/object/bullet"
@@ -462,41 +463,42 @@ func TestChaozhouAntiShipMissilesLaunchBroadside(t *testing.T) {
 	}
 }
 
-// TestMissileDisplayNamesComeFromReferences 验证导弹中文/英文/日文显示名来自 references 图鉴（启动期回填），
-// 不在战报代码里按型号写 if，也不在 bullets.json5 重复维护。
-// 场景：ASROC 的中文必须显示“阿斯洛克”而不是型号代码；RIM-8G 显示“黄铜骑士”；
-// 图鉴 displayName 由 initReferenceMap 在启动时通过 objBullet.SetDisplayName 登记到显示名缓存。
-// 预期：ASROC 在 zh-Hans / en / ja 下分别为“阿斯洛克”/“ASROC”/“アスロック”；
-// RIM-8G 在 zh-Hans 下为“黄铜骑士”；未配置语言回退 zh-Hans；未知弹药回退型号名。
-// 覆盖：objBullet.DisplayName 的语言键查表、zh-Hans 回退、ModelName 兜底与图鉴回填结果。
+// TestMissileDisplayNamesComeFromReferences 验证导弹展示名直接读 references 图鉴并跟随当前语言。
+// 场景：ASROC 的中文必须显示“阿斯洛克”而不是型号 ID；RIM-8G 显示“黄铜骑士”；弹药配置不维护展示名。
+// 预期：切到 zh-Hans / en / ja 后 DisplayName 返回图鉴对应语言文案；图鉴里没有的名称返回空串，不再回退型号名。
+// 覆盖：表驱动三种语言与一个 bullets.json5 不存在的名称，SetLanguage 后断言返回值，Cleanup 复位 zh-Hans。
 func TestMissileDisplayNamesComeFromReferences(t *testing.T) {
+	t.Cleanup(func() { i18n.SetLanguage(string(i18n.LanguageZhHans)) })
+
 	cases := []struct {
 		name string
-		lang string
+		lang i18n.Language
 		want string
 	}{
-		{"US/MSL/1961/ASROC", "zh-Hans", "阿斯洛克"},
-		{"US/MSL/1961/ASROC", "en", "ASROC"},
-		{"US/MSL/1961/ASROC", "ja", "アスロック"},
-		{"US/MSL/1959/RIM-8G", "zh-Hans", "黄铜骑士"},
-		{"US/MSL/1962/RIM-2D", "zh-Hans", "小猎犬"},
-		{"US/MSL/1961/ASROC", "unknown-lang", "阿斯洛克"},
-		{"US/NOT/CONFIGURED", "zh-Hans", "CONFIGURED"},
+		{"US/MSL/1961/ASROC", i18n.LanguageZhHans, "阿斯洛克"},
+		{"US/MSL/1961/ASROC", i18n.LanguageEnglish, "ASROC"},
+		{"US/MSL/1961/ASROC", i18n.LanguageJapanese, "アスロック"},
+		{"US/MSL/1959/RIM-8G", i18n.LanguageZhHans, "黄铜骑士"},
+		{"US/MSL/1962/RIM-2D", i18n.LanguageZhHans, "小猎犬"},
+		{"US/NOT/CONFIGURED", i18n.LanguageZhHans, ""},
 	}
 	for _, tc := range cases {
-		if got := objBullet.DisplayName(tc.name, tc.lang); got != tc.want {
-			t.Fatalf("DisplayName(%q, %q) = %q, want %q", tc.name, tc.lang, got, tc.want)
+		i18n.SetLanguage(string(tc.lang))
+		if got := objBullet.DisplayName(tc.name); got != tc.want {
+			t.Fatalf("DisplayName(%q) in %s = %q, want %q", tc.name, tc.lang, got, tc.want)
 		}
 	}
 }
 
-// TestBulletDisplayNameOnlyLivesInReferences 验证弹药显示名只存在于 references 图鉴。
-// 场景：显示名曾被允许写在 bullets.json5 的 displayNames 里，同一份名称要在弹药配置和图鉴各维护一遍；
+// TestBulletDisplayNameOnlyLivesInReferences 验证弹药展示名只存在于 references 图鉴。
+// 场景：展示名曾被允许写在 bullets.json5 的 displayNames 里，同一份名称要在弹药配置和图鉴各维护一遍；
 // 现在只允许图鉴登记，弹药配置写回会静默失效，必须有测试拦住。
-// 预期：bullets.json5 中任何条目都不含 displayNames；zh-Hans/en/ja 查询仍能拿到图鉴里的
+// 预期：bullets.json5 中任何条目都不含 displayNames；切到 zh-Hans/en/ja 查询仍能拿到图鉴里的
 // “海红旗-10”“鹰击-83”“小猎犬”“UGM-27A ポラリス A-1”。
-// 覆盖：解析 bullets.json5 全量断言无 displayNames，再按多语言查询 DisplayName 比对图鉴登记结果。
+// 覆盖：解析 bullets.json5 全量断言无 displayNames，再按语言切换查询 DisplayName 比对图鉴文案。
 func TestBulletDisplayNameOnlyLivesInReferences(t *testing.T) {
+	t.Cleanup(func() { i18n.SetLanguage(string(i18n.LanguageZhHans)) })
+
 	configDir := filepath.Join("..", "..", "..", "..", "configs")
 	data, err := os.ReadFile(filepath.Join(configDir, "bullets.json5"))
 	if err != nil {
@@ -517,19 +519,20 @@ func TestBulletDisplayNameOnlyLivesInReferences(t *testing.T) {
 	}
 	cases := []struct {
 		name string
-		lang string
+		lang i18n.Language
 		want string
 	}{
-		{"CN/MSL/2013/HQ-10", "zh-Hans", "海红旗-10"},
-		{"CN/MSL/2013/HQ-10", "en", "HQ-10"},
-		{"CN/MSL/2004/YJ-83", "zh-Hans", "鹰击-83"},
-		{"CN/MSL/2004/YJ-83", "en", "YJ-83"},
-		{"US/MSL/1962/RIM-2D", "zh-Hans", "小猎犬"},
-		{"US/MSL/1960/UGM-27A", "ja", "UGM-27A ポラリス A-1"},
+		{"CN/MSL/2013/HQ-10", i18n.LanguageZhHans, "海红旗-10"},
+		{"CN/MSL/2013/HQ-10", i18n.LanguageEnglish, "HQ-10"},
+		{"CN/MSL/2004/YJ-83", i18n.LanguageZhHans, "鹰击-83"},
+		{"CN/MSL/2004/YJ-83", i18n.LanguageEnglish, "YJ-83"},
+		{"US/MSL/1962/RIM-2D", i18n.LanguageZhHans, "小猎犬"},
+		{"US/MSL/1960/UGM-27A", i18n.LanguageJapanese, "UGM-27A ポラリス A-1"},
 	}
 	for _, tc := range cases {
-		if got := objBullet.DisplayName(tc.name, tc.lang); got != tc.want {
-			t.Fatalf("DisplayName(%q, %q) = %q, want %q", tc.name, tc.lang, got, tc.want)
+		i18n.SetLanguage(string(tc.lang))
+		if got := objBullet.DisplayName(tc.name); got != tc.want {
+			t.Fatalf("DisplayName(%q) in %s = %q, want %q", tc.name, tc.lang, got, tc.want)
 		}
 	}
 }
