@@ -17,6 +17,28 @@
     launchRangeRatio: 0.9,
     fundsCost: 25
   },
+  // 中国海军 054A 型 32 单元垂直发射装置（4 × 8 联装模块，海红旗-16）
+  // 按总弹仓建模：32 格共用一套发射控制，射速按 4 具 8 格并联折算。
+  // 射程 50 / 2 = 25 格；HQ-16 约 1200 m/s，1200 / 4000 = 0.3 格/拍
+  {
+    name: "CN/VLS/32/HQ-16",
+    bulletName: "CN/MSL/2008/HQ-16",
+    // 总弹仓 32 格：一次装填全部待发，打完后海上不再装填
+    bulletCount: 32,
+    // 4 具 8 格并联折算：每 0.25 秒出管一发（等价于原先 4 具各 1 秒/发）
+    shotInterval: 0.25,
+    // 等效装填周期 30 / 4 = 7.5 秒；ammo = bulletCount 时没有 spare，实际不会海上再装填，
+    // 该值只影响图鉴战力估算
+    reloadTime: 7.5,
+    // 射程（配置值 ÷2 = 地图格数）
+    range: 50,
+    // 导弹速度（配置值 ÷4000 = 格/拍）
+    bulletSpeed: 1200,
+    antiShip: false,
+    antiAircraft: true,
+    launchRangeRatio: 0.9,
+    fundsCost: 20
+  },
   // --------- 反舰导弹 ----------
   // 中国海军 鹰击-83 双联装发射箱（056 型舰体中部，两座前后排列）
   // 射程 180 / 2 = 90 格；YJ-83 高亚音速约 300 m/s，300 / 4000 = 0.075 格/拍
@@ -33,6 +55,21 @@
     antiAircraft: false,
     launchRangeRatio: 0.9,
     fundsCost: 40
+  },
+  // 中国海军 鹰击-83 四联装发射箱（054A 型两舷各一座）
+  // 射程 180 / 2 = 90 格；YJ-83 高亚音速约 300 m/s，300 / 4000 = 0.075 格/拍
+  {
+    name: "CN/YJ-83/4",
+    bulletName: "CN/MSL/2004/YJ-83",
+    bulletCount: 4,
+    shotInterval: 1.5,
+    reloadTime: 60,
+    range: 180,
+    bulletSpeed: 300,
+    antiShip: true,
+    antiAircraft: false,
+    launchRangeRatio: 0.9,
+    fundsCost: 30
   },
   // 美国
   // --------- 舰空导弹 ----------

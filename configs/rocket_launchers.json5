@@ -43,6 +43,26 @@
     antiSubmarine: true,
     antiAircraft: false
   },
+  // 中国海军 87 式 240mm 六管反潜火箭发射装置（054A 型两舷各一座，历史备弹 36 发；游戏内按无限装填处理）
+  {
+    name: "CN/240/6/Type87",
+    bulletName: "CN/RB/240/1988/Type87",
+    rocketCount: 6,
+    // 六管逐发速射，约 0.15 秒一发
+    groupCount: 1,
+    shotInterval: 0.15,
+    groupInterval: 0,
+    reloadTime: 30,
+    range: 8,
+    bulletSpread: 80,
+    bulletSpeed: 500,
+    proximityRadius: 0.25,
+    blastRadius: 0.5,
+    fundsCost: 20,
+    antiShip: false,
+    antiSubmarine: true,
+    antiAircraft: false
+  },
   // 中国海军 81 式 122mm 舰载 50 管火箭炮（仿苏 BM-21「冰雹」M-21OF 弹；仅 516 九江舰对陆火力支援舰装备 5 座）
   {
     name: "CN/122/50",

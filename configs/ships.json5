@@ -99,6 +99,118 @@
       ]
     }
   },
+  // 黄山
+  {
+    name: "huangshan",
+    nation: "cn",
+    type: "frigate",
+    typeAbbr: "FF",
+    year: 2012,
+    // 按 2012 年基本型海红旗-16 状态设定（黄山舰 2008 年服役）
+    historical: "real",
+    totalHP: 4053,
+    horizontalDamageReduction: 0,
+    verticalDamageReduction: 0,
+    maxSpeed: 27,
+    acceleration: 0.8,
+    rotateSpeed: 2.2,
+    length: 134.1,
+    width: 16,
+    fundsCost: 115,
+    timeCost: 42,
+    ram: {
+      damage: 1053.78,
+      cooldown: 5,
+      selfDamageRatio: 0.28,
+      minSpeed: 4,
+      bowArc: 60,
+    },
+    weapon: {
+      mainGuns: [
+        // 前主炮 A
+        {
+          name: "CN/76/59/1/PJ26",
+          posPercent: 0.61,
+          rightFiringArc: [0, 156],
+          leftFiringArc: [200, 360]
+        }
+      ],
+      antiAircraftGuns: [
+        // 近防炮 A（左舷）
+        {
+          name: "CN/30/Type730",
+          posPercent: -0.21,
+          rightFiringArc: [160, 180],
+          leftFiringArc: [180, 360]
+        },
+        // 近防炮 B（右舷）
+        {
+          name: "CN/30/Type730",
+          posPercent: -0.21,
+          rightFiringArc: [0, 180],
+          leftFiringArc: [180, 200]
+        }
+      ],
+      torpedoes: [
+        // 鱼雷 A（左舷）
+        {
+          name: "CN/324/3/Yu7",
+          posPercent: -0.4,
+          rightFiringArc: [0, 0],
+          leftFiringArc: [190, 350]
+        },
+        // 鱼雷 B（右舷）
+        {
+          name: "CN/324/3/Yu7",
+          posPercent: -0.4,
+          rightFiringArc: [10, 170],
+          leftFiringArc: [360, 360]
+        }
+      ],
+      rockets: [
+        // 反潜火箭 A（左舷，可回转，射界覆盖前方与两舷）
+        {
+          name: "CN/240/6/Type87",
+          posPercent: 0.72,
+          rightFiringArc: [0, 135],
+          leftFiringArc: [200, 360]
+        },
+        // 反潜火箭 B（右舷，可回转，射界覆盖前方与两舷）
+        {
+          name: "CN/240/6/Type87",
+          posPercent: 0.72,
+          rightFiringArc: [0, 160],
+          leftFiringArc: [225, 360]
+        }
+      ],
+      missiles: [
+        // 前部 32 单元垂发（4 × 8 模块，海红旗-16；按总弹仓配置）
+        {
+          name: "CN/VLS/32/HQ-16",
+          posPercent: 0.485,
+          rightFiringArc: [0, 180],
+          leftFiringArc: [180, 360],
+          ammo: 32
+        },
+        // 反舰导弹 A（左舷）
+        {
+          name: "CN/YJ-83/4",
+          posPercent: 0.02,
+          rightFiringArc: [0, 0],
+          leftFiringArc: [265, 275],
+          ammo: 4
+        },
+        // 反舰导弹 B（右舷）
+        {
+          name: "CN/YJ-83/4",
+          posPercent: -0.03,
+          rightFiringArc: [85, 95],
+          leftFiringArc: [360, 360],
+          ammo: 4
+        }
+      ]
+    }
+  },
   // 九江
   {
     name: "jiujiang",

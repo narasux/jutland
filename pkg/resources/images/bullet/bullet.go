@@ -39,8 +39,8 @@ var bombDiameters = []int{1100, 852, 850, 800, 660, 610, 470, 450, 380, 360, 350
 // bombs 炸弹图片映射表
 var bombs = make(map[int]*ebiten.Image)
 
-// depthChargeDiameters 支持的深水炸弹/反潜火箭弹体列表（30 = 刺猬弹，250 = 65 式反潜火箭）
-var depthChargeDiameters = []int{30, 200, 250, 300}
+// depthChargeDiameters 支持的深水炸弹/反潜火箭弹体列表（30 = 刺猬弹，240 = 87 式反潜火箭，250 = 65 式反潜火箭）
+var depthChargeDiameters = []int{30, 200, 240, 250, 300}
 
 // depthCharges 深水炸弹图片映射表
 var depthCharges = make(map[int]*ebiten.Image)

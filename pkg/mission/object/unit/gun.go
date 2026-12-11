@@ -19,8 +19,12 @@ type Gun struct {
 	Name string `json:"name"`
 	// 炮弹类型
 	BulletName string `json:"bulletName"`
-	// 单次抛射炮弹数量
+	// 单次抛射炮弹数量（多联装炮管数）
 	BulletCount int `json:"bulletCount"`
+	// 单轮点射的发数；0/1 表示一次发射只打一发（多联装仍按 BulletCount 同拍齐射）
+	BurstCount int `json:"burstCount"`
+	// 点射内相邻两发的间隔（单位: s）；仅 BurstCount > 1 时生效，0 表示同拍打完
+	BurstInterval float64 `json:"burstInterval"`
 	// 装填时间（单位: s）
 	ReloadTime float64 `json:"reloadTime"`
 	// 射程
@@ -35,6 +39,9 @@ type Gun struct {
 	AntiShip bool `json:"antiShip"`
 	// 能否防空
 	AntiAircraft bool `json:"antiAircraft"`
+	// 目标优先级：空 / 海 / 潜 / 陆，留空表示按默认顺序（先舰后机）。
+	// 目前用于主炮：例如 76mm 双用途炮配 "air"，有飞机进入自身对空射程时先打飞机。
+	Priority string `json:"priority"`
 	// 能否拦截航行中的鱼雷。小口径自动炮由初始化阶段按口径推导，不写进配置。
 	AntiTorpedo bool `json:"-"`
 	// 对空近炸触发半径（地图格）；0 表示二战式直射命中
@@ -56,6 +63,31 @@ type Gun struct {
 	ReloadStartTick int64
 	// 装填开始时间（毫秒时间戳)
 	ReloadStartAt int64
+	// 本轮点射已发射的发数；0 表示没有进行中的点射
+	BurstFired int `json:"-"`
+}
+
+// 火炮目标优先级取值。
+const (
+	// GunPriorityNone 未指定，按默认顺序（先舰后机）。
+	GunPriorityNone = ""
+	// GunPriorityAir 优先打飞机。
+	GunPriorityAir = "air"
+	// GunPriorityShip 优先打水面舰船。
+	GunPriorityShip = "ship"
+	// GunPrioritySubmarine 优先打潜艇（炮只能打浮航/过渡态，下潜目标由反潜武器处理）。
+	GunPrioritySubmarine = "submarine"
+	// GunPriorityLand 优先打陆上目标（预留，目前没有对陆目标源）。
+	GunPriorityLand = "land"
+)
+
+// ValidGunPriority 判断配置的目标优先级是否合法。
+func ValidGunPriority(priority string) bool {
+	switch priority {
+	case GunPriorityNone, GunPriorityAir, GunPriorityShip, GunPrioritySubmarine, GunPriorityLand:
+		return true
+	}
+	return false
 }
 
 var _ AttackWeapon = (*Gun)(nil)
@@ -74,9 +106,39 @@ func (g *Gun) IsAvailableAntiType(objType object.Type) bool {
 	return false
 }
 
-// Reloaded 是否已装填完成
+// Reloaded 是否已装填完成。点射进行中按点射间隔判断，而不是等整轮装填。
 func (g *Gun) Reloaded() bool {
+	if g.BurstCount > 1 && g.BurstFired > 0 {
+		return g.dueBurstRounds(SimTick()) > 0
+	}
 	return ticksReady(g.ReloadStartTick, g.ReloadTime)
+}
+
+// dueBurstRounds 返回本轮点射到 now 拍为止应发射、但还没发射的发数。
+// BurstInterval 按秒配置，换算成拍后可能小于 1，允许同一拍出膛多发以保持平均射速。
+func (g *Gun) dueBurstRounds(now int64) int {
+	if g.BurstCount <= 1 || g.BurstFired >= g.BurstCount {
+		return 0
+	}
+	remaining := g.BurstCount - g.BurstFired
+	if g.BurstInterval <= 0 {
+		return remaining
+	}
+	intervalTicks := burstIntervalTicks(g.BurstInterval)
+	if intervalTicks <= 0 {
+		return remaining
+	}
+	due := int(math.Floor(float64(now-g.ReloadStartTick)/intervalTicks)) + 1 - g.BurstFired
+	return max(0, min(due, remaining))
+}
+
+// burstIntervalTicks 把点射间隔（秒）换算成拍数；与 ReloadTicks 一样受全局速度倍率影响。
+func burstIntervalTicks(seconds float64) float64 {
+	mult := 1.0
+	if config.G != nil && config.G.SpeedMultiplier > 0 {
+		mult = config.G.SpeedMultiplier
+	}
+	return seconds * float64(constants.MaxTPS) / mult
 }
 
 // InShotRange 是否在射程 / 射界内
@@ -121,9 +183,22 @@ func (g *Gun) Fire(shooter Attacker, enemy Hurtable) (bullets []*objBullet.Bulle
 	if !g.InShotRange(sState.CurRotation, curPos, targetPos) {
 		return
 	}
-	g.ReloadStartTick = SimTick()
-	if g.ReloadStartTick == 0 {
-		g.ReloadStartTick = 1
+	now := SimTick()
+	if now == 0 {
+		now = 1
+	}
+	rounds := 1
+	if g.BurstCount > 1 {
+		if g.BurstFired <= 0 {
+			g.BurstFired = 0
+			g.ReloadStartTick = now
+		}
+		rounds = g.dueBurstRounds(now)
+		if rounds <= 0 {
+			return nil
+		}
+	} else {
+		g.ReloadStartTick = now
 	}
 
 	distance := curPos.Distance(targetPos)
@@ -136,26 +211,34 @@ func (g *Gun) Fire(shooter Attacker, enemy Hurtable) (bullets []*objBullet.Bulle
 	// 不再按口径 / 射程阈值切换直射与曲射。
 	plunge := objBullet.PlungeForRange(rangePercent)
 
-	for i := 0; i < g.BulletCount; i++ {
-		pos := targetPos.Copy()
-		// RandIntn(3) - 1 算方向，RandFloat64() 算距离
-		pos.AddRx(float64(RandIntn(3)-1) * RandFloat64() * radius)
-		pos.AddRy(float64(RandIntn(3)-1) * RandFloat64() * radius)
-		bt := objBullet.New(
-			g.BulletName, curPos, pos,
-			shooter.ID(), shooter.ObjType(), shooter.Player(),
-			enemy.ObjType(), bulletSpeed, life, plunge,
-		)
-		bt.WeaponName = g.Name
-		bt.TargetUID = enemy.ID()
-		bt.FireDistance = distance
-		bt.FireRangeRatio = rangePercent
-		g.applyAirburst(bt, enemy.ObjType())
-		// 反鱼雷炮弹直接记住目标鱼雷，命中结算时不需要再遍历全场弹药。
-		if torpedo, ok := enemy.(*TorpedoTarget); ok {
-			bt.TargetTorpedo = torpedo.Bullet
+	for r := 0; r < rounds; r++ {
+		for i := 0; i < g.BulletCount; i++ {
+			pos := targetPos.Copy()
+			// RandIntn(3) - 1 算方向，RandFloat64() 算距离
+			pos.AddRx(float64(RandIntn(3)-1) * RandFloat64() * radius)
+			pos.AddRy(float64(RandIntn(3)-1) * RandFloat64() * radius)
+			bt := objBullet.New(
+				g.BulletName, curPos, pos,
+				shooter.ID(), shooter.ObjType(), shooter.Player(),
+				enemy.ObjType(), bulletSpeed, life, plunge,
+			)
+			bt.WeaponName = g.Name
+			bt.TargetUID = enemy.ID()
+			bt.FireDistance = distance
+			bt.FireRangeRatio = rangePercent
+			g.applyAirburst(bt, enemy.ObjType())
+			// 反鱼雷炮弹直接记住目标鱼雷，命中结算时不需要再遍历全场弹药。
+			if torpedo, ok := enemy.(*TorpedoTarget); ok {
+				bt.TargetTorpedo = torpedo.Bullet
+			}
+			bullets = append(bullets, bt)
 		}
-		bullets = append(bullets, bt)
+		if g.BurstCount > 1 {
+			g.BurstFired++
+			if g.BurstFired >= g.BurstCount {
+				g.BurstFired = 0
+			}
+		}
 	}
 
 	return bullets

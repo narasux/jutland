@@ -497,6 +497,39 @@ HTML = r"""<!doctype html>
       }
     }
 
+    // 预载旧项目 JSON：按当前图片尺寸把 posPercent / side 换算成像素坐标，
+    // 让用户在已有标注上继续修改；本机已有保存记录时不覆盖。
+    function applyPreload() {
+      if (!Array.isArray(meta.preload) || meta.preload.length === 0) return;
+      if (state.markers.length > 0) return;
+      const horizontal = meta.axis === "x";
+      const center = (state.start + state.end) / 2;
+      const half = Math.max(1, (state.end - state.start) / 2);
+      state.markers = meta.preload.map((item, index) => {
+        const pos = Math.max(-1, Math.min(1, Number(item.posPercent) || 0));
+        const side = item.side === "port" || item.side === "starboard" ? item.side : "center";
+        const offset = side === "port" ? -0.22 : side === "starboard" ? 0.22 : 0;
+        const x = horizontal ? center + pos * half : meta.width / 2 + offset * meta.width;
+        const y = horizontal ? meta.height / 2 + offset * meta.height : center + pos * half;
+        return {
+          id: item.id || `preload-${index}`,
+          type: item.type,
+          x,
+          y,
+          raw: pos,
+          pos,
+          side,
+          snapped: Boolean(item.snapped),
+          arcs: item.arcs,
+        };
+      });
+      for (const marker of state.markers) {
+        if (!typeDefs.some(def => def.name === marker.type)) {
+          typeDefs.push({name: marker.type, label: marker.type, expected: null});
+        }
+      }
+    }
+
     function renderTypeButtons() {
       typeButtons.innerHTML = "";
       for (const definition of typeDefs) {
@@ -913,6 +946,7 @@ HTML = r"""<!doctype html>
     precision.addEventListener("change", render);
     snapTolerance.addEventListener("change", render);
     restoreState();
+    applyPreload();
     status.textContent = meta.edgeWarning
       ? `警告：${meta.edgeWarning}；自动边界：${state.start} -> ${state.end}；舰艏方向：${meta.bow}`
       : `自动边界：${state.start} -> ${state.end}；舰艏方向：${meta.bow}`;
@@ -945,6 +979,11 @@ def parse_args() -> argparse.Namespace:
         "--types",
         default="main,secondary,aa,torpedo,rocket,missile,custom",
         help="comma-separated type names with optional expected counts, e.g. main:5,aa75:8",
+    )
+    parser.add_argument(
+        "--markers",
+        type=Path,
+        help="optional exported project JSON used to preload markers for editing",
     )
     parser.add_argument("--check", action="store_true", help="print image metadata and exit")
     parser.add_argument("--no-open", action="store_true", help="do not open the browser automatically")
@@ -1176,6 +1215,12 @@ def main() -> None:
     rotate = args.rotate if args.rotate is not None else batch_rotate
     bow = rotated_bow(args.bow, rotate)
 
+    preload_markers: list[dict] = []
+    if args.markers is not None:
+        preload_markers = json.loads(args.markers.read_text(encoding="utf-8")).get("markers", [])
+        if not isinstance(preload_markers, list):
+            raise ValueError(f"{args.markers}: markers must be a list")
+
     entries: list[dict] = []
     for raw_path in images:
         image_path = raw_path.resolve()
@@ -1186,6 +1231,7 @@ def main() -> None:
         meta["path"] = str(image_path)
         meta["key"] = str(image_path)
         meta["types"] = parse_types(types_spec)
+        meta["preload"] = preload_markers
         # 清单里给了这张图的预期数量就覆盖全局默认值，界面按舰显示「已标/应有」。
         for item in meta["types"]:
             if image_path.stem in expectations and item["name"] in expectations[image_path.stem]:

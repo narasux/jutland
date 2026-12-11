@@ -220,6 +220,9 @@ func initGunMap() {
 	}
 
 	for _, g := range guns {
+		if !objUnit.ValidGunPriority(g.Priority) {
+			log.Fatalf("gun %s has invalid priority %q", g.Name, g.Priority)
+		}
 		g.Range /= 2
 		g.BulletSpeed /= 4000
 		// 反鱼雷能力由「对空 + 小口径」推导，不新增配置字段。

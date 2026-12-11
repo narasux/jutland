@@ -51,6 +51,14 @@ make turret-marker \
 python3 tools/turret_marker/server.py path/to/top.png --check
 ```
 
+换素材后想在旧标注上继续修改，可以把旧的项目 JSON 预载进来（按 `posPercent` 与左右舷换算到当前图片尺寸，旧像素坐标不参与）：
+
+```bash
+python3 tools/turret_marker/server.py path/to/new_top.png --markers old-project.json
+```
+
+预载只在当前图片没有本地保存记录时生效，避免覆盖已有的浏览器内标注。
+
 ## 使用流程
 
 1. 使用**俯视图**，不要使用侧视图或上下两张合图。默认舰艏在图片上方。
@@ -135,6 +143,7 @@ python3 tools/turret_marker/server.py --batch tools/turret_marker/catapult_batch
 --rotate 0|90|180|270       浏览器预览顺时针旋转角度，默认 0
 --types TYPE[:COUNT],...     武器类型及预期数量，默认 main,secondary,aa,torpedo,rocket,missile,custom
 --batch FILE                JSON 清单：图片列表 + 每张图的预期数量
+--markers FILE              预载旧项目 JSON 的标注，便于在既有标记上修改
 --check                     只打印图片边界并退出
 --no-open                   不自动打开浏览器
 ```

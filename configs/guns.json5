@@ -96,7 +96,9 @@
     blastRadius: 0.38,
     fundsCost: 10,
     antiShip: true,
-    antiAircraft: true
+    antiAircraft: true,
+    // 76mm 双用途主炮：有飞机进入自身对空射程时优先打飞机
+    priority: "air"
   },
   // 中国海军 76A 式双联装 37mm 炮
   {
@@ -112,13 +114,26 @@
     antiAircraft: true
   },
   // 中国海军 H/PJ-17 型单管 30mm 遥控武器站（056 型两舷各一座）
-  // 光电火控 + 稳定基座，射击散布远低于二战高炮（20~25），按 6 配置。
-  // 单管实射约 375 发/分（6.25 发/秒），游戏按 2 倍取 750 发/分 = 0.08 秒/发。
-  // range 配置值 10 → 运行时 5 格（初始化统一 ÷2）；4 格以内敌机往往已经投弹脱离
   {
     name: "CN/30/70/1/PJ17",
     bulletName: "CN/GB/30/2010",
     bulletCount: 1,
+    reloadTime: 0.08,
+    range: 10,
+    bulletSpread: 6,
+    bulletSpeed: 900,
+    fundsCost: 5,
+    antiShip: true,
+    antiAircraft: true
+  },
+  // 中国海军 H/PJ-12 七管 30mm 近防炮（730 型，射速约 5800 发/分）
+  // 点射建模：一轮 7 发在约 0.07 秒内逐发出膛，而不是同拍齐射 7 发。
+  {
+    name: "CN/30/Type730",
+    bulletName: "CN/GB/30/2010",
+    bulletCount: 1,
+    burstCount: 7,
+    burstInterval: 0.01,
     reloadTime: 0.08,
     range: 10,
     bulletSpread: 6,
