@@ -1379,6 +1379,20 @@
     ],
   },
   {
+    name: "CN/30/Type730",
+    displayName: "H/PJ-12 Type 730 30 mm CIWS",
+    type: "Weapon",
+    armaments: [],
+    description: "The H/PJ-12, also known as the Type 730, is a Chinese seven-barrel 30 mm close-in weapon system. It fires about 5,800 rounds per minute to intercept anti-ship missiles and aircraft.",
+    author: "",
+    links: [
+      {
+        name: "Wikipedia - Type 730 CIWS",
+        url: "https://en.wikipedia.org/wiki/Type_730_CIWS",
+      },
+    ],
+  },
+  {
     name: "CN/324/3/Yu7",
     displayName: "324mm Triple Torpedo Tubes (Yu-7)",
     type: "Weapon",
@@ -1431,6 +1445,20 @@
       {
         name: "Wikipedia - C-801 anti-ship missile",
         url: "https://en.wikipedia.org/wiki/C-801_anti-ship_missile",
+      },
+    ],
+  },
+  {
+    name: "CN/MSL/2008/HQ-16",
+    displayName: "HQ-16",
+    type: "Weapon",
+    armaments: [],
+    description: "The HQ-16 is a Chinese medium-range surface-to-air missile fired from vertical launch cells. With a range of about 50 km, it arms the Type 054A frigates and other classes for area air defence.",
+    author: "",
+    links: [
+      {
+        name: "Wikipedia - HQ-16",
+        url: "https://en.wikipedia.org/wiki/HQ-16",
       },
     ],
   },
@@ -4416,10 +4444,6 @@
     author: "Nano Banana",
     links: [
       {
-        name: "AI-enhanced source (user supplied)",
-        url: "https://chatgpt.com/",
-      },
-      {
         name: "Wikipedia - French destroyer Le Fantasque",
         url: "https://en.wikipedia.org/wiki/French_destroyer_Le_Fantasque",
       },
@@ -5386,6 +5410,45 @@
       {
         name: "Wikipedia - Type 056 corvette",
         url: "https://en.wikipedia.org/wiki/Type_056_corvette",
+      },
+    ],
+  },
+  {
+    name: "huangshan",
+    displayName: "Huangshan",
+    type: "Frigate",
+    armaments: [
+      {
+        label: "Main Battery",
+        value: "1x1 76mm H/PJ-26",
+      },
+      {
+        label: "Close-In Weapon System",
+        value: "2x1 30mm Type 730",
+      },
+      {
+        label: "Surface-to-Air Missiles",
+        value: "4x8 HQ-16",
+      },
+      {
+        label: "Anti-Ship Missiles",
+        value: "2x4 YJ-83",
+      },
+      {
+        label: "Torpedoes",
+        value: "2x3 324mm Yu-7",
+      },
+      {
+        label: "Anti-submarine Weapons",
+        value: "2x6 240mm Type 87",
+      },
+    ],
+    description: "Huangshan (pennant 570) is a Type 054A frigate built by the Huangpu Shipyard in Guangzhou and commissioned into the South Sea Fleet on 13 May 2008. She has taken part in Gulf of Aden escort operations, the Mediterranean escort of Syrian chemical weapons, and the search for AirAsia Flight 8501. The ship remains active.",
+    author: "Gemini",
+    links: [
+      {
+        name: "Wikipedia - Chinese frigate Huangshan",
+        url: "https://en.wikipedia.org/wiki/Chinese_frigate_Huangshan",
       },
     ],
   },
@@ -10106,10 +10169,6 @@
     description: "Swordfish are large, highly migratory predatory fish named for their long, flat, sword-like bills. They inhabit tropical and temperate parts of the Atlantic, Pacific and Indian oceans, have streamlined bodies, and are powerful swimmers that slash at prey with their bills. In the game, this individual has grown into a biological vessel about 180 metres long.",
     author: "GPT 5.6 Sol",
     links: [
-      {
-        name: "OpenAI",
-        url: "https://openai.com/",
-      },
       {
         name: "Wikipedia — Swordfish",
         url: "https://en.wikipedia.org/wiki/Swordfish",

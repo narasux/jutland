@@ -80,7 +80,7 @@ const (
 // 几艘 Atlanta 的 5"/38 会变成必中弹幕，Fritz X 测试场这类密集编队会被瞬间清空。
 const (
 	// vtShellFragmentChance 爆心附近破片命中机体的基础概率。
-	vtShellFragmentChance = 0.5
+	vtShellFragmentChance = 0.55
 	// vtBlastCoreRatio 破片满概率核心区占爆炸半径的比例。
 	vtBlastCoreRatio = 0.3
 	// vtBlastEdgeFactor 爆炸边缘保留的概率比例。
@@ -314,6 +314,28 @@ func (m *MissionManager) shipFireTargets(ship *objUnit.BattleShip) objUnit.FireT
 					return false
 				}
 				takeShipTarget(enemy)
+				return false
+			},
+		)
+	}
+
+	// 反潜接触独立搜索：舰船按命令集火水面舰（或主扫描没选中潜艇）时，
+	// 反潜武器仍要能打最近的水下目标，否则舰炮一开火深弹架就整个闲置。
+	if antiSubmarine == nil && ship.Weapon.MaxToSubmergedRange > 0 {
+		m.combatBuckets.eachShip(
+			ship.CurPos.RX, ship.CurPos.RY, ship.Weapon.MaxToSubmergedRange,
+			func(enemy *objUnit.BattleShip) bool {
+				if enemy.Type != objUnit.ShipTypeSubmarine || ship.BelongPlayer == enemy.BelongPlayer {
+					return false
+				}
+				distance := ship.CurPos.Distance(enemy.CurPos)
+				if distance > ship.Weapon.MaxToSubmergedRange ||
+					!m.state.CanSeeShip(ship.BelongPlayer, enemy) {
+					return false
+				}
+				if antiSubmarine == nil || distance < antiSubDistance {
+					antiSubmarine, antiSubDistance = enemy, distance
+				}
 				return false
 			},
 		)

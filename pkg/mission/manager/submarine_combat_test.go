@@ -145,3 +145,52 @@ func TestDestroyerWithDepthChargesHasAntiSubWeapon(t *testing.T) {
 	}
 	require.True(t, found)
 }
+
+// TestASWRocketsPreferSubmarineOverSurfacePrimary 验证纯反潜火箭在舰船集火水面目标时仍优先反潜。
+// 场景：黄山号（054A，两舷 87 式反潜火箭）在 (10,10) 朝东，U-96 在 (12,10) 下潜，
+// 另有驱逐舰在 (13,13) 被指定为攻击目标（Primary）；IgnoreFog 让双方都可见。
+// 旧实现火箭只接收 Primary，87 式对非潜艇目标直接拒射，整场一炮不发。
+// 预期：FireAt 返回的 87 式弹药全部指向潜艇（TargetUID=sub.Uid），且至少发射 1 枚；
+// 失败意味着反潜火箭仍被水面目标占用，或仍不能攻击水下目标。
+// 覆盖：真实 huangshan/u_96/gurkha 模板 + rebuildCombatBuckets + shipFireTargets，
+// 按 WeaponName 过滤 Type87 弹并断言目标与 CanHitSubmerged。
+func TestASWRocketsPreferSubmarineOverSurfacePrimary(t *testing.T) {
+	oldSettings := config.G
+	config.G = config.NewDefaultGameSettings()
+	objUnit.SetSimTick(1)
+	t.Cleanup(func() { config.G = oldSettings })
+
+	shooter := newNamedShip(t, "huangshan", faction.HumanAlpha, 10, 10)
+	sub := newNamedShip(t, "u_96", faction.ComputerAlpha, 12, 10)
+	sub.Submarine.DiveState = objUnit.DiveStateSubmerged
+	surface := newNamedShip(t, "gurkha", faction.ComputerAlpha, 13, 13)
+
+	mm := &MissionManager{state: &state.MissionState{
+		Core: state.MissionCoreState{
+			SimTick:   1,
+			MissionMD: metadata.MissionMetadata{MapCfg: &mapcfg.MapCfg{}},
+		},
+		Player: state.MissionPlayerState{CurPlayer: faction.HumanAlpha, IgnoreFog: true},
+		Arena: state.MissionArenaState{
+			Ships: map[string]*objUnit.BattleShip{
+				shooter.Uid: shooter, sub.Uid: sub, surface.Uid: surface,
+			},
+		},
+	}}
+	mm.rebuildCombatBuckets()
+	shooter.Attack(surface.Uid)
+
+	targets := mm.shipFireTargets(shooter)
+	require.Equal(t, sub, targets.AntiSubmarine, "集火水面目标时仍应保留潜艇接触")
+
+	fired := 0
+	for _, bt := range shooter.FireAt(targets) {
+		if bt.WeaponName != "CN/240/6/Type87" {
+			continue
+		}
+		fired++
+		require.Equal(t, sub.Uid, bt.TargetUID, "87 式应把目标换成潜艇")
+		require.True(t, bt.CanHitSubmerged())
+	}
+	require.Positive(t, fired, "87 式反潜火箭应对潜艇开火")
+}

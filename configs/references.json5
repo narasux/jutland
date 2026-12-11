@@ -87,10 +87,6 @@
     author: "GPT 5.6 Sol",
     links: [
       {
-        name: "OpenAI",
-        url: "https://openai.com/",
-      },
-      {
         name: "维基百科 - 剑鱼",
         url: "https://zh.wikipedia.org/wiki/%E5%89%91%E6%97%97%E9%B1%BC",
       },
@@ -3781,10 +3777,6 @@
     author: "Nano Banana",
     links: [
       {
-        name: "AI 增强生成素材（用户提供）",
-        url: "https://chatgpt.com/",
-      },
-      {
         name: "维基百科 - 空想号驱逐舰",
         url: "https://en.wikipedia.org/wiki/French_destroyer_Le_Fantasque",
       },
@@ -7322,6 +7314,45 @@
     ],
   },
   {
+    name: "huangshan",
+    displayName: "黄山",
+    type: "护卫舰",
+    armaments: [
+      {
+        label: "主炮",
+        value: "1x1 76mm H/PJ-26",
+      },
+      {
+        label: "近防炮",
+        value: "2x1 30mm 730",
+      },
+      {
+        label: "防空导弹",
+        value: "4x8 海红旗-16",
+      },
+      {
+        label: "反舰导弹",
+        value: "2x4 鹰击-83",
+      },
+      {
+        label: "鱼雷",
+        value: "2x3 324mm 鱼-7",
+      },
+      {
+        label: "反潜",
+        value: "2x6 240mm 87 式",
+      },
+    ],
+    description: "黄山舰（舷号 570）是 054A 型护卫舰，由广州黄埔造船厂建造，2008 年 5 月 13 日入列南海舰队。入列后先后执行亚丁湾护航、叙利亚化学武器海运护航和印尼亚洲航空 8501 航班搜救等任务，是 054A 型较早批次的舰艇之一，目前仍在服役。",
+    author: "Gemini",
+    links: [
+      {
+        name: "维基百科 - 黄山号导弹护卫舰",
+        url: "https://zh.wikipedia.org/wiki/黄山号导弹护卫舰",
+      },
+    ],
+  },
+  {
     name: "jiujiang",
     displayName: "九江",
     type: "护卫舰",
@@ -9324,6 +9355,20 @@
     ],
   },
   {
+    name: "CN/30/Type730",
+    displayName: "中国海军 H/PJ-12 七管 30mm 近防炮",
+    type: "武器",
+    armaments: [],
+    description: "中国海军 H/PJ-12 七管 30 毫米近防炮（730 型），射速约每分钟 5800 发，用于拦截反舰导弹与飞机。",
+    author: "",
+    links: [
+      {
+        name: "维基百科 - Type 730 CIWS",
+        url: "https://en.wikipedia.org/wiki/Type_730_CIWS",
+      },
+    ],
+  },
+  {
     name: "CN/324/3/Yu7",
     displayName: "324mm 三联装鱼雷发射管（鱼-7）",
     type: "武器",
@@ -9376,6 +9421,20 @@
       {
         name: "维基百科 - 鹰击8反舰导弹",
         url: "https://zh.wikipedia.org/wiki/%E9%B9%B0%E5%87%BB8%E5%8F%8D%E8%88%B0%E5%AF%BC%E5%BC%B9",
+      },
+    ],
+  },
+  {
+    name: "CN/MSL/2008/HQ-16",
+    displayName: "海红旗-16",
+    type: "武器",
+    armaments: [],
+    description: "海红旗-16（HQ-16）是中国研制的中程舰空导弹，采用垂直发射，射程约 50 千米，装备 054A 型护卫舰等舰艇，用于舰队区域防空。",
+    author: "",
+    links: [
+      {
+        name: "维基百科 - 海红旗-16",
+        url: "https://en.wikipedia.org/wiki/HQ-16",
       },
     ],
   },

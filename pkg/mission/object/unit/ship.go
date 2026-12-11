@@ -424,6 +424,36 @@ func (s *BattleShip) MainGunRange() float64 {
 	return best
 }
 
+// mainGunPriority 返回主炮的目标优先级；多座主炮混装时取第一门显式配置。
+// 留空的主炮不参与优先级改写，保持原来的对舰优先顺序。
+func (s *BattleShip) mainGunPriority() string {
+	for _, gun := range s.Weapon.MainGuns {
+		if gun == nil || gun.Disable {
+			continue
+		}
+		if gun.Priority != GunPriorityNone {
+			return gun.Priority
+		}
+	}
+	return GunPriorityNone
+}
+
+// mainGunPriorityRange 返回指定优先级主炮的最远射程（停用炮不计）。
+// 对空优先级只统计真正能对空的主炮，避免把纯对舰炮算进来。
+func (s *BattleShip) mainGunPriorityRange(priority string) float64 {
+	best := 0.0
+	for _, gun := range s.Weapon.MainGuns {
+		if gun == nil || gun.Disable || gun.Priority != priority {
+			continue
+		}
+		if priority == GunPriorityAir && !gun.AntiAircraft {
+			continue
+		}
+		best = max(best, gun.Range)
+	}
+	return best
+}
+
 // FireAt 按武器类别向各自目标发射武器。
 // 高平两用炮保留跨类别回退：没有舰目标时主炮 / 副炮转打敌机，没有敌机时
 // 防空炮转打舰船；某门炮实际能否开火仍由武器自身按目标类型 / 射程 / 射界过滤。
@@ -478,31 +508,56 @@ func (s *BattleShip) FireAt(targets FireTargets) (shotBullets []*objBullet.Bulle
 		}
 	}
 
-	// 主炮优先打 GunTarget：Primary 是按整舰对舰射程挑的，战列舰/导弹舰的集火目标
-	// 常在主炮射程之外，直接用 Primary 会让主炮一直对着够不着的敌舰空等。
-	mainTarget := targets.GunTarget
-	if mainTarget == nil {
-		mainTarget = targets.Primary
+	// 主炮目标优先级：双用途主炮先处理进入自身对空射程的飞机，再打 GunTarget
+	// （主炮射程内的水面目标），最后才是整舰集火目标。优先打飞机时本拍不再对舰，
+	// 避免舰队交战中 76mm 这类炮只顾对舰、完全不防空。
+	var mainCandidates [4]Hurtable
+	mainCount := 0
+	appendMainCandidate := func(target Hurtable) {
+		if target == nil || mainCount >= len(mainCandidates) {
+			return
+		}
+		for idx := 0; idx < mainCount; idx++ {
+			if mainCandidates[idx] == target {
+				return
+			}
+		}
+		mainCandidates[mainCount] = target
+		mainCount++
 	}
-	if mainTarget == nil {
-		mainTarget = targets.AntiAircraft
+	switch s.mainGunPriority() {
+	case GunPriorityAir:
+		if antiAir := targets.AntiAircraft; antiAir != nil {
+			if antiAirRange := s.mainGunPriorityRange(GunPriorityAir); antiAirRange > 0 &&
+				s.CurPos.Distance(antiAir.MovementState().CurPos) <= antiAirRange {
+				appendMainCandidate(antiAir)
+			}
+		}
+	case GunPrioritySubmarine:
+		appendMainCandidate(targets.AntiSubmarine)
+	case GunPriorityShip, GunPriorityLand:
+		// 海/陆目标已经包含在下面的 GunTarget / Primary 顺序里；
+		// 对陆目标源目前不存在，land 保持默认顺序。
 	}
+	appendMainCandidate(targets.GunTarget)
+	appendMainCandidate(targets.Primary)
+	appendMainCandidate(targets.AntiAircraft)
+
 	mainFired := false
-	if mainTarget != nil && !gunsBlocked && !gunCannotHit(mainTarget) {
+	for idx := 0; idx < mainCount; idx++ {
+		target := mainCandidates[idx]
+		if gunsBlocked || gunCannotHit(target) {
+			continue
+		}
 		for _, gun := range s.Weapon.MainGuns {
-			fired := gun.Fire(s, mainTarget)
+			fired := gun.Fire(s, target)
 			if len(fired) > 0 {
 				mainFired = true
 			}
 			shotBullets = append(shotBullets, fired...)
 		}
-	}
-	// 主炮集火目标是按整舰对舰射程挑的（导弹/鱼雷也算），可能落在主炮射程或射界之外。
-	// 这时主炮会一直对着够不着的敌舰空等，飞机从头顶过也不开火；打不着就改打对空目标。
-	if !mainFired && targets.AntiAircraft != nil && targets.AntiAircraft != mainTarget &&
-		!gunsBlocked && !gunCannotHit(targets.AntiAircraft) {
-		for _, gun := range s.Weapon.MainGuns {
-			shotBullets = append(shotBullets, gun.Fire(s, targets.AntiAircraft)...)
+		if mainFired {
+			break
 		}
 	}
 
@@ -574,15 +629,24 @@ func (s *BattleShip) FireAt(targets FireTargets) (shotBullets []*objBullet.Bulle
 		}
 	}
 
-	// 鱼雷与火箭只能对舰，没有舰目标时整类跳过。
+	// 鱼雷只能对舰，没有舰目标时整类跳过。
 	if targets.Primary != nil {
 		for _, tp := range s.Weapon.Torpedoes {
 			shotBullets = append(shotBullets, tp.Fire(s, targets.Primary)...)
 		}
-		if !s.Submerged() {
-			for _, rocket := range s.Weapon.Rockets {
-				shotBullets = append(shotBullets, rocket.Fire(s, targets.Primary)...)
+	}
+	// 纯反潜火箭优先打被声呐点亮的潜艇：舰船对舰交火时深弹架不该闲着。
+	// 混装火箭（既反舰又反潜）仍跟随 Primary，避免抢走对舰目标。
+	if !s.Submerged() {
+		for _, rocket := range s.Weapon.Rockets {
+			rocketTarget := targets.Primary
+			if rocket.AntiSubmarine && !rocket.AntiShip && targets.AntiSubmarine != nil {
+				rocketTarget = targets.AntiSubmarine
 			}
+			if rocketTarget == nil {
+				continue
+			}
+			shotBullets = append(shotBullets, rocket.Fire(s, rocketTarget)...)
 		}
 	}
 	return shotBullets

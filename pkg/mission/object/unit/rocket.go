@@ -196,6 +196,13 @@ func (r *RocketLauncher) Fire(shooter Attacker, enemy Hurtable) (bullets []*objB
 // RocketLauncherMap 保存全局火箭炮模板。
 var RocketLauncherMap = map[string]*RocketLauncher{}
 
+// IsASWRocketLauncher 该发射器是否为反潜火箭深弹发射器。
+// 战报等只有 WeaponName 的路径用它区分「反潜火箭」与普通火箭弹。
+func IsASWRocketLauncher(name string) bool {
+	launcher, ok := RocketLauncherMap[name]
+	return ok && launcher.AntiSubmarine
+}
+
 // NewRocketLauncher 基于模板创建带舰体位置与射界的火箭炮实例
 func NewRocketLauncher(name string, posPercent float64, leftFireArc, rightFireArc FiringArc) *RocketLauncher {
 	launcher, ok := RocketLauncherMap[name]

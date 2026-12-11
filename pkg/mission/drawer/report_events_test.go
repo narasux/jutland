@@ -269,21 +269,30 @@ func TestBattleReportDistinguishesDepthChargeVariants(t *testing.T) {
 	}
 }
 
-// TestBattleReportASWRocketShowsASWRocket 验证 65 式火箭深弹以 rocket 类型结算后仍显示「反潜火箭」。
-// 场景：65 式弹从 depth_charge 改为 rocket + antiSubmarine 后，WeaponType 变成 rocket；
-// 若战报只按类型分支，会把反潜火箭写成普通「火箭弹」。
-// 预期：WeaponName=CN/250/5/Type65 返回 MsgBattleReportWeaponASWRocket；普通火箭仍返回 MsgBattleReportWeaponRocket。
-// 覆盖：battleReportWeaponText 的 TypeRocket 分支与 WeaponName 的 Type65 判定。
+// TestBattleReportASWRocketShowsASWRocket 验证反潜火箭深弹以 rocket 类型结算后仍显示「反潜火箭」。
+// 场景：65 式与 87 式弹都是 rocket + antiSubmarine，WeaponType 为 rocket；
+// 若战报只按类型分支或只认 65 式，会把反潜火箭写成普通「火箭弹」。
+// 预期：WeaponName=CN/250/5/Type65 与 CN/240/6/Type87 返回 MsgBattleReportWeaponASWRocket；
+// 未登记或非反潜的普通火箭（JP/120/28/Type4/AA）仍返回 MsgBattleReportWeaponRocket。
+// 覆盖：临时注册 RocketLauncherMap 两个反潜模板（用后还原），逐个 case 断言 battleReportWeaponText。
 func TestBattleReportASWRocketShowsASWRocket(t *testing.T) {
 	previousLanguage := i18n.CurrentLanguage()
 	i18n.SetLanguage(string(i18n.LanguageZhHans))
 	t.Cleanup(func() { i18n.SetLanguage(string(previousLanguage)) })
+
+	previousLaunchers := objUnit.RocketLauncherMap
+	objUnit.RocketLauncherMap = map[string]*objUnit.RocketLauncher{
+		"CN/250/5/Type65": {Name: "CN/250/5/Type65", AntiSubmarine: true},
+		"CN/240/6/Type87": {Name: "CN/240/6/Type87", AntiSubmarine: true},
+	}
+	t.Cleanup(func() { objUnit.RocketLauncherMap = previousLaunchers })
 
 	cases := []struct {
 		weaponName string
 		want       i18n.MessageID
 	}{
 		{"CN/250/5/Type65", i18n.MsgBattleReportWeaponASWRocket},
+		{"CN/240/6/Type87", i18n.MsgBattleReportWeaponASWRocket},
 		{"JP/120/28/Type4/AA", i18n.MsgBattleReportWeaponRocket},
 	}
 	for _, tc := range cases {

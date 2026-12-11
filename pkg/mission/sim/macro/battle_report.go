@@ -417,8 +417,8 @@ func battleWeaponText(entry state.BattleLogEntry) string {
 		}
 		return "炸弹"
 	case string(objBullet.TypeRocket):
-		// 火箭深弹 / ASROC 按 rocket 类型飞行，靠发射器名与普通火箭区分
-		if strings.Contains(entry.Hit.WeaponName, "Type65") {
+		// 火箭深弹按 rocket 类型飞行，靠发射器的反潜标记与普通火箭区分
+		if objUnit.IsASWRocketLauncher(entry.Hit.WeaponName) {
 			return "反潜火箭"
 		}
 		return "火箭弹"

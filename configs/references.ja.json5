@@ -1379,6 +1379,20 @@
     ],
   },
   {
+    name: "CN/30/Type730",
+    displayName: "H/PJ-12 30mm 近接防御火器（730 型）",
+    type: "兵器",
+    armaments: [],
+    description: "H/PJ-12（730 型）は中国の 7 銃身 30mm 近接防御火器である。毎分約 5800 発を発射し、対艦ミサイルや航空機の迎撃に用いられる。",
+    author: "",
+    links: [
+      {
+        name: "Wikipedia - Type 730 CIWS",
+        url: "https://en.wikipedia.org/wiki/Type_730_CIWS",
+      },
+    ],
+  },
+  {
     name: "CN/324/3/Yu7",
     displayName: "324mm 3連装魚雷発射管（魚-7）",
     type: "兵器",
@@ -1431,6 +1445,20 @@
       {
         name: "ウィキペディア - C-801",
         url: "https://en.wikipedia.org/wiki/C-801_anti-ship_missile",
+      },
+    ],
+  },
+  {
+    name: "CN/MSL/2008/HQ-16",
+    displayName: "HQ-16",
+    type: "兵器",
+    armaments: [],
+    description: "HQ-16 は中国製の中距離艦対空ミサイルで、垂直発射方式を採用し、射程は約 50km。054A 型フリゲートなどに搭載され、艦隊の地域防空を担う。",
+    author: "",
+    links: [
+      {
+        name: "ウィキペディア - HQ-16",
+        url: "https://en.wikipedia.org/wiki/HQ-16",
       },
     ],
   },
@@ -4416,10 +4444,6 @@
     author: "Nano Banana",
     links: [
       {
-        name: "AI 強化生成素材（ユーザー提供）",
-        url: "https://chatgpt.com/",
-      },
-      {
         name: "ウィキペディア - フランス駆逐艦ル・ファンタスク",
         url: "https://en.wikipedia.org/wiki/French_destroyer_Le_Fantasque",
       },
@@ -5386,6 +5410,45 @@
       {
         name: "ウィキペディア - 056型コルベット",
         url: "https://ja.wikipedia.org/wiki/056%E5%9E%8B%E3%82%B3%E3%83%AB%E3%83%99%E3%83%83%E3%83%88",
+      },
+    ],
+  },
+  {
+    name: "huangshan",
+    displayName: "黄山",
+    type: "フリゲート",
+    armaments: [
+      {
+        label: "主砲",
+        value: "1x1 76mm H/PJ-26",
+      },
+      {
+        label: "近接防御火器",
+        value: "2x1 30mm Type 730",
+      },
+      {
+        label: "艦対空ミサイル",
+        value: "4x8 HQ-16",
+      },
+      {
+        label: "艦対艦ミサイル",
+        value: "2x4 YJ-83",
+      },
+      {
+        label: "魚雷",
+        value: "2x3 324mm 魚-7",
+      },
+      {
+        label: "対潜兵器",
+        value: "2x6 240mm 87式",
+      },
+    ],
+    description: "黄山（570番艦）は広州黄埔造船所で建造され、2008年5月13日に南海艦隊へ就役した054A型フリゲート。アデン湾での護衛任務、シリア化学兵器の海上輸送護衛、アジア航空8501便の捜索に参加した。現在も現役にある。",
+    author: "Gemini",
+    links: [
+      {
+        name: "Wikipedia - 054A型フリゲート",
+        url: "https://ja.wikipedia.org/wiki/054A型フリゲート",
       },
     ],
   },
@@ -10106,10 +10169,6 @@
     description: "メカジキは、長く扁平な剣状の吻を持つ大型の高度回遊性捕食魚である。大西洋・太平洋・インド洋の熱帯から温帯に分布し、流線形の体で高速に泳ぎ、吻で獲物を傷つける。本作では全長約180メートルの巨大な生体艦船として登場する。",
     author: "GPT 5.6 Sol",
     links: [
-      {
-        name: "OpenAI",
-        url: "https://openai.com/",
-      },
       {
         name: "ウィキペディア — メカジキ",
         url: "https://ja.wikipedia.org/wiki/%E3%83%A1%E3%82%AB%E3%82%B8%E3%82%AD",

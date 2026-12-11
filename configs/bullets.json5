@@ -23,7 +23,7 @@
     name: "CN/GB/76/2010",
     type: "shell",
     diameter: 76,
-    damage: 35,
+    damage: 38,
     criticalRate: 0.001
   },
   // 中国海军 37mm 舰炮弹
@@ -34,13 +34,12 @@
     damage: 4,
     criticalRate: 0.001
   },
-  // 中国海军 H/PJ-17 型 30mm 遥控炮炮弹
-  // 单发 3 点伤害在 20% 对空命中率下几乎是挠痒，按 8 配；仍远低于 76mm 的 35
+  // 中国海军 30mm 舰炮弹（H/PJ-17 遥控炮与 H/PJ-12/730 近防炮共用）
   {
     name: "CN/GB/30/2010",
     type: "shell",
     diameter: 30,
-    damage: 8,
+    damage: 4,
     criticalRate: 0.001
   },
   // --------- 鱼雷 ----------
@@ -61,6 +60,16 @@
     name: "CN/RB/250/1965/Type65",
     type: "rocket",
     diameter: 250,
+    damage: 1800,
+    criticalRate: 0,
+    // 火箭深弹：由反潜火箭发射器投放，可命中下潜潜艇
+    antiSubmarine: true
+  },
+  // 中国海军 240mm 87 式反潜火箭深弹（054A 型两舷各一座六管发射装置）
+  {
+    name: "CN/RB/240/1988/Type87",
+    type: "rocket",
+    diameter: 240,
     damage: 1800,
     criticalRate: 0,
     // 火箭深弹：由反潜火箭发射器投放，可命中下潜潜艇
@@ -128,6 +137,25 @@
     // 弹体分两段：前段续航弹体占 79.9%，后段助推段占 20.1%，
     // 加速到巡航速度时抛离助推段；分离点用 tools/missile_marker 标定。
     sections: [0.799, 0.201]
+  },
+  // 中国海军 海红旗-16 中程舰空导弹（054A 型 32 单元垂直发射装置）
+  // 垂直热发射后转弯追踪目标；射程 50 km，按 1 格 = 2 km 折算 25 格。
+  {
+    name: "CN/MSL/2008/HQ-16",
+    type: "missile",
+    damage: 110,
+    criticalRate: 0,
+    // 防空导弹命中率（不按口径推导）
+    antiAirHitChance: 0.07,
+    // 近炸触发半径（地图格）
+    proximityRadius: 0.45,
+    // 破片杀伤半径（地图格）
+    blastRadius: 0.55,
+    // 中程舰空导弹，转弯能力较强
+    guidance: { mode: "pursuit", turnRate: 300 },
+    // 冷/热发射后约 0.3 秒推到巡航速度
+    launchSpeedRatio: 0.50,
+    accelerationTime: 0.30
   },
   // --------- 镭射 ----------
   // 镭射
