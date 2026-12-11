@@ -1148,7 +1148,7 @@ AI 生成素材不登记素材来源链接（`author` 已写明生成模型）�
 
 ## AI 生成关卡（missions_ai.json5）
 
-实现流程、提示词（含系统提示词全文）与限制见 [docs/ai-generation/README.md](../docs/ai-generation/README.md)。
+实现流程、提示词（含系统提示词全文）与限制见 [docs/design/ai-generation.md](../docs/design/ai-generation.md)。
 
 游戏内「AI 生成」用大模型生成临时关卡；保存后写入独立文件 `configs/missions_ai.json5`，
 不修改手写 `missions.json5`，避免重写文件时丢失设计注释。该文件使用与 `missions.json5` 相同的字段，

@@ -2,7 +2,7 @@
 
 Headless simulation workspace, scenario loading and report rendering.
 
-User-facing guide (capabilities, commands, workflow): [docs/simulation/README.md](../../../docs/simulation/README.md).
+User-facing guide (capabilities, commands, workflow): [docs/design/simulation.md](../../../docs/design/simulation.md).
 
 ## Status
 
@@ -11,7 +11,7 @@ penetration benches, F1/F2 duels, F3 AI-vs-AI missions, suite evaluation, trend 
 analysis briefs, baselines, the rendered-frame gate and the nightly workflow. F1–F3
 import the game's unit/config initialization and need an Ebiten-capable session (no
 window is opened); F0 runs without it. Known limitations are documented in the
-[user guide](../../../docs/simulation/README.md).
+[user guide](../../../docs/design/simulation.md).
 
 Implemented:
 

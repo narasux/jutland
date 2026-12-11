@@ -546,7 +546,7 @@ func TestAntiTorpedoAirTorpedoIsEasierThanShipTorpedo(t *testing.T) {
 	shipRate := float64(shipHits) / trials
 	airRate := float64(airHits) / trials
 
-	// 用于平衡观测：-v 时打印实测拦截率，调参后可直接对比 docs/anti-torpedo/README.md。
+	// 用于平衡观测：-v 时打印实测拦截率，调参后可直接对比 docs/design/anti-torpedo.md。
 	t.Logf("驱逐舰拦截率：航空雷 %.1f%% / 舰载雷 %.1f%%", 100*airRate, 100*shipRate)
 
 	if airRate < shipRate+0.05 {

@@ -58,8 +58,9 @@ make build && ./jutland
 
 仓库自带一套不启动游戏窗口的仿真/平衡评估工具（F0 纯公式 → F3 AI vs AI 完整任务），
 可以跑可复现实验并产出 HTML / AI 报告、趋势与回归门禁。功能说明与命令见
-[仿真与平衡评估指南](docs/simulation/README.md)。
+[仿真与平衡评估指南](docs/design/simulation.md)。
 
 ## 参考资料
 
+- [设计白皮书](docs/whitepaper/README.md)：游戏的设计立场、关键取舍与已知缺口。
 - [Ebiten Engine](https://ebitengine.org/)
