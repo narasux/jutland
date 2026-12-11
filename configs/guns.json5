@@ -126,15 +126,15 @@
     antiShip: true,
     antiAircraft: true
   },
-  // 中国海军 H/PJ-12 七管 30mm 近防炮（730 型，射速约 5800 发/分）
-  // 点射建模：一轮 7 发在约 0.07 秒内逐发出膛，而不是同拍齐射 7 发。
+  // 中国海军 H/PJ-12 七管 30mm 近防炮（730 型）
+  // 点射建模：一轮 50 发约 0.5 秒打完，停顿约 0.1 秒再打下一轮，平均约 5000 发/分，
+  // 与之前连续扫射的持续射速持平；弹链因此有“长点射—短停顿”的节奏。
   {
     name: "CN/30/Type730",
     bulletName: "CN/GB/30/2010",
-    bulletCount: 1,
-    burstCount: 7,
+    burstRounds: 50,
     burstInterval: 0.01,
-    reloadTime: 0.08,
+    reloadTime: 0.6,
     range: 10,
     bulletSpread: 6,
     bulletSpeed: 900,

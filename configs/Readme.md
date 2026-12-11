@@ -229,12 +229,12 @@ name: "US/MSL/1961/ASROC"
     name: "US/127/38/MK12",
     // 弹药名称（需确保一定存在）
     bulletName: "US/GB/127/1932",
-    // 炮管数量（同一次齐射同时出膛的弹数）
+    // 炮管数量（同一次齐射同时出膛的弹数）；省略时按单管 1 发处理
     bulletCount: 1,
     // 单轮点射发数；省略/0/1 表示一次发射只打一发，多联装仍按 bulletCount 同拍齐射
-    // 高射速自动炮（730/1130 等）用点射表达射速：一轮 burstCount 发逐发出膛
-    burstCount: 0,
-    // 点射内相邻两发的间隔（单位：秒）；仅 burstCount > 1 时生效
+    // 高射速自动炮（730/1130 等）用点射表达射速：一轮 burstRounds 发逐发出膛
+    burstRounds: 0,
+    // 点射内相邻两发的间隔（单位：秒）；仅 burstRounds > 1 时生效
     burstInterval: 0,
     // 装填时间（单位：秒）
     // 推荐值：现实装填速度 / 2
@@ -268,7 +268,8 @@ name: "US/MSL/1961/ASROC"
 ]
 ```
 
-- `burstCount` / `burstInterval` 用于高射速自动炮：一轮打 `burstCount` 发，相邻两发间隔 `burstInterval` 秒，整轮从开始到下一轮仍由 `reloadTime` 控制。它和 `bulletCount` 的区别是：`bulletCount` 是同一拍一起出膛的炮管数，`burstCount` 是分拍打出的连发数。不写时保持原来的同拍齐射行为。
+- `burstRounds` / `burstInterval` 用于高射速自动炮：一轮打 `burstRounds` 发，相邻两发间隔 `burstInterval` 秒，整轮从开始到下一轮仍由 `reloadTime` 控制。它和 `bulletCount` 的区别是：`bulletCount` 是同一拍一起出膛的炮管数，`burstRounds` 是分拍打出的连发数。不写时保持原来的同拍齐射行为。
+- 单管炮可以省略 `bulletCount`（按 1 处理），只写 `burstRounds`；多联装炮仍用 `bulletCount` 表示同拍齐射的炮管数。
 
 ## 图鉴引用配置（references.json5 / references.LOCALE.json5）
 

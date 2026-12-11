@@ -465,12 +465,12 @@ func expectedDamage(bulletName string, bullets map[string]*objBullet.Bullet) flo
 
 func gunDPS(gun *objUnit.Gun, bullets map[string]*objBullet.Bullet) float64 {
 	// 火炮按“一轮点射总伤害 / 发射周期”折算持续 DPS。
-	// 周期取 reloadTime 与点射持续时间（burstInterval × (burstCount-1)）的较大者，
+	// 周期取 reloadTime 与点射持续时间（burstInterval × (burstRounds-1)）的较大者，
 	// 避免高射速炮的点射还没打完就进入下一轮。
 	if gun == nil || gun.BulletCount <= 0 || gun.ReloadTime <= 0 {
 		return 0
 	}
-	rounds := max(1, gun.BurstCount)
+	rounds := max(1, gun.BurstRounds)
 	cycle := gun.ReloadTime
 	if burstDuration := float64(rounds-1) * gun.BurstInterval; burstDuration > cycle {
 		cycle = burstDuration
@@ -484,7 +484,7 @@ func gunBurst(gun *objUnit.Gun, bullets map[string]*objBullet.Bullet) float64 {
 	if gun == nil || gun.BulletCount <= 0 {
 		return 0
 	}
-	return float64(gun.BulletCount*max(1, gun.BurstCount)) * expectedDamage(gun.BulletName, bullets)
+	return float64(gun.BulletCount*max(1, gun.BurstRounds)) * expectedDamage(gun.BulletName, bullets)
 }
 
 func torpedoDPS(launcher *objUnit.TorpedoLauncher, bullets map[string]*objBullet.Bullet) float64 {

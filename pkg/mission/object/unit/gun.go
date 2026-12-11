@@ -19,11 +19,11 @@ type Gun struct {
 	Name string `json:"name"`
 	// 炮弹类型
 	BulletName string `json:"bulletName"`
-	// 单次抛射炮弹数量（多联装炮管数）
+	// 单次抛射炮弹数量（多联装炮管数）；省略时按单管 1 发处理
 	BulletCount int `json:"bulletCount"`
 	// 单轮点射的发数；0/1 表示一次发射只打一发（多联装仍按 BulletCount 同拍齐射）
-	BurstCount int `json:"burstCount"`
-	// 点射内相邻两发的间隔（单位: s）；仅 BurstCount > 1 时生效，0 表示同拍打完
+	BurstRounds int `json:"burstRounds"`
+	// 点射内相邻两发的间隔（单位: s）；仅 BurstRounds > 1 时生效，0 表示同拍打完
 	BurstInterval float64 `json:"burstInterval"`
 	// 装填时间（单位: s）
 	ReloadTime float64 `json:"reloadTime"`
@@ -108,7 +108,7 @@ func (g *Gun) IsAvailableAntiType(objType object.Type) bool {
 
 // Reloaded 是否已装填完成。点射进行中按点射间隔判断，而不是等整轮装填。
 func (g *Gun) Reloaded() bool {
-	if g.BurstCount > 1 && g.BurstFired > 0 {
+	if g.BurstRounds > 1 && g.BurstFired > 0 {
 		return g.dueBurstRounds(SimTick()) > 0
 	}
 	return ticksReady(g.ReloadStartTick, g.ReloadTime)
@@ -117,10 +117,10 @@ func (g *Gun) Reloaded() bool {
 // dueBurstRounds 返回本轮点射到 now 拍为止应发射、但还没发射的发数。
 // BurstInterval 按秒配置，换算成拍后可能小于 1，允许同一拍出膛多发以保持平均射速。
 func (g *Gun) dueBurstRounds(now int64) int {
-	if g.BurstCount <= 1 || g.BurstFired >= g.BurstCount {
+	if g.BurstRounds <= 1 || g.BurstFired >= g.BurstRounds {
 		return 0
 	}
-	remaining := g.BurstCount - g.BurstFired
+	remaining := g.BurstRounds - g.BurstFired
 	if g.BurstInterval <= 0 {
 		return remaining
 	}
@@ -188,7 +188,7 @@ func (g *Gun) Fire(shooter Attacker, enemy Hurtable) (bullets []*objBullet.Bulle
 		now = 1
 	}
 	rounds := 1
-	if g.BurstCount > 1 {
+	if g.BurstRounds > 1 {
 		if g.BurstFired <= 0 {
 			g.BurstFired = 0
 			g.ReloadStartTick = now
@@ -233,9 +233,9 @@ func (g *Gun) Fire(shooter Attacker, enemy Hurtable) (bullets []*objBullet.Bulle
 			}
 			bullets = append(bullets, bt)
 		}
-		if g.BurstCount > 1 {
+		if g.BurstRounds > 1 {
 			g.BurstFired++
-			if g.BurstFired >= g.BurstCount {
+			if g.BurstFired >= g.BurstRounds {
 				g.BurstFired = 0
 			}
 		}

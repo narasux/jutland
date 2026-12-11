@@ -16,7 +16,7 @@ import (
 func newBurstTestGun(
 	t *testing.T,
 	bulletCount int,
-	burstCount int,
+	burstRounds int,
 	burstInterval, reloadTime float64,
 ) (*Gun, *BattleShip, *BattleShip) {
 	t.Helper()
@@ -33,7 +33,7 @@ func newBurstTestGun(
 
 	gun := &Gun{
 		Name: "test-burst-gun", BulletName: bulletName,
-		BulletCount: bulletCount, BurstCount: burstCount,
+		BulletCount: bulletCount, BurstRounds: burstRounds,
 		BurstInterval: burstInterval, ReloadTime: reloadTime,
 		Range: 10, BulletSpeed: 0.1, AntiShip: true,
 		LeftFiringArc: FiringArc{Start: 180, End: 360}, RightFiringArc: FiringArc{Start: 0, End: 180},
@@ -52,7 +52,7 @@ func newBurstTestGun(
 }
 
 // TestGunBurstFiresRoundsAcrossTicks 验证点射按 burstInterval 分拍出膛，而不是同拍齐射。
-// 场景：730 这类高射速炮用 burstCount=4、burstInterval=0.01（0.6 拍）模拟连发；
+// 场景：730 这类高射速炮用 burstRounds=4、burstInterval=0.01（0.6 拍）模拟连发；
 // 若仍按 bulletCount 同拍打完，单拍会同时出现 4 发，观感和命中方差都偏大。
 // 预期：第 1 拍出 1 发，同拍重复调用为 0；第 2 拍 1 发，第 3 拍 2 发后本轮结束；
 // 装填 0.1 秒（6 拍）内不再出弹，第 7 拍开始下一轮。
@@ -88,9 +88,9 @@ func TestGunBurstFiresRoundsAcrossTicks(t *testing.T) {
 }
 
 // TestGunWithoutBurstKeepsSameTickSalvo 验证未配置点射时保持原来的同拍齐射行为。
-// 场景：双联装等传统多管炮只写 bulletCount，没有 burstCount/burstInterval。
+// 场景：双联装等传统多管炮只写 bulletCount，没有 burstRounds/burstInterval。
 // 预期：一次 Fire 同时返回 bulletCount 发，紧接着同拍再调用返回空；失败意味着点射改造破坏了旧配置。
-// 覆盖：bulletCount=2、burstCount=0 的 Gun，连续两次 Fire 断言弹数与装填状态。
+// 覆盖：bulletCount=2、burstRounds=0 的 Gun，连续两次 Fire 断言弹数与装填状态。
 func TestGunWithoutBurstKeepsSameTickSalvo(t *testing.T) {
 	oldSettings := config.G
 	config.G = config.NewDefaultGameSettings()

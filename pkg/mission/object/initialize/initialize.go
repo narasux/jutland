@@ -223,6 +223,10 @@ func initGunMap() {
 		if !objUnit.ValidGunPriority(g.Priority) {
 			log.Fatalf("gun %s has invalid priority %q", g.Name, g.Priority)
 		}
+		// 省略 bulletCount 的单管炮按 1 发处理，配置里只需要写 burstRounds。
+		if g.BulletCount <= 0 {
+			g.BulletCount = 1
+		}
 		g.Range /= 2
 		g.BulletSpeed /= 4000
 		// 反鱼雷能力由「对空 + 小口径」推导，不新增配置字段。
