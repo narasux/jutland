@@ -301,7 +301,9 @@ func (m *MissileLauncher) MountStatus(now int64) MissileMountStatus {
 			return status
 		}
 	}
-	if rounds := capacity - m.ShotCountBeforeReload; rounds > 0 {
+	if len(m.Loadout) > 0 {
+		status.RoundsLeft = m.LoadedTotal
+	} else if rounds := capacity - m.ShotCountBeforeReload; rounds > 0 {
 		status.RoundsLeft = rounds
 	}
 	// 同一弹仓内相邻两发之间的发射间隔。

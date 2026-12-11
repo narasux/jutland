@@ -347,7 +347,7 @@ func (p *Panel) appendWeaponMounts(
 			mount := weaponMountRow{
 				pos:      launcher.PosPercent,
 				role:     missileMountRole(launcher),
-				name:     objBullet.DisplayName(launcher.BulletName),
+				name:     objBullet.DisplayName(launcher.PrimaryBulletName()),
 				capacity: uint8(min(status.Capacity, 255)),
 				rounds:   uint8(min(status.RoundsLeft, 255)),
 				ammo:     uint16(min(status.Ammo, 65535)),

@@ -441,7 +441,17 @@ AI 生成素材不登记素材来源链接（`author` 已写明生成模型）�
 ```
 
 - 多联装发射架按 `bulletCount` 逐发发射，**全部打完后才进入 `reloadTime` 装填**；`shotInterval` 控制同一弹仓内相邻两发的间隔。省略 `bulletCount` 时为单发，行为与旧配置一致。
-- 整舰垂发也可以按**总弹仓**建模：把多组 8 格模块合成一具发射架，`bulletCount` 写总格数（如 32），`shotInterval` 按并联模块数折算（4 具各 1 秒/发 → 0.25 秒/发）；`ammo = bulletCount` 时打空即止。此时 `reloadTime` 只影响图鉴战力估算，按等效装填周期填写。
+- 整舰垂发也可以按**总弹仓**建模：把多组 8 格模块合成一具发射架，`shotInterval` 按并联模块数折算（4 具各 1 秒/发 → 0.25 秒/发）；`ammo` 等于总格数时打空即止。此时 `reloadTime` 只影响图鉴战力估算，按等效装填周期填写。
+- 多型混装（垂发）用 `loadout` 列表代替 `bulletName` / `bulletCount`：
+
+  ```json5
+  loadout: [
+    { bulletName: "CN/MSL/2008/HQ-16", count: 28, range: 50, bulletSpeed: 1200, antiAircraft: true },
+    { bulletName: "CN/MSL/2012/Yu-8", count: 4, range: 50, bulletSpeed: 1200, antiSubmarine: true }
+  ]
+  ```
+
+  每型 `count` 是装填数（多型混装时也是该型总备弹），弹仓容量为各型之和；每型必须写 `range` / `bulletSpeed` 和至少一个目标角色（`antiShip` / `antiAircraft` / `antiSubmarine`），发射时按目标类型自动选型。多型混装时挂载项的 `ammo` 必须等于总格数（不支持海上再装填）；单型混装仍可带备用弹。
 - 导弹总备弹写在**舰船挂载项**的 `ammo` 字段（见 `ships.json5`），是该发射架从开局到打完的总弹数（含管内待发）。`ammo` 不允许省略，必须是正整数，且必须是发射架容量的整数倍（如八联装 ASROC 只能配 16/24/32… 发）；初始化时校验，缺少或不整除会直接退出。
 - 每轮装填从弹库补满 `bulletCount` 发；弹库耗尽后发射架不再装填，单位面板会显示 `0` 和空进度。
 - 没有齐射 / 散布 / 分组的概念；命中与追踪由弹药自身的 `guidance` 决定。

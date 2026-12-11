@@ -14,15 +14,41 @@ import (
 	"github.com/narasux/jutland/pkg/utils/geometry"
 )
 
+// MissileAmmo 混装发射器中的一型导弹：装填数量与飞行参数按型号分别配置。
+type MissileAmmo struct {
+	// 导弹名称
+	BulletName string `json:"bulletName"`
+	// 装填数量（该型在弹仓内的待发弹数；混装时也是该型的总备弹）
+	Count int `json:"count"`
+	// 该型导弹射程（配置值 ÷2 = 地图格数）
+	Range float64 `json:"range"`
+	// 该型导弹巡航速度（配置值 ÷4000 = 格/拍）
+	BulletSpeed float64 `json:"bulletSpeed"`
+	// 能否反舰
+	AntiShip bool `json:"antiShip"`
+	// 能否防空
+	AntiAircraft bool `json:"antiAircraft"`
+	// 能否反潜
+	AntiSubmarine bool `json:"antiSubmarine"`
+
+	// 当前待发弹数
+	Loaded int `json:"-"`
+	// 弹库备弹数（仅单型混装支持海上再装填）
+	Spare int `json:"-"`
+}
+
 // MissileLauncher 舰载导弹发射装置：一个弹仓 / 发射箱按待发弹数逐发发射，
 // 全部打完后才进入装填；弹药离架后由弹体制导。与火箭炮的区别是无需分组 / 散布。
+// 单型发射架用 bulletName / bulletCount；多型混装（垂发）用 loadout 列表。
 type MissileLauncher struct {
 	// 导弹发射装置名称
 	Name string `json:"name"`
-	// 导弹名称
+	// 单型发射架的导弹名称；配置 loadout 时忽略
 	BulletName string `json:"bulletName"`
-	// 待发弹数（多联装/弹仓容量）；0 或 1 表示单发，打完就装填
+	// 单型发射架的待发弹数（多联装/弹仓容量）；配置 loadout 时忽略
 	BulletCount int `json:"bulletCount"`
+	// 多型混装弹药列表；非空时按列表逐型计弹，弹仓容量为各型 count 之和
+	Loadout []MissileAmmo `json:"loadout"`
 	// 同一弹仓内相邻两发的发射间隔（单位: s）
 	ShotInterval float64 `json:"shotInterval"`
 	// 装填时间（单位: s）
@@ -59,6 +85,8 @@ type MissileLauncher struct {
 	ShotCountBeforeReload int
 	// SpareAmmo 弹库中尚未装入发射架的导弹数；必须是弹仓容量的整数倍
 	SpareAmmo int
+	// LoadedTotal 混装发射架当前待发弹总数
+	LoadedTotal int `json:"-"`
 }
 
 var _ AttackWeapon = (*MissileLauncher)(nil)
@@ -76,16 +104,44 @@ const (
 	closeMissileLaunchRangeRatio = 0.5
 )
 
+// ammoMatchesType 该型弹药是否可攻击该目标类型。
+func ammoMatchesType(ammo *MissileAmmo, objType object.Type) bool {
+	if ammo.AntiAircraft && objType == object.TypePlane {
+		return true
+	}
+	return (ammo.AntiShip || ammo.AntiSubmarine) && objType == object.TypeShip
+}
+
 // IsAvailableAntiType 是否能反制该类型
 func (m *MissileLauncher) IsAvailableAntiType(objType object.Type) bool {
+	if len(m.Loadout) > 0 {
+		for i := range m.Loadout {
+			if ammoMatchesType(&m.Loadout[i], objType) {
+				return true
+			}
+		}
+		return false
+	}
 	if m.AntiAircraft && objType == object.TypePlane {
 		return true
 	}
 	return (m.AntiShip || m.AntiSubmarine) && objType == object.TypeShip
 }
 
+// cells 返回混装发射架的弹仓容量（各型装填数之和）。
+func (m *MissileLauncher) cells() int {
+	total := 0
+	for i := range m.Loadout {
+		total += m.Loadout[i].Count
+	}
+	return total
+}
+
 // magazineSize 返回弹仓容量；未配置时按单发处理。
 func (m *MissileLauncher) magazineSize() int {
+	if len(m.Loadout) > 0 {
+		return m.cells()
+	}
 	if m.BulletCount > 0 {
 		return m.BulletCount
 	}
@@ -99,12 +155,34 @@ func (m *MissileLauncher) MagazineSize() int {
 
 // AmmoLeft 返回本发射架剩余导弹总数（含管内待发和正在装填的一批）。
 func (m *MissileLauncher) AmmoLeft() int {
+	if len(m.Loadout) > 0 {
+		total := 0
+		for i := range m.Loadout {
+			total += max(0, m.Loadout[i].Loaded+m.Loadout[i].Spare)
+		}
+		return total
+	}
 	return max(0, m.SpareAmmo+m.magazineSize()-m.ShotCountBeforeReload)
 }
 
 // startReload 在弹仓打空后从弹库补一整架导弹。
 // 备弹按整架装填校验，弹库不足一架时返回 false，发射架保持空仓。
 func (m *MissileLauncher) startReload() bool {
+	if len(m.Loadout) > 0 {
+		for i := range m.Loadout {
+			if m.Loadout[i].Spare < m.Loadout[i].Count {
+				return false
+			}
+		}
+		for i := range m.Loadout {
+			ammo := &m.Loadout[i]
+			ammo.Loaded = ammo.Count
+			ammo.Spare -= ammo.Count
+		}
+		m.LoadedTotal = m.cells()
+		m.ReloadStartTick = m.LatestFireTick
+		return true
+	}
 	size := m.magazineSize()
 	if m.SpareAmmo < size {
 		return false
@@ -123,7 +201,24 @@ func (m *MissileLauncher) Reloaded() bool {
 	if !ticksReady(m.LatestFireTick, m.ShotInterval) {
 		return false
 	}
+	if len(m.Loadout) > 0 {
+		return m.LoadedTotal > 0
+	}
 	return m.ShotCountBeforeReload < m.magazineSize()
+}
+
+// PrimaryBulletName 返回装填量最大的一型弹药名；单型发射架直接返回 bulletName。
+func (m *MissileLauncher) PrimaryBulletName() string {
+	if len(m.Loadout) == 0 {
+		return m.BulletName
+	}
+	name, count := "", -1
+	for i := range m.Loadout {
+		if m.Loadout[i].Count > count {
+			name, count = m.Loadout[i].BulletName, m.Loadout[i].Count
+		}
+	}
+	return name
 }
 
 // InShotRange 是否在射程 / 射界内。
@@ -176,8 +271,28 @@ func angleGap(a, b float64) float64 {
 }
 
 // Fire 发射一枚导弹；目标可以是飞机或舰船，离架后由弹体追踪目标。
-func (m *MissileLauncher) Fire(shooter Attacker, enemy Hurtable) (bullets []*objBullet.Bullet) {
-	if m.Disable || !m.Reloaded() || !m.IsAvailableAntiType(enemy.ObjType()) {
+func (m *MissileLauncher) Fire(shooter Attacker, enemy Hurtable) []*objBullet.Bullet {
+	if m.Disable || !m.Reloaded() {
+		return nil
+	}
+	if len(m.Loadout) > 0 {
+		ammo := m.pickAmmo(enemy)
+		if ammo == nil {
+			return nil
+		}
+		bullets := m.launch(shooter, enemy, ammo.BulletName, ammo.Range, ammo.BulletSpeed)
+		if len(bullets) == 0 {
+			return nil
+		}
+		ammo.Loaded--
+		m.LoadedTotal--
+		m.markFired()
+		if m.LoadedTotal <= 0 {
+			m.startReload()
+		}
+		return bullets
+	}
+	if !m.IsAvailableAntiType(enemy.ObjType()) {
 		return nil
 	}
 	if target, ok := enemy.(*BattleShip); ok {
@@ -189,7 +304,52 @@ func (m *MissileLauncher) Fire(shooter Attacker, enemy Hurtable) (bullets []*obj
 			return nil
 		}
 	}
+	bullets := m.launch(shooter, enemy, m.BulletName, m.Range, m.BulletSpeed)
+	if len(bullets) == 0 {
+		return nil
+	}
+	// 先消耗一发待发弹；弹仓打空后才开始装填。多联装发射架不能在每发后都装填。
+	m.ShotCountBeforeReload++
+	m.markFired()
+	if m.ShotCountBeforeReload >= m.magazineSize() {
+		m.startReload()
+	}
+	return bullets
+}
 
+// pickAmmo 按目标类型挑一型还有待发弹的弹药；反潜型只打潜艇。
+func (m *MissileLauncher) pickAmmo(enemy Hurtable) *MissileAmmo {
+	for i := range m.Loadout {
+		ammo := &m.Loadout[i]
+		if ammo.Loaded <= 0 || !ammoMatchesType(ammo, enemy.ObjType()) {
+			continue
+		}
+		if target, ok := enemy.(*BattleShip); ok {
+			if target.Submerged() && !ammo.AntiSubmarine {
+				continue
+			}
+			if ammo.AntiSubmarine && !ammo.AntiShip && !ammo.AntiAircraft &&
+				target.Type != ShipTypeSubmarine {
+				continue
+			}
+		}
+		return ammo
+	}
+	return nil
+}
+
+// markFired 记录最近发射拍，供同一弹仓内的发射间隔使用。
+func (m *MissileLauncher) markFired() {
+	m.LatestFireTick = SimTick()
+	if m.LatestFireTick == 0 {
+		m.LatestFireTick = 1
+	}
+}
+
+// launch 按指定弹种与射程/速度参数发射一枚导弹；不修改发射架计数。
+func (m *MissileLauncher) launch(
+	shooter Attacker, enemy Hurtable, bulletName string, missileRange, missileSpeed float64,
+) []*objBullet.Bullet {
 	sState, eState := shooter.MovementState(), enemy.MovementState()
 
 	curPos := sState.CurPos.Copy()
@@ -197,7 +357,7 @@ func (m *MissileLauncher) Fire(shooter Attacker, enemy Hurtable) (bullets []*obj
 	curPos.AddRx(math.Sin(sState.CurRotation*math.Pi/180) * mountOffset)
 	curPos.SubRy(math.Cos(sState.CurRotation*math.Pi/180) * mountOffset)
 
-	bulletSpeed := m.BulletSpeed * config.G.SpeedMultiplier
+	bulletSpeed := missileSpeed * config.G.SpeedMultiplier
 
 	// 仍按等速提前量选择发射方向；制导只修正飞行中的偏差，不改变离架朝向。
 	_, targetRx, targetRY := geometry.CalcWeaponFireAngle(
@@ -210,7 +370,7 @@ func (m *MissileLauncher) Fire(shooter Attacker, enemy Hurtable) (bullets []*obj
 	// 导弹离架后再转向目标。离轴角越大，允许的发射距离越短。
 	relative := normalizeAngle(sState.CurPos.Angle(eState.CurPos) - sState.CurRotation)
 	// 无制导弹药（ASROC）出管后不会转向，必须正对射界；只有制导弹药才允许夹紧边缘发射。
-	unguided := objBullet.Map[m.BulletName] == nil || objBullet.Map[m.BulletName].Guidance == nil
+	unguided := objBullet.Map[bulletName] == nil || objBullet.Map[bulletName].Guidance == nil
 	if unguided && !m.LeftFiringArc.Contains(relative) && !m.RightFiringArc.Contains(relative) {
 		return nil
 	}
@@ -228,22 +388,22 @@ func (m *MissileLauncher) Fire(shooter Attacker, enemy Hurtable) (bullets []*obj
 		launchRatio = minMissileLaunchRangeRatio
 	}
 	distance := sState.CurPos.Distance(eState.CurPos)
-	if distance > m.Range {
+	if distance > missileRange {
 		return nil
 	}
 	if offBoresight > maxMissileOffBoresight &&
-		distance > m.Range*closeMissileLaunchRangeRatio {
+		distance > missileRange*closeMissileLaunchRangeRatio {
 		return nil
 	}
-	if distance > m.Range*launchRatio {
+	if distance > missileRange*launchRatio {
 		return nil
 	}
 
 	// 导弹绕路追踪，寿命按标称射程放宽，避免追机动目标时中途过期。
-	life := int(m.Range/bulletSpeed*homingLifeRatio) + 5
+	life := int(missileRange/bulletSpeed*homingLifeRatio) + 5
 
 	bt := objBullet.New(
-		m.BulletName, curPos, targetPos,
+		bulletName, curPos, targetPos,
 		shooter.ID(), shooter.ObjType(), shooter.Player(),
 		enemy.ObjType(), bulletSpeed, life, 0,
 	)
@@ -253,8 +413,8 @@ func (m *MissileLauncher) Fire(shooter Attacker, enemy Hurtable) (bullets []*obj
 	bt.WeaponName = m.Name
 	bt.TargetUID = enemy.ID()
 	bt.FireDistance = curPos.Distance(targetPos)
-	if m.Range > 0 {
-		bt.FireRangeRatio = bt.FireDistance / m.Range
+	if missileRange > 0 {
+		bt.FireRangeRatio = bt.FireDistance / missileRange
 	}
 	// 分体导弹在起飞加速段结束、刚到巡航速度时抛离助推段；
 	// 目标很近时可能还没到速就已命中，这时助推器会留在弹体上一起撞上去。
@@ -269,16 +429,6 @@ func (m *MissileLauncher) Fire(shooter Attacker, enemy Hurtable) (bullets []*obj
 			bt.TargetShipUid = enemy.ID()
 		}
 		bt.GuidePos = eState.CurPos.Copy()
-	}
-
-	// 先消耗一发待发弹；弹仓打空后才开始装填。多联装发射架不能在每发后都装填。
-	m.ShotCountBeforeReload++
-	m.LatestFireTick = SimTick()
-	if m.LatestFireTick == 0 {
-		m.LatestFireTick = 1
-	}
-	if m.ShotCountBeforeReload >= m.magazineSize() {
-		m.startReload()
 	}
 	return []*objBullet.Bullet{bt}
 }
@@ -299,6 +449,28 @@ func NewMissileLauncher(
 	m.PosPercent = posPercent
 	m.LeftFiringArc = leftFireArc
 	m.RightFiringArc = rightFireArc
+	if len(m.Loadout) > 0 {
+		size := m.cells()
+		if ammo <= 0 || ammo < size {
+			log.Fatalf("missile launcher %s ammo %d is less than %d cells", name, ammo, size)
+		}
+		// 混装弹仓不支持按型分配备弹：多型混装时 ammo 必须正好等于总格数；
+		// 单型混装仍可带备用弹，按整仓装填。
+		if len(m.Loadout) > 1 && ammo != size {
+			log.Fatalf(
+				"missile launcher %s mixed loadout needs ammo == %d cells, got %d",
+				name, size, ammo,
+			)
+		}
+		for i := range m.Loadout {
+			m.Loadout[i].Loaded = m.Loadout[i].Count
+		}
+		if len(m.Loadout) == 1 {
+			m.Loadout[0].Spare = ammo - size
+		}
+		m.LoadedTotal = size
+		return &m
+	}
 	size := m.magazineSize()
 	if ammo <= 0 || ammo%size != 0 {
 		log.Fatalf(

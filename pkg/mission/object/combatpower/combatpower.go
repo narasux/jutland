@@ -204,6 +204,18 @@ func CalculateShip(
 			continue
 		}
 		damage := expectedDamage(missile.BulletName, bullets)
+		// 混装发射架按各型装填数加权取平均单发伤害，单发 DPS 与单型发射架同口径。
+		if len(missile.Loadout) > 0 {
+			totalDamage, cells := 0.0, 0
+			for _, ammo := range missile.Loadout {
+				totalDamage += float64(ammo.Count) * expectedDamage(ammo.BulletName, bullets)
+				cells += ammo.Count
+			}
+			if cells <= 0 {
+				continue
+			}
+			damage = totalDamage / float64(cells)
+		}
 		dps := damage / missile.ReloadTime
 		if missile.AntiShip {
 			effectiveness := weaponEffectiveness(

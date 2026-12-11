@@ -186,7 +186,7 @@
       missiles: [
         // 前部 32 单元垂发（4 × 8 模块，海红旗-16；按总弹仓配置）
         {
-          name: "CN/VLS/32/HQ-16",
+          name: "CN/AJK-16/32",
           posPercent: 0.485,
           rightFiringArc: [0, 180],
           leftFiringArc: [180, 360],

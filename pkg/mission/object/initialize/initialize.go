@@ -308,8 +308,37 @@ func initMissileLauncherMap() {
 	}
 
 	for _, lc := range missileLaunchers {
-		lc.Range /= 2
-		lc.BulletSpeed /= 4000
+		if len(lc.Loadout) > 0 {
+			for i := range lc.Loadout {
+				ammo := &lc.Loadout[i]
+				if ammo.Count <= 0 {
+					log.Fatalf("missile launcher %s has non-positive ammo count", lc.Name)
+				}
+				b, ok := objBullet.Map[ammo.BulletName]
+				if !ok || b.Type != objBullet.TypeMissile {
+					log.Fatalf(
+						"missile launcher %s ammo %q is not a missile",
+						lc.Name, ammo.BulletName,
+					)
+				}
+				if !ammo.AntiShip && !ammo.AntiAircraft && !ammo.AntiSubmarine {
+					log.Fatalf("missile launcher %s ammo %q has no target role", lc.Name, ammo.BulletName)
+				}
+				if ammo.Range <= 0 || ammo.BulletSpeed <= 0 {
+					log.Fatalf("missile launcher %s ammo %q needs range and bulletSpeed", lc.Name, ammo.BulletName)
+				}
+				ammo.Range /= 2
+				ammo.BulletSpeed /= 4000
+				lc.Range = max(lc.Range, ammo.Range)
+				lc.BulletSpeed = max(lc.BulletSpeed, ammo.BulletSpeed)
+				lc.AntiShip = lc.AntiShip || ammo.AntiShip
+				lc.AntiAircraft = lc.AntiAircraft || ammo.AntiAircraft
+				lc.AntiSubmarine = lc.AntiSubmarine || ammo.AntiSubmarine
+			}
+		} else {
+			lc.Range /= 2
+			lc.BulletSpeed /= 4000
+		}
 		objUnit.MissileLauncherMap[lc.Name] = &lc
 	}
 	log.Println("missile launchers data loaded from json5 file")
