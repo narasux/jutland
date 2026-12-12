@@ -260,6 +260,7 @@ const (
 	MsgUnitPanelAircraftTab      MessageID = "UnitPanelAircraftTab"
 	MsgUnitPanelName             MessageID = "UnitPanelName"
 	MsgUnitPanelType             MessageID = "UnitPanelType"
+	MsgUnitPanelHP               MessageID = "UnitPanelHP"
 	MsgUnitPanelSpeed            MessageID = "UnitPanelSpeed"
 	MsgUnitPanelHeading          MessageID = "UnitPanelHeading"
 	MsgUnitPanelTarget           MessageID = "UnitPanelTarget"

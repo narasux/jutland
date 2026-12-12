@@ -1303,6 +1303,17 @@ func GetShipDisplayName(name string) string {
 	return name
 }
 
+// TypeDisplayName 返回舰种展示名：优先使用图鉴里的类型文案（如「两栖攻击舰」），
+// 保证单位面板与图鉴对同一艘舰的叫法一致；没有图鉴条目时回退舰种默认翻译。
+func (s *BattleShip) TypeDisplayName() string {
+	if ref := objRef.GetReference(s.Name); ref != nil {
+		if value := strings.TrimSpace(ref.Type); value != "" {
+			return value
+		}
+	}
+	return s.Type.ToDisplay()
+}
+
 // GetShipCost 获取战舰成本（舰体费 + 舰载机费）。
 func GetShipCost(name string) (fundsCost int64, timeCost int64) {
 	ship, ok := ShipMap[name]

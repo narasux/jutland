@@ -640,6 +640,8 @@ other = "航空"
 other = "名稱"
 [UnitPanelType]
 other = "類型"
+[UnitPanelHP]
+other = "生命"
 [UnitPanelSpeed]
 other = "速度"
 [UnitPanelHeading]
@@ -763,7 +765,7 @@ other = "武裝配置"
 [ReinforceType]
 other = "類型"
 [ReinforceHP]
-other = "HP"
+other = "生命"
 [ReinforceSpeed]
 other = "速度"
 [ReinforceCost]

@@ -450,3 +450,25 @@ func fullWeaponState() *state.MissionState {
 		},
 	}
 }
+
+// TestMissileMountHeightWrapsEveryEightPips 验证弹仓明细行按每行 8 格（一个单元）换行。
+// 场景：054A 的 32 单元 VLS 沿用单行行高时，32 个格子会挤成一条长条并压到型号文字；
+// 改成每 8 格一行后，行高必须随单元数增长，否则格子会画到下一座发射架的行里。
+// 预期：8 格及以下沿用 19px 单行；24 格 3 行 = 20+33；32 格 4 行 = 20+44。
+// 覆盖：对 2/8/24/32 四种容量直接调用 missileMountHeight，断言具体行高。
+func TestMissileMountHeightWrapsEveryEightPips(t *testing.T) {
+	cases := []struct {
+		capacity uint8
+		want     float64
+	}{
+		{2, weaponMissileRowH},
+		{8, weaponMissileRowH},
+		{24, missilePipTextH + 3*missilePipPitchY},
+		{32, missilePipTextH + 4*missilePipPitchY},
+	}
+	for _, tc := range cases {
+		if got := missileMountHeight(tc.capacity); got != tc.want {
+			t.Fatalf("missileMountHeight(%d) = %v, want %v", tc.capacity, got, tc.want)
+		}
+	}
+}
