@@ -56,6 +56,27 @@
     launchRangeRatio: 0.9,
     fundsCost: 20
   },
+  // 中国海军 海通-1（HT-1）型舰载通用垂直发射系统 · 055 驱逐舰前部
+  // 64 个 850mm 单元装海红旗-9C，一坑两弹共 128 发（8 个 8 联装模块）。
+  // 射程 300 / 2 = 150 格；海红旗-9C 约 1500 m/s，1500 / 4000 = 0.375 格/拍；
+  // 8 个模块并联，等效 0.6 / 8 = 0.075 秒出管一发。
+  {
+    name: "CN/HT-1/64/055/A",
+    loadout: [
+      {
+        bulletName: "CN/MSL/2025/HHQ-9C",
+        count: 128,
+        range: 300,
+        bulletSpeed: 1500,
+        antiAircraft: true
+      }
+    ],
+    shotInterval: 0.075,
+    // 等效装填周期 120 / 8 = 15 秒；混装弹仓不保留 spare，该值只影响图鉴战力估算
+    reloadTime: 15,
+    launchRangeRatio: 0.9,
+    fundsCost: 120
+  },
   // --------- 反舰导弹 ----------
   // 中国海军 鹰击-83 双联装发射箱（056 型舰体中部，两座前后排列）
   // 射程 180 / 2 = 90 格；YJ-83 高亚音速约 300 m/s，300 / 4000 = 0.075 格/拍
@@ -87,6 +108,42 @@
     antiAircraft: false,
     launchRangeRatio: 0.9,
     fundsCost: 30
+  },
+  // 中国海军 海通-1（HT-1）型舰载通用垂直发射系统 · 055 驱逐舰后部
+  // 48 个 850mm 单元、6 个 8 联装模块：24 个单元装鹰击-20（24 发），
+  // 16 个单元装鱼-8 反潜弹（16 发，射程 50 / 2 = 25 格），
+  // 剩余 8 个单元一坑两弹装海红旗-9C（16 发）。
+  // 射程与弹速逐型填写；6 个模块并联，等效 0.6 / 6 = 0.1 秒出管一发。
+  {
+    name: "CN/HT-1/48/055/B",
+    loadout: [
+      {
+        bulletName: "CN/MSL/2025/YJ-20",
+        count: 24,
+        range: 1500,
+        bulletSpeed: 2000,
+        antiShip: true
+      },
+      {
+        bulletName: "CN/MSL/2006/Yu-8",
+        count: 16,
+        range: 50,
+        bulletSpeed: 500,
+        antiSubmarine: true
+      },
+      {
+        bulletName: "CN/MSL/2025/HHQ-9C",
+        count: 16,
+        range: 300,
+        bulletSpeed: 1500,
+        antiAircraft: true
+      }
+    ],
+    shotInterval: 0.1,
+    // 等效装填周期 120 / 6 = 20 秒；混装弹仓没有 spare，该值只影响图鉴战力估算
+    reloadTime: 20,
+    launchRangeRatio: 0.9,
+    fundsCost: 94
   },
   // 美国
   // --------- 舰空导弹 ----------

@@ -10,6 +10,14 @@
   },
   // 中国
   // --------- 炮弹 ----------
+  // 中国海军 130mm 舰炮弹（H/PJ-45 使用；约 33kg 杀爆弹）
+  {
+    name: "CN/GB/130/2014",
+    type: "shell",
+    diameter: 130,
+    damage: 100,
+    criticalRate: 0.002
+  },
   // 中国海军 100mm 舰炮弹
   {
     name: "CN/GB/100/1960",
@@ -34,7 +42,7 @@
     damage: 4,
     criticalRate: 0.001
   },
-  // 中国海军 30mm 舰炮弹（H/PJ-17 遥控炮与 H/PJ-12/730 近防炮共用）
+  // 中国海军 30mm 舰炮弹（H/PJ-17 遥控炮、H/PJ-12/730 与 H/PJ-11/1130 近防炮共用）
   {
     name: "CN/GB/30/2010",
     type: "shell",
@@ -48,7 +56,7 @@
     name: "CN/TB/324/2005/Yu7",
     type: "torpedo",
     diameter: 324,
-    damage: 1600,
+    damage: 2000,
     criticalRate: 0.025,
     antiSubmarine: true,
     guidance: { mode: "pursuit", turnRate: 150 }
@@ -111,7 +119,7 @@
     name: "CN/MSL/2004/YJ-83",
     type: "missile",
     damage: 3200,
-    criticalRate: 0,
+    criticalRate: 0.06,
     // 近失时的小范围爆炸伤害（地图格）
     blastRadius: 0.5,
     // 巡航段航路修正较缓，末段才做机动
@@ -128,7 +136,7 @@
     name: "CN/MSL/1988/YJ-8",
     type: "missile",
     damage: 2800,
-    criticalRate: 0,
+    criticalRate: 0.04,
     // 近失时的小范围爆炸伤害（地图格）
     blastRadius: 0.5,
     guidance: { mode: "pursuit", turnRate: 120 },
@@ -156,6 +164,57 @@
     // 冷/热发射后约 0.3 秒推到巡航速度
     launchSpeedRatio: 0.50,
     accelerationTime: 0.30
+  },
+  // 中国海军 海红旗-9C 远程舰空导弹（海通-1 垂发；一坑两弹，射程约 300 km）
+  {
+    name: "CN/MSL/2025/HHQ-9C",
+    type: "missile",
+    // 弹体分两段：前段续航弹体占 77.6%，后段助推段占 22.4%，
+    // 加速到巡航速度时抛离助推段；分离点用 tools/missile_marker 标定。
+    sections: [0.776, 0.224],
+    damage: 220,
+    criticalRate: 0,
+    // 9B 的弹径缩小版，主动雷达末制导的效率略高
+    antiAirHitChance: 0.09,
+    proximityRadius: 0.5,
+    blastRadius: 0.65,
+    // 弹体更轻，末段转弯能力优于 9B
+    guidance: { mode: "pursuit", turnRate: 280 },
+    launchSpeedRatio: 0.50,
+    accelerationTime: 0.3
+  },
+  // 中国海军 鹰击-20 高超音速反舰导弹（海通-1 垂发；双锥体滑翔，射程 1500+ km）
+  {
+    name: "CN/MSL/2025/YJ-20",
+    type: "missile",
+    // 弹体分两段：前段滑翔弹体占 52.9%，后段助推段占 47.1%，
+    // 加速到巡航速度时抛离助推段；分离点用 tools/missile_marker 标定。
+    sections: [0.529, 0.471],
+    damage: 8000,
+    criticalRate: 0.2,
+    // 高超音速再入体近失时仍有可观的冲击与破片
+    blastRadius: 0.6,
+    // 高速再入的横向修正能力有限，靠速度与弹道突防
+    guidance: { mode: "pursuit", turnRate: 120 },
+    launchSpeedRatio: 0.45,
+    accelerationTime: 0.8
+  },
+  // 中国海军 鱼-8 火箭助飞鱼雷（垂发型反潜导弹；与红旗-16 共用垂发，射程数十公里）
+  {
+    name: "CN/MSL/2006/Yu-8",
+    type: "missile",
+    damage: 2000,
+    criticalRate: 0.02,
+    antiSubmarine: true,
+    guidance: { mode: "pursuit", turnRate: 120 },
+    launchSpeedRatio: 0.35,
+    accelerationTime: 1.2,
+    // 前段是 324mm 反潜鱼雷、后段是火箭发动机：到速即抛离火箭段，
+    // 分离点用 tools/missile_marker 在贴图上标定。
+    sections: [0.423, 0.577],
+    // 落水后前段鱼雷入水，切换成普通的 324mm 反潜鱼雷（复用鱼-7 的战斗部与转向），
+    // 不再按导弹飞完剩余航程；导弹自身的 damage 只用于图鉴战力估算。
+    terminalTorpedo: "CN/TB/324/2005/Yu7"
   },
   // --------- 镭射 ----------
   // 镭射

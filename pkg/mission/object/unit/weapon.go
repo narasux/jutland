@@ -172,15 +172,15 @@ func (w *ShipWeapon) MissilesReadyCount() int {
 	return ready
 }
 
-// AntiAircraftMissilesReadyCount 返回已装填的防空导弹发射架数量；
-// ASROC 这类反潜导弹不能占用对空目标名额。
+// AntiAircraftMissilesReadyCount 返回还有待发防空弹的已装填发射架数量；
+// ASROC 这类反潜导弹不能占用对空目标名额，混装弹仓打光防空弹后也不再计数。
 func (w *ShipWeapon) AntiAircraftMissilesReadyCount() int {
 	if w.MissileDisabled {
 		return 0
 	}
 	ready := 0
 	for _, m := range w.Missiles {
-		if m != nil && m.AntiAircraft && !m.Disable && m.Reloaded() {
+		if m != nil && m.HasLoadedAntiAircraft() && !m.Disable && m.Reloaded() {
 			ready++
 		}
 	}
@@ -199,15 +199,15 @@ func (w *ShipWeapon) MissileAmmoLeft() int {
 	return total
 }
 
-// AntiShipMissilesReadyCount 返回已装填、只用于对舰的导弹发射架数量；
-// 防空导弹不占用反舰目标名额，避免两套分配互相抢发射架。
+// AntiShipMissilesReadyCount 返回还有待发反舰弹的已装填发射架数量；
+// 混装弹仓只要还有反舰弹就参与对舰目标分配，避免整座垂发被防空任务长期占死。
 func (w *ShipWeapon) AntiShipMissilesReadyCount() int {
 	if w.MissileDisabled {
 		return 0
 	}
 	ready := 0
 	for _, m := range w.Missiles {
-		if m != nil && m.AntiShip && !m.AntiAircraft && !m.Disable && m.Reloaded() {
+		if m != nil && m.HasLoadedAntiShip() && !m.Disable && m.Reloaded() {
 			ready++
 		}
 	}

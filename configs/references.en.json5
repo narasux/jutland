@@ -1305,6 +1305,20 @@
     ],
   },
   {
+    name: "CN/130/70/1/PJ45",
+    displayName: "H/PJ-45 130mm Naval Gun",
+    type: "Weapon",
+    armaments: [],
+    description: "Chinese Navy H/PJ-45 single 130 mm naval gun, introduced in the 2010s and fitted to Type 052D and Type 055 destroyers; it features a stealthy turret and automatic loading system.",
+    author: "",
+    links: [
+      {
+        name: "Wikipedia - H/PJ-45 130 mm naval gun",
+        url: "https://en.wikipedia.org/wiki/H/PJ-45_130mm_naval_gun",
+      },
+    ],
+  },
+  {
     name: "CN/100/56/2/Type79A",
     displayName: "100mm Twin Mount Type79A",
     type: "Weapon",
@@ -1473,6 +1487,48 @@
       {
         name: "Wikipedia - HQ-16",
         url: "https://en.wikipedia.org/wiki/HQ-16",
+      },
+    ],
+  },
+  {
+    name: "CN/MSL/2025/HHQ-9C",
+    displayName: "HQ-9C",
+    type: "Weapon",
+    armaments: [],
+    description: "The HQ-9C is a lighter long-range naval surface-to-air missile of the HQ-9 family, first shown at the September 2025 parade. Its smaller diameter allows two rounds in one 850 mm vertical launch cell, and its range is reported at about 300 km, increasing fleet air-defence magazine density.",
+    author: "",
+    links: [
+      {
+        name: "Wikipedia - HQ-9",
+        url: "https://en.wikipedia.org/wiki/HQ-9",
+      },
+    ],
+  },
+  {
+    name: "CN/MSL/2025/YJ-20",
+    displayName: "YJ-20",
+    type: "Weapon",
+    armaments: [],
+    description: "The YJ-20 is a Chinese hypersonic anti-ship ballistic missile with a biconic glide vehicle, first revealed at the September 2025 parade. It can be fired from the Type 055's HT-1 vertical launcher, cruises at about Mach 6, reaches about Mach 10 in the terminal phase, and has a range of 1,500-2,000 km.",
+    author: "",
+    links: [
+      {
+        name: "Wikipedia - YJ-20",
+        url: "https://en.wikipedia.org/wiki/YJ-20",
+      },
+    ],
+  },
+  {
+    name: "CN/MSL/2006/Yu-8",
+    displayName: "Yu-8",
+    type: "Weapon",
+    armaments: [],
+    description: "The Yu-8 is the PLAN's first service anti-submarine missile, a rocket-assisted torpedo developed by the 705 Institute and type-certified in 2006. It shares the H/AJK-16 vertical launcher with the HQ-16, has a range of tens of kilometres, and releases a homing torpedo on splashdown.",
+    author: "",
+    links: [
+      {
+        name: "Wikipedia - Yu-8",
+        url: "https://en.wikipedia.org/wiki/Yu-8",
       },
     ],
   },
@@ -5486,6 +5542,45 @@
       {
         name: "Wikipedia - Chinese frigate Huangshan",
         url: "https://en.wikipedia.org/wiki/Chinese_frigate_Huangshan",
+      },
+    ],
+  },
+  {
+    name: "nanchang",
+    displayName: "Nanchang",
+    type: "Destroyer",
+    armaments: [
+      {
+        label: "Main Battery",
+        value: "1x1 130mm H/PJ-45",
+      },
+      {
+        label: "CIWS",
+        value: "1x11 30mm H/PJ-11",
+      },
+      {
+        label: "SAM",
+        value: "1x24 HQ-10",
+      },
+      {
+        label: "Forward VLS",
+        value: "HQ-9C x128 (dual-packed)",
+      },
+      {
+        label: "Aft VLS",
+        value: "YJ-20 x24 / Yu-8 x16 / HQ-9C x16",
+      },
+      {
+        label: "Torpedoes",
+        value: "2x3 324mm Yu-7",
+      },
+    ],
+    description: "Nanchang is the lead ship of the Type 055 guided-missile destroyer class, hull number 101. Launched in 2017 and commissioned in January 2020, she serves with the PLAN North Sea Fleet. The class is the PLAN's first large guided-missile destroyer, combining a stealthy hull with an integrated mast for carrier-group area air defense, anti-submarine warfare, and surface strike. Her name and pennant continue those of the first-generation destroyer Nanchang.",
+    author: "Gemini",
+    links: [
+      {
+        name: "Wikipedia — Type 055 destroyer",
+        url: "https://en.wikipedia.org/wiki/Type_055_destroyer",
       },
     ],
   },

@@ -217,16 +217,17 @@ func CalculateShip(
 			damage = totalDamage / float64(cells)
 		}
 		dps := damage / missile.ReloadTime
+		// 混装弹仓按弹种分别取射程计效能，避免反舰弹的远射程放大防空评分。
 		if missile.AntiShip {
 			effectiveness := weaponEffectiveness(
-				0.55, 0, missile.Range, missile.LeftFiringArc, missile.RightFiringArc, false,
+				0.55, 0, missile.MaxAntiShipRange(), missile.LeftFiringArc, missile.RightFiringArc, false,
 			)
 			acc.addAntiShip(missile.Name, dps*effectiveness, damage*effectiveness)
 		}
 		if missile.AntiAircraft {
 			// 制导导弹不靠弹幕覆盖，命中率按制导成功率估；一发起效，故命中率高于高炮。
 			effectiveness := weaponEffectiveness(
-				0.65, 0, missile.Range, missile.LeftFiringArc, missile.RightFiringArc, true,
+				0.65, 0, missile.MaxAntiAircraftRange(), missile.LeftFiringArc, missile.RightFiringArc, true,
 			)
 			acc.addAntiAir(missile.Name, dps*effectiveness, damage*effectiveness)
 		}

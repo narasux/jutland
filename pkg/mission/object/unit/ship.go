@@ -610,7 +610,7 @@ func (s *BattleShip) FireAt(targets FireTargets) (shotBullets []*objBullet.Bulle
 			if targetIdx >= len(targets.MissileTargets) {
 				break
 			}
-			if missile.Disable || !missile.Reloaded() {
+			if missile.Disable || !missile.Reloaded() || !missile.HasLoadedAntiAircraft() {
 				continue
 			}
 			fired := missile.Fire(s, targets.MissileTargets[targetIdx])
@@ -628,7 +628,7 @@ func (s *BattleShip) FireAt(targets FireTargets) (shotBullets []*objBullet.Bulle
 			if shipTargetIdx >= len(targets.AntiShipTargets) {
 				break
 			}
-			if missile.Disable || !missile.Reloaded() || !missile.AntiShip || missile.AntiAircraft {
+			if missile.Disable || !missile.Reloaded() || !missile.HasLoadedAntiShip() {
 				continue
 			}
 			fired := missile.Fire(s, targets.AntiShipTargets[shipTargetIdx])

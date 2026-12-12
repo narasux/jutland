@@ -152,6 +152,8 @@ PYTHONPYCACHEPREFIX=/tmp/jutland_pycache python3 -m py_compile \
     // missile 导弹（制导，可追踪舰船或飞机）
     //   导弹贴图按型号名匹配：bullets/missiles/<name 最后一段>.png（如 RIM-2D.png），
     //   不按口径共用；同口径的不同型号也必须各自放图
+    //   贴图比例：像素高度 = 真实弹长 × 20（4x 资源，默认缩放下 1 米 = 5 像素），
+    //   所有导弹共用这一比例；新增型号按真实弹长缩放贴图，不要统一拉成同一长度
     // laser 镭射
     type: "shell",
     // 口径（炮弹/鱼雷/深弹用；导弹不填）

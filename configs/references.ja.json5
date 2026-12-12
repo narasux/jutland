@@ -1305,6 +1305,20 @@
     ],
   },
   {
+    name: "CN/130/70/1/PJ45",
+    displayName: "H/PJ-45 130mm 単装砲",
+    type: "兵器",
+    armaments: [],
+    description: "中国海軍のH/PJ-45 130mm単装艦砲。2010年代に就役し、052D型・055型駆逐艦に搭載された。ステルス砲塔と自動装填装置を備える。",
+    author: "",
+    links: [
+      {
+        name: "ウィキペディア - H/PJ-45 130 mm naval gun",
+        url: "https://en.wikipedia.org/wiki/H/PJ-45_130mm_naval_gun",
+      },
+    ],
+  },
+  {
     name: "CN/100/56/2/Type79A",
     displayName: "100mm 連装砲 タイプ79A",
     type: "兵器",
@@ -1473,6 +1487,48 @@
       {
         name: "ウィキペディア - HQ-16",
         url: "https://en.wikipedia.org/wiki/HQ-16",
+      },
+    ],
+  },
+  {
+    name: "CN/MSL/2025/HHQ-9C",
+    displayName: "HQ-9C",
+    type: "兵器",
+    armaments: [],
+    description: "海紅旗-9C は海紅旗-9 系列の軽量化した長距離艦対空ミサイルで、2025 年 9 月の閲兵式で初公開された。弾径を縮小して 850mm の垂直発射セル 1 基に 2 発を装填でき、射程は約 300km とされ、艦隊の防空火力密度を高める。",
+    author: "",
+    links: [
+      {
+        name: "ウィキペディア - HQ-9",
+        url: "https://en.wikipedia.org/wiki/HQ-9",
+      },
+    ],
+  },
+  {
+    name: "CN/MSL/2025/YJ-20",
+    displayName: "YJ-20",
+    type: "兵器",
+    armaments: [],
+    description: "YJ-20 は中国が開発した艦載高超音速対艦ミサイルで、双円錐型の滑空弾頭を備える。2025 年 9 月の閲兵式で初公開され、055 型の海通-1 垂直発射装置から発射できる。巡航約 6 マッハ、終末約 10 マッハ、射程は 1500〜2000km とされる。",
+    author: "",
+    links: [
+      {
+        name: "ウィキペディア - YJ-20",
+        url: "https://en.wikipedia.org/wiki/YJ-20",
+      },
+    ],
+  },
+  {
+    name: "CN/MSL/2006/Yu-8",
+    displayName: "魚-8",
+    type: "兵器",
+    armaments: [],
+    description: "魚-8 は中国海軍が初めて制式化した対潜ミサイル（ロケット助推魚雷）で、2002 年に開発を開始し 2006 年に定型化された。紅旗-16 と垂直発射装置を共用し、射程は数十 km。空中をロケットで飛翔した後、魚雷が入水して潜水艦を攻撃する。",
+    author: "",
+    links: [
+      {
+        name: "ウィキペディア - Yu-8",
+        url: "https://en.wikipedia.org/wiki/Yu-8",
       },
     ],
   },
@@ -5486,6 +5542,45 @@
       {
         name: "Wikipedia - 054A型フリゲート",
         url: "https://ja.wikipedia.org/wiki/054A型フリゲート",
+      },
+    ],
+  },
+  {
+    name: "nanchang",
+    displayName: "南昌",
+    type: "駆逐艦",
+    armaments: [
+      {
+        label: "主砲",
+        value: "1x1 130mm H/PJ-45",
+      },
+      {
+        label: "近接防御火器",
+        value: "1x11 30mm H/PJ-11",
+      },
+      {
+        label: "艦対空ミサイル",
+        value: "1x24 HQ-10",
+      },
+      {
+        label: "前部 VLS",
+        value: "海紅旗-9C×128（2 発/セル）",
+      },
+      {
+        label: "後部 VLS",
+        value: "YJ-20×24 / 魚-8×16 / HQ-9C×16",
+      },
+      {
+        label: "魚雷",
+        value: "2x3 324mm Yu-7",
+      },
+    ],
+    description: "南昌は 055 型ミサイル駆逐艦の一番艦で、舷番 101。2017 年に進水し、2020 年 1 月に中国人民解放軍海軍北海艦隊へ就役した。同型は中国海軍初の大型ミサイル駆逐艦で、ステルス船体と統合マストを備え、空母打撃群の領域防空、対潜戦、対水上打撃を担う。艦名と舷番は初代駆逐艦「南昌」から継承された。",
+    author: "Gemini",
+    links: [
+      {
+        name: "ウィキペディア — 南昌級駆逐艦",
+        url: "https://ja.wikipedia.org/wiki/%E5%8D%97%E6%98%8C%E7%B4%9A%E9%A7%86%E9%80%90%E8%89%A6",
       },
     ],
   },
