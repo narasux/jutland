@@ -31,6 +31,8 @@ const (
 	weaponMissileRowH = 19.0
 	// weaponTorpedoRowH 是单个鱼雷发射管明细行的行高。
 	weaponTorpedoRowH = weaponMissileRowH
+	// weaponRocketRowH 是单型火箭发射器聚合行的行高。
+	weaponRocketRowH = 18.0
 	// missilePipPerRow 是弹仓格子每行的格数：两个八联装单元并排。
 	missilePipPerRow = 16
 	// missilePipGroupSize 是弹仓格子一个装填单元的格数（八联装）。
@@ -277,6 +279,8 @@ func (p *Panel) weaponGroupHeight(group weaponGroupRow) float64 {
 		return height + float64(group.MountCount)*weaponAARowH
 	case objUnit.WeaponTypeTorpedo:
 		return height + float64(group.MountCount)*weaponTorpedoRowH
+	case objUnit.WeaponTypeRocket:
+		return height + float64(group.MountCount)*weaponRocketRowH
 	}
 	if weaponGroupInline(group) {
 		return height

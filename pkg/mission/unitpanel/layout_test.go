@@ -272,6 +272,41 @@ func TestInlineMainGunGroupUsesHeaderHeight(t *testing.T) {
 	}
 }
 
+// TestRocketGroupHeightAddsOneRowPerModel 验证火箭炮按型号行计高，而不是继续沿用 34px 汇总行。
+// 场景：九江式 5 座 50 管对舰火箭 + 2 座 5 发反潜火箭，两种型号各占一行；
+// 若高度仍按汇总行算，第二行会画到下一个武器分组上。
+// 预期：weaponGroupHeight = weaponGroupHeaderH + 2×weaponRocketRowH（22+36=58）；
+// 失败意味着布局高度与 drawRocketTypeRows 的行数不一致。
+// 覆盖：构造两种型号的火箭，buildWeaponSnapshot 后取火箭组，断言 weaponGroupHeight 的具体值。
+func TestRocketGroupHeightAddsOneRowPerModel(t *testing.T) {
+	rockets := make([]*objUnit.RocketLauncher, 0, 7)
+	for range 5 {
+		rockets = append(rockets, &objUnit.RocketLauncher{
+			Name: "CN/122/50", RocketCount: 50, AntiShip: true,
+		})
+	}
+	for range 2 {
+		rockets = append(rockets, &objUnit.RocketLauncher{
+			Name: "CN/250/5/Type65", RocketCount: 5, AntiSubmarine: true,
+		})
+	}
+	ship := &objUnit.BattleShip{
+		Uid: "ship", Name: "jiujiang", CurHP: 1,
+		Weapon: objUnit.ShipWeapon{Rockets: rockets},
+	}
+	panel := New()
+	panel.buildWeaponSnapshot(panelTestState(ship), 0)
+
+	group := panel.weaponGroups[0]
+	if group.MountCount != 2 {
+		t.Fatalf("rocket model rows = %d, want 2", group.MountCount)
+	}
+	want := weaponGroupHeaderH + 2*weaponRocketRowH
+	if got := panel.weaponGroupHeight(group); got != want {
+		t.Fatalf("rocket group height = %.1f, want %.1f", got, want)
+	}
+}
+
 // TestDetailedWeaponGroupsFitSystemsColumn 验证逐炮位/逐发射架展开后，每个分组标题和内容都在 Systems 分区内。
 // 场景：一艘舰装备 4 门左右分舷主炮、14 门左右分舷副炮、22 门防空炮、4 座导弹，面板宽 280。
 // 预期：主炮/副炮/导弹组 detail=true、防空组保持汇总；所有分组开关 rect 含于 Systems，且分区高度等于 weaponsHeight；失败意味着高度算短或明细越界。

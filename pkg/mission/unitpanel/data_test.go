@@ -220,6 +220,66 @@ func TestAATypeRowsAggregateByGunModel(t *testing.T) {
 	}
 }
 
+// TestRocketTypeRowsAggregateByLauncherModel 验证十二座同型喷进炮合并成一行，混装的另一种火箭单独成行。
+// 场景：信浓式 12 座 21 联装对空火箭（9 座就绪、2 座整轮装填、1 座齐射中途）+ 2 座 5 发反潜火箭全部就绪；
+// 逐座展开会产生 14 行，按型号聚合应只有 2 行。
+// 预期：detail=true、MountCount=2、组就绪/总数=11/14；对空行 9/12、本轮余弹 200、steps=4；
+// 反潜行 2/2、余弹 10、steps=8；失败意味着同型号没有合并、整轮装填仍算满弹或齐射余弹丢失。
+// 覆盖：构造 12+2 座不同 Name/RocketCount/装填状态的发射器，buildWeaponSnapshot 后断言两个型号行的
+// role/salvo/ready/equipped/rounds/steps 与组汇总值。
+func TestRocketTypeRowsAggregateByLauncherModel(t *testing.T) {
+	previous := config.G
+	config.G = &config.GameSettings{SpeedMultiplier: 1}
+	t.Cleanup(func() { config.G = previous })
+
+	aa := func() *objUnit.RocketLauncher {
+		return &objUnit.RocketLauncher{
+			Name: "JP/120/21/Type4/AA", RocketCount: 21, GroupCount: 3,
+			ShotInterval: 1, GroupInterval: 2, ReloadTime: 90,
+			AntiAircraft: true,
+		}
+	}
+	rockets := make([]*objUnit.RocketLauncher, 0, 14)
+	for range 9 {
+		rockets = append(rockets, aa())
+	}
+	for range 2 {
+		launcher := aa()
+		launcher.ReloadStartTick = 100
+		rockets = append(rockets, launcher)
+	}
+	midSalvo := aa()
+	midSalvo.ShotCountBeforeReload = 10
+	midSalvo.LatestFireTick = 170
+	rockets = append(rockets, midSalvo)
+	for range 2 {
+		rockets = append(rockets, &objUnit.RocketLauncher{
+			Name: "CN/250/5/Type65", RocketCount: 5, GroupCount: 1,
+			ReloadTime: 45, AntiSubmarine: true,
+		})
+	}
+	ship := &objUnit.BattleShip{
+		Uid: "ship", Name: "shinano", CurHP: 1,
+		Weapon: objUnit.ShipWeapon{Rockets: rockets},
+	}
+	panel := New()
+	panel.buildWeaponSnapshot(panelTestState(ship), 200)
+
+	group := panel.weaponGroups[0]
+	if !group.detail || group.MountCount != 2 || group.Ready != 11 || group.Equipped != 14 {
+		t.Fatalf("rocket group = %+v, want 2 model rows and 11/14 ready", group)
+	}
+	rows := panel.rocketRows[group.MountStart : group.MountStart+group.MountCount]
+	if rows[0].role != missileRoleAntiAircraft || rows[0].salvo != 21 ||
+		rows[0].ready != 9 || rows[0].equipped != 12 || rows[0].rounds != 200 || rows[0].steps != 4 {
+		t.Fatalf("AA rocket row = %+v, want 9/12 with 200 rounds at 4/8", rows[0])
+	}
+	if rows[1].role != missileRoleAntiSubmarine || rows[1].salvo != 5 ||
+		rows[1].ready != 2 || rows[1].equipped != 2 || rows[1].rounds != 10 || rows[1].steps != 8 {
+		t.Fatalf("ASW rocket row = %+v, want 2/2 with 10 rounds ready", rows[1])
+	}
+}
+
 // TestGunTypeLabelParsesConfigName 验证从武器配置名提取型号短标签，兼容有/无联装数与 DP 后缀。
 // 场景：防空炮配置名格式不统一：有的带联装数和型号，有的只有口径/倍径，双用途炮带 /DP 后缀。
 // 预期：JP/25/60/3/Type96 → 25mm×3 Type96；US/40/56/4 → 40mm×4；UK/20/70 → 20mm；JP/127/40/2/Type89/DP → 127mm×2 Type89；空名返回空串。

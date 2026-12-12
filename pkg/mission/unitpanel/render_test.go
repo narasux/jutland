@@ -112,6 +112,11 @@ func TestCaptureUnitPanelScenarios(t *testing.T) {
 			state:  captureState([]*objUnit.BattleShip{captureNanchang()}),
 		},
 		{
+			name:   "1920-rocket-capital",
+			screen: layout.ScreenLayout{Width: 1920, Height: 1080},
+			state:  captureState([]*objUnit.BattleShip{captureRocketCapital()}),
+		},
+		{
 			name:   "1920-multi",
 			screen: layout.ScreenLayout{Width: 1920, Height: 1080},
 			state:  captureState([]*objUnit.BattleShip{captureBattleship(), captureCarrier()}),
@@ -132,6 +137,10 @@ func TestCaptureUnitPanelScenarios(t *testing.T) {
 				screen.Fill(color.RGBA{R: 16, G: 48, B: 58, A: 255})
 				panel := New()
 				panel.updateWithPointer(scenario.state, region, 0, pointerInput{})
+				if scenario.name == "1920-rocket-capital" {
+					// 航母默认落在航空页，这里强制切回武器页以验收火箭炮聚合行。
+					panel.tab = TabWeapons
+				}
 				panel.Draw(screen, scenario.state, region, 0)
 				path := filepath.Join(captureDir, scenario.name+".png")
 				file, err := os.Create(path)
@@ -353,7 +362,50 @@ func captureNanchang() *objUnit.BattleShip {
 					ShotInterval: 0.5, ReloadTime: 40,
 				},
 			},
+			Rockets: []*objUnit.RocketLauncher{
+				// 两座同型反潜火箭：一座待发，一座整轮装填，用来验收型号聚合行的就绪数与余弹。
+				{
+					Name: "CN/240/6/Type87", BulletName: "CN/RB/240/1988/Type87",
+					RocketCount: 6, GroupCount: 1, ShotInterval: 0.15, ReloadTime: 30,
+					AntiSubmarine: true, PosPercent: 0.72,
+				},
+				{
+					Name: "CN/240/6/Type87", BulletName: "CN/RB/240/1988/Type87",
+					RocketCount: 6, GroupCount: 1, ShotInterval: 0.15, ReloadTime: 30,
+					AntiSubmarine: true, PosPercent: 0.72, ReloadStartTick: 300,
+				},
+			},
 		},
+	}
+}
+
+// captureRocketCapital 构造 12 座同型喷进炮的主力舰，用于截图验收火箭炮按型号聚合后的单行效果。
+// 9 座就绪、2 座整轮装填、1 座齐射中途：聚合行应显示 9/12、本轮余弹 200、装填灯 1/8 档。
+func captureRocketCapital() *objUnit.BattleShip {
+	rockets := make([]*objUnit.RocketLauncher, 0, 12)
+	for index := range 12 {
+		launcher := &objUnit.RocketLauncher{
+			Name: "JP/120/21/Type4/AA", BulletName: "JP/RB/120/1944/Type4",
+			RocketCount: 21, GroupCount: 3, ShotInterval: 0.06, GroupInterval: 0.35,
+			ReloadTime: 90, AntiAircraft: true, PosPercent: 0.1,
+		}
+		switch index {
+		case 9:
+			launcher.ReloadStartTick = 300
+		case 10:
+			launcher.ReloadStartTick = 500
+		case 11:
+			launcher.ShotCountBeforeReload = 10
+			launcher.LatestFireTick = 590
+			launcher.ShotInterval = 1
+		}
+		rockets = append(rockets, launcher)
+	}
+	return &objUnit.BattleShip{
+		Uid: "shinano", Name: "shinano", Type: objUnit.ShipTypeAircraftCarrier,
+		TotalHP: 40_000, CurHP: 36_000, MaxSpeed: 0.06, CurSpeed: 0.03,
+		CurRotation: 90, CurPos: objPos.NewR(32, 34),
+		Weapon: objUnit.ShipWeapon{Rockets: rockets},
 	}
 }
 
