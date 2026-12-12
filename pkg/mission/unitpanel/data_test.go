@@ -575,3 +575,162 @@ func BenchmarkRefreshWeaponSnapshotCached(b *testing.B) {
 		panel.refreshWeaponSnapshot(ms)
 	}
 }
+
+// TestTorpedoMountsExposeSideAndRounds 验证鱼雷按发射管展开并显示舷别与待发雷数。
+// 场景：南昌两座三联装鱼雷管，左舷满雷待发，右舷已打一发且仍在 1 秒发射间隔内。
+// 预期：鱼雷组 detail=true、2 行，先左舷后右舷；左舷 3/3 就绪，右舷 2/3 未就绪；
+// 组高度按标题 + 两行鱼雷行计算；失败意味着鱼雷仍被压成一行汇总，或舷别/余雷算错。
+// 覆盖：appendWeaponMounts 的鱼雷分支、torpedoMountSide 舷别判断、MountStatus 的
+// ShotCountBeforeReload/LatestFireTick 分支，以及 weaponGroupHeight 的鱼雷行高。
+func TestTorpedoMountsExposeSideAndRounds(t *testing.T) {
+	if config.G == nil {
+		config.G = config.NewDefaultGameSettings()
+	}
+	emptyArc := objUnit.FiringArc{}
+	ship := &objUnit.BattleShip{
+		Uid: "ship", Name: "nanchang", CurHP: 1,
+		Weapon: objUnit.ShipWeapon{
+			Torpedoes: []*objUnit.TorpedoLauncher{
+				{
+					BulletName: "CN/TB/324/2005/Yu7", BulletCount: 3,
+					ShotInterval: 1, ReloadTime: 10,
+					PosPercent:     -0.46,
+					LeftFiringArc:  objUnit.FiringArc{Start: 360, End: 360},
+					RightFiringArc: objUnit.FiringArc{Start: 10, End: 170},
+					LatestFireTick: 90, ShotCountBeforeReload: 1,
+				},
+				{
+					BulletName: "CN/TB/324/2005/Yu7", BulletCount: 3,
+					ShotInterval: 1, ReloadTime: 10,
+					PosPercent:     -0.46,
+					LeftFiringArc:  objUnit.FiringArc{Start: 190, End: 350},
+					RightFiringArc: emptyArc,
+				},
+			},
+		},
+	}
+	panel := New()
+	panel.buildWeaponSnapshot(panelTestState(ship), 100)
+
+	group := panel.weaponGroups[0]
+	if group.Type != objUnit.WeaponTypeTorpedo || !group.detail || group.MountCount != 2 {
+		t.Fatalf("torpedo group = %+v, want detail with 2 tubes", group)
+	}
+	if group.Ready != 1 || group.Equipped != 2 {
+		t.Fatalf("torpedo ready = %d/%d, want 1/2", group.Ready, group.Equipped)
+	}
+	mounts := panel.weaponMounts[group.MountStart : group.MountStart+group.MountCount]
+	if mounts[0].side != mountSidePort || mounts[0].rounds != 3 || mounts[0].capacity != 3 ||
+		!mounts[0].ready {
+		t.Fatalf("port tube = %+v, want 3/3 ready", mounts[0])
+	}
+	if mounts[1].side != mountSideStarboard || mounts[1].rounds != 2 || mounts[1].capacity != 3 ||
+		mounts[1].ready {
+		t.Fatalf("starboard tube = %+v, want 2/3 reloading", mounts[1])
+	}
+	if got, want := panel.weaponGroupHeight(group), weaponGroupHeaderH+2*weaponTorpedoRowH; got != want {
+		t.Fatalf("torpedo group height = %.1f, want %.1f", got, want)
+	}
+}
+
+// TestMissileOrderPutsVLSFirstAndHQ10Last 验证导弹明细按垂发优先、弹仓从大到小排列。
+// 场景：南昌前部 64 格单型垂发（128 发）、后部 48 格混装垂发（56 发）与海红旗-10（24 发）
+// 在 ships 配置里按前、后、HQ-10 的装配顺序排列。
+// 预期：面板顺序为 前垂发 128 → 后垂发 56 → 海红旗-10 24；前垂发 role=垂发且没有逐型行，
+// 后垂发 role=垂发且有 3 条逐型行；失败意味着前垂发仍被标成舰空，或 HQ-10 排到了前面。
+// 覆盖：appendWeaponMounts 的单型 Loadout 垂发角色、missileMountOrder 的
+// 垂发优先/容量降序分支，以及混装逐型行保留。
+func TestMissileOrderPutsVLSFirstAndHQ10Last(t *testing.T) {
+	if config.G == nil {
+		config.G = config.NewDefaultGameSettings()
+	}
+	ship := &objUnit.BattleShip{
+		Uid: "ship", Name: "nanchang", CurHP: 1,
+		Weapon: objUnit.ShipWeapon{Missiles: []*objUnit.MissileLauncher{
+			{
+				Name: "CN/HT-1/64/055/A",
+				Loadout: []objUnit.MissileAmmo{
+					{BulletName: "CN/MSL/2025/HHQ-9C", Count: 128, Loaded: 111, AntiAircraft: true},
+				},
+				LoadedTotal: 111, AntiAircraft: true, ShotInterval: 1, ReloadTime: 15,
+			},
+			{
+				Name: "CN/HT-1/48/055/B",
+				Loadout: []objUnit.MissileAmmo{
+					{BulletName: "CN/MSL/2025/YJ-20", Count: 24, Loaded: 8, AntiShip: true},
+					{BulletName: "CN/MSL/2006/Yu-8", Count: 16, Loaded: 16, AntiSubmarine: true},
+					{BulletName: "CN/MSL/2025/HHQ-9C", Count: 16, Loaded: 16, AntiAircraft: true},
+				},
+				LoadedTotal: 40, AntiAircraft: true, AntiShip: true, AntiSubmarine: true,
+				ShotInterval: 1, ReloadTime: 20,
+			},
+			{
+				Name: "CN/HQ-10/24", BulletName: "CN/MSL/2013/HQ-10",
+				BulletCount: 24, AntiAircraft: true, PointDefense: true,
+				ShotInterval: 0.5, ReloadTime: 40,
+			},
+		}},
+	}
+	panel := New()
+	panel.buildWeaponSnapshot(panelTestState(ship), 100)
+
+	group := panel.weaponGroups[0]
+	if group.Type != objUnit.WeaponTypeMissile || group.MountCount != 3 {
+		t.Fatalf("missile group = %+v, want 3 mounts", group)
+	}
+	mounts := panel.weaponMounts[group.MountStart : group.MountStart+group.MountCount]
+	if mounts[0].role != missileRoleVLS || mounts[0].capacity != 128 || mounts[0].loadout != nil {
+		t.Fatalf("front VLS = %+v, want VLS 128 without loadout rows", mounts[0])
+	}
+	if mounts[1].role != missileRoleVLS || mounts[1].capacity != 56 || len(mounts[1].loadout) != 3 {
+		t.Fatalf("rear VLS = %+v, want VLS 56 with 3 loadout rows", mounts[1])
+	}
+	if mounts[2].role != missileRoleAntiAircraft || mounts[2].capacity != 24 {
+		t.Fatalf("HQ-10 = %+v, want AA 24 last", mounts[2])
+	}
+}
+
+// TestPointDefenseMountSortsAfterOtherMissiles 验证近防导弹即使后装配也排在普通导弹之后。
+// 场景：056 式两座鹰击-83 反舰箱 + 海红旗-10 近防箱，HQ-10 在 ships 配置里最后装配。
+// 预期：导弹行顺序为先两座反舰箱、后海红旗-10；失败意味着按用途排序会把 HQ-10 排到反舰弹前面。
+// 覆盖：weaponMountRow.pointDefense 标记、missileMountOrder 的近防后置分支。
+func TestPointDefenseMountSortsAfterOtherMissiles(t *testing.T) {
+	if config.G == nil {
+		config.G = config.NewDefaultGameSettings()
+	}
+	ship := &objUnit.BattleShip{
+		Uid: "ship", Name: "chaozhou", CurHP: 1,
+		Weapon: objUnit.ShipWeapon{Missiles: []*objUnit.MissileLauncher{
+			{
+				Name: "CN/YJ-83/2", BulletName: "CN/MSL/2004/YJ-83",
+				BulletCount: 2, AntiShip: true, PosPercent: 0.05,
+			},
+			{
+				Name: "CN/YJ-83/2", BulletName: "CN/MSL/2004/YJ-83",
+				BulletCount: 2, AntiShip: true, PosPercent: 0.02,
+			},
+			{
+				Name: "CN/HQ-10/8", BulletName: "CN/MSL/2013/HQ-10",
+				BulletCount: 8, AntiAircraft: true, PointDefense: true,
+				PosPercent: -0.43,
+			},
+		}},
+	}
+	panel := New()
+	panel.buildWeaponSnapshot(panelTestState(ship), 100)
+
+	group := panel.weaponGroups[0]
+	mounts := panel.weaponMounts[group.MountStart : group.MountStart+group.MountCount]
+	if len(mounts) != 3 {
+		t.Fatalf("missile mounts = %d, want 3", len(mounts))
+	}
+	for index := 0; index < 2; index++ {
+		if mounts[index].role != missileRoleAntiShip || mounts[index].pointDefense {
+			t.Fatalf("mount[%d] = %+v, want ordinary anti-ship mount", index, mounts[index])
+		}
+	}
+	if mounts[2].role != missileRoleAntiAircraft || !mounts[2].pointDefense ||
+		mounts[2].capacity != 8 {
+		t.Fatalf("HQ-10 = %+v, want point-defense mount last", mounts[2])
+	}
+}

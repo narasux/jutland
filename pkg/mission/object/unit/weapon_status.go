@@ -322,3 +322,46 @@ func (m *MissileLauncher) MountStatus(now int64) MissileMountStatus {
 	status.Progress = 1
 	return status
 }
+
+// TorpedoMountStatus 是单座鱼雷发射管的装填与待发鱼雷快照。
+// Rounds 为当前这轮装填里还能发射的鱼雷数；整轮装填期间为 0。
+type TorpedoMountStatus struct {
+	Ready    bool
+	Progress float64
+	Rounds   int
+	Capacity int
+}
+
+// MountStatus 返回单座鱼雷发射管在 now 时刻的装填与待发鱼雷数。
+// 同一轮内的发射间隔与整轮装填分开计时：前者不影响剩余待发雷数量。
+func (lc *TorpedoLauncher) MountStatus(now int64) TorpedoMountStatus {
+	status := TorpedoMountStatus{Capacity: max(0, lc.BulletCount)}
+	if lc.ReloadStartTick > 0 {
+		reload := reloadGate{
+			startAt:   lc.ReloadStartTick,
+			duration:  ReloadTicks(lc.reloadSeconds()),
+			tickClock: true,
+		}
+		if reload.remainingAt(now) > 0 {
+			status.Progress = reload.progressAt(now)
+			return status
+		}
+	}
+	if rounds := status.Capacity - lc.ShotCountBeforeReload; rounds > 0 {
+		status.Rounds = rounds
+	}
+	if lc.LatestFireTick > 0 && lc.ShotInterval > 0 {
+		interval := reloadGate{
+			startAt:   lc.LatestFireTick,
+			duration:  ReloadTicks(lc.ShotInterval),
+			tickClock: true,
+		}
+		if interval.remainingAt(now) > 0 {
+			status.Progress = interval.progressAt(now)
+			return status
+		}
+	}
+	status.Ready = status.Rounds > 0
+	status.Progress = 1
+	return status
+}

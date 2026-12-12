@@ -306,3 +306,37 @@ func TestTorpedoReloadStatusUsesCurrentRoundDuration(t *testing.T) {
 		t.Fatalf("slow round status = %+v, want progress 0.5 / remaining 20000", slow)
 	}
 }
+
+// TestTorpedoMountStatusTracksSalvoAndReload 验证鱼雷管逐发与整轮装填的余雷/就绪状态。
+// 场景：三联装鱼雷管在 1 秒发射间隔内已打 1 发；另一时刻进入 10 秒整轮装填；装填完成后。
+// 预期：间隔内 rounds=2、Ready=false；整轮装填 rounds=0、Progress=0.1、Ready=false；
+// 装填完成 rounds=3、Ready=true；失败意味着把发射间隔误当整轮装填，或余雷数不随装填清零。
+// 覆盖：MountStatus 的 LatestFireTick/ShotInterval、ReloadStartTick 和完成分支。
+func TestTorpedoMountStatusTracksSalvoAndReload(t *testing.T) {
+	oldSettings := config.G
+	config.G = config.NewDefaultGameSettings()
+	t.Cleanup(func() { config.G = oldSettings })
+
+	launcher := &TorpedoLauncher{
+		BulletCount: 3, ShotInterval: 1, ReloadTime: 10,
+		LatestFireTick: 90, ShotCountBeforeReload: 1,
+	}
+	status := launcher.MountStatus(100)
+	if status.Rounds != 2 || status.Ready {
+		t.Fatalf("salvo interval status = %+v, want 2 rounds not ready", status)
+	}
+
+	launcher = &TorpedoLauncher{
+		BulletCount: 3, ShotInterval: 1, ReloadTime: 10,
+		ReloadStartTick: 100, LatestFireTick: 100,
+	}
+	status = launcher.MountStatus(100 + ReloadTicks(1))
+	if status.Rounds != 0 || status.Ready || math.Abs(status.Progress-0.1) > 1e-9 {
+		t.Fatalf("reloading status = %+v, want 0 rounds / 0.1 progress", status)
+	}
+
+	status = launcher.MountStatus(100 + ReloadTicks(10))
+	if status.Rounds != 3 || !status.Ready {
+		t.Fatalf("reloaded status = %+v, want 3/3 ready", status)
+	}
+}

@@ -621,6 +621,10 @@ func (p *Panel) drawWeaponGroup(screen *ebiten.Image, index int) {
 		p.drawMissileMounts(screen, group, top+weaponGroupHeaderH)
 		return
 	}
+	if group.Type == objUnit.WeaponTypeTorpedo {
+		p.drawTorpedoMounts(screen, group, top+weaponGroupHeaderH)
+		return
+	}
 	if weaponGroupInline(group) {
 		p.drawInlineMainMounts(screen, group, top)
 		return
@@ -794,6 +798,45 @@ func (p *Panel) drawMissileMounts(screen *ebiten.Image, group weaponGroupRow, to
 	}
 }
 
+// drawTorpedoMounts 逐发射管绘制鱼雷行：舷别 + 鱼雷型号 + 待发/管数 + 装填灯。
+func (p *Panel) drawTorpedoMounts(screen *ebiten.Image, group weaponGroupRow, top float64) {
+	area := p.layout.Systems
+	fontSize := float64(theme.SizeCaption - 3)
+	y := top
+	for index := range group.MountCount {
+		mount := p.weaponMounts[group.MountStart+index]
+		rowY := y + float64(index)*weaponTorpedoRowH
+		p.drawWeaponLamp(screen, area.X+52, rowY+9, weaponLampSize, mount)
+		side := weaponSideLabel(mount.side)
+		p.drawText(screen, side, area.X+62, rowY+3, fontSize, theme.Body(), colorx.Silver)
+		nameX := area.X + 62 + textLayout.CalcTextWidth(side, fontSize, theme.Body()) + 6
+		count := fmt.Sprintf("%d/%d", mount.rounds, mount.capacity)
+		countFont := font.ForText(count, theme.Numeric())
+		countW := textLayout.CalcTextWidth(count, fontSize, countFont)
+		countX := area.X + area.W - 8
+		// 鱼雷行只有一行高，管数超过一个八联装单元时只显示数字，避免格子溢出。
+		showPips := mount.capacity > 0 && mount.capacity <= missilePipGroupSize
+		pipsW := 0.0
+		nameEndX := countX - countW - 6
+		if showPips {
+			pipsW = missilePipRowWidth(int(mount.capacity))
+			nameEndX = countX - countW - 8 - pipsW
+		}
+		p.drawText(
+			screen,
+			p.fitText(mount.name, nameEndX-nameX-6, fontSize, theme.Body()),
+			nameX, rowY+3, fontSize, theme.Body(), colorx.White,
+		)
+		if showPips {
+			drawMissilePips(
+				screen, countX-countW-8-pipsW, rowY+5,
+				mount.capacity, mount.rounds, int(mount.capacity),
+			)
+		}
+		p.drawText(screen, count, countX-countW, rowY+3, fontSize, countFont, colorx.Silver)
+	}
+}
+
 // drawMissilePips 绘制一座发射架的弹仓格子：每行 columns 格，每 8 格一组、
 // 两组之间空出一格。前 rounds 格填绿表示待发，其余填深灰表示空仓。
 func drawMissilePips(screen *ebiten.Image, x, y float64, capacity, rounds uint8, columns int) {
@@ -869,7 +912,7 @@ const (
 )
 
 // drawWeaponSwitch 绘制方块样式的启停开关（直角、非胶囊）。
-// horizontal 为 true 时是横向开关（全部武器），否则是纵向开关（武器分组）。
+// horizontal 为 true 时是横向开关（全部武器、航空出击），否则是纵向开关（武器分组）。
 // 开：滑块在右/上；关：滑块在左/下；混合态滑块居中。
 func (p *Panel) drawWeaponSwitch(
 	screen *ebiten.Image, area Rect, state toggleState, horizontal bool,
@@ -1059,7 +1102,7 @@ func (p *Panel) drawNavButton(
 	theme.DrawChevron(screen, area.X+area.W/2, area.Y+area.H/2, chevronSize, dir, theme.HandleArrow)
 }
 
-// drawAircraft 绘制单一表头、各机型数据、合计行和起飞总开关。
+// drawAircraft 绘制单一表头、各机型数据、合计行和出击总开关。
 func (p *Panel) drawAircraft(screen *ebiten.Image, ms *state.MissionState, ships []*objUnit.BattleShip) {
 	rows, total := aircraftRows(ms)
 	if len(rows) == 0 {
@@ -1082,7 +1125,7 @@ func (p *Panel) drawAircraft(screen *ebiten.Image, ms *state.MissionState, ships
 		colorx.White,
 	)
 	toggle := aircraftToggle(ships)
-	p.drawToggleDot(screen, p.aircraftToggleRect(), toggle)
+	p.drawWeaponSwitch(screen, p.aircraftToggleRect(), toggle, true)
 
 	tableY := p.systemsContentTop() + 42
 	rowH := aircraftRowH

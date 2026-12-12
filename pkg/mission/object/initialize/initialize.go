@@ -654,6 +654,9 @@ func initShipMap() {
 				s.Weapon.MaxToSubmergedRange = max(s.Weapon.MaxToSubmergedRange, r)
 				s.Weapon.HasAntiSubWeapon = true
 			}
+			if r := missile.MaxAntiSubmarineSurfaceRange(); r > 0 {
+				s.Weapon.MaxToCloseSurfaceRange = max(s.Weapon.MaxToCloseSurfaceRange, r)
+			}
 		}
 		mainGunRange := 0.0
 		for _, gun := range s.Weapon.MainGuns {

@@ -123,11 +123,11 @@ const (
 	missileRoleAntiAircraft missileRole = iota
 	// missileRoleAntiShip 反舰导弹（只打舰船）。
 	missileRoleAntiShip
-	// missileRoleAntiSubmarine 反潜导弹（只打潜艇）。
+	// missileRoleAntiSubmarine 反潜导弹（主要反潜，近程可应急对舰）。
 	missileRoleAntiSubmarine
 	// missileRoleMulti 多用途导弹（可打多种目标）。
 	missileRoleMulti
-	// missileRoleVLS 混装垂发：一仓多型，逐型弹药在明细行里分组展示。
+	// missileRoleVLS 垂发：按 loadout 装填的发射架（单型或多型），逐型弹药在明细行里分组展示。
 	missileRoleVLS
 )
 
@@ -141,6 +141,8 @@ type weaponMountRow struct {
 	key  string
 	side weaponMountSide
 	role missileRole
+	// pointDefense 是近防导弹发射架，面板排在所有其他导弹之后。
+	pointDefense bool
 	// steps 是 0-8 档装填进度，8 表示已装填完成。
 	steps    uint8
 	capacity uint8
@@ -211,11 +213,11 @@ func weaponProgressStepsOf(progress float64) uint8 {
 	return uint8(steps)
 }
 
-// gunMountSide 根据左右射界判断炮位可射舷别。
-// 一侧射界为空（Start == End）表示该炮只能射另一侧；两侧都有射界视为双舷。
-func gunMountSide(g *objUnit.Gun) weaponMountSide {
-	leftEmpty := g.LeftFiringArc.Start == g.LeftFiringArc.End
-	rightEmpty := g.RightFiringArc.Start == g.RightFiringArc.End
+// firingArcMountSide 根据左右射界判断炮位/发射管可射舷别。
+// 一侧射界为空（Start == End）表示该武器只能射另一侧；两侧都有射界视为双舷。
+func firingArcMountSide(left, right objUnit.FiringArc) weaponMountSide {
+	leftEmpty := left.Start == left.End
+	rightEmpty := right.Start == right.End
 	switch {
 	case leftEmpty && !rightEmpty:
 		return mountSideStarboard
@@ -224,6 +226,16 @@ func gunMountSide(g *objUnit.Gun) weaponMountSide {
 	default:
 		return mountSideBoth
 	}
+}
+
+// gunMountSide 根据左右射界判断炮位可射舷别。
+func gunMountSide(g *objUnit.Gun) weaponMountSide {
+	return firingArcMountSide(g.LeftFiringArc, g.RightFiringArc)
+}
+
+// torpedoMountSide 根据左右射界判断鱼雷发射管的舷别。
+func torpedoMountSide(lc *objUnit.TorpedoLauncher) weaponMountSide {
+	return firingArcMountSide(lc.LeftFiringArc, lc.RightFiringArc)
 }
 
 // mountSideRank 是分舷展示顺序：左舷、右舷、双舷。
@@ -238,8 +250,12 @@ func mountSideRank(side weaponMountSide) int {
 	}
 }
 
-// missileMountRole 根据可打击目标推导导弹发射装置用途。
+// missileMountRole 根据装填方式与可打击目标推导导弹发射装置用途。
+// 按 loadout 装填的发射架统一算垂发，不论单型还是多型。
 func missileMountRole(m *objUnit.MissileLauncher) missileRole {
+	if len(m.Loadout) > 0 {
+		return missileRoleVLS
+	}
 	return missileRoleOf(m.AntiAircraft, m.AntiShip, m.AntiSubmarine)
 }
 
@@ -258,11 +274,12 @@ func missileRoleOf(antiAircraft, antiShip, antiSubmarine bool) missileRole {
 }
 
 // weaponHasMountDetail 判断该武器类型是否展开明细。
-// 主炮/副炮/导弹逐炮位展开；防空炮数量太多，按型号聚合成一行一个型号。
+// 主炮/副炮/鱼雷/导弹逐炮位展开；防空炮数量太多，按型号聚合成一行一个型号。
 func weaponHasMountDetail(weaponType objUnit.WeaponType) bool {
 	switch weaponType {
 	case objUnit.WeaponTypeMainGun, objUnit.WeaponTypeSecondaryGun,
-		objUnit.WeaponTypeAntiAircraftGun, objUnit.WeaponTypeMissile:
+		objUnit.WeaponTypeAntiAircraftGun, objUnit.WeaponTypeTorpedo,
+		objUnit.WeaponTypeMissile:
 		return true
 	default:
 		return false
@@ -292,8 +309,8 @@ func fillWeaponMount(mount *weaponMountRow, ready bool, progress float64, disabl
 }
 
 // buildWeaponSnapshot 重建武器分区展示数据。
-// 单选时主炮/副炮/导弹逐炮位展开，防空炮、鱼雷、火箭炮与多选舰队保持汇总行。
-// 数据写入 Panel 上复用的切片，稳态下除导弹名查表外不产生额外分配。
+// 单选时主炮/副炮/鱼雷/导弹逐炮位展开，防空炮按型号聚合，火箭炮与多选舰队保持汇总行。
+// 数据写入 Panel 上复用的切片，稳态下除导弹/鱼雷名查表外不产生额外分配。
 func (p *Panel) buildWeaponSnapshot(ms *state.MissionState, now int64) {
 	p.weaponGroups = p.weaponGroups[:0]
 	p.weaponMounts = p.weaponMounts[:0]
@@ -358,21 +375,37 @@ func (p *Panel) appendWeaponMounts(
 		slices.SortFunc(mounts, weaponMountOrder)
 	case objUnit.WeaponTypeAntiAircraftGun:
 		p.appendAntiAircraftTypeRows(ship.Weapon.AntiAircraftGuns, now, groupDisabled, group)
+	case objUnit.WeaponTypeTorpedo:
+		for _, launcher := range ship.Weapon.Torpedoes {
+			status := launcher.MountStatus(now)
+			mount := weaponMountRow{
+				pos:      launcher.PosPercent,
+				side:     torpedoMountSide(launcher),
+				name:     objBullet.DisplayName(launcher.BulletName),
+				capacity: uint8(min(status.Capacity, 255)),
+				rounds:   uint8(min(status.Rounds, 255)),
+			}
+			fillWeaponMount(&mount, status.Ready, status.Progress, groupDisabled || launcher.Disable)
+			p.weaponMounts = append(p.weaponMounts, mount)
+		}
+		mounts := p.weaponMounts[group.MountStart:]
+		slices.SortFunc(mounts, weaponMountOrder)
 	case objUnit.WeaponTypeMissile:
 		for _, launcher := range ship.Weapon.Missiles {
 			status := launcher.MountStatus(now)
 			mount := weaponMountRow{
-				pos:      launcher.PosPercent,
-				role:     missileMountRole(launcher),
-				name:     objBullet.DisplayName(launcher.PrimaryBulletName()),
-				capacity: uint8(min(status.Capacity, 255)),
-				rounds:   uint8(min(status.RoundsLeft, 255)),
-				ammo:     uint16(min(status.Ammo, 65535)),
-				empty:    status.Empty,
+				pos:          launcher.PosPercent,
+				role:         missileMountRole(launcher),
+				pointDefense: launcher.PointDefense,
+				name:         objBullet.DisplayName(launcher.PrimaryBulletName()),
+				capacity:     uint8(min(status.Capacity, 255)),
+				rounds:       uint8(min(status.RoundsLeft, 255)),
+				ammo:         uint16(min(status.Ammo, 65535)),
+				empty:        status.Empty,
 			}
-			// 混装垂发只显示主弹种名会漏掉同仓的反潜/防空弹，按用途逐型分组展示。
+			// 多型混装再按用途逐型分组；单型垂发只保留一行（型号 + 总余弹），
+			// 避免把前面的 64 格写成「舰空」。
 			if len(launcher.Loadout) > 1 {
-				mount.role = missileRoleVLS
 				mount.loadout = make([]missileLoadoutRow, 0, len(launcher.Loadout))
 				for index := range launcher.Loadout {
 					ammo := &launcher.Loadout[index]
@@ -508,12 +541,30 @@ func weaponMountOrder(a, b weaponMountRow) int {
 	}
 }
 
-// missileMountOrder 按用途（舰空/反舰/反潜/多用途）再按艏→艉排序。
+// missileMountOrder 按 垂发 → 普通导弹 → 近防导弹 → 同用途弹仓从大到小 →
+// 艏→艉排序。垂发排在最前，海红旗-10 这类近防发射架落在最后。
 func missileMountOrder(a, b weaponMountRow) int {
+	if a.pointDefense != b.pointDefense {
+		if a.pointDefense {
+			return 1
+		}
+		return -1
+	}
+	aVLS, bVLS := a.role == missileRoleVLS, b.role == missileRoleVLS
+	if aVLS != bVLS {
+		if aVLS {
+			return -1
+		}
+		return 1
+	}
 	if role := int(a.role) - int(b.role); role != 0 {
 		return role
 	}
 	switch {
+	case a.capacity > b.capacity:
+		return -1
+	case a.capacity < b.capacity:
+		return 1
 	case a.pos > b.pos:
 		return -1
 	case a.pos < b.pos:

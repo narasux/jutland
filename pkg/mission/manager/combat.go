@@ -319,6 +319,28 @@ func (m *MissionManager) shipFireTargets(ship *objUnit.BattleShip) objUnit.FireT
 		)
 	}
 
+	// 近程应急对舰：反舰弹全部打完后，反潜弹才补刀。目标限制在水面舰、
+	// 反潜弹半射程内，避免把反潜弹浪费在远处目标上。
+	var closeSurface *objUnit.BattleShip
+	if closeRange := ship.Weapon.MaxToCloseSurfaceRange; closeRange > 0 {
+		closeDistance := math.MaxFloat64
+		m.combatBuckets.eachShip(
+			ship.CurPos.RX, ship.CurPos.RY, closeRange,
+			func(enemy *objUnit.BattleShip) bool {
+				if ship.BelongPlayer == enemy.BelongPlayer || enemy.Submerged() ||
+					enemy.Type == objUnit.ShipTypeSubmarine ||
+					!m.state.CanSeeShip(ship.BelongPlayer, enemy) {
+					return false
+				}
+				distance := ship.CurPos.Distance(enemy.CurPos)
+				if distance <= closeRange && distance < closeDistance {
+					closeSurface, closeDistance = enemy, distance
+				}
+				return false
+			},
+		)
+	}
+
 	// 反潜接触独立搜索：舰船按命令集火水面舰（或主扫描没选中潜艇）时，
 	// 反潜武器仍要能打最近的水下目标，否则舰炮一开火深弹架就整个闲置。
 	if antiSubmarine == nil && ship.Weapon.MaxToSubmergedRange > 0 {
@@ -385,6 +407,9 @@ func (m *MissionManager) shipFireTargets(ship *objUnit.BattleShip) objUnit.FireT
 	}
 	if antiSubmarine != nil {
 		targets.AntiSubmarine = antiSubmarine
+	}
+	if closeSurface != nil {
+		targets.CloseSurface = closeSurface
 	}
 	// 导弹逐座分配目标：按距离从近到远，本拍最多认领 "已装填发射架数量" 架。
 	// 认领过的飞机后续舰不会再分到；没有剩余目标时宁可让发射架空等，也不浪费导弹。
@@ -1250,7 +1275,7 @@ func (m *MissionManager) updateShotBullets() {
 		if booster := bt.TakeJettisonedBooster(); booster != nil {
 			m.state.Arena.Boosters = append(m.state.Arena.Boosters, booster)
 		}
-		// 反潜导弹的助推段分离后，前段鱼雷入水，按普通反潜鱼雷继续追踪目标。
+		// 反潜导弹飞到目标附近后，前段鱼雷入水，按普通反潜鱼雷继续追踪目标。
 		if bt.SplashdownTerminalTorpedo() {
 			m.spawnTorpedoEntrySplash(bt)
 		}
@@ -1798,7 +1823,7 @@ const (
 	// 导弹燃料耗尽 / 脱靶落水：弹体大，水花要明显大于普通炮弹
 	missileSplashCells = 0.9
 	missileSplashLife  = 50
-	// ASROC 弹体入水：助推段分离后鱼雷入水、近距离未分离直接命中潜艇，
+	// ASROC 弹体入水：飞到目标附近鱼雷入水、近距离未分离直接命中潜艇，
 	// 海面水花都要比普通脱靶导弹更大
 	asrocSplashCells = 1.1
 	asrocSplashLife  = 55

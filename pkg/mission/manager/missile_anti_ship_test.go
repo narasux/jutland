@@ -87,3 +87,70 @@ func TestShipFireTargetsLeavesLauncherIdleWhenTargetCapped(t *testing.T) {
 		require.Equal(t, "e1", target.ID())
 	}
 }
+
+// TestShipFireTargetsFindsCloseSurfaceFallback 验证近程应急对舰只锁定半射程内的水面舰。
+// 场景：一艘带 ASW+ASM 混装发射架的测试舰，应急对舰距离 10 格；近处水面舰在 6 格，
+// 远处水面舰在 20 格，潜艇在 5 格；另有一组只有远处水面舰和潜艇的对照。
+// 预期：CloseSurface 指向 6 格外的水面舰；20 格外和潜艇都不选；没有近程水面舰时为空。
+// 覆盖：shipFireTargets 的近程对舰扫描、距离门槛、潜艇排除。
+func TestShipFireTargetsFindsCloseSurfaceFallback(t *testing.T) {
+	newShooter := func() *objUnit.BattleShip {
+		shooter := &objUnit.BattleShip{
+			Uid: "s1", CurHP: 1000, CurPos: objPos.NewR(10, 10),
+			BelongPlayer: faction.HumanAlpha,
+		}
+		shooter.Weapon.MaxToShipRange = 100
+		shooter.Weapon.MaxToSubmergedRange = 20
+		shooter.Weapon.MaxToCloseSurfaceRange = 10
+		shooter.Weapon.Missiles = []*objUnit.MissileLauncher{{
+			Name: "test-close-surface", Range: 20, AntiShip: true, AntiSubmarine: true,
+			Loadout: []objUnit.MissileAmmo{
+				{
+					BulletName: "test-close-asw", Count: 16, Loaded: 16,
+					Range: 20, AntiSubmarine: true,
+				},
+				{
+					BulletName: "test-close-as", Count: 24, Loaded: 0,
+					Range: 100, AntiShip: true,
+				},
+			},
+			LoadedTotal: 16,
+		}}
+		return shooter
+	}
+	near := &objUnit.BattleShip{
+		Uid: "near", CurHP: 3000, CurPos: objPos.NewR(10, 16), BelongPlayer: faction.ComputerAlpha,
+	}
+	far := &objUnit.BattleShip{
+		Uid: "far", CurHP: 3000, CurPos: objPos.NewR(10, 30), BelongPlayer: faction.ComputerAlpha,
+	}
+	sub := &objUnit.BattleShip{
+		Uid: "sub", Type: objUnit.ShipTypeSubmarine, CurHP: 3000,
+		CurPos: objPos.NewR(10, 15), BelongPlayer: faction.ComputerAlpha,
+	}
+
+	shooter := newShooter()
+	m := &MissionManager{state: &state.MissionState{
+		Arena: state.MissionArenaState{
+			Ships: map[string]*objUnit.BattleShip{
+				shooter.Uid: shooter, near.Uid: near, far.Uid: far, sub.Uid: sub,
+			},
+		},
+	}}
+	m.rebuildCombatBuckets()
+	targets := m.shipFireTargets(shooter)
+	require.NotNil(t, targets.CloseSurface)
+	require.Equal(t, "near", targets.CloseSurface.ID())
+
+	farOnly := newShooter()
+	m = &MissionManager{state: &state.MissionState{
+		Arena: state.MissionArenaState{
+			Ships: map[string]*objUnit.BattleShip{
+				farOnly.Uid: farOnly, far.Uid: far, sub.Uid: sub,
+			},
+		},
+	}}
+	m.rebuildCombatBuckets()
+	targets = m.shipFireTargets(farOnly)
+	require.Nil(t, targets.CloseSurface)
+}

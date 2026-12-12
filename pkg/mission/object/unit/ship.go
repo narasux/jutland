@@ -405,6 +405,8 @@ type FireTargets struct {
 	AntiShipTargets []Hurtable
 	// AntiSubmarine 本舰反潜导弹的目标（下潜/水面潜艇）
 	AntiSubmarine Hurtable
+	// CloseSurface 近程应急对舰目标：反舰弹全部打完时，用反潜弹补刀的水面舰
+	CloseSurface Hurtable
 	// AntiTorpedo 反鱼雷目标（来袭航迹会穿过本舰的鱼雷）
 	AntiTorpedo Hurtable
 }
@@ -590,51 +592,66 @@ func (s *BattleShip) FireAt(targets FireTargets) (shotBullets []*objBullet.Bulle
 			shotBullets = append(shotBullets, gun.Fire(s, antiAircraftTarget)...)
 		}
 	}
-	// 反潜导弹单独打潜艇；ASROC 末端是入水鱼雷，不参与上面的对空目标分配。
-	if !gunsBlocked && targets.AntiSubmarine != nil {
-		for _, missile := range s.Weapon.Missiles {
-			if !missile.AntiSubmarine || missile.Disable || !missile.Reloaded() {
-				continue
-			}
-			fired := missile.Fire(s, targets.AntiSubmarine)
-			if len(fired) > 0 {
-				shotBullets = append(shotBullets, fired...)
-			}
-		}
-	}
-	// 导弹按 manager 本拍分配好的目标逐座发射：共用同一个最近目标会让多座
-	// 发射架同时追一架飞机，目标被第一发击落后其余导弹全部浪费。
+	// 导弹逐座发射，每座每拍最多一发：混装垂发按 loadout 顺序决定目标优先级
+	// （055 后部：反潜 → 反舰 → 防空），前部纯防空垂发仍然先打飞机。
+	// 高优先级目标不可打时再尝试下一类；否则同一座发射架会被防空目标占住发射通道，
+	// 混装垂发里的反舰弹永远轮不到。
 	if !gunsBlocked {
-		targetIdx := 0
+		aaTargetIdx, shipTargetIdx := 0, 0
+		closeSurfaceFired := false
+		var roles [4]missileTargetRole
 		for _, missile := range s.Weapon.Missiles {
-			if targetIdx >= len(targets.MissileTargets) {
-				break
-			}
-			if missile.Disable || !missile.Reloaded() || !missile.HasLoadedAntiAircraft() {
+			if missile.Disable || !missile.Reloaded() {
 				continue
 			}
-			fired := missile.Fire(s, targets.MissileTargets[targetIdx])
-			if len(fired) > 0 {
+			roleCount := missile.fireRoles(&roles)
+			for i := 0; i < roleCount; i++ {
+				var target Hurtable
+				switch roles[i] {
+				case missileTargetRoleAntiSubmarine:
+					if targets.AntiSubmarine == nil || !missile.HasLoadedAntiSubmarine() {
+						continue
+					}
+					target = targets.AntiSubmarine
+				case missileTargetRoleAntiShip:
+					if shipTargetIdx >= len(targets.AntiShipTargets) || !missile.HasLoadedAntiShip() {
+						continue
+					}
+					target = targets.AntiShipTargets[shipTargetIdx]
+				case missileTargetRoleAntiShipFallback:
+					// 反潜弹只在反舰弹全部打完、没有潜艇在反潜射程内、且仍保留
+					// 一半反潜弹时，才用于近程水面舰补刀；每拍最多补一发。
+					if closeSurfaceFired || targets.CloseSurface == nil ||
+						targets.AntiSubmarine != nil ||
+						!missile.CanUseAntiSubmarineAgainstSurface() {
+						continue
+					}
+					target = targets.CloseSurface
+				case missileTargetRoleAntiAircraft:
+					if aaTargetIdx >= len(targets.MissileTargets) || !missile.HasLoadedAntiAircraft() {
+						continue
+					}
+					target = targets.MissileTargets[aaTargetIdx]
+				}
+				var fired []*objBullet.Bullet
+				if roles[i] == missileTargetRoleAntiShipFallback {
+					fired = missile.FireAntiShipFallback(s, target)
+				} else {
+					fired = missile.Fire(s, target)
+				}
+				if len(fired) == 0 {
+					continue
+				}
 				shotBullets = append(shotBullets, fired...)
-				targetIdx++
-			}
-		}
-	}
-	// 反舰导弹单独逐座分配目标：防空导弹与反舰导弹互不占用名额，
-	// 同一敌舰同时最多被两发反舰导弹瞄准，避免整艘舰的弹药全砸一个目标。
-	if !gunsBlocked {
-		shipTargetIdx := 0
-		for _, missile := range s.Weapon.Missiles {
-			if shipTargetIdx >= len(targets.AntiShipTargets) {
+				switch roles[i] {
+				case missileTargetRoleAntiShip:
+					shipTargetIdx++
+				case missileTargetRoleAntiShipFallback:
+					closeSurfaceFired = true
+				case missileTargetRoleAntiAircraft:
+					aaTargetIdx++
+				}
 				break
-			}
-			if missile.Disable || !missile.Reloaded() || !missile.HasLoadedAntiShip() {
-				continue
-			}
-			fired := missile.Fire(s, targets.AntiShipTargets[shipTargetIdx])
-			if len(fired) > 0 {
-				shotBullets = append(shotBullets, fired...)
-				shipTargetIdx++
 			}
 		}
 	}

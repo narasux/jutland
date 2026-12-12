@@ -47,7 +47,8 @@ type MissileLauncher struct {
 	BulletName string `json:"bulletName"`
 	// 单型发射架的待发弹数（多联装/弹仓容量）；配置 loadout 时忽略
 	BulletCount int `json:"bulletCount"`
-	// 多型混装弹药列表；非空时按列表逐型计弹，弹仓容量为各型 count 之和
+	// 多型混装弹药列表；非空时按列表逐型计弹，弹仓容量为各型 count 之和。
+	// 列表顺序同时是同一拍的目标优先级：排在前面的弹种先打对应目标。
 	Loadout []MissileAmmo `json:"loadout"`
 	// 同一弹仓内相邻两发的发射间隔（单位: s）
 	ShotInterval float64 `json:"shotInterval"`
@@ -66,6 +67,8 @@ type MissileLauncher struct {
 	AntiAircraft bool `json:"antiAircraft"`
 	// 能否反潜（ASROC 这类反潜导弹）
 	AntiSubmarine bool `json:"antiSubmarine"`
+	// 近防导弹发射架：仅影响单位面板排序，排在所有其他导弹之后
+	PointDefense bool `json:"pointDefense"`
 	// 造价
 	FundsCost int64 `json:"fundsCost"`
 	// 相对位置
@@ -102,6 +105,10 @@ const (
 	maxMissileOffBoresight = 120.0
 	// closeMissileLaunchRangeRatio 大离轴角的应急发射距离比例。
 	closeMissileLaunchRangeRatio = 0.5
+	// aswSurfaceFallbackRangeRatio 反潜弹应急对舰的最远距离占该弹射程的比例。
+	aswSurfaceFallbackRangeRatio = 0.5
+	// aswSurfaceFallbackReserveRatio 反潜弹应急对舰前必须保留给反潜的弹量比例。
+	aswSurfaceFallbackReserveRatio = 0.5
 )
 
 // ammoMatchesType 该型弹药是否可攻击该目标类型。
@@ -110,6 +117,137 @@ func ammoMatchesType(ammo *MissileAmmo, objType object.Type) bool {
 		return true
 	}
 	return (ammo.AntiShip || ammo.AntiSubmarine) && objType == object.TypeShip
+}
+
+// missileTargetRole 混装发射架可攻击的目标类别，按 loadout 顺序决定同一拍内的发射优先级。
+type missileTargetRole uint8
+
+const (
+	// missileTargetRoleAntiSubmarine 反潜
+	missileTargetRoleAntiSubmarine missileTargetRole = iota
+	// missileTargetRoleAntiShip 反舰
+	missileTargetRoleAntiShip
+	// missileTargetRoleAntiAircraft 防空
+	missileTargetRoleAntiAircraft
+	// missileTargetRoleAntiShipFallback 反潜弹近程应急对舰；排在反舰之后，不是常规优先级
+	missileTargetRoleAntiShipFallback
+)
+
+// fireRoles 按 loadout 顺序填充同一拍的目标优先级，返回有效个数。
+// 同一类别只保留第一次出现；没有 loadout 的单型发射架按 反潜 → 反舰 → 防空 排列。
+// 同时装有反舰弹和反潜弹时，在反舰之后插入“反潜弹应急对舰”角色：它只在反舰弹
+// 全部打完、无潜艇接触且仍保留一半反潜弹时生效，不会被当成优先反舰手段。
+func (m *MissileLauncher) fireRoles(roles *[4]missileTargetRole) int {
+	count := 0
+	if len(m.Loadout) == 0 {
+		if m.AntiSubmarine {
+			count = appendMissileRole(roles, count, missileTargetRoleAntiSubmarine)
+		}
+		if m.AntiShip {
+			count = appendMissileRole(roles, count, missileTargetRoleAntiShip)
+		}
+		if m.AntiAircraft {
+			count = appendMissileRole(roles, count, missileTargetRoleAntiAircraft)
+		}
+	} else {
+		for i := range m.Loadout {
+			ammo := &m.Loadout[i]
+			if ammo.AntiSubmarine {
+				count = appendMissileRole(roles, count, missileTargetRoleAntiSubmarine)
+			}
+			if ammo.AntiShip {
+				count = appendMissileRole(roles, count, missileTargetRoleAntiShip)
+			}
+			if ammo.AntiAircraft {
+				count = appendMissileRole(roles, count, missileTargetRoleAntiAircraft)
+			}
+		}
+	}
+	if m.AntiShip && m.AntiSubmarine {
+		count = insertMissileRoleAfter(
+			roles, count, missileTargetRoleAntiShip, missileTargetRoleAntiShipFallback,
+		)
+	}
+	return count
+}
+
+// appendMissileRole 把目标类别追加到优先级数组，重复类别不重复添加。
+func appendMissileRole(roles *[4]missileTargetRole, count int, role missileTargetRole) int {
+	for i := 0; i < count; i++ {
+		if roles[i] == role {
+			return count
+		}
+	}
+	if count >= len(roles) {
+		return count
+	}
+	roles[count] = role
+	return count + 1
+}
+
+// insertMissileRoleAfter 把目标类别插到 after 之后；after 不存在时追加到末尾。
+func insertMissileRoleAfter(
+	roles *[4]missileTargetRole, count int, after, role missileTargetRole,
+) int {
+	if count >= len(roles) {
+		return count
+	}
+	insertAt := count
+	for i := 0; i < count; i++ {
+		if roles[i] == after {
+			insertAt = i + 1
+			break
+		}
+	}
+	copy(roles[insertAt+1:count+1], roles[insertAt:count])
+	roles[insertAt] = role
+	return count + 1
+}
+
+// MaxAntiSubmarineSurfaceRange 返回反潜弹可用于近程应急对舰的最大距离。
+// 只有同时装有反舰弹和反潜弹的混装发射架才有这个能力；0 表示不支持。
+func (m *MissileLauncher) MaxAntiSubmarineSurfaceRange() float64 {
+	if len(m.Loadout) == 0 || !m.AntiShip || !m.AntiSubmarine {
+		return 0
+	}
+	return m.MaxAntiSubmarineRange() * aswSurfaceFallbackRangeRatio
+}
+
+// AntiShipAmmoExhausted 返回反舰弹是否已全部打完（含备用弹）。
+// 没有反舰弹的发射架返回 false；调用方应先确认它同时具备反舰和反潜能力。
+func (m *MissileLauncher) AntiShipAmmoExhausted() bool {
+	found := false
+	for i := range m.Loadout {
+		ammo := &m.Loadout[i]
+		if !ammo.AntiShip {
+			continue
+		}
+		found = true
+		if ammo.Loaded+ammo.Spare > 0 {
+			return false
+		}
+	}
+	return found
+}
+
+// CanUseAntiSubmarineAgainstSurface 判断当前是否还能抽出一发反潜弹用于近程对舰。
+// 只有反舰弹全部打完后才会启用；反潜弹还必须仍高于保留线（默认一半）。
+func (m *MissileLauncher) CanUseAntiSubmarineAgainstSurface() bool {
+	return m.MaxAntiSubmarineSurfaceRange() > 0 &&
+		m.AntiShipAmmoExhausted() &&
+		m.pickAntiSubmarineFallbackAmmo() != nil
+}
+
+// pickAntiSubmarineFallbackAmmo 返回可用于应急对舰的反潜弹；低于保留线时返回 nil。
+func (m *MissileLauncher) pickAntiSubmarineFallbackAmmo() *MissileAmmo {
+	for i := range m.Loadout {
+		ammo := &m.Loadout[i]
+		if ammo.AntiSubmarine &&
+			float64(ammo.Loaded) > float64(ammo.Count)*aswSurfaceFallbackReserveRatio {
+			return ammo
+		}
+	}
+	return nil
 }
 
 // IsAvailableAntiType 是否能反制该类型
@@ -278,6 +416,11 @@ func (m *MissileLauncher) HasLoadedAntiAircraft() bool {
 	return m.AntiAircraft && m.hasLoadedAmmo(func(ammo *MissileAmmo) bool { return ammo.AntiAircraft })
 }
 
+// HasLoadedAntiSubmarine 返回弹仓内是否还有待发的反潜弹。
+func (m *MissileLauncher) HasLoadedAntiSubmarine() bool {
+	return m.AntiSubmarine && m.hasLoadedAmmo(func(ammo *MissileAmmo) bool { return ammo.AntiSubmarine })
+}
+
 // InShotRange 是否在射程 / 射界内。
 // 注意：导弹发射不再直接用它判定，因为目标在射界外时可以先夹到最近射界边缘发射；
 // 该函数保留给需要严格“正对射界”的调用方 / 测试。
@@ -337,17 +480,7 @@ func (m *MissileLauncher) Fire(shooter Attacker, enemy Hurtable) []*objBullet.Bu
 		if ammo == nil {
 			return nil
 		}
-		bullets := m.launch(shooter, enemy, ammo.BulletName, ammo.Range, ammo.BulletSpeed)
-		if len(bullets) == 0 {
-			return nil
-		}
-		ammo.Loaded--
-		m.LoadedTotal--
-		m.markFired()
-		if m.LoadedTotal <= 0 {
-			m.startReload()
-		}
-		return bullets
+		return m.fireAmmo(shooter, enemy, ammo)
 	}
 	if !m.IsAvailableAntiType(enemy.ObjType()) {
 		return nil
@@ -369,6 +502,48 @@ func (m *MissileLauncher) Fire(shooter Attacker, enemy Hurtable) []*objBullet.Bu
 	m.ShotCountBeforeReload++
 	m.markFired()
 	if m.ShotCountBeforeReload >= m.magazineSize() {
+		m.startReload()
+	}
+	return bullets
+}
+
+// FireAntiShipFallback 用反潜弹近程应急攻击水面舰。
+// 与 Fire 的区别是允许反潜弹打非潜艇目标；只由 FireAt 在反舰弹全部打完、
+// 无潜艇接触且反潜弹仍高于保留线时调用。
+func (m *MissileLauncher) FireAntiShipFallback(shooter Attacker, enemy Hurtable) []*objBullet.Bullet {
+	if m.Disable || !m.Reloaded() {
+		return nil
+	}
+	target, ok := enemy.(*BattleShip)
+	if !ok || target.Submerged() || target.Type == ShipTypeSubmarine {
+		return nil
+	}
+	if !m.AntiShipAmmoExhausted() {
+		return nil
+	}
+	ammo := m.pickAntiSubmarineFallbackAmmo()
+	if ammo == nil {
+		return nil
+	}
+	sState, eState := shooter.MovementState(), enemy.MovementState()
+	if sState.CurPos.Distance(eState.CurPos) > ammo.Range*aswSurfaceFallbackRangeRatio {
+		return nil
+	}
+	return m.fireAmmo(shooter, enemy, ammo)
+}
+
+// fireAmmo 按指定弹种发射并扣减待发弹；弹仓打空后进入装填。
+func (m *MissileLauncher) fireAmmo(
+	shooter Attacker, enemy Hurtable, ammo *MissileAmmo,
+) []*objBullet.Bullet {
+	bullets := m.launch(shooter, enemy, ammo.BulletName, ammo.Range, ammo.BulletSpeed)
+	if len(bullets) == 0 {
+		return nil
+	}
+	ammo.Loaded--
+	m.LoadedTotal--
+	m.markFired()
+	if m.LoadedTotal <= 0 {
 		m.startReload()
 	}
 	return bullets

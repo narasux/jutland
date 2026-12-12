@@ -107,6 +107,11 @@ func TestCaptureUnitPanelScenarios(t *testing.T) {
 			state:  captureState([]*objUnit.BattleShip{captureMissileCruiser()}),
 		},
 		{
+			name:   "1920-nanchang",
+			screen: layout.ScreenLayout{Width: 1920, Height: 1080},
+			state:  captureState([]*objUnit.BattleShip{captureNanchang()}),
+		},
+		{
 			name:   "1920-multi",
 			screen: layout.ScreenLayout{Width: 1920, Height: 1080},
 			state:  captureState([]*objUnit.BattleShip{captureBattleship(), captureCarrier()}),
@@ -159,6 +164,7 @@ func TestDrawWeaponPanelOffscreen(t *testing.T) {
 	cases := []*state.MissionState{
 		captureState([]*objUnit.BattleShip{captureBattleship()}),
 		captureState([]*objUnit.BattleShip{captureMissileCruiser()}),
+		captureState([]*objUnit.BattleShip{captureNanchang()}),
 		captureState([]*objUnit.BattleShip{captureBattleship(), captureCarrier()}),
 	}
 	for _, missionState := range cases {
@@ -293,6 +299,59 @@ func captureMissileCruiser() *objUnit.BattleShip {
 				launcher("US/Mk10/2/RIM-2D", "US/MSL/1962/RIM-2D", 2, true, false, 560),
 				launcher("US/Mk12/2/RIM-8G", "US/MSL/1959/RIM-8G", 2, true, false, 0),
 				launcher("US/Mk16/8/ASROC", "US/MSL/1961/ASROC", 8, false, true, 500),
+			},
+		},
+	}
+}
+
+func captureNanchang() *objUnit.BattleShip {
+	empty := objUnit.FiringArc{}
+	return &objUnit.BattleShip{
+		Uid: "nanchang", Name: "nanchang", Type: objUnit.ShipTypeDestroyer,
+		TotalHP: 13_000, CurHP: 12_000, MaxSpeed: 0.08, CurSpeed: 0.04,
+		CurRotation: 90, CurPos: objPos.NewR(32, 34),
+		Weapon: objUnit.ShipWeapon{
+			MainGuns:         []*objUnit.Gun{{PosPercent: 0.66, ReloadTime: 4}},
+			AntiAircraftGuns: []*objUnit.Gun{{PosPercent: 0.36, ReloadTime: 2}},
+			Torpedoes: []*objUnit.TorpedoLauncher{
+				{
+					BulletName: "CN/TB/324/2005/Yu7", BulletCount: 3,
+					ShotInterval: 1, ReloadTime: 25, PosPercent: -0.46,
+					LeftFiringArc:  objUnit.FiringArc{Start: 360, End: 360},
+					RightFiringArc: objUnit.FiringArc{Start: 10, End: 170},
+					LatestFireTick: 590, ShotCountBeforeReload: 1,
+				},
+				{
+					BulletName: "CN/TB/324/2005/Yu7", BulletCount: 3,
+					ShotInterval: 1, ReloadTime: 25, PosPercent: -0.46,
+					LeftFiringArc:  objUnit.FiringArc{Start: 190, End: 350},
+					RightFiringArc: empty,
+				},
+			},
+			Missiles: []*objUnit.MissileLauncher{
+				{
+					Name: "CN/HT-1/64/055/A", PosPercent: 0.52,
+					Loadout: []objUnit.MissileAmmo{
+						{BulletName: "CN/MSL/2025/HHQ-9C", Count: 128, Loaded: 111, AntiAircraft: true},
+					},
+					LoadedTotal: 111, AntiAircraft: true, ShotInterval: 1, ReloadTime: 15,
+				},
+				{
+					Name: "CN/HT-1/48/055/B", PosPercent: -0.38,
+					Loadout: []objUnit.MissileAmmo{
+						{BulletName: "CN/MSL/2006/Yu-8", Count: 16, Loaded: 16, AntiSubmarine: true},
+						{BulletName: "CN/MSL/2025/YJ-20", Count: 24, Loaded: 8, AntiShip: true},
+						{BulletName: "CN/MSL/2025/HHQ-9C", Count: 16, Loaded: 16, AntiAircraft: true},
+					},
+					LoadedTotal: 40, AntiAircraft: true, AntiShip: true, AntiSubmarine: true,
+					ShotInterval: 1, ReloadTime: 20,
+				},
+				{
+					Name: "CN/HQ-10/24", PosPercent: -0.65,
+					BulletName: "CN/MSL/2013/HQ-10", BulletCount: 24,
+					AntiAircraft: true, PointDefense: true,
+					ShotInterval: 0.5, ReloadTime: 40,
+				},
 			},
 		},
 	}

@@ -217,3 +217,373 @@ func TestDualRoleMissileLauncherFiresAntiShipRound(t *testing.T) {
 	require.Equal(t, 2, launcher.Loadout[0].Loaded, "防空弹不应被消耗")
 	require.Equal(t, 1, launcher.Loadout[1].Loaded)
 }
+
+// newOrderTestLauncher 造一座按 反潜 → 反舰 → 防空 装填的混装发射架。
+// 三型各 2 发、射界全向，供 loadout 顺序测试复用。
+func newOrderTestLauncher() *MissileLauncher {
+	return &MissileLauncher{
+		Name: "test-order",
+		Loadout: []MissileAmmo{
+			{
+				BulletName: "test-order-asw", Count: 2, Range: 20, BulletSpeed: 0.3,
+				AntiSubmarine: true, Loaded: 2,
+			},
+			{
+				BulletName: "test-order-as", Count: 2, Range: 30, BulletSpeed: 0.3,
+				AntiShip: true, Loaded: 2,
+			},
+			{
+				BulletName: "test-order-aa", Count: 2, Range: 20, BulletSpeed: 0.3,
+				AntiAircraft: true, Loaded: 2,
+			},
+		},
+		LoadedTotal: 6, Range: 30, AntiSubmarine: true, AntiShip: true, AntiAircraft: true,
+		ReloadTime: 1, LaunchRangeRatio: 0.9,
+		LeftFiringArc: FiringArc{Start: 0, End: 360}, RightFiringArc: FiringArc{Start: 0, End: 360},
+	}
+}
+
+// newOrderTestShooter 造一艘只带指定导弹发射架的测试舰。
+func newOrderTestShooter(launcher *MissileLauncher) *BattleShip {
+	shooter := &BattleShip{
+		Uid: "order-shooter", Type: ShipTypeDestroyer, CurHP: 100,
+		CurPos: objPos.NewR(10, 10), CurRotation: 90, BelongPlayer: faction.HumanAlpha,
+		Length: 100, Width: 10,
+	}
+	shooter.Weapon.Missiles = []*MissileLauncher{launcher}
+	return shooter
+}
+
+// TestMixedLauncherFiresInLoadoutOrder 验证混装发射架按 loadout 顺序决定同拍目标优先级。
+// 场景：发射架按 反潜 → 反舰 → 防空 装填，同拍同时存在潜艇、敌舰与敌机；
+// 旧实现按 反潜 → 防空 → 反舰 的固定循环，后部垂发的防空弹会先占掉发射通道，反舰弹被推迟。
+// 预期：有潜艇时先打鱼-8；没有潜艇但有敌舰时打鹰击-20；只剩敌机时才打海红旗-9C。
+// 覆盖：三个子场景分别构造 潜艇+敌舰+敌机 / 敌舰+敌机 / 敌机，断言首发弹名与三种弹的剩余量。
+func TestMixedLauncherFiresInLoadoutOrder(t *testing.T) {
+	oldSettings := config.G
+	config.G = config.NewDefaultGameSettings()
+	oldTick := SimTick()
+	t.Cleanup(func() {
+		config.G = oldSettings
+		SetSimTick(oldTick)
+	})
+	registerLoadoutBullet(t, "test-order-asw", true)
+	registerLoadoutBullet(t, "test-order-as", false)
+	registerLoadoutBullet(t, "test-order-aa", false)
+
+	plane := &Plane{
+		Uid: "order-plane", CurPos: objPos.NewR(12, 10),
+		BelongPlayer: faction.ComputerAlpha, CurHP: 100,
+	}
+	enemy := &BattleShip{
+		Uid: "order-enemy", Type: ShipTypeDestroyer, CurHP: 100,
+		CurPos: objPos.NewR(15, 10), CurRotation: 90, BelongPlayer: faction.ComputerAlpha,
+		Length: 100, Width: 10,
+	}
+	sub := &BattleShip{
+		Uid: "order-sub", Type: ShipTypeSubmarine, CurHP: 100,
+		CurPos: objPos.NewR(11, 10), CurRotation: 90, BelongPlayer: faction.ComputerAlpha,
+		Length: 100, Width: 10,
+	}
+	sub.Submarine.DiveState = DiveStateSubmerged
+
+	allTargets := FireTargets{
+		AntiSubmarine: sub, AntiShipTargets: []Hurtable{enemy}, MissileTargets: []Hurtable{plane},
+	}
+	surfaceTargets := FireTargets{
+		AntiShipTargets: []Hurtable{enemy}, MissileTargets: []Hurtable{plane},
+	}
+	airTargets := FireTargets{MissileTargets: []Hurtable{plane}}
+
+	tests := []struct {
+		name       string
+		targets    FireTargets
+		wantBullet string
+		wantLoaded [3]int
+	}{
+		{
+			name: "有潜艇时先反潜", targets: allTargets,
+			wantBullet: "test-order-asw", wantLoaded: [3]int{1, 2, 2},
+		},
+		{
+			name: "无潜艇时反舰优先于防空", targets: surfaceTargets,
+			wantBullet: "test-order-as", wantLoaded: [3]int{2, 1, 2},
+		},
+		{
+			name: "只剩敌机时打防空弹", targets: airTargets,
+			wantBullet: "test-order-aa", wantLoaded: [3]int{2, 2, 1},
+		},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			launcher := newOrderTestLauncher()
+			shooter := newOrderTestShooter(launcher)
+			SetSimTick(1)
+			bullets := shooter.FireAt(test.targets)
+			require.Len(t, bullets, 1)
+			require.Equal(t, test.wantBullet, bullets[0].Name)
+			require.Equal(t, test.wantLoaded, [3]int{
+				launcher.Loadout[0].Loaded,
+				launcher.Loadout[1].Loaded,
+				launcher.Loadout[2].Loaded,
+			})
+		})
+	}
+}
+
+// TestMixedLauncherHonorsReverseLoadoutOrder 验证优先级来自 loadout 顺序而不是写死的反舰优先。
+// 场景：同一具混装架把防空弹排在反舰弹前面，同拍同时存在敌舰与敌机。
+// 预期：先打防空弹（test-reverse-aa），反舰弹不消耗；失败意味着实现把反舰弹写死成最高优先级。
+// 覆盖：loadout [防空, 反舰] + MissileTargets/AntiShipTargets 同时非空，断言首发弹名与余弹。
+func TestMixedLauncherHonorsReverseLoadoutOrder(t *testing.T) {
+	oldSettings := config.G
+	config.G = config.NewDefaultGameSettings()
+	oldTick := SimTick()
+	t.Cleanup(func() {
+		config.G = oldSettings
+		SetSimTick(oldTick)
+	})
+	registerLoadoutBullet(t, "test-reverse-aa", false)
+	registerLoadoutBullet(t, "test-reverse-as", false)
+
+	launcher := &MissileLauncher{
+		Name: "test-reverse",
+		Loadout: []MissileAmmo{
+			{
+				BulletName: "test-reverse-aa", Count: 2, Range: 20, BulletSpeed: 0.3,
+				AntiAircraft: true, Loaded: 2,
+			},
+			{
+				BulletName: "test-reverse-as", Count: 2, Range: 30, BulletSpeed: 0.3,
+				AntiShip: true, Loaded: 2,
+			},
+		},
+		LoadedTotal: 4, Range: 30, AntiAircraft: true, AntiShip: true,
+		ReloadTime: 1, LaunchRangeRatio: 0.9,
+		LeftFiringArc: FiringArc{Start: 0, End: 360}, RightFiringArc: FiringArc{Start: 0, End: 360},
+	}
+	shooter := newOrderTestShooter(launcher)
+	plane := &Plane{
+		Uid: "reverse-plane", CurPos: objPos.NewR(12, 10),
+		BelongPlayer: faction.ComputerAlpha, CurHP: 100,
+	}
+	enemy := &BattleShip{
+		Uid: "reverse-enemy", Type: ShipTypeDestroyer, CurHP: 100,
+		CurPos: objPos.NewR(15, 10), CurRotation: 90, BelongPlayer: faction.ComputerAlpha,
+		Length: 100, Width: 10,
+	}
+
+	SetSimTick(1)
+	bullets := shooter.FireAt(FireTargets{
+		AntiShipTargets: []Hurtable{enemy}, MissileTargets: []Hurtable{plane},
+	})
+	require.Len(t, bullets, 1)
+	require.Equal(t, "test-reverse-aa", bullets[0].Name)
+	require.Equal(t, 1, launcher.Loadout[0].Loaded)
+	require.Equal(t, 2, launcher.Loadout[1].Loaded)
+}
+
+// TestPureAntiAircraftLauncherKeepsAirPriority 验证纯防空发射架即使同拍有反舰目标也先打飞机。
+// 场景：前部垂发只装海红旗-9C，同拍同时存在敌舰与敌机；前部没有反舰弹，loadout 顺序只有防空。
+// 预期：FireAt 打出防空弹，反舰目标不消耗该架；失败意味着混装优先级改动误伤了纯防空架。
+// 覆盖：单型 loadout 发射架 + MissileTargets/AntiShipTargets 同时非空，断言弹名与防空弹余量。
+func TestPureAntiAircraftLauncherKeepsAirPriority(t *testing.T) {
+	oldSettings := config.G
+	config.G = config.NewDefaultGameSettings()
+	oldTick := SimTick()
+	t.Cleanup(func() {
+		config.G = oldSettings
+		SetSimTick(oldTick)
+	})
+	registerLoadoutBullet(t, "test-pure-aa", false)
+
+	launcher := &MissileLauncher{
+		Name: "test-pure-aa",
+		Loadout: []MissileAmmo{
+			{
+				BulletName: "test-pure-aa", Count: 2, Range: 20, BulletSpeed: 0.3,
+				AntiAircraft: true, Loaded: 2,
+			},
+		},
+		LoadedTotal: 2, Range: 20, AntiAircraft: true,
+		ReloadTime: 1, LaunchRangeRatio: 0.9,
+		LeftFiringArc: FiringArc{Start: 0, End: 360}, RightFiringArc: FiringArc{Start: 0, End: 360},
+	}
+	shooter := newOrderTestShooter(launcher)
+	plane := &Plane{
+		Uid: "pure-plane", CurPos: objPos.NewR(12, 10),
+		BelongPlayer: faction.ComputerAlpha, CurHP: 100,
+	}
+	enemy := &BattleShip{
+		Uid: "pure-enemy", Type: ShipTypeDestroyer, CurHP: 100,
+		CurPos: objPos.NewR(15, 10), CurRotation: 90, BelongPlayer: faction.ComputerAlpha,
+		Length: 100, Width: 10,
+	}
+
+	SetSimTick(1)
+	bullets := shooter.FireAt(FireTargets{
+		AntiShipTargets: []Hurtable{enemy}, MissileTargets: []Hurtable{plane},
+	})
+	require.Len(t, bullets, 1)
+	require.Equal(t, "test-pure-aa", bullets[0].Name)
+	require.Equal(t, 1, launcher.Loadout[0].Loaded)
+}
+
+// newASWSurfaceTestLauncher 造一座 反潜 → 反舰 → 防空 的混装发射架。
+// 反潜弹 16 发、反舰弹 24 发、防空弹 16 发，可按用例指定前两类弹的当前待发数。
+func newASWSurfaceTestLauncher(aswLoaded, asmLoaded int) *MissileLauncher {
+	return &MissileLauncher{
+		Name: "test-asw-surface",
+		Loadout: []MissileAmmo{
+			{
+				BulletName: "test-asw-surface-asw", Count: 16, Range: 20, BulletSpeed: 0.3,
+				AntiSubmarine: true, Loaded: aswLoaded,
+			},
+			{
+				BulletName: "test-asw-surface-as", Count: 24, Range: 100, BulletSpeed: 0.3,
+				AntiShip: true, Loaded: asmLoaded,
+			},
+			{
+				BulletName: "test-asw-surface-aa", Count: 16, Range: 20, BulletSpeed: 0.3,
+				AntiAircraft: true, Loaded: 16,
+			},
+		},
+		LoadedTotal: aswLoaded + asmLoaded + 16,
+		Range:       100, AntiSubmarine: true, AntiShip: true, AntiAircraft: true,
+		ReloadTime: 1, LaunchRangeRatio: 0.9,
+		LeftFiringArc: FiringArc{Start: 0, End: 360}, RightFiringArc: FiringArc{Start: 0, End: 360},
+	}
+}
+
+// TestASWSurfaceFallbackRule 验证反潜弹近程应急对舰的触发条件。
+// 场景：055 式混装垂发按 反潜 → 反舰 → 防空 装填；用例覆盖反舰弹打光/未打完且无目标、
+// 反潜弹只剩一半、敌舰超出半射程、有潜艇接触、应急目标本身是潜艇等组合。
+// 预期：只有反舰弹全部打完、无潜艇在反潜射程、敌舰在反潜弹半射程内且反潜弹仍高于
+// 一半时，才用鱼-8 对舰；反舰弹还有弹时始终不打鱼-8，保留量不足或距离过远时不打。
+// 覆盖：FireAt 的 fallback 分支、CanUseAntiSubmarineAgainstSurface 的保留量判定、
+// FireAntiShipFallback 的距离/目标类型过滤，以及反潜目标优先于水面补刀。
+func TestASWSurfaceFallbackRule(t *testing.T) {
+	oldSettings := config.G
+	config.G = config.NewDefaultGameSettings()
+	oldTick := SimTick()
+	t.Cleanup(func() {
+		config.G = oldSettings
+		SetSimTick(oldTick)
+	})
+	registerLoadoutBullet(t, "test-asw-surface-asw", true)
+	registerLoadoutBullet(t, "test-asw-surface-as", false)
+	registerLoadoutBullet(t, "test-asw-surface-aa", false)
+
+	enemy := &BattleShip{
+		Uid: "close-enemy", Type: ShipTypeDestroyer, CurHP: 100,
+		CurPos: objPos.NewR(15, 10), CurRotation: 90, BelongPlayer: faction.ComputerAlpha,
+		Length: 100, Width: 10,
+	}
+	farEnemy := &BattleShip{
+		Uid: "far-enemy", Type: ShipTypeDestroyer, CurHP: 100,
+		CurPos: objPos.NewR(10, 23), CurRotation: 90, BelongPlayer: faction.ComputerAlpha,
+		Length: 100, Width: 10,
+	}
+	sub := &BattleShip{
+		Uid: "close-sub", Type: ShipTypeSubmarine, CurHP: 100,
+		CurPos: objPos.NewR(12, 10), CurRotation: 90, BelongPlayer: faction.ComputerAlpha,
+		Length: 100, Width: 10,
+	}
+	sub.Submarine.DiveState = DiveStateSubmerged
+
+	tests := []struct {
+		name          string
+		aswLoaded     int
+		asmLoaded     int
+		targets       FireTargets
+		wantBullet    string
+		wantTargetUID string
+		wantASW       int
+		wantASM       int
+	}{
+		{
+			name: "反舰弹打光时鱼-8补刀", aswLoaded: 16, asmLoaded: 0,
+			targets: FireTargets{
+				AntiShipTargets: []Hurtable{enemy}, CloseSurface: enemy,
+			},
+			wantBullet: "test-asw-surface-asw", wantTargetUID: "close-enemy", wantASW: 15, wantASM: 0,
+		},
+		{
+			name: "反舰弹可用时先打反舰弹", aswLoaded: 16, asmLoaded: 24,
+			targets: FireTargets{
+				AntiShipTargets: []Hurtable{enemy}, CloseSurface: enemy,
+			},
+			wantBullet: "test-asw-surface-as", wantTargetUID: "close-enemy", wantASW: 16, wantASM: 23,
+		},
+		{
+			name: "反舰弹未打完时无目标也不补刀", aswLoaded: 16, asmLoaded: 24,
+			targets:    FireTargets{CloseSurface: enemy},
+			wantBullet: "", wantASW: 16, wantASM: 24,
+		},
+		{
+			name: "反潜弹只剩一半时保留", aswLoaded: 8, asmLoaded: 0,
+			targets: FireTargets{
+				AntiShipTargets: []Hurtable{enemy}, CloseSurface: enemy,
+			},
+			wantBullet: "", wantASW: 8, wantASM: 0,
+		},
+		{
+			name: "超出半射程不补刀", aswLoaded: 16, asmLoaded: 0,
+			targets: FireTargets{
+				AntiShipTargets: []Hurtable{farEnemy}, CloseSurface: farEnemy,
+			},
+			wantBullet: "", wantASW: 16, wantASM: 0,
+		},
+		{
+			name: "潜艇目标优先", aswLoaded: 16, asmLoaded: 0,
+			targets: FireTargets{
+				AntiSubmarine: sub, AntiShipTargets: []Hurtable{enemy}, CloseSurface: enemy,
+			},
+			wantBullet: "test-asw-surface-asw", wantTargetUID: "close-sub", wantASW: 15, wantASM: 0,
+		},
+		{
+			name: "应急目标不能是潜艇", aswLoaded: 16, asmLoaded: 0,
+			targets:    FireTargets{CloseSurface: sub},
+			wantBullet: "", wantASW: 16, wantASM: 0,
+		},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			launcher := newASWSurfaceTestLauncher(test.aswLoaded, test.asmLoaded)
+			shooter := newOrderTestShooter(launcher)
+			SetSimTick(1)
+			bullets := shooter.FireAt(test.targets)
+			if test.wantBullet == "" {
+				require.Empty(t, bullets)
+			} else {
+				require.Len(t, bullets, 1)
+				require.Equal(t, test.wantBullet, bullets[0].Name)
+				if test.wantTargetUID != "" {
+					require.Equal(t, test.wantTargetUID, bullets[0].TargetUID)
+				}
+			}
+			require.Equal(t, test.wantASW, launcher.Loadout[0].Loaded)
+			require.Equal(t, test.wantASM, launcher.Loadout[1].Loaded)
+		})
+	}
+}
+
+// TestAntiShipAmmoExhaustedIncludesSpare 验证反舰弹备用弹未打完时不算“全部打完”。
+// 场景：混装发射架的反舰弹 Loaded=0、Spare=1，正在等待装填；另一个同为 0/0。
+// 预期：前者 false、后者 true；失败意味着鱼-8 会在反舰弹还在弹库时提前补刀。
+// 覆盖：AntiShipAmmoExhausted 的 Loaded+Spare 判定，以及无备弹时的空仓分支。
+func TestAntiShipAmmoExhaustedIncludesSpare(t *testing.T) {
+	withSpare := &MissileLauncher{
+		Loadout: []MissileAmmo{
+			{BulletName: "test-spare-as", Count: 2, AntiShip: true, Loaded: 0, Spare: 1},
+		},
+	}
+	require.False(t, withSpare.AntiShipAmmoExhausted())
+
+	empty := &MissileLauncher{
+		Loadout: []MissileAmmo{
+			{BulletName: "test-spare-as", Count: 2, AntiShip: true, Loaded: 0, Spare: 0},
+		},
+	}
+	require.True(t, empty.AntiShipAmmoExhausted())
+}

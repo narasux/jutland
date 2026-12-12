@@ -286,7 +286,7 @@ func TestDetailedWeaponGroupsFitSystemsColumn(t *testing.T) {
 		t.Fatalf("groups = %d, want 4", len(panel.weaponGroups))
 	}
 	for index, group := range panel.weaponGroups {
-		// 主炮/副炮/防空炮（按型号）/导弹都展开明细，只有鱼雷/火箭等保持汇总行。
+		// 主炮/副炮/防空炮（按型号）/导弹都展开明细；本用例未装备鱼雷/火箭。
 		if !group.detail {
 			t.Fatalf("group %v detail = false, want detail rows", group.Type)
 		}

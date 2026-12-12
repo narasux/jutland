@@ -90,6 +90,8 @@ type ShipWeapon struct {
 	MaxToTorpedoRange float64
 	// 对水下潜艇的最大射程（反潜鱼雷 / 潜艇自身鱼雷）
 	MaxToSubmergedRange float64
+	// 反潜弹近程应急对舰的最大距离；0 表示该舰没有这种能力
+	MaxToCloseSurfaceRange float64
 	// 是否装备可攻击水下潜艇的武器
 	HasAntiSubWeapon bool
 	// 拥有的武器情况
@@ -174,6 +176,7 @@ func (w *ShipWeapon) MissilesReadyCount() int {
 
 // AntiAircraftMissilesReadyCount 返回还有待发防空弹的已装填发射架数量；
 // ASROC 这类反潜导弹不能占用对空目标名额，混装弹仓打光防空弹后也不再计数。
+// 混装发射架实际可能按 loadout 顺序先打反潜/反舰，这里只是对空目标分配的上限。
 func (w *ShipWeapon) AntiAircraftMissilesReadyCount() int {
 	if w.MissileDisabled {
 		return 0
@@ -200,7 +203,7 @@ func (w *ShipWeapon) MissileAmmoLeft() int {
 }
 
 // AntiShipMissilesReadyCount 返回还有待发反舰弹的已装填发射架数量；
-// 混装弹仓只要还有反舰弹就参与对舰目标分配，避免整座垂发被防空任务长期占死。
+// 混装弹仓只要还有反舰弹就参与对舰目标分配，具体先打哪类目标由 loadout 顺序决定。
 func (w *ShipWeapon) AntiShipMissilesReadyCount() int {
 	if w.MissileDisabled {
 		return 0
