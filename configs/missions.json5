@@ -2962,6 +2962,7 @@
         belongPlayer: "P1",
         maxOncomingShip: 10,
         providedShipNames: [
+          "nanchang",
           "porter",
           "maury",
           "hammann",
@@ -3185,6 +3186,12 @@
       {
         // 黄山舰（34,37）左侧两格，与 054A 三舰同排
         name: "hainan",
+        pos: [30, 37],
+        rotation: 90,
+        belongPlayer: "P1"
+      },
+      {
+        name: "nanchang",
         pos: [32, 37],
         rotation: 90,
         belongPlayer: "P1"

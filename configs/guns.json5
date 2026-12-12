@@ -67,6 +67,19 @@
   },
   // 中国
   // --------- 舰炮 ----------
+  // 中国海军 H/PJ-45 单管 130mm 舰炮（055 型主炮）
+  {
+    name: "CN/130/70/1/PJ45",
+    bulletName: "CN/GB/130/2014",
+    bulletCount: 1,
+    reloadTime: 0.8,
+    range: 30,
+    bulletSpread: 45,
+    bulletSpeed: 950,
+    fundsCost: 9,
+    antiShip: true,
+    antiAircraft: true
+  },
   // 中国海军 79A 式双管 100mm 自动炮
   {
     name: "CN/100/56/2/Type79A",

@@ -221,6 +221,63 @@ func (m *MissileLauncher) PrimaryBulletName() string {
 	return name
 }
 
+// maxRangeFor 返回发射架对某一类目标的最大有效射程。
+// 混装弹仓各型弹药射程相差很大（如反舰弹与反潜弹），必须按弹种分别取最大值；
+// 否则反舰弹的超远射程会被当成防空/反潜射程，AI 会在远超弹药实际射程的距离上寻找目标。
+func (m *MissileLauncher) maxRangeFor(enabled bool, match func(ammo *MissileAmmo) bool) float64 {
+	if !enabled {
+		return 0
+	}
+	if len(m.Loadout) == 0 {
+		return m.Range
+	}
+	best := 0.0
+	for i := range m.Loadout {
+		if match(&m.Loadout[i]) {
+			best = max(best, m.Loadout[i].Range)
+		}
+	}
+	return best
+}
+
+// MaxAntiShipRange 返回对舰最大射程（混装弹仓取反舰弹的最大值）。
+func (m *MissileLauncher) MaxAntiShipRange() float64 {
+	return m.maxRangeFor(m.AntiShip, func(ammo *MissileAmmo) bool { return ammo.AntiShip })
+}
+
+// MaxAntiAircraftRange 返回对空最大射程（混装弹仓取防空弹的最大值）。
+func (m *MissileLauncher) MaxAntiAircraftRange() float64 {
+	return m.maxRangeFor(m.AntiAircraft, func(ammo *MissileAmmo) bool { return ammo.AntiAircraft })
+}
+
+// MaxAntiSubmarineRange 返回对潜最大射程（混装弹仓取反潜弹的最大值）。
+func (m *MissileLauncher) MaxAntiSubmarineRange() float64 {
+	return m.maxRangeFor(m.AntiSubmarine, func(ammo *MissileAmmo) bool { return ammo.AntiSubmarine })
+}
+
+// hasLoadedAmmo 返回弹仓内是否还有符合条件的待发弹；单型发射架按发射架自身角色判断。
+func (m *MissileLauncher) hasLoadedAmmo(match func(ammo *MissileAmmo) bool) bool {
+	if len(m.Loadout) == 0 {
+		return true
+	}
+	for i := range m.Loadout {
+		if m.Loadout[i].Loaded > 0 && match(&m.Loadout[i]) {
+			return true
+		}
+	}
+	return false
+}
+
+// HasLoadedAntiShip 返回弹仓内是否还有待发的反舰弹。
+func (m *MissileLauncher) HasLoadedAntiShip() bool {
+	return m.AntiShip && m.hasLoadedAmmo(func(ammo *MissileAmmo) bool { return ammo.AntiShip })
+}
+
+// HasLoadedAntiAircraft 返回弹仓内是否还有待发的防空弹。
+func (m *MissileLauncher) HasLoadedAntiAircraft() bool {
+	return m.AntiAircraft && m.hasLoadedAmmo(func(ammo *MissileAmmo) bool { return ammo.AntiAircraft })
+}
+
 // InShotRange 是否在射程 / 射界内。
 // 注意：导弹发射不再直接用它判定，因为目标在射界外时可以先夹到最近射界边缘发射；
 // 该函数保留给需要严格“正对射界”的调用方 / 测试。

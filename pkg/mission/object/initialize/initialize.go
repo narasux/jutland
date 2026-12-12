@@ -648,14 +648,12 @@ func initShipMap() {
 			}
 		}
 		for _, missile := range s.Weapon.Missiles {
-			if missile.AntiShip {
-				s.Weapon.MaxToShipRange = max(s.Weapon.MaxToShipRange, missile.Range)
-			}
-			if missile.AntiAircraft {
-				s.Weapon.MaxToPlaneRange = max(s.Weapon.MaxToPlaneRange, missile.Range)
-			}
-			if missile.AntiSubmarine {
-				s.Weapon.MaxToSubmergedRange = max(s.Weapon.MaxToSubmergedRange, missile.Range)
+			// 混装弹仓按弹种分别取射程：反舰弹的超远射程不能算成防空 / 反潜射程，
+			// 否则 AI 会在远超弹药实际射程的距离上锁定目标。
+			s.Weapon.MaxToShipRange = max(s.Weapon.MaxToShipRange, missile.MaxAntiShipRange())
+			s.Weapon.MaxToPlaneRange = max(s.Weapon.MaxToPlaneRange, missile.MaxAntiAircraftRange())
+			if r := missile.MaxAntiSubmarineRange(); r > 0 {
+				s.Weapon.MaxToSubmergedRange = max(s.Weapon.MaxToSubmergedRange, r)
 				s.Weapon.HasAntiSubWeapon = true
 			}
 		}

@@ -7376,6 +7376,45 @@
     ],
   },
   {
+    name: "nanchang",
+    displayName: "南昌",
+    type: "驱逐舰",
+    armaments: [
+      {
+        label: "主炮",
+        value: "1x1 130mm H/PJ-45",
+      },
+      {
+        label: "近防炮",
+        value: "1x11 30mm H/PJ-11",
+      },
+      {
+        label: "防空导弹",
+        value: "1x24 海红旗-10",
+      },
+      {
+        label: "前部垂发",
+        value: "海红旗-9C×128（一坑两弹）",
+      },
+      {
+        label: "后部垂发",
+        value: "鹰击-20×24 / 鱼-8×16 / 9C×16",
+      },
+      {
+        label: "鱼雷",
+        value: "2x3 324mm 鱼-7",
+      },
+    ],
+    description: "南昌舰是 055 型导弹驱逐舰首舰，舷号 101，2017 年下水、2020 年 1 月入列，隶属中国人民解放军海军北海舰队。该级舰是中国海军首型大型导弹驱逐舰，采用隐身化舰体与综合射频桅杆，主要承担航母编队的区域防空、反潜与对海打击任务。舰名与舷号继承自新中国第一代驱逐舰南昌舰。",
+    author: "Gemini",
+    links: [
+      {
+        name: "维基百科 - 055型导弹驱逐舰",
+        url: "https://zh.wikipedia.org/wiki/055%E5%9E%8B%E5%AF%BC%E5%BC%B9%E9%A9%B1%E9%80%90%E8%88%B0",
+      },
+    ],
+  },
+  {
     name: "jiujiang",
     displayName: "九江",
     type: "护卫舰",
@@ -9322,6 +9361,20 @@
     links: [],
   },
   {
+    name: "CN/130/70/1/PJ45",
+    displayName: "中国海军 H/PJ-45 单管 130mm 舰炮",
+    type: "武器",
+    armaments: [],
+    description: "中国海军 H/PJ-45 单管 130 毫米舰炮，2010 年代服役，装备 052D 型与 055 型驱逐舰，配备隐身炮塔与自动装填系统。",
+    author: "",
+    links: [
+      {
+        name: "维基百科 - H/PJ-45 130 mm naval gun",
+        url: "https://en.wikipedia.org/wiki/H/PJ-45_130mm_naval_gun",
+      },
+    ],
+  },
+  {
     name: "CN/100/56/2/Type79A",
     displayName: "中国海军 79A 式双管 100mm 自动炮",
     type: "武器",
@@ -9472,6 +9525,48 @@
       {
         name: "维基百科 - 海红旗-16",
         url: "https://en.wikipedia.org/wiki/HQ-16",
+      },
+    ],
+  },
+  {
+    name: "CN/MSL/2025/HHQ-9C",
+    displayName: "海红旗-9C",
+    type: "武器",
+    armaments: [],
+    description: "海红旗-9C 是海红旗-9 系列的轻量化远程舰空导弹，2025 年 9 月阅兵首次公开。弹径缩小后可在一个 850mm 垂发单元内装填两发，射程约 300 公里，用于提高舰队的防空反导火力密度。",
+    author: "",
+    links: [
+      {
+        name: "维基百科 - 红旗-9",
+        url: "https://zh.wikipedia.org/wiki/%E7%BA%A2%E6%97%97-9",
+      },
+    ],
+  },
+  {
+    name: "CN/MSL/2025/YJ-20",
+    displayName: "鹰击-20",
+    type: "武器",
+    armaments: [],
+    description: "鹰击-20 是中国研制的舰载高超音速反舰导弹，采用双锥体滑翔弹头，2025 年 9 月阅兵首次公开。可由 055 型驱逐舰的海通-1 垂发发射，巡航速度约 6 马赫、末段约 10 马赫，射程 1500–2000 公里。",
+    author: "",
+    links: [
+      {
+        name: "维基百科 - 鹰击-20反舰导弹",
+        url: "https://zh.wikipedia.org/wiki/%E9%B9%B0%E5%87%BB-20%E5%8F%8D%E8%88%B0%E5%AF%BC%E5%BC%B9",
+      },
+    ],
+  },
+  {
+    name: "CN/MSL/2006/Yu-8",
+    displayName: "鱼-8",
+    type: "武器",
+    armaments: [],
+    description: "鱼-8 是中国第一型正式列装的火箭助飞鱼雷（反潜导弹），2002 年立项、2006 年完成定型，首先装备 054A 型护卫舰，与红旗-16 共用垂直发射装置。射程数十公里，空中由火箭助推，入水后由自导鱼雷搜索攻击潜艇。",
+    author: "",
+    links: [
+      {
+        name: "维基百科 - 鱼-8",
+        url: "https://en.wikipedia.org/wiki/Yu-8",
       },
     ],
   },

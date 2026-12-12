@@ -56,6 +56,100 @@
       ]
     }
   },
+  // --------- 驱逐舰 ----------
+  // 南昌
+  {
+    name: "nanchang",
+    nation: "cn",
+    type: "destroyer",
+    typeAbbr: "DD",
+    year: 2020,
+    historical: "real",
+    totalHP: 13000,
+    horizontalDamageReduction: 0.12,
+    verticalDamageReduction: 0.08,
+    maxSpeed: 32,
+    acceleration: 0.75,
+    rotateSpeed: 2,
+    length: 180,
+    width: 22,
+    sonarRange: 15,
+    fundsCost: 305,
+    timeCost: 109,
+    ram: {
+      damage: 3250,
+      cooldown: 4,
+      selfDamageRatio: 0.21,
+      minSpeed: 4,
+      bowArc: 60,
+    },
+    weapon: {
+      mainGuns: [
+        // 前主炮
+        {
+          name: "CN/130/70/1/PJ45",
+          posPercent: 0.66,
+          rightFiringArc: [0, 165],
+          leftFiringArc: [195, 360]
+        }
+      ],
+      antiAircraftGuns: [
+        // 前部近防炮
+        {
+          name: "CN/30/70/11/PJ11",
+          posPercent: 0.36,
+          rightFiringArc: [0, 140],
+          leftFiringArc: [220, 360]
+        }
+      ],
+      torpedoes: [
+        // 右舷鱼雷
+        {
+          name: "CN/324/3/Yu7",
+          posPercent: -0.46,
+          rightFiringArc: [10, 170],
+          leftFiringArc: [360, 360]
+        },
+        // 左舷鱼雷
+        {
+          name: "CN/324/3/Yu7",
+          posPercent: -0.46,
+          rightFiringArc: [0, 0],
+          leftFiringArc: [190, 350]
+        }
+      ],
+      // 海通-1（HT-1）型通用垂直发射系统共 112 单元，分两套：前部 64 单元
+      // （8 个 8 联装模块）一坑两弹装海红旗-9C 共 128 发；后部 48 单元
+      // （6 个 8 联装模块）装鹰击-20 24 发、鱼-8 反潜弹 16 发，剩余 8 个单元
+      // 一坑两弹装海红旗-9C 16 发；机库上方另有 1 座 24 联装海红旗-10，射界 340°。
+      missiles: [
+        // 前部垂发 - 64 单元，一坑两弹，海红旗-9C 128 发
+        {
+          name: "CN/HT-1/64/055/A",
+          posPercent: 0.52,
+          rightFiringArc: [0, 180],
+          leftFiringArc: [180, 360],
+          ammo: 128
+        },
+        // 后部垂发 - 48 单元，鹰击-20 24 发 / 鱼-8 16 发 / 海红旗-9C 16 发
+        {
+          name: "CN/HT-1/48/055/B",
+          posPercent: -0.38,
+          rightFiringArc: [0, 180],
+          leftFiringArc: [180, 360],
+          ammo: 56
+        },
+        // 机库上方 - 海红旗-10（24 联装，340° 射界）
+        {
+          name: "CN/HQ-10/24",
+          posPercent: -0.65,
+          rightFiringArc: [10, 180],
+          leftFiringArc: [180, 350],
+          ammo: 24
+        }
+      ]
+    }
+  },
   // --------- 护卫舰 ----------
   // 潮州
   {
