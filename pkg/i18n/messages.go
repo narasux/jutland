@@ -194,7 +194,6 @@ const (
 	MsgCollectionAssetAuthor     MessageID = "CollectionAssetAuthor"
 	MsgCollectionBasicData       MessageID = "CollectionBasicData"
 	MsgCollectionDurability      MessageID = "CollectionDurability"
-	MsgCollectionDamageReduction MessageID = "CollectionDamageReduction"
 	MsgCollectionRange           MessageID = "CollectionRange"
 	MsgCollectionPlaneSpeed      MessageID = "CollectionPlaneSpeed"
 	MsgCollectionPlaneDimensions MessageID = "CollectionPlaneDimensions"

@@ -511,8 +511,6 @@ other = "Автор изображения: {{.Author}}"
 other = "Основные данные"
 [CollectionDurability]
 other = "Прочность {{.Value}}"
-[CollectionDamageReduction]
-other = "Снижение урона {{.Value}}%"
 [CollectionRange]
 other = "Дальность {{.Value}} км"
 [CollectionPlaneSpeed]

@@ -91,9 +91,9 @@ func TestFiringArcCoverageMergesIntervals(t *testing.T) {
 }
 
 // TestEffectiveHP 验证舰船/飞机的有效生命公式与完全免伤时的固定上限。
-// 场景：舰 1000HP、水平减伤 0.5、垂直 0.25；飞机 90HP、减伤 0.5；另取双 100% 减伤的 1HP 单位。
-// 预期：舰 EHP=0.6*2000+0.4*1333.33≈1733.33；飞机=90/(3*0.5)=60；免伤取 10000000 且有限。
-// 覆盖：三组容差断言加 !Inf/!NaN 检查，锁死 6:4 权重、飞机三倍受伤与免伤分支。
+// 场景：舰 1000HP、水平减伤 0.5、垂直 0.25；飞机 90HP；另取双 100% 减伤的 1HP 舰。
+// 预期：舰 EHP=0.6*2000+0.4*1333.33≈1733.33；飞机=90/3=30；免伤取 10000000 且有限。
+// 覆盖：两组容差断言加 !Inf/!NaN 检查，锁死 6:4 权重、飞机三倍受伤与舰船免伤分支。
 func TestEffectiveHP(t *testing.T) {
 	ship := &objUnit.BattleShip{
 		TotalHP: 1000, HorizontalDamageReduction: 0.5, VerticalDamageReduction: 0.25,
@@ -102,8 +102,8 @@ func TestEffectiveHP(t *testing.T) {
 		t.Fatalf("shipEHP() = %v, want %v", got, want)
 	}
 
-	plane := &objUnit.Plane{TotalHP: 90, DamageReduction: 0.5}
-	if got, want := planeEHP(plane), 60.0; math.Abs(got-want) > 1e-9 {
+	plane := &objUnit.Plane{TotalHP: 90}
+	if got, want := planeEHP(plane), 30.0; math.Abs(got-want) > 1e-9 {
 		t.Fatalf("planeEHP() = %v, want %v", got, want)
 	}
 
@@ -113,9 +113,6 @@ func TestEffectiveHP(t *testing.T) {
 	// 完全免疫单位不吃伤害，生存值取固定的最高档，而不是随 1 点 HP 缩水的伪 EHP。
 	if got := shipEHP(invulnerable); got != invulnerableEHP || math.IsInf(got, 0) || math.IsNaN(got) {
 		t.Fatalf("shipEHP() for full reduction = %v, want finite %d", got, invulnerableEHP)
-	}
-	if got := planeEHP(&objUnit.Plane{TotalHP: 90, DamageReduction: 1}); got != invulnerableEHP {
-		t.Fatalf("planeEHP() for full reduction = %v, want %d", got, invulnerableEHP)
 	}
 }
 
@@ -162,8 +159,8 @@ func TestAntiShipAndAntiAirIgnoreHullAndMobility(t *testing.T) {
 }
 
 // TestPlaneFormationAndWeaponCapabilities 验证飞机按 10 机编队放大，并区分战斗机与攻击机火力。
-// 场景：基座 90HP、减伤 0.5、1 发/1s 双用途炮、航程 1500，分别设为战斗机、俯冲轰炸机、鱼雷机。
-// 预期：战斗机编队 EHP=600、对空 DPS≈13.17、Survival=24、投送 1500km；攻击机保留对舰对空。
+// 场景：基座 90HP、1 发/1s 双用途炮、航程 1500，分别设为战斗机、俯冲轰炸机、鱼雷机。
+// 预期：战斗机编队 EHP=300、对空 DPS≈13.17、Survival=17、投送 1500km；攻击机保留对舰对空。
 // 覆盖：校验编队 EHP/DPS、Survival、Projection/Burst、单条对空贡献，并断言战斗机清空对舰。
 func TestPlaneFormationAndWeaponCapabilities(t *testing.T) {
 	bullets := testBullets("gun", 10, 0)
@@ -174,7 +171,7 @@ func TestPlaneFormationAndWeaponCapabilities(t *testing.T) {
 		RightFiringArc: objUnit.FiringArc{Start: 0, End: 180},
 	}
 	base := objUnit.Plane{
-		TotalHP: 90, DamageReduction: 0.5,
+		TotalHP:  90,
 		MaxSpeed: 500.0 / 5400, RotateSpeed: 12, Acceleration: 0.05,
 		Range:  1500.0 / objUnit.PlaneRangeDisplayScale,
 		Weapon: objUnit.PlaneWeapon{Guns: []*objUnit.Gun{gun}},

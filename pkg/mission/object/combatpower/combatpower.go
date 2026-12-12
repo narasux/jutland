@@ -680,14 +680,11 @@ func shipEHP(ship *objUnit.BattleShip) float64 {
 }
 
 func planeEHP(plane *objUnit.Plane) float64 {
-	// 飞机通常会承受更高的集中打击，所以用三倍受伤系数把有效生存压回可比较的范围。
+	// 飞机生存能力完全由 HP 决定；三倍受伤系数把有效生存压回可比较的范围。
 	if plane == nil || plane.TotalHP <= 0 {
 		return 0
 	}
-	if plane.DamageReduction >= 1 {
-		return invulnerableEHP
-	}
-	return plane.TotalHP / (3 * damageRate(plane.DamageReduction))
+	return plane.TotalHP / 3
 }
 
 // damageRate 返回减伤后仍然生效的伤害比例，并用 minimumDamageRate 保证恒大于 0。

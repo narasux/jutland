@@ -508,8 +508,6 @@ other = "画像作者：{{.Author}}"
 other = "基本性能"
 [CollectionDurability]
 other = "耐久 {{.Value}}"
-[CollectionDamageReduction]
-other = "ダメージ軽減 {{.Value}}%"
 [CollectionRange]
 other = "航続距離 {{.Value}} km"
 [CollectionPlaneSpeed]

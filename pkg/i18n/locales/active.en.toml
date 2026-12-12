@@ -508,8 +508,6 @@ other = "Asset author: {{.Author}}"
 other = "Basic Data"
 [CollectionDurability]
 other = "Durability {{.Value}}"
-[CollectionDamageReduction]
-other = "Damage reduction {{.Value}}%"
 [CollectionRange]
 other = "Range {{.Value}} km"
 [CollectionPlaneSpeed]
