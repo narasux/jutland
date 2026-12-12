@@ -469,6 +469,14 @@
   // 美国
   // --------- 炮弹 ----------
   // 常规炮弹
+  // 美国海军 20 英寸/45 穿甲弹（Mark 1 纸面主炮，未实装）
+  {
+    name: "US/GB/508/1949",
+    type: "shell",
+    diameter: 508,
+    damage: 5700,
+    criticalRate: 0.035
+  },
   {
     name: "US/GB/457/1922",
     type: "shell",

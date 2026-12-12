@@ -689,6 +689,19 @@
   },
   // 美国
   // --------- 舰炮 ----------
+  // 美国海军 US/508/45/2/MK1 双联装主炮（20 英寸/45 倍径纸面设计，未实装）
+  {
+    name: "US/508/45/2/MK1",
+    bulletName: "US/GB/508/1949",
+    bulletCount: 2,
+    reloadTime: 14,
+    range: 42,
+    bulletSpread: 180,
+    bulletSpeed: 760,
+    fundsCost: 80,
+    antiShip: true,
+    antiAircraft: false,
+  },
   // 美国海军 US/457/45/3/MK1
   // 三联装舰炮（列克星敦级 Mark 1）
   {
@@ -1128,6 +1141,22 @@
     antiShip: true,
     antiAircraft: true
   },
+  // 美国海军 5 英寸/54 Mark 18 双联装高平炮（乔治亚级纸面改装）
+  {
+    name: "US/127/54/2/MK18",
+    bulletName: "US/GB/127/1932",
+    bulletCount: 2,
+    reloadTime: 2,
+    range: 24,
+    bulletSpread: 80,
+    bulletSpeed: 800,
+    // 5"/54 高平炮的 VT 近炸引信
+    proximityRadius: 0.20,
+    blastRadius: 0.32,
+    fundsCost: 9,
+    antiShip: true,
+    antiAircraft: true
+  },
   // 美国海军 5 英寸/54 Mark 18 单装高平炮（奥克兰，长滩级二号舰）
   {
     name: "US/127/54/MK18",
@@ -1262,6 +1291,9 @@
     range: 13,
     bulletSpread: 55,
     bulletSpeed: 820,
+    // 3"/50 高炮的 VT 近炸引信（Mark 22 双联装自动炮）
+    proximityRadius: 0.20,
+    blastRadius: 0.32,
     fundsCost: 8,
     antiShip: true,
     antiAircraft: true

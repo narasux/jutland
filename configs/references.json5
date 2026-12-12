@@ -2085,6 +2085,37 @@
     ],
   },
   {
+    name: "georgia",
+    displayName: "乔治亚",
+    type: "战列舰",
+    armaments: [
+      {
+        label: "主炮",
+        value: "4x2 508mm/45 Mk1",
+      },
+      {
+        label: "高平炮",
+        value: "6x2 127mm/54 Mk18",
+      },
+      {
+        label: "高炮",
+        value: "23x2 76mm/50 Mk22",
+      },
+    ],
+    description: "乔治亚号（BB-72）是 TZoli 设计的改进型蒙大拿级方案。设计换装更大口径的主炮，更新副炮与高炮，并在舰艉增设直升机甲板",
+    author: "TZoli",
+    links: [
+      {
+        name: "Georgia Class Battleship by Tzoli",
+        url: "https://www.deviantart.com/tzoli/art/Georgia-Class-Battleship-1005963087",
+      },
+      {
+        name: "维基百科 - 蒙大拿级",
+        url: "https://zh.wikipedia.org/wiki/%E8%92%99%E5%A4%A7%E6%8B%BF%E7%BA%A7%E6%88%98%E5%88%97%E8%88%B0",
+      },
+    ],
+  },
+  {
     name: "montana",
     displayName: "蒙大拿",
     type: "战列舰",
@@ -9594,6 +9625,20 @@
     ],
   },
   {
+    name: "US/508/45/2/MK1",
+    displayName: "508mm/45 双联装舰炮 Mk1",
+    type: "武器",
+    armaments: [],
+    description: "美国海军 20 英寸/45 倍径 Mark 1 双联装舰炮，是 1920 年代为超无畏舰研究的大口径纸面火炮，未实际制造。乔治亚级方案将这种双联装炮塔用作主炮。",
+    author: "",
+    links: [
+      {
+        name: "维基百科 - Maximum battleship",
+        url: "https://en.wikipedia.org/wiki/Maximum_battleship",
+      },
+    ],
+  },
+  {
     name: "US/457/45/3/MK1",
     displayName: "457mm/45 三联装舰炮 Mk1",
     type: "武器",
@@ -17011,6 +17056,20 @@
     description: "日本海军 53cm 单装潜艇鱼雷发射管，对应一〇年式潜艇发射管，装备伊-168 等巡潜潜艇的固定艏管与艉管。游戏中按 30 秒装填、17 千米射程表现。",
     author: "",
     links: [],
+  },
+  {
+    name: "US/127/54/2/MK18",
+    displayName: "127mm/54 双联装高平炮 Mk18",
+    type: "武器",
+    armaments: [],
+    description: "美国海军 5 英寸/54 倍径 Mark 16 舰炮的双联装高平两用炮座，用于战后防空改型。乔治亚级纸面方案以 6 座该炮座承担中程防空。",
+    author: "",
+    links: [
+      {
+        name: "维基百科 - 5-inch/54-caliber Mark 16 gun",
+        url: "https://en.wikipedia.org/wiki/5-inch/54-caliber_Mark_16_gun",
+      },
+    ],
   },
   {
     name: "US/127/54/MK18",

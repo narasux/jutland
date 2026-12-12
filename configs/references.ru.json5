@@ -7443,6 +7443,37 @@
     ],
   },
   {
+    name: "georgia",
+    displayName: "Джорджия",
+    type: "Линкор",
+    armaments: [
+      {
+        label: "Главная батарея",
+        value: "4x2 508mm/45 Mk1",
+      },
+      {
+        label: "Универсальные орудия",
+        value: "6x2 127mm/54 Mk18",
+      },
+      {
+        label: "Зенитные орудия",
+        value: "23x2 76mm/50 Mk22",
+      },
+    ],
+    description: "Тип Georgia — улучшенный проект Montana, разработанный TZoli. Корабль получил более крупные орудия главного калибра, новые универсальные и автоматические зенитные установки, а также вертолётную площадку в корме.",
+    author: "TZoli",
+    links: [
+      {
+        name: "Georgia Class Battleship by Tzoli",
+        url: "https://www.deviantart.com/tzoli/art/Georgia-Class-Battleship-1005963087",
+      },
+      {
+        name: "Википедия — Монтана",
+        url: "https://en.wikipedia.org/wiki/Montana-class%20battleship",
+      },
+    ],
+  },
+  {
     name: "montana",
     displayName: "Монтана",
     type: "Линкор",
@@ -12206,6 +12237,20 @@
       {
         name: "Википедия - 16-inch/50-caliber Mark 7 gun",
         url: "https://en.wikipedia.org/wiki/16-inch/50-caliber_Mark_7_gun",
+      },
+    ],
+  },
+  {
+    name: "US/508/45/2/MK1",
+    displayName: "508-мм/45 спаренная установка Mk1",
+    type: "Оружие",
+    armaments: [],
+    description: "20-дюймовое/45 орудие Mark 1 — проектное главное орудие линкоров ВМС США начала 1920-х годов. Ни один экземпляр не был изготовлен: Вашингтонский договор остановил программы сверхдредноутов. В проекте Georgia оно устанавливалось в спаренных башнях.",
+    author: "",
+    links: [
+      {
+        name: "Википедия — Maximum battleship",
+        url: "https://en.wikipedia.org/wiki/Maximum_battleship",
       },
     ],
   },
@@ -17033,6 +17078,20 @@
     description: "Японский 53-см одиночный торпедный аппарат подводной лодки, соответствовавший аппарату типа 10-го года и устанавливавшийся как носовой и кормовой аппарат на крейсерских лодках вроде I-168. В игре: перезарядка 30 с, дальность 17 км.",
     author: "",
     links: [],
+  },
+  {
+    name: "US/127/54/2/MK18",
+    displayName: "127-мм/54 спаренная универсальная установка Mk18",
+    type: "Оружие",
+    armaments: [],
+    description: "Спаренная универсальная установка для 5-дюймового/54 орудия Mark 16, применявшаяся в послевоенных зенитных модернизациях. Проект Georgia нёс шесть таких установок для среднедальней ПВО.",
+    author: "",
+    links: [
+      {
+        name: "Википедия — 5-inch/54-caliber Mark 16 gun",
+        url: "https://en.wikipedia.org/wiki/5-inch/54-caliber_Mark_16_gun",
+      },
+    ],
   },
   {
     name: "US/127/54/MK18",

@@ -7443,6 +7443,37 @@
     ],
   },
   {
+    name: "georgia",
+    displayName: "Georgia",
+    type: "Battleship",
+    armaments: [
+      {
+        label: "Main Battery",
+        value: "4x2 508mm/45 Mk1",
+      },
+      {
+        label: "Dual-purpose Guns",
+        value: "6x2 127mm/54 Mk18",
+      },
+      {
+        label: "Anti-aircraft Guns",
+        value: "23x2 76mm/50 Mk22",
+      },
+    ],
+    description: "The Georgia class was an improved Montana design by TZoli. It rearmed the hull with larger main guns, new dual-purpose and automatic anti-aircraft mounts, and added a stern helicopter deck.",
+    author: "TZoli",
+    links: [
+      {
+        name: "Georgia Class Battleship by Tzoli",
+        url: "https://www.deviantart.com/tzoli/art/Georgia-Class-Battleship-1005963087",
+      },
+      {
+        name: "Wikipedia — Montana",
+        url: "https://en.wikipedia.org/wiki/Montana-class%20battleship",
+      },
+    ],
+  },
+  {
     name: "montana",
     displayName: "Montana",
     type: "Battleship",
@@ -12206,6 +12237,20 @@
       {
         name: "Wikipedia - 16-inch/50-caliber Mark 7 gun",
         url: "https://en.wikipedia.org/wiki/16-inch/50-caliber_Mark_7_gun",
+      },
+    ],
+  },
+  {
+    name: "US/508/45/2/MK1",
+    displayName: "508mm/45 Twin Gun Mount Mk1",
+    type: "Weapon",
+    armaments: [],
+    description: "The 20-inch/45-caliber Mark 1 was a projected United States Navy battleship gun of the early 1920s. No examples were built, as the Washington Naval Treaty ended the super-dreadnought programs that would have carried it. The Georgia study used it in twin turrets.",
+    author: "",
+    links: [
+      {
+        name: "Wikipedia — Maximum battleship",
+        url: "https://en.wikipedia.org/wiki/Maximum_battleship",
       },
     ],
   },
@@ -17033,6 +17078,20 @@
     description: "Japanese 53 cm single submarine torpedo tube, corresponding to the 10th Year Type submarine tube and fitted as fixed bow and stern tubes in cruiser submarines such as I-168. In game it is modelled with a 30-second reload and 17 km range.",
     author: "",
     links: [],
+  },
+  {
+    name: "US/127/54/2/MK18",
+    displayName: "127mm/54 Twin Dual-purpose Mount Mk18",
+    type: "Weapon",
+    armaments: [],
+    description: "A twin 5-inch/54-caliber dual-purpose mount for the Mark 16 gun, used in postwar anti-aircraft conversions. The Georgia study carried six of these mounts for medium-range air defense.",
+    author: "",
+    links: [
+      {
+        name: "Wikipedia — 5-inch/54-caliber Mark 16 gun",
+        url: "https://en.wikipedia.org/wiki/5-inch/54-caliber_Mark_16_gun",
+      },
+    ],
   },
   {
     name: "US/127/54/MK18",
