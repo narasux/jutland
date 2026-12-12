@@ -666,13 +666,15 @@ func (s *BattleShip) FireAt(targets FireTargets) (shotBullets []*objBullet.Bulle
 func (s *BattleShip) HurtBy(bullet *objBullet.Bullet) {
 	// 平射打水平装甲带，吊射打垂直装甲带；按弹道落角连续过渡，
 	// 避免在某条固定射程上装甲带与伤害系数突变。
+	// 导弹可用 armorPlunge 单独指定命中带（如末段俯冲攻顶），不改变弹道落角。
+	armorPlunge := bullet.EffectiveArmorPlunge()
 	realDamage, criticalMultiplier := objDamage.ResolveShip(
 		bullet.Damage,
 		s.HorizontalDamageReduction, s.VerticalDamageReduction,
-		bullet.Plunge, bullet.CriticalRate, RandFloat64(),
+		armorPlunge, bullet.CriticalRate, RandFloat64(),
 	)
 	if config.G != nil && config.G.EnablePenetration && bullet.PenetrationMM > 0 && s.ArmorMM > 0 {
-		pen := objDamage.ResolvePenetration(bullet.PenetrationMM, s.ArmorMM, bullet.Plunge*60)
+		pen := objDamage.ResolvePenetration(bullet.PenetrationMM, s.ArmorMM, armorPlunge*60)
 		realDamage *= objDamage.PenetrationMultiplier(pen.Ratio)
 	}
 	criticalType := objBullet.CriticalTypeNone

@@ -127,6 +127,8 @@ const (
 	missileRoleAntiSubmarine
 	// missileRoleMulti 多用途导弹（可打多种目标）。
 	missileRoleMulti
+	// missileRoleVLS 混装垂发：一仓多型，逐型弹药在明细行里分组展示。
+	missileRoleVLS
 )
 
 // weaponMountRow 是单个炮位/发射装置的展示数据。
@@ -151,6 +153,16 @@ type weaponMountRow struct {
 	// ammo 是导弹发射架剩余弹量；empty 表示备弹打空、不再装填。
 	ammo  uint16
 	empty bool
+	// loadout 是混装垂发逐型弹药的展示行；单型发射架为空。
+	loadout []missileLoadoutRow
+}
+
+// missileLoadoutRow 是混装垂发内一型导弹的展示行：用途、图鉴展示名与逐型余弹。
+type missileLoadoutRow struct {
+	role     missileRole
+	name     string
+	rounds   int
+	capacity int
 }
 
 // weaponSideRun 是同一舷别的一组炮位在 mounts 中的区间（下标相对分组起点）。
@@ -228,12 +240,17 @@ func mountSideRank(side weaponMountSide) int {
 
 // missileMountRole 根据可打击目标推导导弹发射装置用途。
 func missileMountRole(m *objUnit.MissileLauncher) missileRole {
+	return missileRoleOf(m.AntiAircraft, m.AntiShip, m.AntiSubmarine)
+}
+
+// missileRoleOf 按可打击目标推导导弹用途；发射架与混装垂发的逐型弹药共用。
+func missileRoleOf(antiAircraft, antiShip, antiSubmarine bool) missileRole {
 	switch {
-	case m.AntiAircraft && !m.AntiShip && !m.AntiSubmarine:
+	case antiAircraft && !antiShip && !antiSubmarine:
 		return missileRoleAntiAircraft
-	case m.AntiShip && !m.AntiAircraft && !m.AntiSubmarine:
+	case antiShip && !antiAircraft && !antiSubmarine:
 		return missileRoleAntiShip
-	case m.AntiSubmarine && !m.AntiAircraft && !m.AntiShip:
+	case antiSubmarine && !antiAircraft && !antiShip:
 		return missileRoleAntiSubmarine
 	default:
 		return missileRoleMulti
@@ -352,6 +369,20 @@ func (p *Panel) appendWeaponMounts(
 				rounds:   uint8(min(status.RoundsLeft, 255)),
 				ammo:     uint16(min(status.Ammo, 65535)),
 				empty:    status.Empty,
+			}
+			// 混装垂发只显示主弹种名会漏掉同仓的反潜/防空弹，按用途逐型分组展示。
+			if len(launcher.Loadout) > 1 {
+				mount.role = missileRoleVLS
+				mount.loadout = make([]missileLoadoutRow, 0, len(launcher.Loadout))
+				for index := range launcher.Loadout {
+					ammo := &launcher.Loadout[index]
+					mount.loadout = append(mount.loadout, missileLoadoutRow{
+						role:     missileRoleOf(ammo.AntiAircraft, ammo.AntiShip, ammo.AntiSubmarine),
+						name:     objBullet.DisplayName(ammo.BulletName),
+						rounds:   max(0, ammo.Loaded+ammo.Spare),
+						capacity: ammo.Count,
+					})
+				}
 			}
 			if status.Empty {
 				mount.ready = false

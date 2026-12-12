@@ -29,14 +29,25 @@ const (
 	weaponSideRowH = 22.0
 	// weaponMissileRowH 是单个导弹发射架明细行的行高。
 	weaponMissileRowH = 19.0
-	// missilePipPerRow 是弹仓格子每行的格数，对应一个八联装单元。
-	missilePipPerRow = 8
+	// missilePipPerRow 是弹仓格子每行的格数：两个八联装单元并排。
+	missilePipPerRow = 16
+	// missilePipGroupSize 是弹仓格子一个装填单元的格数（八联装）。
+	missilePipGroupSize = 8
 	// missilePipPitchX / missilePipPitchY 是弹仓格子的横纵步距。
 	missilePipPitchX = 7.0
 	missilePipPitchY = 11.0
+	// missilePipGroupGap 是相邻装填单元之间空出的一格宽度。
+	missilePipGroupGap = missilePipPitchX
+	// missilePipW / missilePipH 是单个弹仓格子的绘制尺寸。
+	missilePipW = 5.0
+	missilePipH = 9.0
 	// missilePipTextH 是发射架行首行文字（用途 / 型号 / 余弹）占用高度。
 	// 正文 10px 字体在 y=+3 处绘制时下沿约到 +16，格子从 +20 起排才不会黏住文字。
 	missilePipTextH = 20.0
+	// missileLoadoutLineY / missileLoadoutLineH 是混装垂发「逐型弹药」分组行的
+	// 首行偏移与行距；每型一行，弹仓格子排在这些行下方。
+	missileLoadoutLineY = 16.0
+	missileLoadoutLineH = 13.0
 	// weaponAARowH 是防空炮按型号聚合后的单行行高。
 	weaponAARowH = 18.0
 	// weaponSummaryH 是无明细分组的汇总行高度（名称行 + 进度条）。
@@ -257,7 +268,7 @@ func (p *Panel) weaponGroupHeight(group weaponGroupRow) float64 {
 	case objUnit.WeaponTypeMissile:
 		total := height
 		for index := range group.MountCount {
-			total += missileMountHeight(p.weaponMounts[group.MountStart+index].capacity)
+			total += missileMountHeight(p.weaponMounts[group.MountStart+index])
 		}
 		return total
 	case objUnit.WeaponTypeAntiAircraftGun:
@@ -271,13 +282,37 @@ func (p *Panel) weaponGroupHeight(group weaponGroupRow) float64 {
 }
 
 // missileMountHeight 返回单座发射架明细行的高度。
-// 弹仓不超过 8 格时沿用单行高度；超过 8 格时按每行 8 格（一个单元）换行，逐行加高。
-func missileMountHeight(capacity uint8) float64 {
-	rows := (int(capacity) + missilePipPerRow - 1) / missilePipPerRow
-	if rows <= 1 {
+// 弹仓不超过 8 格时与型号同处一行；超过时把格子排到文字下方，每行 16 格换行。
+// 混装垂发在文字下方逐型分组，每型一行，格子从这些行下方起排。
+func missileMountHeight(mount weaponMountRow) float64 {
+	if mount.capacity <= missilePipGroupSize && len(mount.loadout) == 0 {
 		return weaponMissileRowH
 	}
-	return missilePipTextH + float64(rows)*missilePipPitchY
+	height := missilePipTextH + float64(len(mount.loadout))*missileLoadoutLineH
+	return height + float64(missilePipRows(mount.capacity))*missilePipPitchY
+}
+
+// missilePipRows 返回容量为 capacity 的弹仓按每行 16 格排布所需行数。
+func missilePipRows(capacity uint8) int {
+	return (int(capacity) + missilePipPerRow - 1) / missilePipPerRow
+}
+
+// missilePipOffsetX 返回一行中第 column 格相对行首的横向偏移；
+// 每 8 格一个装填单元，单元之间空出一格，让两个八联装一眼可分。
+func missilePipOffsetX(column int) float64 {
+	offset := float64(column) * missilePipPitchX
+	if column >= missilePipGroupSize {
+		offset += missilePipGroupGap
+	}
+	return offset
+}
+
+// missilePipRowWidth 返回一行 columns 格弹仓占用的像素宽度。
+func missilePipRowWidth(columns int) float64 {
+	if columns <= 0 {
+		return 0
+	}
+	return missilePipOffsetX(columns-1) + missilePipW
 }
 
 // weaponsHeight 返回武器分区（页签条 + 全部武器开关 + 各组明细）的总高度。

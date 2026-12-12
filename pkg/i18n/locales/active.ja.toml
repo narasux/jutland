@@ -193,7 +193,7 @@ other = "随艦損失"
 [BattleReportEventRow]
 other = "{{.Time}}  {{.Actor}}{{.Weapon}} {{.Action}} {{.Target}}{{.Damage}}{{.Suffix}}"
 [BattleReportEventLossRow]
-other = "{{.Time}}  {{.Side}}の{{.Target}}を{{.Action}}{{.Suffix}}"
+other = "{{.Time}}  {{.Target}}を{{.Action}}{{.Suffix}}"
 [BattleReportWithShipRow]
 other = "{{.Time}}  {{.Actor}} 随艦損失 航空機 {{.Count}} 機"
 [BattleReportWeaponUnknown]
@@ -698,6 +698,8 @@ other = "対艦"
 other = "対潜"
 [UnitPanelMissileMulti]
 other = "多用途"
+[UnitPanelMissileVLS]
+other = "VLS"
 [UnitPanelAllowed]
 other = "許可"
 [UnitPanelDisabled]

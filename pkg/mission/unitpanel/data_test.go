@@ -349,6 +349,87 @@ func TestMissileGroupAggregatesAmmoAndMarksEmptyMounts(t *testing.T) {
 	}
 }
 
+// TestMixedMissileMountListsEveryLoadoutType 验证混装垂发按用途逐型分组展示，而不是只显示主弹种。
+// 场景：南昌后部 48 单元垂发一仓混装鹰击-20 / 鱼-8 / 海红旗-9C；只取装填量最大的
+// PrimaryBulletName 时，鱼-8 与另一型防空弹在面板上完全看不到，且用途会误标成「多能」。
+// 预期：混装发射架 role=missileRoleVLS，loadout 恰好 3 型，逐型余弹 20/10/6、装填数 24/16/16，
+// 用途依次反舰/反潜/舰空；单型海红旗-10 的 loadout 为空、role 仍是舰空；
+// 失败意味着混装仓又退化成只显示一型，或逐型余弹取了配置数而不是当前待发数。
+// 覆盖：构造一座 3 型 Loadout（Loaded 20/10/6）的 MissileLauncher 与一座单型海红旗-10，
+// buildWeaponSnapshot 后按容量取出行，断言 role、loadout 条数、逐型 rounds/capacity/role。
+func TestMixedMissileMountListsEveryLoadoutType(t *testing.T) {
+	if config.G == nil {
+		config.G = config.NewDefaultGameSettings()
+	}
+	ship := &objUnit.BattleShip{
+		Uid: "ship", Name: "nanchang", CurHP: 1,
+		Weapon: objUnit.ShipWeapon{Missiles: []*objUnit.MissileLauncher{
+			{
+				Name: "CN/HT-1/48/055/B",
+				Loadout: []objUnit.MissileAmmo{
+					{BulletName: "CN/MSL/2025/YJ-20", Count: 24, Loaded: 20, AntiShip: true},
+					{BulletName: "CN/MSL/2006/Yu-8", Count: 16, Loaded: 10, AntiSubmarine: true},
+					{BulletName: "CN/MSL/2025/HHQ-9C", Count: 16, Loaded: 6, AntiAircraft: true},
+				},
+				ShotInterval: 0.1, ReloadTime: 20, LoadedTotal: 36,
+			},
+			{
+				Name: "CN/HQ-10/24", BulletName: "CN/MSL/2013/HQ-10",
+				BulletCount: 24, AntiAircraft: true,
+			},
+		}},
+	}
+	panel := New()
+	panel.buildWeaponSnapshot(panelTestState(ship), 100)
+
+	group := panel.weaponGroups[0]
+	mounts := panel.weaponMounts[group.MountStart : group.MountStart+group.MountCount]
+	var mixed, single *weaponMountRow
+	for index := range mounts {
+		if mounts[index].capacity == 56 {
+			mixed = &mounts[index]
+			continue
+		}
+		single = &mounts[index]
+	}
+	if mixed == nil || single == nil {
+		t.Fatalf("mounts = %+v, want one 56-cell mixed mount and one single mount", mounts)
+	}
+	if mixed.role != missileRoleVLS {
+		t.Fatalf("mixed role = %v, want VLS", mixed.role)
+	}
+	if len(mixed.loadout) != 3 {
+		t.Fatalf("mixed loadout rows = %d, want 3", len(mixed.loadout))
+	}
+	wantRoles := []missileRole{missileRoleAntiShip, missileRoleAntiSubmarine, missileRoleAntiAircraft}
+	for index, want := range []struct {
+		rounds   int
+		capacity int
+	}{
+		{20, 24},
+		{10, 16},
+		{6, 16},
+	} {
+		entry := mixed.loadout[index]
+		if entry.rounds != want.rounds || entry.capacity != want.capacity {
+			t.Fatalf(
+				"loadout[%d] = %d/%d, want %d/%d",
+				index,
+				entry.rounds,
+				entry.capacity,
+				want.rounds,
+				want.capacity,
+			)
+		}
+		if entry.role != wantRoles[index] {
+			t.Fatalf("loadout[%d] role = %v, want %v", index, entry.role, wantRoles[index])
+		}
+	}
+	if single.loadout != nil || single.role != missileRoleAntiAircraft {
+		t.Fatalf("single mount = %+v, want AA role and no loadout rows", single)
+	}
+}
+
 // TestWeaponActionEnablesMixedSelectionAndIgnoresUnequipped 验证批量武器动作只作用于装备该武器的舰。
 // 场景：a 主炮开、b 主炮关、c 无武器；点击主炮开关时存在禁用，应整体转为启用。
 // 预期：Enable=true，ShipUids 为 [a,b] 共 2 个（不含 c）；失败意味着给无武器舰发指令或开关方向反了。

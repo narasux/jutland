@@ -726,12 +726,12 @@ func (p *Panel) drawMissileMounts(screen *ebiten.Image, group weaponGroupRow, to
 	y := top
 	for index := range group.MountCount {
 		mount := p.weaponMounts[group.MountStart+index]
-		rowH := missileMountHeight(mount.capacity)
+		rowH := missileMountHeight(mount)
 		rowY := y
 		p.drawWeaponLamp(screen, area.X+52, rowY+9, weaponLampSize, mount)
 		role := missileRoleLabel(mount.role)
 		p.drawText(screen, role, area.X+62, rowY+3, fontSize, theme.Body(), missileRoleColor(mount.role))
-		// 余弹文本固定靠右；弹仓格子一格一弹，超过 8 格按每行 8 格（一个单元）换行。
+		// 余弹文本固定靠右；弹仓格子一格一弹，每行 8 格一组、两组并排。
 		count := fmt.Sprintf("%d/%d (%d)", mount.rounds, mount.capacity, mount.ammo)
 		if mount.empty {
 			count = "-"
@@ -740,51 +740,75 @@ func (p *Panel) drawMissileMounts(screen *ebiten.Image, group weaponGroupRow, to
 		countW := textLayout.CalcTextWidth(count, fontSize, countFont)
 		countX := area.X + area.W - 8
 		nameX := area.X + 62 + textLayout.CalcTextWidth(role, fontSize, theme.Body()) + 6
-		pipColumns := min(int(mount.capacity), missilePipPerRow)
-		pipsW := float64(pipColumns)*missilePipPitchX - 2
-		if mount.capacity <= missilePipPerRow {
+		// 混装垂发在总余弹行下方按用途逐型分组，格子整体下移。
+		hasLoadout := len(mount.loadout) > 0
+		pipsTop := rowY + missilePipTextH + float64(len(mount.loadout))*missileLoadoutLineH
+		if hasLoadout {
+			lineY := rowY + missileLoadoutLineY
+			for entryIndex := range mount.loadout {
+				entry := mount.loadout[entryIndex]
+				label := missileRoleLabel(entry.role)
+				p.drawText(
+					screen, label, area.X+74, lineY, fontSize, theme.Body(), missileRoleColor(entry.role),
+				)
+				nameX := area.X + 74 + textLayout.CalcTextWidth(label, fontSize, theme.Body()) + 6
+				entryCount := fmt.Sprintf("%d/%d", entry.rounds, entry.capacity)
+				entryFont := font.ForText(entryCount, theme.Numeric())
+				entryW := textLayout.CalcTextWidth(entryCount, fontSize, entryFont)
+				p.drawText(
+					screen,
+					p.fitText(entry.name, countX-entryW-6-nameX, fontSize, theme.Body()),
+					nameX, lineY, fontSize, theme.Body(), colorx.White,
+				)
+				p.drawText(screen, entryCount, countX-entryW, lineY, fontSize, entryFont, colorx.Silver)
+				lineY += missileLoadoutLineH
+			}
+		}
+		if mount.capacity <= missilePipGroupSize && !hasLoadout {
 			// 单行弹仓：格子夹在型号与余弹之间，型号宽度让位给格子。
+			pipsW := missilePipRowWidth(int(mount.capacity))
 			pipsStart := countX - countW - 8 - pipsW
 			p.drawText(
 				screen,
 				p.fitText(mount.name, pipsStart-nameX-6, fontSize, theme.Body()),
 				nameX, rowY+3, fontSize, theme.Body(), colorx.White,
 			)
-			for pip := range int(mount.capacity) {
-				fill := color.RGBA{R: 40, G: 55, B: 60, A: 255}
-				if pip < int(mount.rounds) {
-					fill = colorx.Green
-				}
-				vector.FillRect(
-					screen, float32(pipsStart+float64(pip)*missilePipPitchX), float32(rowY+5),
-					5, 9, fill, false,
-				)
-			}
+			drawMissilePips(screen, pipsStart, rowY+5, mount.capacity, mount.rounds, int(mount.capacity))
 		} else {
-			// 多单元弹仓：首行文字用满宽度，格子按每行 8 格排在型号下方、与余弹右对齐。
-			p.drawText(
-				screen,
-				p.fitText(mount.name, countX-countW-6-nameX, fontSize, theme.Body()),
-				nameX, rowY+3, fontSize, theme.Body(), colorx.White,
-			)
-			pipsStart := countX - pipsW
-			for pip := range int(mount.capacity) {
-				fill := color.RGBA{R: 40, G: 55, B: 60, A: 255}
-				if pip < int(mount.rounds) {
-					fill = colorx.Green
-				}
-				column := pip % missilePipPerRow
-				row := pip / missilePipPerRow
-				vector.FillRect(
+			// 多单元弹仓：首行文字用满宽度，格子排在文字下方、与余弹右对齐。
+			// 混装垂发不再单列主弹种名，型号都在逐型分组行里。
+			if !hasLoadout {
+				p.drawText(
 					screen,
-					float32(pipsStart+float64(column)*missilePipPitchX),
-					float32(rowY+missilePipTextH+float64(row)*missilePipPitchY),
-					5, 9, fill, false,
+					p.fitText(mount.name, countX-countW-6-nameX, fontSize, theme.Body()),
+					nameX, rowY+3, fontSize, theme.Body(), colorx.White,
 				)
 			}
+			drawMissilePips(
+				screen, countX-missilePipRowWidth(missilePipPerRow), pipsTop,
+				mount.capacity, mount.rounds, missilePipPerRow,
+			)
 		}
 		p.drawText(screen, count, countX-countW, rowY+3, fontSize, countFont, colorx.Silver)
 		y += rowH
+	}
+}
+
+// drawMissilePips 绘制一座发射架的弹仓格子：每行 columns 格，每 8 格一组、
+// 两组之间空出一格。前 rounds 格填绿表示待发，其余填深灰表示空仓。
+func drawMissilePips(screen *ebiten.Image, x, y float64, capacity, rounds uint8, columns int) {
+	for pip := range int(capacity) {
+		fill := color.RGBA{R: 40, G: 55, B: 60, A: 255}
+		if pip < int(rounds) {
+			fill = colorx.Green
+		}
+		column, row := pip%columns, pip/columns
+		vector.FillRect(
+			screen,
+			float32(x+missilePipOffsetX(column)),
+			float32(y+float64(row)*missilePipPitchY),
+			missilePipW, missilePipH, fill, false,
+		)
 	}
 }
 
@@ -809,6 +833,8 @@ func missileRoleLabel(role missileRole) string {
 		return i18n.Text(i18n.MsgUnitPanelMissileAS)
 	case missileRoleAntiSubmarine:
 		return i18n.Text(i18n.MsgUnitPanelMissileASW)
+	case missileRoleVLS:
+		return i18n.Text(i18n.MsgUnitPanelMissileVLS)
 	default:
 		return i18n.Text(i18n.MsgUnitPanelMissileMulti)
 	}
@@ -823,6 +849,9 @@ func missileRoleColor(role missileRole) color.Color {
 		return color.RGBA{R: 255, G: 170, B: 120, A: 255}
 	case missileRoleAntiSubmarine:
 		return color.RGBA{R: 205, G: 165, B: 245, A: 255}
+	case missileRoleVLS:
+		// 垂发是发射装置类型而不是任务用途，用中性钢灰蓝区分于逐型用途色。
+		return color.RGBA{R: 175, G: 198, B: 208, A: 255}
 	default:
 		return colorx.Gold
 	}

@@ -219,6 +219,15 @@ func hitEffectsFromSettings() bool {
 	return config.G == nil || config.G.DisplayHitEffects
 }
 
+// SyncDisplayOptions 把游戏设置里的显示类开关重新同步到运行中的任务。
+// 开局只在 GameOpts 里拷贝一次；从任务内设置页（侧栏齿轮）返回后必须重新读取，
+// 否则关掉常显战舰状态后血条与武器图标仍会按旧快照继续绘制。
+func (s *MissionState) SyncDisplayOptions() {
+	s.UI.GameOpts.ForceDisplayState = displayStateFromSettings()
+	s.UI.GameOpts.DisplayDamageNumber = damageNumberFromSettings()
+	s.UI.GameOpts.DisplayHitEffects = hitEffectsFromSettings()
+}
+
 // UsesFog 该玩家这一拍要不要跑迷雾。
 // 热路径先调用它：返回 false 时保持全图可见，不分配视野图，也不扫描单位。
 func (s *MissionState) UsesFog(player faction.Player) bool {
@@ -454,7 +463,7 @@ func newMissionState(mission string, missionMD metadata.MissionMetadata, playerS
 			ShowRallyLinePointUid: "",
 			RallySetFailedTick:    0,
 			GameOpts: GameOptions{
-				// 显示类开关初值来自主菜单的游戏设置，局内不再提供切换入口
+				// 显示类开关初值来自游戏设置；任务内设置页返回时由 SyncDisplayOptions 重新同步
 				ForceDisplayState:   displayStateFromSettings(),
 				DisplayDamageNumber: damageNumberFromSettings(),
 				DisplayHitEffects:   hitEffectsFromSettings(),

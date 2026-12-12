@@ -660,3 +660,28 @@ func TestBoosterJettisonAngleVariesByPosition(t *testing.T) {
 	}
 	assert.GreaterOrEqual(t, len(angles), 3)
 }
+
+// TestEffectiveArmorPlungeFallsBackToPlunge 验证未配置 armorPlunge 时沿用弹道落角，配置后以配置值为准。
+// 场景：平射炮弹 Plunge=0、吊射炮弹 Plunge=0.65、垂直落下的炸弹 Plunge=1 都未配 armorPlunge；
+// YJ-20 这类攻顶导弹 Plunge=0 但 armorPlunge=1。
+// 预期：前三者返回 0/0.65/1，导弹返回 1；失败意味着原有弹药会被误换到另一条减伤带。
+// 覆盖：表驱动 (Plunge, ArmorPlunge) 四组，断言 EffectiveArmorPlunge 返回值。
+func TestEffectiveArmorPlungeFallsBackToPlunge(t *testing.T) {
+	cases := []struct {
+		name        string
+		plunge      float64
+		armorPlunge float64
+		want        float64
+	}{
+		{"flat shell", 0, 0, 0},
+		{"plunging shell", 0.65, 0, 0.65},
+		{"bomb", 1, 0, 1},
+		{"top attack missile", 0, 1, 1},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			bt := &Bullet{Plunge: tc.plunge, ArmorPlunge: tc.armorPlunge}
+			require.Equal(t, tc.want, bt.EffectiveArmorPlunge())
+		})
+	}
+}

@@ -289,6 +289,7 @@ const (
 	MsgUnitPanelMissileAS        MessageID = "UnitPanelMissileAS"
 	MsgUnitPanelMissileASW       MessageID = "UnitPanelMissileASW"
 	MsgUnitPanelMissileMulti     MessageID = "UnitPanelMissileMulti"
+	MsgUnitPanelMissileVLS       MessageID = "UnitPanelMissileVLS"
 	MsgUnitPanelAllowed          MessageID = "UnitPanelAllowed"
 	MsgUnitPanelDisabled         MessageID = "UnitPanelDisabled"
 	MsgUnitPanelMixed            MessageID = "UnitPanelMixed"

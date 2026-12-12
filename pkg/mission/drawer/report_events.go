@@ -122,7 +122,21 @@ func (d *Drawer) drawBattleReportEventLog(
 	if hasScrollbar {
 		contentRight = scrollbar.TrackX - 4*scale
 	}
-	lineX := contentLeft + 14*scale
+	// 敌我标注用「我方 / 敌方」文字代替小圆点：记录一多，5px 的绿红点很难分辨，
+	// 文字带语义，色弱或灰度下也能读。预留最宽标签的列宽，保证行文字左对齐。
+	sideFontSize := 14 * scale
+	sideOwnText := i18n.Text(i18n.MsgBattleReportPlayer)
+	sideEnemyText := i18n.Text(i18n.MsgBattleReportEnemy)
+	sideGutterW := max(
+		layoutUtils.CalcTextWidth(sideOwnText, sideFontSize, font.ForText(sideOwnText, bodyFont)),
+		layoutUtils.CalcTextWidth(sideEnemyText, sideFontSize, font.ForText(sideEnemyText, bodyFont)),
+	) + 10*scale
+	sideTextRect := func(y float64) state.BattleReportRect {
+		return state.BattleReportRect{
+			X: contentLeft, Y: y, W: sideGutterW - 10*scale, H: rowH,
+		}
+	}
+	lineX := contentLeft + sideGutterW
 	lineW := contentRight - lineX
 
 	if rowCount == 0 {
@@ -144,26 +158,21 @@ func (d *Drawer) drawBattleReportEventLog(
 			eventRow := displayRows[index]
 			entry := eventRow.entry
 			y := listY + float64(row)*rowH
-			dotX := panel.X + pad + 4*scale
-			dotY := y + rowH/2
-			dotPlayer := entry.ActorPlayer
-			if entry.Action == state.BattleLogPlaneLost {
-				dotPlayer = entry.TargetPlayer
-			}
-			dotClr := battleReportSubtitleClr
-			switch dotPlayer {
+			sidePlayer := battleReportSidePlayer(entry)
+			sideClr := battleReportSubtitleClr
+			switch sidePlayer {
 			case ms.Player.CurPlayer:
-				dotClr = battleReportOwnClr
+				sideClr = battleReportOwnClr
 			case ms.Player.CurEnemy:
-				dotClr = battleReportLostClr
+				sideClr = battleReportLostClr
 			}
-			vector.FillCircle(
-				screen, float32(dotX), float32(dotY), float32(max(2*scale, 2.5)), dotClr, false,
-			)
+			if side := battleReportSideText(sidePlayer, ms.Player.CurPlayer); side != "" {
+				d.drawReportText(
+					screen, side, sideTextRect(y), sideFontSize, bodyFont, sideClr, reportAlignRight,
+				)
+			}
 
-			segments := battleReportEventSegmentsWithSelf(
-				entry, ms.Player.CurPlayer, eventRow.selfDamage,
-			)
+			segments := battleReportEventSegmentsWithSelf(entry, eventRow.selfDamage)
 			line := battleReportSegmentsText(segments)
 			lineRect := state.BattleReportRect{
 				X: lineX, Y: y, W: lineW, H: rowH,
@@ -399,15 +408,13 @@ func battleReportVisibleRows(rows []battleReportEventRow) []battleReportEventRow
 
 // battleReportEventSegments 把一条战况拆成「前缀 / 动作 / 后缀」，
 // 击沉和击落动作单独用红色，其他部分保持正常文字颜色。
-func battleReportEventSegments(
-	entry state.BattleLogEntry, ownPlayer faction.Player,
-) []battleReportEventSegment {
-	return battleReportEventSegmentsWithSelf(entry, ownPlayer, 0)
+func battleReportEventSegments(entry state.BattleLogEntry) []battleReportEventSegment {
+	return battleReportEventSegmentsWithSelf(entry, 0)
 }
 
 // battleReportEventSegmentsWithSelf 在撞击命中行末尾追加同一拍的反伤。
 func battleReportEventSegmentsWithSelf(
-	entry state.BattleLogEntry, ownPlayer faction.Player, selfDamage float64,
+	entry state.BattleLogEntry, selfDamage float64,
 ) []battleReportEventSegment {
 	baseColor := color.Color(battleReportValueClr)
 	actor := battleReportCombatantText(entry.ActorName, entry.ActorType, entry.ActorIsPlane)
@@ -496,18 +503,15 @@ func battleReportEventSegmentsWithSelf(
 		})
 	}
 
-	// 非战斗损失没有攻击者，原行只剩「— 损失 机型」，补上损失方的阵营。
+	// 非战斗损失没有攻击者，行里只写损失的动作与机型；损失方由左侧的敌我标签标出。
 	if entry.Action == state.BattleLogPlaneLost {
-		if side := battleReportSideText(entry.TargetPlayer, ownPlayer); side != "" {
-			text := i18n.Format(i18n.MsgBattleReportEventLossRow, map[string]any{
-				"Time":   state.BattleReportDurationText(entry.Tick),
-				"Side":   side,
-				"Action": action,
-				"Target": target,
-				"Suffix": suffix,
-			})
-			return []battleReportEventSegment{{Text: text, Color: battleReportValueClr}}
-		}
+		text := i18n.Format(i18n.MsgBattleReportEventLossRow, map[string]any{
+			"Time":   state.BattleReportDurationText(entry.Tick),
+			"Action": action,
+			"Target": target,
+			"Suffix": suffix,
+		})
+		return []battleReportEventSegment{{Text: text, Color: battleReportValueClr}}
 	}
 
 	row := i18n.Format(i18n.MsgBattleReportEventRow, map[string]any{
@@ -536,6 +540,15 @@ func battleReportEventSegmentsWithSelf(
 	segments = append(segments, battleReportEventSegment{Text: action, Color: actionColor})
 	segments = appendBattleReportMarkedSegments(segments, rest, baseColor, damageColor, battleReportRamClr)
 	return segments
+}
+
+// battleReportSidePlayer 返回一行战况用来标敌我的阵营：普通记录看攻击者，
+// 非战斗损失没有攻击者，按损失方标记。
+func battleReportSidePlayer(entry state.BattleLogEntry) faction.Player {
+	if entry.Action == state.BattleLogPlaneLost {
+		return entry.TargetPlayer
+	}
+	return entry.ActorPlayer
 }
 
 // battleReportSideText 把参战方换算成「我方 / 敌方」文案；未知方返回空串。

@@ -728,7 +728,7 @@
   },
   {
     // 伊尔-2（Il-2M3）：装甲强击机，2 门 23mm VYa-23 + 2 挺 7.62mm ShKAS，
-    // 8 发 RS-82 火箭与 100kg 炸弹；装甲浴盆折算为高于同代机的耐久
+    // 8 发 RS-82 火箭与 100kg 炸弹
     name: "Il-2",
     nation: "su",
     type: "attacker",
@@ -4656,7 +4656,6 @@
   },
   {
     // Messerschmitt Me 209 V1（无武装竞速机，游戏作为陆基侦察机使用）
-    // 该机没有服役航程数据，游戏用 30 分钟冷却液限制折算为 360 km。
     name: "Me209V",
     nation: "de",
     type: "scout",

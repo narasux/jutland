@@ -25,10 +25,7 @@
     name: "CN/250/5/Type65",
     bulletName: "CN/RB/250/1965/Type65",
     rocketCount: 5,
-    // 五管逐发投放：每枚间隔 1 秒，不齐射。
-    // 散布半径 = bulletSpread / 128 * 距离比例（最大射程 4 格时 = bulletSpread / 256）。
-    // 命中率由「散布半径 vs 爆炸半径」决定：半径小于爆炸半径时落点必然落在杀伤圈内。
-    // 这里 230 / 0.5 的组合让最远距离散布半径 0.90 格、命中率约 50%，同时不把落点撒得过开。
+    // 五管逐发投放，不齐射。
     groupCount: 1,
     shotInterval: 1,
     groupInterval: 0,
@@ -158,7 +155,7 @@
     antiSubmarine: true,
     antiAircraft: false
   },
-  // 日本 95 式 100kg 深水炸弹舰尾滚架（5 发一槽；3 格 = 6 km）
+  // 日本 95 式 100kg 深水炸弹舰尾滚架（5 发一槽）
   {
     name: "JP/DC/5/Type95",
     bulletName: "JP/DC/200/1935/Type95",
@@ -275,7 +272,7 @@
   },
   // --------- 齐射深弹 ----------
   // 英国刺猬弹（Hedgehog）：24 发同帧齐投，弹着点覆盖舰艏前方一个圆
-  // 射程 4 格（8 km）：比普通深弹远，但仍短于潜艇鱼雷 4.8~6.8 格，保留贴近投弹的风险。
+  // 射程 4 格：比普通深弹远，但仍短于潜艇鱼雷 4.8~6.8 格，保留贴近投弹的风险。
   {
     name: "UK/DC/24/Hedgehog",
     bulletName: "UK/DC/30/1942/Hedgehog",
@@ -287,7 +284,6 @@
     reloadTime: 35,
     range: 8,
     bulletSpread: 90,
-    // 300 / 4000 = 0.075 格/拍，4 格约 0.9 秒到达；避免 24 发齐投后长时间悬空。
     bulletSpeed: 300,
     proximityRadius: 0.35,
     blastRadius: 0.35,

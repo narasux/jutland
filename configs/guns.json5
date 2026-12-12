@@ -95,8 +95,6 @@
   },
   // 中国海军 H/PJ-26 型单管 76mm 舰炮（056 型护卫舰主炮）
   // 配可编程近炸引信弹药：对空走近炸破片结算，对海仍走直射。
-  // 射速、散布与近炸圈都比美制 76/62 SR 更好一档：
-  // reloadTime 0.2 对 0.25，散布 20 对 25，近炸 0.24/0.38 对 0.20/0.32。
   {
     name: "CN/76/59/1/PJ26",
     bulletName: "CN/GB/76/2010",
@@ -132,7 +130,7 @@
     bulletName: "CN/GB/30/2010",
     bulletCount: 1,
     reloadTime: 0.08,
-    range: 10,
+    range: 5.5,
     bulletSpread: 6,
     bulletSpeed: 900,
     fundsCost: 5,
@@ -140,15 +138,13 @@
     antiAircraft: true
   },
   // 中国海军 H/PJ-12 七管 30mm 近防炮（730 型）
-  // 点射建模：一轮 50 发约 0.5 秒打完，停顿约 0.1 秒再打下一轮，平均约 5000 发/分，
-  // 与之前连续扫射的持续射速持平；弹链因此有“长点射—短停顿”的节奏。
   {
     name: "CN/30/Type730",
     bulletName: "CN/GB/30/2010",
     burstRounds: 50,
     burstInterval: 0.01,
     reloadTime: 0.6,
-    range: 10,
+    range: 5.5,
     bulletSpread: 6,
     bulletSpeed: 900,
     fundsCost: 5,
@@ -156,15 +152,13 @@
     antiAircraft: true
   },
   // 中国海军 H/PJ-11 型十一管 30mm 近防炮（1130 型）
-  // 与 730 同一套长点射建模，但压满射速：一轮 78 发、间隔 0.0055 秒 ≈ 点射内 11000 发/分，
-  // 0.43 秒打完，停顿约 0.04 秒，平均约 10000 发/分，正好是 730（5000 发/分）的 2 倍。
   {
     name: "CN/30/70/11/PJ11",
     bulletName: "CN/GB/30/2010",
     burstRounds: 78,
     burstInterval: 0.0055,
     reloadTime: 0.47,
-    range: 10,
+    range: 5.5,
     bulletSpread: 6,
     bulletSpeed: 900,
     fundsCost: 9,
@@ -1402,7 +1396,7 @@
     antiShip: true,
     antiAircraft: true
   },
-  // 美国海军 Mk 15 Phalanx Block 1B，20 mm/99 六管加特林；4500 rpm 一轮约 0.08 s
+  // 美国海军 Mk 15 Phalanx Block 1B，20 mm/99 六管加特林
   {
     name: "US/20/99/MK15B1B",
     bulletName: "US/GB/20/2008",

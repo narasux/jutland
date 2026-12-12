@@ -77,7 +77,9 @@ func (m *MissionManager) observeHit(
 	if !targetIsPlane && bt.PenetrationMM > 0 &&
 		config.G != nil && config.G.EnablePenetration {
 		if ship := m.state.Arena.Ships[targetUID]; ship != nil && ship.ArmorMM > 0 {
-			penetration = objDamage.ResolvePenetration(bt.PenetrationMM, ship.ArmorMM, bt.Plunge*60)
+			penetration = objDamage.ResolvePenetration(
+				bt.PenetrationMM, ship.ArmorMM, bt.EffectiveArmorPlunge()*60,
+			)
 			hasPenetration = true
 		}
 	}

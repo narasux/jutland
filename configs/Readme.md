@@ -176,6 +176,10 @@ PYTHONPYCACHEPREFIX=/tmp/jutland_pycache python3 -m py_compile \
     // 深水炸弹必须大于 0，否则落点结算会因半径 0 直接跳过，表现为投弹无伤害；
     // 对舰核导弹（nuclear: true）的 blastRadius 为核爆杀伤半径
     blastRadius: 0,
+    // 命中减伤带（可选，仅需要攻顶的导弹填写）：0 / 不写 = 跟随弹道落角，
+    // 平射吃水平装甲带、垂直落下吃垂直装甲带；1 = 强制按垂直落下结算。
+    // 只改减伤带与穿甲角，不改变弹道、危险界与制导，例如 YJ-20 的末段俯冲攻顶。
+    // armorPlunge: 1,
     // 显示名不在这里配置：一律写进 references 图鉴（references.<locale>.json5 的 displayName），
     // 运行时按当前语言直接读取；未登记的名称返回空串，不回退型号名。
     // 每型导弹（type: "missile"）都必须在图鉴中有同名条目，缺失会在启动阶段报错。

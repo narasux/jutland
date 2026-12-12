@@ -1,42 +1,7 @@
 [
   // 中国
-  // --------- 舰空导弹 ----------
-  // 中国海军 海红旗-10 八联装发射装置（056 型后部上层建筑，全向回转）
-  // 射程 16 / 2 = 8 格，与主炮同距；HQ-10 约 2.5 马赫，700 / 4000 = 0.175 格/拍
-  {
-    name: "CN/HQ-10/8",
-    bulletName: "CN/MSL/2013/HQ-10",
-    // 八联装箱：八发打完后整箱再装填
-    bulletCount: 8,
-    shotInterval: 0.5,
-    reloadTime: 40,
-    range: 16,
-    bulletSpeed: 700,
-    antiShip: false,
-    antiAircraft: true,
-    launchRangeRatio: 0.9,
-    fundsCost: 25
-  },
-  // 中国海军 海红旗-10 二十四联装发射装置（075 型舰岛前方 / 舰尾平台）
-  // 24 格弹箱一次装填 24 发，箱内 0.5 秒一发打完后再整箱装填；
-  // 射程 / 弹速 / 制导与八联装箱一致，差别只在弹仓容量。
-  {
-    name: "CN/HQ-10/24",
-    bulletName: "CN/MSL/2013/HQ-10",
-    bulletCount: 24,
-    shotInterval: 0.5,
-    reloadTime: 40,
-    range: 16,
-    bulletSpeed: 700,
-    antiShip: false,
-    antiAircraft: true,
-    launchRangeRatio: 0.9,
-    fundsCost: 45
-  },
+  // --------- 垂发系统 ----------
   // 中国海军 H/AJK-16 型 32 单元垂直发射系统（650mm，热发射，4 × 8 模块）
-  // 按总弹仓建模：32 格共用一套发射控制，射速按 4 具 8 格并联折算。
-  // 弹药按 loadout 列表配置（name + count），可多型混装；射程/速度逐型填写。
-  // 射程 50 / 2 = 25 格；HQ-16 约 1200 m/s，1200 / 4000 = 0.3 格/拍
   {
     name: "CN/AJK-16/32",
     loadout: [
@@ -44,22 +9,18 @@
         bulletName: "CN/MSL/2008/HQ-16",
         count: 32,
         range: 50,
-        bulletSpeed: 1200,
+        bulletSpeed: 1372,
         antiAircraft: true
       }
     ],
-    // 4 具 8 格并联折算：每 0.25 秒出管一发（等价于原先 4 具各 1 秒/发）
-    shotInterval: 0.25,
-    // 等效装填周期 30 / 4 = 7.5 秒；混装弹仓没有 spare，实际不会海上再装填，
-    // 该值只影响图鉴战力估算
+    shotInterval: 1,
+    // 仅影响图鉴战力估算
     reloadTime: 7.5,
     launchRangeRatio: 0.9,
     fundsCost: 20
   },
   // 中国海军 海通-1（HT-1）型舰载通用垂直发射系统 · 055 驱逐舰前部
   // 64 个 850mm 单元装海红旗-9C，一坑两弹共 128 发（8 个 8 联装模块）。
-  // 射程 300 / 2 = 150 格；海红旗-9C 约 1500 m/s，1500 / 4000 = 0.375 格/拍；
-  // 8 个模块并联，等效 0.6 / 8 = 0.075 秒出管一发。
   {
     name: "CN/HT-1/64/055/A",
     loadout: [
@@ -67,23 +28,84 @@
         bulletName: "CN/MSL/2025/HHQ-9C",
         count: 128,
         range: 300,
-        bulletSpeed: 1500,
+        bulletSpeed: 2058,
         antiAircraft: true
       }
     ],
-    shotInterval: 0.075,
-    // 等效装填周期 120 / 8 = 15 秒；混装弹仓不保留 spare，该值只影响图鉴战力估算
+    shotInterval: 1,
+    // 仅影响图鉴战力估算
     reloadTime: 15,
     launchRangeRatio: 0.9,
     fundsCost: 120
   },
+  // 中国海军 海通-1（HT-1）型舰载通用垂直发射系统 · 055 驱逐舰后部
+  {
+    name: "CN/HT-1/48/055/B",
+    loadout: [
+      {
+        bulletName: "CN/MSL/2025/YJ-20",
+        count: 24,
+        range: 1500,
+        bulletSpeed: 2058,
+        antiShip: true
+      },
+      {
+        bulletName: "CN/MSL/2006/Yu-8",
+        count: 16,
+        range: 50,
+        bulletSpeed: 275,
+        antiSubmarine: true
+      },
+      {
+        bulletName: "CN/MSL/2025/HHQ-9C",
+        count: 16,
+        range: 300,
+        bulletSpeed: 2058,
+        antiAircraft: true
+      }
+    ],
+    shotInterval: 1,
+    // 仅影响图鉴战力估算
+    reloadTime: 20,
+    launchRangeRatio: 0.9,
+    fundsCost: 94
+  },
+  // --------- 舰空导弹 ----------
+  // 中国海军 海红旗-10 八联装发射装置（056 型后部上层建筑，全向回转）
+  {
+    name: "CN/HQ-10/8",
+    bulletName: "CN/MSL/2013/HQ-10",
+    // 八联装箱：八发打完后整箱再装填
+    bulletCount: 8,
+    shotInterval: 0.5,
+    reloadTime: 40,
+    range: 10,
+    bulletSpeed: 858,
+    antiShip: false,
+    antiAircraft: true,
+    launchRangeRatio: 0.9,
+    fundsCost: 25
+  },
+  // 中国海军 海红旗-10 二十四联装发射装置（075 型舰岛前方 / 舰尾平台 / 055 机库顶）
+  {
+    name: "CN/HQ-10/24",
+    bulletName: "CN/MSL/2013/HQ-10",
+    bulletCount: 24,
+    shotInterval: 0.5,
+    reloadTime: 40,
+    range: 10,
+    bulletSpeed: 858,
+    antiShip: false,
+    antiAircraft: true,
+    launchRangeRatio: 0.9,
+    fundsCost: 45
+  },
   // --------- 反舰导弹 ----------
   // 中国海军 鹰击-83 双联装发射箱（056 型舰体中部，两座前后排列）
-  // 射程 180 / 2 = 90 格；YJ-83 高亚音速约 300 m/s，300 / 4000 = 0.075 格/拍
   {
     name: "CN/YJ-83/2",
     bulletName: "CN/MSL/2004/YJ-83",
-    // 双联装：两发都打完后才装填；发射箱无海上再装填，按 120 秒长装填
+    // 双联装发射箱：无海上再装填
     bulletCount: 2,
     shotInterval: 2,
     reloadTime: 120,
@@ -95,7 +117,6 @@
     fundsCost: 40
   },
   // 中国海军 鹰击-83 四联装发射箱（054A 型两舷各一座）
-  // 射程 180 / 2 = 90 格；YJ-83 高亚音速约 300 m/s，300 / 4000 = 0.075 格/拍
   {
     name: "CN/YJ-83/4",
     bulletName: "CN/MSL/2004/YJ-83",
@@ -109,56 +130,17 @@
     launchRangeRatio: 0.9,
     fundsCost: 30
   },
-  // 中国海军 海通-1（HT-1）型舰载通用垂直发射系统 · 055 驱逐舰后部
-  // 48 个 850mm 单元、6 个 8 联装模块：24 个单元装鹰击-20（24 发），
-  // 16 个单元装鱼-8 反潜弹（16 发，射程 50 / 2 = 25 格），
-  // 剩余 8 个单元一坑两弹装海红旗-9C（16 发）。
-  // 射程与弹速逐型填写；6 个模块并联，等效 0.6 / 6 = 0.1 秒出管一发。
-  {
-    name: "CN/HT-1/48/055/B",
-    loadout: [
-      {
-        bulletName: "CN/MSL/2025/YJ-20",
-        count: 24,
-        range: 1500,
-        bulletSpeed: 2000,
-        antiShip: true
-      },
-      {
-        bulletName: "CN/MSL/2006/Yu-8",
-        count: 16,
-        range: 50,
-        bulletSpeed: 500,
-        antiSubmarine: true
-      },
-      {
-        bulletName: "CN/MSL/2025/HHQ-9C",
-        count: 16,
-        range: 300,
-        bulletSpeed: 1500,
-        antiAircraft: true
-      }
-    ],
-    shotInterval: 0.1,
-    // 等效装填周期 120 / 6 = 20 秒；混装弹仓没有 spare，该值只影响图鉴战力估算
-    reloadTime: 20,
-    launchRangeRatio: 0.9,
-    fundsCost: 94
-  },
   // 美国
   // --------- 舰空导弹 ----------
   // 美国海军 Mk 10 双臂导弹发射装置（RIM-2D 小猎犬；长滩号前部两座）
-  // 射程 36 / 2 = 18 格；RIM-2D 约 1000 m/s，1000 / 4000 = 0.25 格/拍
   {
     name: "US/Mk10/2/RIM-2D",
     bulletName: "US/MSL/1962/RIM-2D",
-    // 双联装：历史约 30 秒/2 发齐射，游戏减半为 15 秒
+    // 双联装：历史约 30 秒/2 发齐射
     bulletCount: 2,
     shotInterval: 1.0,
     reloadTime: 15,
-    // 射程（配置值 ÷2 = 地图格数）
     range: 36,
-    // 导弹速度（配置值 ÷4000 = 格/拍）；RIM-2D 实速约 Mach 3
     bulletSpeed: 1000,
     // 只打飞机
     antiShip: false,
@@ -168,11 +150,10 @@
     fundsCost: 20
   },
   // 美国海军 Mk 12 双臂导弹发射装置（RIM-8G 黄铜骑士；长滩号后部一座）
-  // 射程 56 / 2 = 28 格；RIM-8G 约 Mach 2.5，850 / 4000 = 0.2125 格/拍
   {
     name: "US/Mk12/2/RIM-8G",
     bulletName: "US/MSL/1959/RIM-8G",
-    // 双联装：历史约 2 发/30 秒，游戏减半为 15 秒
+    // 双联装：历史约 2 发/30 秒
     bulletCount: 2,
     shotInterval: 1.0,
     reloadTime: 15,
@@ -184,7 +165,6 @@
     fundsCost: 30
   },
   // 美国海军 Mk 13 单臂导弹发射装置（RIM-24 鞑靼人；肯塔基 1956 案 12 座）
-  // 射程 37 / 2 = 18.5 格；RIM-24 约 Mach 1.8，620 / 4000 = 0.155 格/拍
   {
     name: "US/Mk13/1/RIM-24",
     bulletName: "US/MSL/1962/RIM-24",
@@ -201,15 +181,12 @@
   },
   // --------- 反舰导弹 ----------
   // 美国海军「北极星」A-1 垂直发射筒（肯塔基 1956 案，左右舷各一座）
-  // 单管发射筒，每座 8 发备弹；按 1 格 = 2 km 折算 2200 km 射程：
-  // 2200 / 2 = 1100 格，远超 256 格地图的对角线（约 362 格），从任意位置都能覆盖全图；
-  // 再入段 1200 / 4000 = 0.3 格/拍
   {
     name: "US/Polaris/1/UGM-27A",
     bulletName: "US/MSL/1960/UGM-27A",
     // 单管 + 8 发备弹：八发打完后长时间再装填
     bulletCount: 8,
-    shotInterval: 6.0,
+    shotInterval: 20,
     reloadTime: 180,
     range: 2200,
     bulletSpeed: 1200,
@@ -220,11 +197,10 @@
   },
   // --------- 反潜导弹 ----------
   // 美国海军 RAT 双联装反潜导弹发射器（奥克兰的 1x2 RAT）
-  // 射程 12 / 2 = 6 格；RAT 早期火箭助飞鱼雷，约亚音速，300 / 4000 = 0.075 格/拍
   {
     name: "US/Mk4/2/RAT",
     bulletName: "US/MSL/1958/RAT",
-    // 1x2 双联装：两发都打完后才装填；按早期双联装约 30 秒减半为 15 秒
+    // 1x2 双联装：两发都打完后才装填；历史约 30 秒/2 发齐射
     bulletCount: 2,
     shotInterval: 1.0,
     reloadTime: 15,
@@ -237,7 +213,6 @@
     fundsCost: 15
   },
   // 美国海军 Mk 16 八联装 ASROC 反潜导弹发射箱（长滩号 -0.07）
-  // 射程 20 / 2 = 10 格；只反潜；ASROC 约 0.9 Mach，315 / 4000 = 0.07875 格/拍
   {
     name: "US/Mk16/8/ASROC",
     bulletName: "US/MSL/1961/ASROC",

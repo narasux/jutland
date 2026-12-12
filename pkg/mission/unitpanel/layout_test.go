@@ -451,24 +451,61 @@ func fullWeaponState() *state.MissionState {
 	}
 }
 
-// TestMissileMountHeightWrapsEveryEightPips 验证弹仓明细行按每行 8 格（一个单元）换行。
+// TestMissileMountHeightWrapsSixteenPipsPerRow 验证弹仓明细行按每行 16 格（两个八联装单元）换行。
 // 场景：054A 的 32 单元 VLS 沿用单行行高时，32 个格子会挤成一条长条并压到型号文字；
-// 改成每 8 格一行后，行高必须随单元数增长，否则格子会画到下一座发射架的行里。
-// 预期：8 格及以下沿用 19px 单行；24 格 3 行 = 20+33；32 格 4 行 = 20+44。
-// 覆盖：对 2/8/24/32 四种容量直接调用 missileMountHeight，断言具体行高。
-func TestMissileMountHeightWrapsEveryEightPips(t *testing.T) {
+// 改成每行 16 格后，9–16 格的弹仓也要把格子排到文字下方另起一行，行高必须随行数增长，
+// 否则格子会画到下一座发射架的行里。混装垂发要在总余弹行下方逐型分组（每型一行），
+// 格子再整体下移，行高必须算上这些分组行。
+// 预期：8 格及以下沿用 19px 单行；9/16 格一行 = 20+11；17/24/32 格两行 = 20+22；
+// 128 格八行 = 20+88；56 格混装三型 = 20+3×13+4×11。
+// 覆盖：对 2/8/9/16/17/24/32/128 八种容量与 56 格三型混装直接调用 missileMountHeight，
+// 断言具体行高，并覆盖 8→9 格（单行转多行）、16→17 格（一行转两行）与混装分组三个边界。
+func TestMissileMountHeightWrapsSixteenPipsPerRow(t *testing.T) {
 	cases := []struct {
-		capacity uint8
-		want     float64
+		name  string
+		mount weaponMountRow
+		want  float64
 	}{
-		{2, weaponMissileRowH},
-		{8, weaponMissileRowH},
-		{24, missilePipTextH + 3*missilePipPitchY},
-		{32, missilePipTextH + 4*missilePipPitchY},
+		{"2", weaponMountRow{capacity: 2}, weaponMissileRowH},
+		{"8", weaponMountRow{capacity: 8}, weaponMissileRowH},
+		{"9", weaponMountRow{capacity: 9}, missilePipTextH + missilePipPitchY},
+		{"16", weaponMountRow{capacity: 16}, missilePipTextH + missilePipPitchY},
+		{"17", weaponMountRow{capacity: 17}, missilePipTextH + 2*missilePipPitchY},
+		{"24", weaponMountRow{capacity: 24}, missilePipTextH + 2*missilePipPitchY},
+		{"32", weaponMountRow{capacity: 32}, missilePipTextH + 2*missilePipPitchY},
+		{"128", weaponMountRow{capacity: 128}, missilePipTextH + 8*missilePipPitchY},
+		{
+			"56-mixed",
+			weaponMountRow{capacity: 56, loadout: make([]missileLoadoutRow, 3)},
+			missilePipTextH + 3*missileLoadoutLineH + 4*missilePipPitchY,
+		},
 	}
 	for _, tc := range cases {
-		if got := missileMountHeight(tc.capacity); got != tc.want {
-			t.Fatalf("missileMountHeight(%d) = %v, want %v", tc.capacity, got, tc.want)
-		}
+		t.Run(tc.name, func(t *testing.T) {
+			if got := missileMountHeight(tc.mount); got != tc.want {
+				t.Fatalf("missileMountHeight(%s) = %v, want %v", tc.name, got, tc.want)
+			}
+		})
+	}
+}
+
+// TestMissilePipGroupGapSplitsEveryEightCells 验证弹仓格子每行 16 格、两个八联装单元之间空出一格。
+// 场景：格子按固定步距排布，若组间不留空，16 格会连成一条长条，玩家分不清两个装填单元；
+// 组间距必须比常规格距多出正好一格（missilePipPitchX），行宽也按此计算才能和余弹文本右对齐。
+// 预期：第 7 格偏移 7 个步距，第 8 格偏移 8 个步距再加一格空位；16 格行宽等于最后一格右缘，
+// 即 missilePipOffsetX(15)+missilePipW。
+// 覆盖：断言 offset(7)、offset(8) 与 gap 的具体数值，以及 missilePipRowWidth(16) 与右缘一致。
+func TestMissilePipGroupGapSplitsEveryEightCells(t *testing.T) {
+	if missilePipGroupGap != missilePipPitchX {
+		t.Fatalf("missilePipGroupGap = %v, want one cell %v", missilePipGroupGap, missilePipPitchX)
+	}
+	if got, want := missilePipOffsetX(7), 7*missilePipPitchX; got != want {
+		t.Fatalf("missilePipOffsetX(7) = %v, want %v", got, want)
+	}
+	if got, want := missilePipOffsetX(8), 8*missilePipPitchX+missilePipGroupGap; got != want {
+		t.Fatalf("missilePipOffsetX(8) = %v, want %v", got, want)
+	}
+	if got, want := missilePipRowWidth(16), missilePipOffsetX(15)+missilePipW; got != want {
+		t.Fatalf("missilePipRowWidth(16) = %v, want %v", got, want)
 	}
 }

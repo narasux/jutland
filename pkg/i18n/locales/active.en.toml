@@ -193,7 +193,7 @@ other = "lost with ship"
 [BattleReportEventRow]
 other = "{{.Time}}  {{.Actor}}{{.Weapon}} {{.Action}} {{.Target}}{{.Damage}}{{.Suffix}}"
 [BattleReportEventLossRow]
-other = "{{.Time}}  {{.Target}} {{.Action}} ({{.Side}}){{.Suffix}}"
+other = "{{.Time}}  {{.Target}} {{.Action}}{{.Suffix}}"
 [BattleReportWithShipRow]
 other = "{{.Time}}  {{.Actor}}: {{.Count}} aircraft lost with ship"
 [BattleReportWeaponUnknown]
@@ -698,6 +698,8 @@ other = "AS"
 other = "ASW"
 [UnitPanelMissileMulti]
 other = "Multi"
+[UnitPanelMissileVLS]
+other = "VLS"
 [UnitPanelAllowed]
 other = "Allowed"
 [UnitPanelDisabled]

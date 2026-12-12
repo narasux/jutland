@@ -173,6 +173,15 @@ func (m *MissionManager) ConsumeOpenSettingsRequest() bool {
 	return true
 }
 
+// SyncDisplayOptions 把设置页里的显示类开关同步到暂停中的任务状态。
+// 常显战舰状态、伤害数字与命中特效只影响绘制，关闭设置页返回战斗后应立即生效。
+func (m *MissionManager) SyncDisplayOptions() {
+	if m.state == nil {
+		return
+	}
+	m.state.SyncDisplayOptions()
+}
+
 // playTutorialStepSound 教学步骤变化时播放一次 UI 点击音。
 func (m *MissionManager) playTutorialStepSound() {
 	if m.tutorial == nil {

@@ -193,7 +193,7 @@ other = "потерял"
 [BattleReportEventRow]
 other = "{{.Time}}  {{.Actor}}{{.Weapon}} {{.Action}} {{.Target}}{{.Damage}}{{.Suffix}}"
 [BattleReportEventLossRow]
-other = "{{.Time}}  {{.Target}} {{.Action}} ({{.Side}}){{.Suffix}}"
+other = "{{.Time}}  {{.Target}} {{.Action}}{{.Suffix}}"
 [BattleReportWithShipRow]
 other = "{{.Time}}  {{.Actor}}: потеряно самолётов с кораблём — {{.Count}}"
 [BattleReportWeaponUnknown]
@@ -701,6 +701,8 @@ other = "ПКР"
 other = "ПЛО"
 [UnitPanelMissileMulti]
 other = "Унив"
+[UnitPanelMissileVLS]
+other = "УВП"
 [UnitPanelAllowed]
 other = "Разрешено"
 [UnitPanelDisabled]

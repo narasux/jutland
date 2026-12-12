@@ -43,7 +43,7 @@ func TestBattleReportEventSegmentsColorsCriticalDamage(t *testing.T) {
 					Critical:   tc.critical,
 				},
 			}
-			segments := battleReportEventSegments(entry, faction.HumanAlpha)
+			segments := battleReportEventSegments(entry)
 			require.NotContains(t, battleReportSegmentsText(segments), battleReportDamageMarker)
 
 			found := false
@@ -59,13 +59,15 @@ func TestBattleReportEventSegmentsColorsCriticalDamage(t *testing.T) {
 	}
 }
 
-// TestBattleReportPlaneLossRowShowsSide 验证非战斗损失行写出损失方是「我方」还是「敌方」。
-// 场景：BattleLogPlaneLost 没有攻击者（ActorName 为空），Tick=60、F4F-3（fighter）、Count=1；
-// TargetPlayer 分别取 HumanAlpha（己方视角）与 ComputerAlpha。
-// 预期：己方损失行含「我方」且不含无攻击者占位符「—」；敌方损失行含「敌方」。
-// 覆盖：BattleLogPlaneLost 走 MsgBattleReportEventLossRow 分支、battleReportSideText 的两种阵营换算。
-func TestBattleReportPlaneLossRowShowsSide(t *testing.T) {
-	entry := state.BattleLogEntry{
+// TestBattleReportPlaneLossMarksSidePlayer 验证非战斗损失按损失方标敌我，行内不再重复阵营。
+// 场景：BattleLogPlaneLost 没有攻击者（ActorName 为空），Tick=60、F4F-3（fighter）、Count=1，
+// TargetPlayer 分别取 HumanAlpha（己方视角）与 ComputerAlpha；战况页左侧标签由
+// battleReportSidePlayer 决定，阵营信息只保留在标签里，避免同一行两次出现「我方/敌方」。
+// 预期：损失行的 side player 恒等于 TargetPlayer，行文本不含「我方」「敌方」；
+// 普通命中行的 side player 等于 ActorPlayer；失败说明标签会标错阵营或行内又出现重复文案。
+// 覆盖：BattleLogPlaneLost 与 BattleLogShipHit 两条分支，先断言 side player 再检查行文本。
+func TestBattleReportPlaneLossMarksSidePlayer(t *testing.T) {
+	lost := state.BattleLogEntry{
 		Tick:          60,
 		TargetPlayer:  faction.HumanAlpha,
 		TargetName:    "F4F-3",
@@ -74,14 +76,27 @@ func TestBattleReportPlaneLossRowShowsSide(t *testing.T) {
 		Action:        state.BattleLogPlaneLost,
 		Count:         1,
 	}
-	own := battleReportEventSegments(entry, faction.HumanAlpha)
-	ownText := battleReportSegmentsText(own)
-	require.Contains(t, ownText, "我方")
-	require.NotContains(t, ownText, "—")
+	require.Equal(t, faction.HumanAlpha, battleReportSidePlayer(lost))
+	lostText := battleReportSegmentsText(battleReportEventSegments(lost))
+	require.NotContains(t, lostText, "我方")
+	require.NotContains(t, lostText, "敌方")
 
-	entry.TargetPlayer = faction.ComputerAlpha
-	enemyText := battleReportSegmentsText(battleReportEventSegments(entry, faction.HumanAlpha))
-	require.Contains(t, enemyText, "敌方")
+	lost.TargetPlayer = faction.ComputerAlpha
+	require.Equal(t, faction.ComputerAlpha, battleReportSidePlayer(lost))
+
+	hit := state.BattleLogEntry{
+		Tick:         60,
+		ActorPlayer:  faction.HumanAlpha,
+		ActorName:    "fletcher",
+		ActorType:    string(objUnit.ShipTypeDestroyer),
+		TargetPlayer: faction.ComputerAlpha,
+		TargetName:   "fubuki",
+		TargetType:   string(objUnit.ShipTypeDestroyer),
+		Action:       state.BattleLogShipHit,
+		Count:        1,
+		Hit:          objUnit.HitInfo{WeaponType: string(objBullet.TypeShell), Damage: 120},
+	}
+	require.Equal(t, faction.HumanAlpha, battleReportSidePlayer(hit))
 }
 
 // TestBattleReportDepthChargeSinkShowsWeapon 验证深弹击沉行写出投弹舰与「深水炸弹」，不退化未知武器。
@@ -110,7 +125,7 @@ func TestBattleReportDepthChargeSinkShowsWeapon(t *testing.T) {
 		},
 		TotalDamage: 2770,
 	}
-	text := battleReportSegmentsText(battleReportEventSegments(entry, faction.HumanAlpha))
+	text := battleReportSegmentsText(battleReportEventSegments(entry))
 	require.Contains(t, text, i18n.Text(i18n.MsgBattleReportWeaponDepthCharge))
 	require.Contains(t, text, "gurkha")
 	require.NotContains(t, text, i18n.Text(i18n.MsgBattleReportWeaponUnknown))
@@ -138,7 +153,7 @@ func TestBattleReportSelfHitRow(t *testing.T) {
 		Count:        1,
 		Hit:          objUnit.HitInfo{WeaponType: string(objBullet.TypeRam), Damage: 450},
 	}
-	text := battleReportSegmentsText(battleReportEventSegments(entry, faction.HumanAlpha))
+	text := battleReportSegmentsText(battleReportEventSegments(entry))
 	require.Contains(t, text, "Yamato")
 	require.Contains(t, text, "自伤")
 	require.Contains(t, text, "450")
@@ -171,7 +186,7 @@ func TestBattleReportRamHitUsesRamColor(t *testing.T) {
 			Damage:     3420,
 		},
 	}
-	segments := battleReportEventSegments(entry, faction.HumanAlpha)
+	segments := battleReportEventSegments(entry)
 	text := battleReportSegmentsText(segments)
 	require.Contains(t, text, i18n.Text(i18n.MsgBattleReportWeaponRam))
 	require.Contains(t, text, "3,420")
@@ -223,7 +238,7 @@ func TestBattleReportRamSinkKeepsKillColor(t *testing.T) {
 		},
 		TotalDamage: 4084,
 	}
-	segments := battleReportEventSegments(entry, faction.HumanAlpha)
+	segments := battleReportEventSegments(entry)
 	require.True(t, strings.Contains(battleReportSegmentsText(segments), "撞击"))
 
 	ramClr, killClr := false, false
@@ -364,7 +379,7 @@ func TestBattleReportMergedRamRowShowsRecoil(t *testing.T) {
 		Count:        1,
 		Hit:          objUnit.HitInfo{WeaponType: string(objBullet.TypeRam), Damage: 16291},
 	}
-	segments := battleReportEventSegmentsWithSelf(entry, faction.HumanAlpha, 3423)
+	segments := battleReportEventSegmentsWithSelf(entry, 3423)
 	text := battleReportSegmentsText(segments)
 	require.Contains(t, text, i18n.Text(i18n.MsgBattleReportWeaponRam))
 	require.Contains(t, text, i18n.Text(i18n.MsgBattleReportRamRecoilLabel))

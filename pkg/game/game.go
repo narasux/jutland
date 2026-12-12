@@ -260,7 +260,7 @@ func (g *Game) handleUIEscape() bool {
 			return true
 		}
 		g.settingUI.Reset()
-		g.mode = g.settingReturnMode
+		g.closeGameSetting()
 		return true
 	case GameModeMissionSelect:
 		// 分类下拉展开时，Esc 只关闭菜单，不退出任务选择。
@@ -428,7 +428,7 @@ func (g *Game) handleGameSetting() error {
 	if g.settingUI.BackPressed() {
 		g.applyLanguage(config.G.Language)
 		g.settingUI.Reset()
-		g.mode = g.settingReturnMode
+		g.closeGameSetting()
 	}
 	g.syncUIContainer()
 	return nil
@@ -442,6 +442,16 @@ func (g *Game) openGameSetting(returnMode GameMode) {
 		g.settingUI.Reset()
 	}
 	g.mode = GameModeGameSetting
+}
+
+// closeGameSetting 关闭设置页并回到打开前的模式。
+// 从任务内返回时把显示类开关同步到暂停中的任务：这些开关只影响绘制，
+// 但任务状态只在开局拷贝一次，不同步会让关闭常显战舰状态后血条继续显示。
+func (g *Game) closeGameSetting() {
+	if g.settingReturnMode == GameModeMissionRunning && g.missionMgr != nil {
+		g.missionMgr.SyncDisplayOptions()
+	}
+	g.mode = g.settingReturnMode
 }
 
 func (g *Game) applyLanguage(value string) {

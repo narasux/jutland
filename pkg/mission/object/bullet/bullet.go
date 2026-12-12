@@ -119,6 +119,10 @@ type Bullet struct {
 	accel float64
 	// 弹道落角参数 0~1：0 平射（危险界不限制、打水平装甲带），1 垂直落下（跨射带最窄、打垂直装甲带）
 	Plunge float64
+	// ArmorPlunge 命中减伤带使用的落角 0~1，只影响伤害结算（减伤带与穿甲角），
+	// 不影响危险界、PassedAim 与制导；0 表示跟随 Plunge。
+	// 末段俯冲攻顶的导弹（如 YJ-20）弹道仍按平射处理，但用本字段走甲板带。
+	ArmorPlunge float64 `json:"armorPlunge"`
 	// 目标对象类型
 	TargetObjType object.Type
 	// 前进周期数
@@ -289,6 +293,15 @@ func PlungeForRange(rangePercent float64) float64 {
 	progress = min(1, max(0, progress))
 	// smoothstep：两端斜率为 0，落角与装甲带都不会在某个射程上突然变化
 	return progress * progress * (3 - 2*progress)
+}
+
+// EffectiveArmorPlunge 返回命中减伤带使用的落角。
+// 未单独配置 armorPlunge 时跟随弹道落角，让炮弹、炸弹与核爆沿用原来的减伤带。
+func (b *Bullet) EffectiveArmorPlunge() float64 {
+	if b.ArmorPlunge > 0 {
+		return b.ArmorPlunge
+	}
+	return b.Plunge
 }
 
 // DangerSpace 沿弹道方向的命中容差（地图格）。

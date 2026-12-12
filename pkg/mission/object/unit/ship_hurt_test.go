@@ -48,3 +48,35 @@ func TestHurtByBlendsArmorByPlunge(t *testing.T) {
 		prev = got
 	}
 }
+
+// TestHurtByUsesArmorPlungeForTopAttack 验证攻顶导弹按 armorPlunge 走甲板带，不再沿用平射弹道落角。
+// 场景：1000 HP 战舰，水平减伤 0.5、垂直减伤 0.3；掠海导弹 Plunge=0、ArmorPlunge=1，
+// 对照一枚两字段都为 0 的同伤害弹；旧实现只读 Plunge，YJ-20 会和 YJ-83 一样吃水平带。
+// 预期：攻顶弹掉血 100×(1-0.3)=70，对照弹 100×(1-0.5)=50，且命中后 bt.Plunge 仍为 0。
+// 覆盖：HurtBy 读取 EffectiveArmorPlunge 的分支，以及结算不修改弹体落角的副作用。
+func TestHurtByUsesArmorPlungeForTopAttack(t *testing.T) {
+	newShip := func() *BattleShip {
+		return &BattleShip{
+			TotalHP: 1000, CurHP: 1000,
+			HorizontalDamageReduction: 0.5,
+			VerticalDamageReduction:   0.3,
+		}
+	}
+
+	topAttack := &objBullet.Bullet{Damage: 100, Plunge: 0, ArmorPlunge: 1, CriticalRate: 0}
+	ship := newShip()
+	ship.HurtBy(topAttack)
+	if got := 1000 - ship.CurHP; math.Abs(got-70) > 1e-9 {
+		t.Fatalf("top attack damage = %v, want 70 (1 - 0.3)", got)
+	}
+	if topAttack.Plunge != 0 {
+		t.Fatalf("top attack rewrote Plunge = %v, want 0", topAttack.Plunge)
+	}
+
+	seaSkimmer := &objBullet.Bullet{Damage: 100, Plunge: 0, CriticalRate: 0}
+	ship = newShip()
+	ship.HurtBy(seaSkimmer)
+	if got := 1000 - ship.CurHP; math.Abs(got-50) > 1e-9 {
+		t.Fatalf("sea skimmer damage = %v, want 50 (1 - 0.5)", got)
+	}
+}
