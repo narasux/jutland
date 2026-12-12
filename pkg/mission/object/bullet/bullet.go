@@ -168,8 +168,8 @@ type Bullet struct {
 	// Sections 弹体分段（弹头→弹尾的长度比例，和应为 1）；例如 [0.5, 0.5]
 	// 表示前段续航弹体、后段助推器。为空表示整弹飞行、不做分离；目前只支持两段。
 	Sections []float64 `json:"sections"`
-	// TerminalTorpedo 反潜导弹助推段分离后入水变成的鱼雷弹药名（如 ASROC -> 324mm 反潜鱼雷）。
-	// 为空表示分离后仍按导弹飞行；非空时分离后的前段会切换成该鱼雷的类型、口径与贴图。
+	// TerminalTorpedo 反潜导弹飞到目标附近入水后变成的鱼雷弹药名（如 ASROC -> 324mm 反潜鱼雷）。
+	// 为空表示分离后仍按导弹飞行；非空时前段飞到目标附近才切换成该鱼雷的类型、口径与贴图。
 	TerminalTorpedo string `json:"terminalTorpedo"`
 	// Fuel 导弹剩余燃料（拍）；<=0 表示旧弹药/不限制燃料。
 	// 直飞每拍消耗 1，转弯按转角额外消耗；耗尽后不再制导，只惯性飞行到寿命结束。
@@ -388,11 +388,28 @@ func (b *Bullet) MissileBodyImg() *ebiten.Image {
 	return sub
 }
 
-// SplashdownTerminalTorpedo 把刚抛离助推段的反潜导弹前段转成普通鱼雷。
+const (
+	// terminalTorpedoEntryRadiusCells 末端鱼雷的入水半径（地图格）。
+	// 反潜导弹的助推段在到速时就抛离，但前段要一直按导弹飞到目标附近才入水，
+	// 否则画面上会在半路落水，看不到它飞向目标。
+	terminalTorpedoEntryRadiusCells = 2.0
+)
+
+// terminalTorpedoEntryAim 返回末端鱼雷的入水参考点：优先用制导跟踪点（目标当前位置），
+// 没有跟踪点的旧弹药退回发射瞬间的瞄准点。
+func (b *Bullet) terminalTorpedoEntryAim() objPos.MapPos {
+	if b.GuidePos.RX != 0 || b.GuidePos.RY != 0 {
+		return b.GuidePos
+	}
+	return b.TargetPos
+}
+
+// SplashdownTerminalTorpedo 把飞到目标附近的反潜导弹前段转成普通鱼雷。
 // 返回 true 表示本拍刚入水，管理端据此生成入水水花；同一发弹只会转换一次。
 func (b *Bullet) SplashdownTerminalTorpedo() bool {
 	if b.terminalTorpedoEntered || b.TerminalTorpedo == "" ||
-		b.Type != TypeMissile || !b.AntiSubmarine || !b.BoosterJettisoned() {
+		b.Type != TypeMissile || !b.AntiSubmarine || !b.BoosterJettisoned() ||
+		!b.CurPos.Near(b.terminalTorpedoEntryAim(), terminalTorpedoEntryRadiusCells) {
 		return false
 	}
 	tpl, ok := Map[b.TerminalTorpedo]

@@ -288,7 +288,8 @@ func TestMixedLauncherFiresInLoadoutOrder(t *testing.T) {
 	sub.Submarine.DiveState = DiveStateSubmerged
 
 	allTargets := FireTargets{
-		AntiSubmarine: sub, AntiShipTargets: []Hurtable{enemy}, MissileTargets: []Hurtable{plane},
+		AntiSubmarine: sub, AntiSubmarineMissileTarget: sub,
+		AntiShipTargets: []Hurtable{enemy}, MissileTargets: []Hurtable{plane},
 	}
 	surfaceTargets := FireTargets{
 		AntiShipTargets: []Hurtable{enemy}, MissileTargets: []Hurtable{plane},
@@ -537,7 +538,8 @@ func TestASWSurfaceFallbackRule(t *testing.T) {
 		{
 			name: "潜艇目标优先", aswLoaded: 16, asmLoaded: 0,
 			targets: FireTargets{
-				AntiSubmarine: sub, AntiShipTargets: []Hurtable{enemy}, CloseSurface: enemy,
+				AntiSubmarine: sub, AntiSubmarineMissileTarget: sub,
+				AntiShipTargets: []Hurtable{enemy}, CloseSurface: enemy,
 			},
 			wantBullet: "test-asw-surface-asw", wantTargetUID: "close-sub", wantASW: 15, wantASM: 0,
 		},

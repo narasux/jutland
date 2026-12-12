@@ -90,13 +90,13 @@ func TestMissileJettisonSpawnsBoosterInBattle(t *testing.T) {
 	assert.Equal(t, objExplosion.KindSplash, m.state.Arena.Explosions[0].Kind)
 }
 
-// TestASROCTerminalTorpedoEntrySpawnsSplash 验证管理端在 ASROC 助推段分离后把前段转成鱼雷并入水。
-// 场景：注册一个 324mm 反潜鱼雷模板，构造一枚已到抛离点的 ASROC 导弹：TypeMissile、
-// AntiSubmarine、Sections [0.662,0.338]、JettisonDistance=0.2、Speed=0.25、
+// TestASROCTerminalTorpedoEntrySpawnsSplash 验证管理端在反潜导弹飞到目标附近后把前段转成鱼雷并入水。
+// 场景：注册一个 324mm 反潜鱼雷模板，构造一枚已到抛离点、且已进入目标 2 格内的 ASROC 导弹：TypeMissile、
+// AntiSubmarine、Sections [0.662,0.338]、JettisonDistance=0.2、Speed=0.25、制导跟踪点 (5,1.5)、
 // TerminalTorpedo=模板名，放在海面 (3.5,1.5)，开启命中特效，跑一拍 updateShotBullets。
 // 预期：Arena.Boosters 恰好 1 个；导弹 Type 变成 torpedo、Diameter=324、Sections=nil、Fuel=0；
-// Explosions 恰好 1 个 KindSplash，位置等于入水点；再跑一拍不会重复生成水花。
-// 失败意味着 updateShotBullets 没有把分离后的前段转成鱼雷，或入水水花缺失 / 重复。
+// Explosions 恰好 1 个 KindSplash，位置等于前进 0.25 格后的入水点 (3.75,1.5)；再跑一拍不会重复生成水花。
+// 失败意味着 updateShotBullets 没有把目标附近的前段转成鱼雷，或入水水花缺失 / 重复。
 // 覆盖：TakeJettisonedBooster → SplashdownTerminalTorpedo → spawnTorpedoEntrySplash 的接线，
 // 以及第二次 updateShotBullets 的去重分支。
 func TestASROCTerminalTorpedoEntrySpawnsSplash(t *testing.T) {
@@ -127,6 +127,7 @@ func TestASROCTerminalTorpedoEntrySpawnsSplash(t *testing.T) {
 		TerminalTorpedo:  terminalName,
 		CurPos:           objPos.NewR(3.5, 1.5),
 		TargetPos:        objPos.NewR(6, 1.5),
+		GuidePos:         objPos.NewR(5, 1.5),
 		TargetObjType:    object.TypeShip,
 		Rotation:         90,
 	}

@@ -403,8 +403,11 @@ type FireTargets struct {
 	MissileTargets []Hurtable
 	// AntiShipTargets 反舰导弹发射装置逐座分配的目标；同一敌舰同时最多被两发导弹瞄准。
 	AntiShipTargets []Hurtable
-	// AntiSubmarine 本舰反潜导弹的目标（下潜/水面潜艇）
+	// AntiSubmarine 本舰反潜目标（下潜/水面潜艇）；火炮 / 火箭 / 导弹共用
 	AntiSubmarine Hurtable
+	// AntiSubmarineMissileTarget 反潜导弹发射架的目标；该潜艇已有足够在飞反潜武器时为空，
+	// 火炮 / 火箭仍可用 AntiSubmarine 继续攻击。
+	AntiSubmarineMissileTarget Hurtable
 	// CloseSurface 近程应急对舰目标：反舰弹全部打完时，用反潜弹补刀的水面舰
 	CloseSurface Hurtable
 	// AntiTorpedo 反鱼雷目标（来袭航迹会穿过本舰的鱼雷）
@@ -609,10 +612,10 @@ func (s *BattleShip) FireAt(targets FireTargets) (shotBullets []*objBullet.Bulle
 				var target Hurtable
 				switch roles[i] {
 				case missileTargetRoleAntiSubmarine:
-					if targets.AntiSubmarine == nil || !missile.HasLoadedAntiSubmarine() {
+					if targets.AntiSubmarineMissileTarget == nil || !missile.HasLoadedAntiSubmarine() {
 						continue
 					}
-					target = targets.AntiSubmarine
+					target = targets.AntiSubmarineMissileTarget
 				case missileTargetRoleAntiShip:
 					if shipTargetIdx >= len(targets.AntiShipTargets) || !missile.HasLoadedAntiShip() {
 						continue

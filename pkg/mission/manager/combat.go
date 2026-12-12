@@ -44,6 +44,12 @@ type missileShipCandidate struct {
 // 砸向同一目标，溢出伤害超过目标总血量两倍，后续目标反而无人处理。
 const antiShipMissileTargetCap = 2
 
+// antiSubmarineWeaponTargetCap 同一艘潜艇同时最多被几发在飞反潜武器（导弹/鱼雷）盯上。
+// 反潜导弹单发伤害远高于二战潜艇血量，且发射架在命中前会按 shotInterval 继续补射；
+// 不封顶时一艘 055 会在第一发命中前把 4~5 发鱼-8 全部砸向同一艘潜艇。
+// 留两发余量：第一发丢失探测或未命中时不必重新组织一次完整攻击。
+const antiSubmarineWeaponTargetCap = 2
+
 // shipAttackerOverkillFactor 单个基地对一艘敌舰允许分配的理论伤害上限（目标当前 HP 的倍数）。
 // 飞机可能被击落、投弹也可能 miss，只按残血派机往往打不完；但也不能无限堆，
 // 超过两倍残血就不再派机，让飞机优先去别的目标或返航。
@@ -211,9 +217,17 @@ func (m *MissionManager) updateShipWeaponFire() {
 		m.antiShipMissileReservations = map[string]int{}
 	}
 	clear(m.antiShipMissileReservations)
+	if m.antiSubmarineWeaponReservations == nil {
+		m.antiSubmarineWeaponReservations = map[string]int{}
+	}
+	clear(m.antiSubmarineWeaponReservations)
 	// 已经在飞的导弹继续占用目标：不同舰的发射架装填相位不同，如果只看本拍
 	// 认领，会在下一拍重复朝同一架飞机补射，第一发击落后其余全部浪费。
 	for _, bt := range m.state.Arena.ForwardingBullets {
+		// 反潜武器入水后会从导弹转成鱼雷，仍按同一目标占用名额，直到命中或失效。
+		if bt.AntiSubmarine && bt.TargetShipUid != "" {
+			m.antiSubmarineWeaponReservations[bt.TargetShipUid]++
+		}
 		if bt.Type != objBullet.TypeMissile {
 			continue
 		}
@@ -406,7 +420,15 @@ func (m *MissionManager) shipFireTargets(ship *objUnit.BattleShip) objUnit.FireT
 		targets.AntiAircraft = antiAircraft
 	}
 	if antiSubmarine != nil {
+		// 火炮 / 火箭仍可打这艘潜艇；只有导弹发射架受在飞武器名额限制。
 		targets.AntiSubmarine = antiSubmarine
+		if m.antiSubmarineWeaponReservations == nil {
+			m.antiSubmarineWeaponReservations = map[string]int{}
+		}
+		if m.antiSubmarineWeaponReservations[antiSubmarine.Uid] < antiSubmarineWeaponTargetCap {
+			m.antiSubmarineWeaponReservations[antiSubmarine.Uid]++
+			targets.AntiSubmarineMissileTarget = antiSubmarine
+		}
 	}
 	if closeSurface != nil {
 		targets.CloseSurface = closeSurface

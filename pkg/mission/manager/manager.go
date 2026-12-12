@@ -84,6 +84,9 @@ type MissionManager struct {
 	// antiShipMissileReservations 每艘敌舰已被多少发在空/本拍分配的反舰导弹盯上；
 	// 逐拍重建，用于把同一目标的反舰导弹压在两发以内，避免整舰弹药全砸一个目标。
 	antiShipMissileReservations map[string]int
+	// antiSubmarineWeaponReservations 每艘潜艇已被多少发在飞反潜武器（导弹/鱼雷）盯上；
+	// 逐拍重建，封顶后不会在第一发命中前把 4~5 发导弹连续砸向同一艘潜艇。
+	antiSubmarineWeaponReservations map[string]int
 	// antiShipCandidates / antiShipTargets 逐舰复用的反舰导弹择敌缓存。
 	antiShipCandidates []missileShipCandidate
 	antiShipTargets    []objUnit.Hurtable
@@ -116,15 +119,16 @@ func New(mission string, playerSide faction.Side) *MissionManager {
 		terminal:       hacker.NewTerminal(),
 		instructionSet: NewInstructionSet(),
 		// 目前用户一只能是人类，用户二是电脑 TODO 支持多人远程联机
-		playerAlphaHandler:          human.NewHandler(faction.HumanAlpha),
-		playerBetaHandler:           computer.NewHandler(faction.ComputerAlpha),
-		weaponFirePlayer:            audioPlayer.NewWeaponFire(),
-		targetingResults:            make(chan targeting.Plan, 1),
-		targetingDirty:              true,
-		targetingCursors:            map[string]map[object.Type]int{},
-		takeoffTypeCursors:          map[string]int{},
-		missileTargetReservations:   map[string]bool{},
-		antiShipMissileReservations: map[string]int{},
+		playerAlphaHandler:              human.NewHandler(faction.HumanAlpha),
+		playerBetaHandler:               computer.NewHandler(faction.ComputerAlpha),
+		weaponFirePlayer:                audioPlayer.NewWeaponFire(),
+		targetingResults:                make(chan targeting.Plan, 1),
+		targetingDirty:                  true,
+		targetingCursors:                map[string]map[object.Type]int{},
+		takeoffTypeCursors:              map[string]int{},
+		missileTargetReservations:       map[string]bool{},
+		antiShipMissileReservations:     map[string]int{},
+		antiSubmarineWeaponReservations: map[string]int{},
 	}
 	if manager.state.Core.MissionMD.Category == metadata.MissionCategoryTutorial {
 		ctrl, err := tutorial.New(mission, manager.state)
