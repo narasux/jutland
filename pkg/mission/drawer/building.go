@@ -456,7 +456,7 @@ func (d *Drawer) drawReinforceShipInfo(
 				label: i18n.Text(i18n.MsgReinforceType),
 				value: i18n.Format(
 					i18n.MsgTypeSlash,
-					map[string]any{"Abbr": ship.TypeAbbr, "Type": ship.Type.ToDisplay()},
+					map[string]any{"Abbr": ship.TypeAbbr, "Type": ship.TypeDisplayName()},
 				),
 			},
 			{label: i18n.Text(i18n.MsgReinforceHP), value: fmt.Sprintf("%.0f", ship.TotalHP)},

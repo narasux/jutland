@@ -640,6 +640,8 @@ other = "航空"
 other = "名称"
 [UnitPanelType]
 other = "種別"
+[UnitPanelHP]
+other = "耐久"
 [UnitPanelSpeed]
 other = "速度"
 [UnitPanelHeading]

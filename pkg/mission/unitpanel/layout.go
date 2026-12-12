@@ -29,6 +29,14 @@ const (
 	weaponSideRowH = 22.0
 	// weaponMissileRowH 是单个导弹发射架明细行的行高。
 	weaponMissileRowH = 19.0
+	// missilePipPerRow 是弹仓格子每行的格数，对应一个八联装单元。
+	missilePipPerRow = 8
+	// missilePipPitchX / missilePipPitchY 是弹仓格子的横纵步距。
+	missilePipPitchX = 7.0
+	missilePipPitchY = 11.0
+	// missilePipTextH 是发射架行首行文字（用途 / 型号 / 余弹）占用高度。
+	// 正文 10px 字体在 y=+3 处绘制时下沿约到 +16，格子从 +20 起排才不会黏住文字。
+	missilePipTextH = 20.0
 	// weaponAARowH 是防空炮按型号聚合后的单行行高。
 	weaponAARowH = 18.0
 	// weaponSummaryH 是无明细分组的汇总行高度（名称行 + 进度条）。
@@ -247,7 +255,11 @@ func (p *Panel) weaponGroupHeight(group weaponGroupRow) float64 {
 	height := weaponGroupHeaderH
 	switch group.Type {
 	case objUnit.WeaponTypeMissile:
-		return height + float64(group.MountCount)*weaponMissileRowH
+		total := height
+		for index := range group.MountCount {
+			total += missileMountHeight(p.weaponMounts[group.MountStart+index].capacity)
+		}
+		return total
 	case objUnit.WeaponTypeAntiAircraftGun:
 		return height + float64(group.MountCount)*weaponAARowH
 	}
@@ -256,6 +268,16 @@ func (p *Panel) weaponGroupHeight(group weaponGroupRow) float64 {
 	}
 	height += float64(group.sideCount) * weaponSideRowH
 	return height
+}
+
+// missileMountHeight 返回单座发射架明细行的高度。
+// 弹仓不超过 8 格时沿用单行高度；超过 8 格时按每行 8 格（一个单元）换行，逐行加高。
+func missileMountHeight(capacity uint8) float64 {
+	rows := (int(capacity) + missilePipPerRow - 1) / missilePipPerRow
+	if rows <= 1 {
+		return weaponMissileRowH
+	}
+	return missilePipTextH + float64(rows)*missilePipPitchY
 }
 
 // weaponsHeight 返回武器分区（页签条 + 全部武器开关 + 各组明细）的总高度。

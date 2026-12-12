@@ -643,6 +643,8 @@ other = "Авиация"
 other = "Название"
 [UnitPanelType]
 other = "Тип"
+[UnitPanelHP]
+other = "Прочность"
 [UnitPanelSpeed]
 other = "Скорость"
 [UnitPanelHeading]

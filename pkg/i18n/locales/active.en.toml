@@ -640,6 +640,8 @@ other = "Aircraft"
 other = "Name"
 [UnitPanelType]
 other = "Type"
+[UnitPanelHP]
+other = "HP"
 [UnitPanelSpeed]
 other = "Speed"
 [UnitPanelHeading]

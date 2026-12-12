@@ -396,8 +396,12 @@ func (p *Panel) shipGroups(ms *state.MissionState, ship *objUnit.BattleShip) []i
 
 	items := []infoItem{
 		{label: i18n.Text(i18n.MsgUnitPanelName), value: objUnit.GetShipDisplayName(ship.Name)},
-		{label: i18n.Text(i18n.MsgUnitPanelType), value: ship.Type.ToDisplay()},
-		{label: "HP", value: fmt.Sprintf("%.0f%%", ship.CurHP/ship.TotalHP*100), numeric: true},
+		{label: i18n.Text(i18n.MsgUnitPanelType), value: ship.TypeDisplayName()},
+		{
+			label:   i18n.Text(i18n.MsgUnitPanelHP),
+			value:   fmt.Sprintf("%.0f%%", ship.CurHP/ship.TotalHP*100),
+			numeric: true,
+		},
 		{
 			label: i18n.Text(i18n.MsgUnitPanelSpeed),
 			// 上限跟随当前深度状态：水下航速高于水面的潜艇（如 XXI 型）不会出现
@@ -722,11 +726,12 @@ func (p *Panel) drawMissileMounts(screen *ebiten.Image, group weaponGroupRow, to
 	y := top
 	for index := range group.MountCount {
 		mount := p.weaponMounts[group.MountStart+index]
-		rowY := y + float64(index)*weaponMissileRowH
-		p.drawWeaponLamp(screen, area.X+52, rowY+weaponMissileRowH/2, weaponLampSize, mount)
+		rowH := missileMountHeight(mount.capacity)
+		rowY := y
+		p.drawWeaponLamp(screen, area.X+52, rowY+9, weaponLampSize, mount)
 		role := missileRoleLabel(mount.role)
 		p.drawText(screen, role, area.X+62, rowY+3, fontSize, theme.Body(), missileRoleColor(mount.role))
-		// 弹仓格子靠右，数量文本再靠右；用途宽度决定型号起始位置，型号按剩余宽度截断。
+		// 余弹文本固定靠右；弹仓格子一格一弹，超过 8 格按每行 8 格（一个单元）换行。
 		count := fmt.Sprintf("%d/%d (%d)", mount.rounds, mount.capacity, mount.ammo)
 		if mount.empty {
 			count = "-"
@@ -734,25 +739,52 @@ func (p *Panel) drawMissileMounts(screen *ebiten.Image, group weaponGroupRow, to
 		countFont := font.ForText(count, theme.Numeric())
 		countW := textLayout.CalcTextWidth(count, fontSize, countFont)
 		countX := area.X + area.W - 8
-		pipsW := float64(mount.capacity)*7 - 2
-		pipsStart := countX - countW - 8 - pipsW
 		nameX := area.X + 62 + textLayout.CalcTextWidth(role, fontSize, theme.Body()) + 6
-		p.drawText(
-			screen,
-			p.fitText(mount.name, pipsStart-nameX-6, fontSize, theme.Body()),
-			nameX, rowY+3, fontSize, theme.Body(), colorx.White,
-		)
-		for pip := range int(mount.capacity) {
-			fill := color.RGBA{R: 40, G: 55, B: 60, A: 255}
-			if pip < int(mount.rounds) {
-				fill = colorx.Green
-			}
-			vector.FillRect(
-				screen, float32(pipsStart+float64(pip)*7), float32(rowY+5),
-				5, 9, fill, false,
+		pipColumns := min(int(mount.capacity), missilePipPerRow)
+		pipsW := float64(pipColumns)*missilePipPitchX - 2
+		if mount.capacity <= missilePipPerRow {
+			// 单行弹仓：格子夹在型号与余弹之间，型号宽度让位给格子。
+			pipsStart := countX - countW - 8 - pipsW
+			p.drawText(
+				screen,
+				p.fitText(mount.name, pipsStart-nameX-6, fontSize, theme.Body()),
+				nameX, rowY+3, fontSize, theme.Body(), colorx.White,
 			)
+			for pip := range int(mount.capacity) {
+				fill := color.RGBA{R: 40, G: 55, B: 60, A: 255}
+				if pip < int(mount.rounds) {
+					fill = colorx.Green
+				}
+				vector.FillRect(
+					screen, float32(pipsStart+float64(pip)*missilePipPitchX), float32(rowY+5),
+					5, 9, fill, false,
+				)
+			}
+		} else {
+			// 多单元弹仓：首行文字用满宽度，格子按每行 8 格排在型号下方、与余弹右对齐。
+			p.drawText(
+				screen,
+				p.fitText(mount.name, countX-countW-6-nameX, fontSize, theme.Body()),
+				nameX, rowY+3, fontSize, theme.Body(), colorx.White,
+			)
+			pipsStart := countX - pipsW
+			for pip := range int(mount.capacity) {
+				fill := color.RGBA{R: 40, G: 55, B: 60, A: 255}
+				if pip < int(mount.rounds) {
+					fill = colorx.Green
+				}
+				column := pip % missilePipPerRow
+				row := pip / missilePipPerRow
+				vector.FillRect(
+					screen,
+					float32(pipsStart+float64(column)*missilePipPitchX),
+					float32(rowY+missilePipTextH+float64(row)*missilePipPitchY),
+					5, 9, fill, false,
+				)
+			}
 		}
 		p.drawText(screen, count, countX-countW, rowY+3, fontSize, countFont, colorx.Silver)
+		y += rowH
 	}
 }
 

@@ -3183,8 +3183,9 @@
       },
       // === Chinese ===
       {
+        // 黄山舰（34,37）左侧两格，与 054A 三舰同排
         name: "hainan",
-        pos: [36, 37],
+        pos: [32, 37],
         rotation: 90,
         belongPlayer: "P1"
       },
