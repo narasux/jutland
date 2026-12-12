@@ -46,7 +46,7 @@ const antiShipMissileTargetCap = 2
 
 // antiSubmarineWeaponTargetCap 同一艘潜艇同时最多被几发在飞反潜武器（导弹/鱼雷）盯上。
 // 反潜导弹单发伤害远高于二战潜艇血量，且发射架在命中前会按 shotInterval 继续补射；
-// 不封顶时一艘 055 会在第一发命中前把 4~5 发鱼-8 全部砸向同一艘潜艇。
+// 不封顶时一艘 055 会在第一发命中前把 4~5 发反潜弹 全部砸向同一艘潜艇。
 // 留两发余量：第一发丢失探测或未命中时不必重新组织一次完整攻击。
 const antiSubmarineWeaponTargetCap = 2
 

@@ -1519,11 +1519,11 @@
     ],
   },
   {
-    name: "CN/MSL/2006/Yu-8",
-    displayName: "Yu-8",
+    name: "CN/MSL/2006/CY-8",
+    displayName: "CY-8",
     type: "Weapon",
     armaments: [],
-    description: "The Yu-8 is the PLAN's first service anti-submarine missile, a rocket-assisted torpedo developed by the 705 Institute and type-certified in 2006. It shares the H/AJK-16 vertical launcher with the HQ-16, has a range of tens of kilometres, and releases a homing torpedo on splashdown.",
+    description: "The CY-8 (the in-game designation of the Yu-8) is the PLAN's first service anti-submarine missile, a rocket-assisted torpedo developed by the 705 Institute and type-certified in 2006. It shares the H/AJK-16 vertical launcher with the HQ-16, has a range of about 50 km, and releases a 324 mm Yu-7 homing torpedo on splashdown.",
     author: "",
     links: [
       {
@@ -1531,6 +1531,24 @@
         url: "https://en.wikipedia.org/wiki/Yu-8",
       },
     ],
+  },
+  {
+    name: "CN/MSL/2015/CY-11",
+    displayName: "CY-11",
+    type: "Weapon",
+    armaments: [],
+    description: "The CY-11 is a next-generation shipborne anti-submarine missile modelled on the public Yu-11 lightweight torpedo. Its 324 mm Yu-11 terminal torpedo uses a closed-cycle thermal propulsion system, giving it better range, terminal guidance and warhead than the CY-8.",
+    author: "",
+    links: [],
+  },
+  {
+    name: "CN/MSL/2025/CY-15",
+    displayName: "CY-15",
+    type: "Weapon",
+    armaments: [],
+    description: "The CY-15 is a game-defined next-generation anti-submarine missile for the Type 055 destroyer, replacing the CY-8 in the aft vertical launcher. It carries a 324 mm Yu-15 terminal torpedo, has a range of about 150 km, and improves on the CY-11's guidance and warhead.",
+    author: "",
+    links: [],
   },
   {
     name: "connecticut",
@@ -5520,8 +5538,8 @@
         value: "2x1 30mm Type 730",
       },
       {
-        label: "Surface-to-Air Missiles",
-        value: "4x8 HQ-16",
+        label: "VLS",
+        value: "HQ-16 x28 / CY-8 x4",
       },
       {
         label: "Anti-Ship Missiles",
@@ -5568,7 +5586,7 @@
       },
       {
         label: "Aft VLS",
-        value: "YJ-20 x24 / Yu-8 x16 / HQ-9C x16",
+        value: "YJ-20 x24 / CY-15 x16 / HQ-9C x16",
       },
       {
         label: "Torpedoes",

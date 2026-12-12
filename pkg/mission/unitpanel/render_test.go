@@ -339,7 +339,7 @@ func captureNanchang() *objUnit.BattleShip {
 				{
 					Name: "CN/HT-1/48/055/B", PosPercent: -0.38,
 					Loadout: []objUnit.MissileAmmo{
-						{BulletName: "CN/MSL/2006/Yu-8", Count: 16, Loaded: 16, AntiSubmarine: true},
+						{BulletName: "CN/MSL/2006/CY-8", Count: 16, Loaded: 16, AntiSubmarine: true},
 						{BulletName: "CN/MSL/2025/YJ-20", Count: 24, Loaded: 8, AntiShip: true},
 						{BulletName: "CN/MSL/2025/HHQ-9C", Count: 16, Loaded: 16, AntiAircraft: true},
 					},
