@@ -7443,6 +7443,37 @@
     ],
   },
   {
+    name: "georgia",
+    displayName: "ジョージア",
+    type: "戦艦",
+    armaments: [
+      {
+        label: "主砲",
+        value: "4x2 508mm/45 Mk1",
+      },
+      {
+        label: "両用砲",
+        value: "6x2 127mm/54 Mk18",
+      },
+      {
+        label: "対空砲",
+        value: "23x2 76mm/50 Mk22",
+      },
+    ],
+    description: "ジョージア級は TZoli によるモンタナ級の改良設計である。より大口径の主砲、新しい両用砲と自動対空砲を搭載し、艦尾にヘリコプター甲板を追加した。",
+    author: "TZoli",
+    links: [
+      {
+        name: "Georgia Class Battleship by Tzoli",
+        url: "https://www.deviantart.com/tzoli/art/Georgia-Class-Battleship-1005963087",
+      },
+      {
+        name: "ウィキペディア — モンタナ",
+        url: "https://ja.wikipedia.org/wiki/%E3%83%A2%E3%83%B3%E3%82%BF%E3%83%8A%E7%B4%9A%E6%88%A6%E8%89%A6",
+      },
+    ],
+  },
+  {
     name: "montana",
     displayName: "モンタナ",
     type: "戦艦",
@@ -12206,6 +12237,20 @@
       {
         name: "ウィキペディア - 16-inch/50-caliber Mark 7 gun",
         url: "https://en.wikipedia.org/wiki/16-inch/50-caliber_Mark_7_gun",
+      },
+    ],
+  },
+  {
+    name: "US/508/45/2/MK1",
+    displayName: "508mm/45 連装砲塔 Mk1",
+    type: "兵器",
+    armaments: [],
+    description: "20インチ/45口径 Mk1 は、1920年代初頭に米海軍が構想した戦艦主砲である。ワシントン海軍軍縮条約により超弩級戦艦の建造計画が中止され、実砲は製造されなかった。ジョージア級の紙上計画では連装砲塔として主砲に用いた。",
+    author: "",
+    links: [
+      {
+        name: "ウィキペディア — Maximum battleship",
+        url: "https://en.wikipedia.org/wiki/Maximum_battleship",
       },
     ],
   },
@@ -17033,6 +17078,20 @@
     description: "日本海軍の53cm単装潜水艦魚雷発射管。一〇年式潜水艦発射管に対応し、伊168などの巡潜型潜水艦の固定艦首・艦尾管として装備された。ゲーム内では装填30秒、射程17kmとして扱う。",
     author: "",
     links: [],
+  },
+  {
+    name: "US/127/54/2/MK18",
+    displayName: "127mm/54 連装両用砲塔 Mk18",
+    type: "兵器",
+    armaments: [],
+    description: "5インチ/54口径 Mark 16 砲用の連装両用砲塔で、戦後の対空改装に用いられた。ジョージア級の紙上計画では、中距離防空用に6基を搭載した。",
+    author: "",
+    links: [
+      {
+        name: "ウィキペディア — 5-inch/54-caliber Mark 16 gun",
+        url: "https://en.wikipedia.org/wiki/5-inch/54-caliber_Mark_16_gun",
+      },
+    ],
   },
   {
     name: "US/127/54/MK18",

@@ -7191,6 +7191,272 @@
       ]
     }
   },
+  // 乔治亚（改进型蒙大拿级纸面方案，20 英寸主炮）
+  // 4 座双联 20"/45 主炮、6 座双联 5"/54、23 座双联 3"/50 高炮，另在舰艏中轴线布置一座 3"/50。
+  {
+    name: "georgia",
+    nation: "us",
+    type: "battleship",
+    typeAbbr: "BB",
+    year: 1949,
+    historical: "paper",
+    totalHP: 70500,
+    horizontalDamageReduction: 0.55,
+    verticalDamageReduction: 0.3,
+    maxSpeed: 27,
+    acceleration: 0.3,
+    rotateSpeed: 0.8,
+    length: 282,
+    width: 37,
+    fundsCost: 750,
+    timeCost: 138,
+    ram: {
+      damage: 26966.25,
+      cooldown: 4,
+      selfDamageRatio: 0.1211,
+      minSpeed: 4,
+      bowArc: 60,
+    },
+    weapon: {
+      mainGuns: [
+        // 前主炮 A（舰艏，20"/45 Mk1 双联）
+        {
+          name: "US/508/45/2/MK1",
+          posPercent: 0.47,
+          rightFiringArc: [0, 150],
+          leftFiringArc: [210, 360]
+        },
+        // 前主炮 B（背负，20"/45 Mk1 双联）
+        {
+          name: "US/508/45/2/MK1",
+          posPercent: 0.33,
+          rightFiringArc: [0, 150],
+          leftFiringArc: [210, 360]
+        },
+        // 后主炮 X（背负，20"/45 Mk1 双联）
+        {
+          name: "US/508/45/2/MK1",
+          posPercent: -0.32,
+          rightFiringArc: [30, 180],
+          leftFiringArc: [180, 330]
+        },
+        // 后主炮 Y（舰艉，20"/45 Mk1 双联）
+        {
+          name: "US/508/45/2/MK1",
+          posPercent: -0.47,
+          rightFiringArc: [30, 180],
+          leftFiringArc: [180, 330]
+        }
+      ],
+      secondaryGuns: [
+        // 右舷前部 5"/54 Mk18 双联
+        {
+          name: "US/127/54/2/MK18",
+          posPercent: 0.2,
+          rightFiringArc: [0, 180],
+          leftFiringArc: [360, 360]
+        },
+        // 左舷前部 5"/54 Mk18 双联
+        {
+          name: "US/127/54/2/MK18",
+          posPercent: 0.2,
+          rightFiringArc: [0, 0],
+          leftFiringArc: [180, 360]
+        },
+        // 右舷舯部 5"/54 Mk18 双联
+        {
+          name: "US/127/54/2/MK18",
+          posPercent: 0.01,
+          rightFiringArc: [0, 180],
+          leftFiringArc: [360, 360]
+        },
+        // 左舷舯部 5"/54 Mk18 双联
+        {
+          name: "US/127/54/2/MK18",
+          posPercent: 0.01,
+          rightFiringArc: [0, 0],
+          leftFiringArc: [180, 360]
+        },
+        // 右舷后部 5"/54 Mk18 双联
+        {
+          name: "US/127/54/2/MK18",
+          posPercent: -0.18,
+          rightFiringArc: [0, 180],
+          leftFiringArc: [360, 360]
+        },
+        // 左舷后部 5"/54 Mk18 双联
+        {
+          name: "US/127/54/2/MK18",
+          posPercent: -0.18,
+          rightFiringArc: [0, 0],
+          leftFiringArc: [180, 360]
+        }
+      ],
+      antiAircraftGuns: [
+        // 舰艏中轴线 3"/50 Mk22 双联
+        {
+          name: "US/76/50/2/MK22",
+          posPercent: 0.97,
+          rightFiringArc: [0, 175],
+          leftFiringArc: [185, 360]
+        },
+        // 左舷前部 3"/50 Mk22 双联
+        {
+          name: "US/76/50/2/MK22",
+          posPercent: 0.18,
+          rightFiringArc: [0, 0],
+          leftFiringArc: [180, 360]
+        },
+        // 右舷前部 3"/50 Mk22 双联
+        {
+          name: "US/76/50/2/MK22",
+          posPercent: 0.18,
+          rightFiringArc: [0, 180],
+          leftFiringArc: [360, 360]
+        },
+        // 右舷前部 3"/50 Mk22 双联
+        {
+          name: "US/76/50/2/MK22",
+          posPercent: 0.11,
+          rightFiringArc: [0, 180],
+          leftFiringArc: [360, 360]
+        },
+        // 左舷前部 3"/50 Mk22 双联
+        {
+          name: "US/76/50/2/MK22",
+          posPercent: 0.11,
+          rightFiringArc: [0, 0],
+          leftFiringArc: [180, 360]
+        },
+        // 左舷前部 3"/50 Mk22 双联
+        {
+          name: "US/76/50/2/MK22",
+          posPercent: 0.11,
+          rightFiringArc: [0, 0],
+          leftFiringArc: [180, 360]
+        },
+        // 右舷前部 3"/50 Mk22 双联
+        {
+          name: "US/76/50/2/MK22",
+          posPercent: 0.11,
+          rightFiringArc: [0, 180],
+          leftFiringArc: [360, 360]
+        },
+        // 右舷舯部 3"/50 Mk22 双联
+        {
+          name: "US/76/50/2/MK22",
+          posPercent: 0.03,
+          rightFiringArc: [0, 180],
+          leftFiringArc: [360, 360]
+        },
+        // 左舷舯部 3"/50 Mk22 双联
+        {
+          name: "US/76/50/2/MK22",
+          posPercent: 0.03,
+          rightFiringArc: [0, 0],
+          leftFiringArc: [180, 360]
+        },
+        // 右舷舯部 3"/50 Mk22 双联
+        {
+          name: "US/76/50/2/MK22",
+          posPercent: -0.01,
+          rightFiringArc: [0, 180],
+          leftFiringArc: [225, 310]
+        },
+        // 左舷舯部 3"/50 Mk22 双联
+        {
+          name: "US/76/50/2/MK22",
+          posPercent: -0.01,
+          rightFiringArc: [50, 135],
+          leftFiringArc: [180, 360]
+        },
+        // 右舷舯部 3"/50 Mk22 双联
+        {
+          name: "US/76/50/2/MK22",
+          posPercent: -0.05,
+          rightFiringArc: [0, 180],
+          leftFiringArc: [360, 360]
+        },
+        // 左舷舯部 3"/50 Mk22 双联
+        {
+          name: "US/76/50/2/MK22",
+          posPercent: -0.05,
+          rightFiringArc: [0, 0],
+          leftFiringArc: [180, 360]
+        },
+        // 左舷舯部 3"/50 Mk22 双联
+        {
+          name: "US/76/50/2/MK22",
+          posPercent: -0.09,
+          rightFiringArc: [0, 0],
+          leftFiringArc: [180, 360]
+        },
+        // 右舷舯部 3"/50 Mk22 双联
+        {
+          name: "US/76/50/2/MK22",
+          posPercent: -0.09,
+          rightFiringArc: [0, 180],
+          leftFiringArc: [360, 360]
+        },
+        // 右舷后部 3"/50 Mk22 双联
+        {
+          name: "US/76/50/2/MK22",
+          posPercent: -0.15,
+          rightFiringArc: [0, 180],
+          leftFiringArc: [360, 360]
+        },
+        // 左舷后部 3"/50 Mk22 双联
+        {
+          name: "US/76/50/2/MK22",
+          posPercent: -0.15,
+          rightFiringArc: [0, 0],
+          leftFiringArc: [180, 360]
+        },
+        // 右舷后部 3"/50 Mk22 双联
+        {
+          name: "US/76/50/2/MK22",
+          posPercent: -0.2,
+          rightFiringArc: [0, 180],
+          leftFiringArc: [360, 360]
+        },
+        // 左舷后部 3"/50 Mk22 双联
+        {
+          name: "US/76/50/2/MK22",
+          posPercent: -0.2,
+          rightFiringArc: [0, 0],
+          leftFiringArc: [180, 360]
+        },
+        // 右舷舰艉 3"/50 Mk22 双联
+        {
+          name: "US/76/50/2/MK22",
+          posPercent: -0.71,
+          rightFiringArc: [0, 180],
+          leftFiringArc: [180, 340]
+        },
+        // 左舷舰艉 3"/50 Mk22 双联
+        {
+          name: "US/76/50/2/MK22",
+          posPercent: -0.71,
+          rightFiringArc: [20, 180],
+          leftFiringArc: [180, 360]
+        },
+        // 左舷舰艉 3"/50 Mk22 双联
+        {
+          name: "US/76/50/2/MK22",
+          posPercent: -0.94,
+          rightFiringArc: [7, 180],
+          leftFiringArc: [180, 358]
+        },
+        // 右舷舰艉 3"/50 Mk22 双联
+        {
+          name: "US/76/50/2/MK22",
+          posPercent: -0.94,
+          rightFiringArc: [2, 180],
+          leftFiringArc: [180, 353]
+        }
+      ]
+    }
+  },
   // 蒙大拿
   {
     name: "montana",
