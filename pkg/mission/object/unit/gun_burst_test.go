@@ -106,3 +106,71 @@ func TestGunWithoutBurstKeepsSameTickSalvo(t *testing.T) {
 	require.Len(t, gun.Fire(shooter, target), 2, "未配置点射时应同拍打出全部炮管")
 	require.Empty(t, gun.Fire(shooter, target), "同拍再次调用应处于装填")
 }
+
+// TestGunBurstDoesNotDumpInterruptedRounds 验证点射被打断后不会把欠账一次性补射。
+// 场景：1130 这类 0.0055 秒间隔的炮在目标短暂转出射程后重新入界；若按点射起始拍
+// 累计欠账，恢复后的第一拍会同时甩出十几发，观感像霰弹枪而不是连续弹链。
+// 预期：恢复射界后的单拍出弹不超过一个正常拍的量（0.0055 秒间隔约 3~4 发），
+// 而不是把中断期间的欠账全部补上。
+// 覆盖：burstRounds=20、burstInterval=0.0055，先正常打两拍，再让目标离程 8 拍，
+// 回到射程后断言单拍发数不超过 4。
+func TestGunBurstDoesNotDumpInterruptedRounds(t *testing.T) {
+	oldSettings := config.G
+	config.G = config.NewDefaultGameSettings()
+	oldTick := SimTick()
+	t.Cleanup(func() {
+		config.G = oldSettings
+		SetSimTick(oldTick)
+	})
+
+	gun, shooter, target := newBurstTestGun(t, 1, 20, 0.0055, 1)
+
+	SetSimTick(1)
+	require.Len(t, gun.Fire(shooter, target), 1, "点射首拍应出 1 发")
+	SetSimTick(2)
+	require.Len(t, gun.Fire(shooter, target), 3, "第二拍应按 0.33 拍间隔出 3 发")
+
+	farPos := target.CurPos
+	target.CurPos = objPos.NewR(100, 100)
+	for tick := int64(3); tick <= 10; tick++ {
+		SetSimTick(tick)
+		require.Empty(t, gun.Fire(shooter, target), "目标离程期间不应出弹")
+	}
+
+	target.CurPos = farPos
+	SetSimTick(11)
+	require.LessOrEqual(t, len(gun.Fire(shooter, target)), 4, "恢复射界后不应补射中断期间的欠账")
+}
+
+// TestGunBurstSpreadsSameTickRoundsAlongTrajectory 验证同一拍交付的点射按亚拍时刻拉开间距。
+// 场景：60 拍/秒下 0.0055 秒间隔的炮一拍要出 3 发；若都从炮口原点生成，它们完全重叠，
+// 弹链可见间距被锁死在 1 拍上，1130 看起来会和 730 一样稀。
+// 预期：同一拍 3 发沿弹道依次相隔 intervalTicks × bulletSpeed（约 297 个坐标单位），
+// 首发射在炮口、末发最靠近炮口，而不是三发同点。
+// 覆盖：burstRounds=10、burstInterval=0.0055、bulletSpeed=900，打两拍后取第二拍 3 发，
+// 断言相邻两发的 RX 差约为 0.33 × 900 且依次递减。
+func TestGunBurstSpreadsSameTickRoundsAlongTrajectory(t *testing.T) {
+	oldSettings := config.G
+	config.G = config.NewDefaultGameSettings()
+	oldTick := SimTick()
+	t.Cleanup(func() {
+		config.G = oldSettings
+		SetSimTick(oldTick)
+	})
+
+	gun, shooter, target := newBurstTestGun(t, 1, 10, 0.0055, 1)
+	gun.BulletSpeed = 900
+
+	SetSimTick(1)
+	require.Len(t, gun.Fire(shooter, target), 1, "点射首拍应出 1 发")
+	SetSimTick(2)
+	bullets := gun.Fire(shooter, target)
+	require.Len(t, bullets, 3, "第二拍应出 3 发")
+
+	spacing := 0.33 * 900
+	for i := 1; i < len(bullets); i++ {
+		got := bullets[i-1].CurPos.RX - bullets[i].CurPos.RX
+		require.InDelta(t, spacing, got, 2, "同拍两发应沿弹道相隔一个亚拍的距离")
+	}
+	require.Greater(t, bullets[0].CurPos.RX, bullets[len(bullets)-1].CurPos.RX, "先到的弹应更靠近目标")
+}
