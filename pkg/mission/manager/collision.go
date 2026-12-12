@@ -566,7 +566,7 @@ func (m *MissionManager) tryRamShip(
 	m.applyRamSelfDamage(attacker, res.SelfDamage)
 }
 
-// tryRamPlane 处理特殊单位的撞机；飞机没有水平减伤，伤害直接取减伤前的 base。
+// tryRamPlane 处理特殊单位的撞机；飞机按基础伤害结算，直接使用 ResolveRam 的 BaseDamage。
 func (m *MissionManager) tryRamPlane(
 	attacker *objUnit.BattleShip, plane *objUnit.Plane, px, py, nx, ny float64,
 ) {

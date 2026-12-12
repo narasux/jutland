@@ -2278,10 +2278,6 @@ func (c *CollectionUI) drawPlaneCard(
 	basicLines := []string{
 		i18n.Text(i18n.MsgCollectionYear) + " " + formatCollectionYear(plane.Year, plane.Historical),
 		i18n.Format(i18n.MsgCollectionDurability, map[string]any{"Value": fmt.Sprintf("%.0f", plane.TotalHP)}),
-		i18n.Format(
-			i18n.MsgCollectionDamageReduction,
-			map[string]any{"Value": fmt.Sprintf("%.0f", plane.DamageReduction*100)},
-		),
 		i18n.Text(i18n.MsgCollectionDimensions) + " " + i18n.Format(
 			i18n.MsgValueLengthWidth, map[string]any{
 				"Length": formatShipArchiveNumber(plane.Length),
@@ -2297,7 +2293,7 @@ func (c *CollectionUI) drawPlaneCard(
 			map[string]any{"Value": fmt.Sprintf("%.0f", plane.Range*objUnit.PlaneRangeDisplayScale)},
 		),
 	}
-	// 6 行基础数据（含年份）需要比原 5 行更紧的行距，才能在武器小节前完整放下。
+	// 5 行基础数据（含年份）沿用 20px 行距，在武器小节前留出余量。
 	for idx, line := range basicLines {
 		c.drawFittedText(
 			screen, line, float64(x)+px(22), float64(sectionY)+px(28+float64(idx)*20),

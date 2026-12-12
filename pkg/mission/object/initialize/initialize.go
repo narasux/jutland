@@ -503,8 +503,6 @@ func initPlaneMap() {
 		p.Acceleration /= 600 * 2
 		// 折算转向速度
 		p.RotateSpeed /= 2
-		// 检查伤害减免值不能超过 1
-		p.DamageReduction = min(1, p.DamageReduction)
 		objUnit.PlaneMap[p.Name] = &p
 		objUnit.AllPlaneNames = append(objUnit.AllPlaneNames, p.Name)
 	}

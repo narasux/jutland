@@ -820,8 +820,6 @@ AI 生成素材不登记素材来源链接（`author` 已写明生成模型）�
     historical: "real",
     // 初始生命值
     totalHP: 35,
-    // 伤害减免（0.7 -> 仅受到击中的 70% 伤害)
-    damageReduction: 0.5,
     // 最大速度
     maxSpeed: 533,
     // 加速度

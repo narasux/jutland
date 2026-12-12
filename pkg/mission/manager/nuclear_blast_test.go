@@ -30,14 +30,13 @@ func newNuclearTestShip(uid string, x, y float64) *objUnit.BattleShip {
 // newNuclearTestPlane 造一架用于核爆 AoE 断言的 100 HP 飞机。
 func newNuclearTestPlane(uid string, x, y float64) *objUnit.Plane {
 	return &objUnit.Plane{
-		Uid:             uid,
-		Name:            uid,
-		TotalHP:         100,
-		CurHP:           100,
-		DamageReduction: 0.5,
-		CurPos:          objPos.NewR(x, y),
-		BelongPlayer:    faction.ComputerAlpha,
-		Flight:          objUnit.FlightState{Phase: objUnit.PlaneFlightPhaseCruising},
+		Uid:          uid,
+		Name:         uid,
+		TotalHP:      100,
+		CurHP:        100,
+		CurPos:       objPos.NewR(x, y),
+		BelongPlayer: faction.ComputerAlpha,
+		Flight:       objUnit.FlightState{Phase: objUnit.PlaneFlightPhaseCruising},
 	}
 }
 

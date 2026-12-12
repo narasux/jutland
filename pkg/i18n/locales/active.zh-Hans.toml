@@ -506,8 +506,6 @@ other = "素材原作者：{{.Author}}"
 other = "基础数据"
 [CollectionDurability]
 other = "耐久 {{.Value}}"
-[CollectionDamageReduction]
-other = "减伤 {{.Value}}%"
 [CollectionRange]
 other = "航程 {{.Value}} km"
 [CollectionPlaneSpeed]

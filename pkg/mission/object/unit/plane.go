@@ -101,8 +101,6 @@ type Plane struct {
 	Historical HistoricalStatus `json:"historical"`
 	// 初始生命值
 	TotalHP float64 `json:"totalHP"`
-	// 伤害减免（0.7 -> 仅受到击中的 30% 伤害)
-	DamageReduction float64 `json:"damageReduction"`
 	// 最大速度
 	MaxSpeed float64 `json:"maxSpeed"`
 	// 加速度
@@ -536,7 +534,7 @@ func (p *Plane) TorpedoPathCrossesLand(enemy Hurtable, terrain *mapcfg.MapData) 
 
 // HurtBy 受到伤害
 func (p *Plane) HurtBy(bullet *objBullet.Bullet) {
-	realDamage := bullet.Damage * (1 - p.DamageReduction)
+	realDamage := bullet.Damage
 	if bullet.ShooterObjType == object.TypeShip {
 		// 舰对空：舰炮弹丸对飞机以破片/近炸毁伤为主，单发毁伤有上限
 		// （约六成血量），避免驱逐舰一发 127mm 舰炮弹直接击落满血重型轰炸机；
