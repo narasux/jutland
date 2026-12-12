@@ -234,7 +234,8 @@
     launchSpeedRatio: 0.35,
     accelerationTime: 1.2,
     // 前段是 324mm 反潜鱼雷、后段是火箭发动机：到速即抛离火箭段。
-    sections: [0.423, 0.577],
+    // 切点在贴图 y=65 px（104 px 高，62.5% / 37.5%），前段鱼雷连同中段小翼一起保留。
+    sections: [0.625, 0.375],
     // 飞到目标附近落水后前段鱼雷入水，切换成 324mm 鱼-7；入水后的伤害、暴击与转向
     // 都按末端鱼雷模板结算，不再沿用导弹阶段的数值。
     terminalTorpedo: "CN/TB/324/2005/Yu7"
@@ -251,8 +252,7 @@
     guidance: { mode: "pursuit", turnRate: 150 },
     launchSpeedRatio: 0.38,
     accelerationTime: 1.1,
-    // 前段鱼雷在弹体中段的大翼之后与助推器分离，比例按贴图翼根位置取 65%。
-    sections: [0.65, 0.35],
+    // 整弹飞行，没有独立助推段：飞到目标附近整弹入水，末端鱼雷保持完整、不在空中分离。
     // 入水后切换成 324mm 鱼-11。
     terminalTorpedo: "CN/TB/324/2015/Yu11"
   },
@@ -267,8 +267,7 @@
     guidance: { mode: "pursuit", turnRate: 180 },
     launchSpeedRatio: 0.40,
     accelerationTime: 1.0,
-    // 前段鱼雷同样在弹体中段的大翼之后分离，比例按贴图翼根位置取 54%。
-    sections: [0.54, 0.46],
+    // 整弹飞行，没有独立助推段：飞到目标附近整弹入水，末端鱼雷保持完整、不在空中分离。
     // 入水后切换成 324mm 鱼-15。
     terminalTorpedo: "CN/TB/324/2025/Yu15"
   },

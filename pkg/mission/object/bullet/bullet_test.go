@@ -579,6 +579,57 @@ func TestASROCTerminalTorpedoEntersWaterNearTarget(t *testing.T) {
 	assert.Equal(t, torpedoWidth*8, trails[0].CurLife)
 }
 
+// TestUnsplitASWMissileSplashesDownAsWholeBody 验证没有 sections 的反潜导弹整弹飞到目标附近入水，全程不生成助推段。
+// 场景：注册 324mm 末端鱼雷模板，构造 Sections=nil、TerminalTorpedo=模板名的反潜导弹，
+// Speed=0.25、Fuel=100，从 (0,0) 朝 3 格外目标飞行；长缨-11 / 15 就是这种整弹入水配置。
+// 预期：入水前每拍 BoosterJettisoned=false、TakeJettisonedBooster 返回 nil、MissileBodyRatio 恒为 1；
+// 进入 2 格内 SplashdownTerminalTorpedo 首次返回 true，Name 换成末端鱼雷、Type 变为 torpedo、
+// Damage 换成模板值，再次调用返回 false。失败意味着整弹反潜导弹的入水仍绑在“助推段已分离”上
+// （旧实现永远不入水），或整弹贴图被错误裁切、入水重复触发。
+// 覆盖：无 sections 分支的入水门槛、整弹贴图比例、末端鱼雷模板切换与 terminalTorpedoEntered 去重。
+func TestUnsplitASWMissileSplashesDownAsWholeBody(t *testing.T) {
+	const terminalName = "test/whole-body-terminal-torpedo"
+	oldTorpedo, hadTorpedo := Map[terminalName]
+	Map[terminalName] = &Bullet{
+		Name: terminalName, Type: TypeTorpedo, Diameter: 324, AntiSubmarine: true,
+		Damage: 1500, CriticalRate: 0.03,
+	}
+	t.Cleanup(func() {
+		if hadTorpedo {
+			Map[terminalName] = oldTorpedo
+		} else {
+			delete(Map, terminalName)
+		}
+	})
+
+	bt := &Bullet{
+		Name:            "CN/MSL/2015/CY-11",
+		Type:            TypeMissile,
+		AntiSubmarine:   true,
+		Speed:           0.25,
+		MaxSpeed:        0.25,
+		Fuel:            100,
+		Life:            100,
+		Damage:          2600,
+		TerminalTorpedo: terminalName,
+		CurPos:          objPos.NewR(0, 0),
+		GuidePos:        objPos.NewR(0, 3),
+		Rotation:        180,
+	}
+
+	for bt.CurPos.Distance(bt.GuidePos) > terminalTorpedoEntryRadiusCells {
+		assert.False(t, bt.BoosterJettisoned(), "whole-body missile must never jettison a booster")
+		assert.Nil(t, bt.TakeJettisonedBooster())
+		assert.Equal(t, 1.0, bt.MissileBodyRatio(), "whole-body missile keeps the full sprite")
+		bt.Forward()
+	}
+	assert.True(t, bt.SplashdownTerminalTorpedo())
+	assert.Equal(t, terminalName, bt.Name)
+	assert.Equal(t, TypeTorpedo, bt.Type)
+	assert.Equal(t, 1500.0, bt.Damage)
+	assert.False(t, bt.SplashdownTerminalTorpedo(), "terminal torpedo must enter water only once")
+}
+
 // TestBoosterFallsAlongHeading 验证被抛离的助推段沿抛出方向直线减速坠海，不再持续转向。
 // 场景：朝正东（Rotation=90）、速度 0.25 格/拍、Life=2 的助推段推进两拍。
 // 预期：第一拍后 Life=1、速度衰减为 0.25*boosterDrag、朝向保持 90°、x 前进且 y 不变；

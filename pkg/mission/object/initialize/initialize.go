@@ -147,17 +147,14 @@ func validateMissileSections(b objBullet.Bullet) {
 	}
 }
 
-// validateTerminalTorpedo 启动期校验反潜导弹的末端鱼雷：只有分体反潜导弹能配置，
-// 且引用必须是存在、有贴图的反潜鱼雷。配错会让 ASROC 分离后画红块或继续按导弹结算。
+// validateTerminalTorpedo 启动期校验反潜导弹的末端鱼雷：整弹飞行与分体反潜导弹都能配置，
+// 引用必须是存在、有贴图的反潜鱼雷。配错会让导弹入水后画红块或继续按导弹结算。
 func validateTerminalTorpedo(b objBullet.Bullet) {
 	if b.TerminalTorpedo == "" {
 		return
 	}
 	if b.Type != objBullet.TypeMissile || !b.AntiSubmarine {
 		log.Fatalf("bullet %q has terminalTorpedo but is not an anti-submarine missile", b.Name)
-	}
-	if len(b.Sections) != 2 {
-		log.Fatalf("bullet %q has terminalTorpedo but no two-stage sections", b.Name)
 	}
 	tpl, ok := objBullet.Map[b.TerminalTorpedo]
 	if !ok || tpl == nil {

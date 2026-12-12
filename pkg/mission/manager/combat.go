@@ -1297,7 +1297,8 @@ func (m *MissionManager) updateShotBullets() {
 		if booster := bt.TakeJettisonedBooster(); booster != nil {
 			m.state.Arena.Boosters = append(m.state.Arena.Boosters, booster)
 		}
-		// 反潜导弹飞到目标附近后，前段鱼雷入水，按普通反潜鱼雷继续追踪目标。
+		// 反潜导弹飞到目标附近后入水（整弹，或抛掉助推段后的前段），
+		// 按普通反潜鱼雷继续追踪目标。
 		if bt.SplashdownTerminalTorpedo() {
 			m.spawnTorpedoEntrySplash(bt)
 		}
@@ -1935,8 +1936,8 @@ func hitEffect(bt *objBullet.Bullet) (objExplosion.Kind, float64, int, bool) {
 	// 导弹燃料耗尽后落水 / 落陆：补一个明显的弹体入水水花 / 尘土。
 	// 对舰 / 对空命中仍由目标自身的爆炸或空爆效果表现，避免重复叠特效。
 	if bt.Type == objBullet.TypeMissile {
-		// 反潜导弹在助推段分离前就命中潜艇（近距离射击）：弹体入水，
-		// 在潜艇位置补一圈海面水花。分离后的前段已经转成 TypeTorpedo，
+		// 反潜导弹还没入水就命中潜艇（近距离直击，没等到 2 格入水点）：
+		// 弹体入水，在潜艇位置补一圈海面水花。已经入水转成 TypeTorpedo 的弹体
 		// 走下面的鱼雷水柱分支。
 		if bt.AntiSubmarine && bt.HitObjType == object.TypeShip {
 			return objExplosion.KindSplash, asrocSplashCells, asrocSplashLife, true
