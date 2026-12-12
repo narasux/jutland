@@ -107,6 +107,8 @@ type Panel struct {
 	// weaponGroups / weaponMounts 是本帧武器分区的展示数据，切片复用避免每帧分配。
 	weaponGroups []weaponGroupRow
 	weaponMounts []weaponMountRow
+	// rocketRows 是火箭炮按型号聚合后的展示行，与 weaponMounts 分开，避免占用其索引。
+	rocketRows []rocketTypeRow
 	// lampCache 缓存 8 档装填灯贴图；lampDrawOpts 复用一个绘制参数减少每帧分配。
 	lampCache    *weaponLampCache
 	lampDrawOpts ebiten.DrawImageOptions

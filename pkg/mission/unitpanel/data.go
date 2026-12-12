@@ -167,6 +167,30 @@ type missileLoadoutRow struct {
 	capacity int
 }
 
+// rocketTypeRow 是同一型号火箭发射器聚合后的展示行。
+// 火箭炮位可能多达十余座，逐座展开会撑爆面板；这里按型号合并，
+// 用“就绪/总数 + 本轮余弹”表达整型的装填状态。
+type rocketTypeRow struct {
+	// key 是发射器模板名，仅用于同型号聚合。
+	key string
+	// role 是按可打击目标推导的用途，沿用导弹的用途标签与配色。
+	role missileRole
+	// salvo 是单座发射器一轮装填的火箭数（RocketCount）。
+	salvo int
+	// ready / equipped 是就绪座数与同型总座数。
+	ready    int
+	equipped int
+	// rounds 是同型各座当前一轮的待发弹合计；整轮装填中的座计 0。
+	rounds int
+	// disabledCount 是同型中因总开关/战损不可用的座数。
+	disabledCount int
+	// progress 是同型中装填最靠前一座的进度（0-1），用于聚合灯。
+	progress float64
+	// steps 是 0-8 档聚合装填进度，8 表示该型至少有一座可发射。
+	steps    uint8
+	disabled bool
+}
+
 // weaponSideRun 是同一舷别的一组炮位在 mounts 中的区间（下标相对分组起点）。
 type weaponSideRun struct {
 	side  weaponMountSide
@@ -274,12 +298,12 @@ func missileRoleOf(antiAircraft, antiShip, antiSubmarine bool) missileRole {
 }
 
 // weaponHasMountDetail 判断该武器类型是否展开明细。
-// 主炮/副炮/鱼雷/导弹逐炮位展开；防空炮数量太多，按型号聚合成一行一个型号。
+// 主炮/副炮/鱼雷/导弹逐炮位展开；防空炮与火箭炮数量太多，按型号聚合成一行一个型号。
 func weaponHasMountDetail(weaponType objUnit.WeaponType) bool {
 	switch weaponType {
 	case objUnit.WeaponTypeMainGun, objUnit.WeaponTypeSecondaryGun,
 		objUnit.WeaponTypeAntiAircraftGun, objUnit.WeaponTypeTorpedo,
-		objUnit.WeaponTypeMissile:
+		objUnit.WeaponTypeRocket, objUnit.WeaponTypeMissile:
 		return true
 	default:
 		return false
@@ -309,11 +333,12 @@ func fillWeaponMount(mount *weaponMountRow, ready bool, progress float64, disabl
 }
 
 // buildWeaponSnapshot 重建武器分区展示数据。
-// 单选时主炮/副炮/鱼雷/导弹逐炮位展开，防空炮按型号聚合，火箭炮与多选舰队保持汇总行。
+// 单选时主炮/副炮/鱼雷/导弹逐炮位展开，防空炮与火箭炮按型号聚合，多选舰队保持汇总行。
 // 数据写入 Panel 上复用的切片，稳态下除导弹/鱼雷名查表外不产生额外分配。
 func (p *Panel) buildWeaponSnapshot(ms *state.MissionState, now int64) {
 	p.weaponGroups = p.weaponGroups[:0]
 	p.weaponMounts = p.weaponMounts[:0]
+	p.rocketRows = p.rocketRows[:0]
 	ships := selectedShips(ms)
 	if len(ships) == 0 {
 		return
@@ -359,6 +384,11 @@ func (p *Panel) appendWeaponMounts(
 	group.detail = true
 	group.MountStart = len(p.weaponMounts)
 	groupDisabled := weaponDisabled(ship, weaponType)
+	if weaponType == objUnit.WeaponTypeRocket {
+		group.MountStart = len(p.rocketRows)
+		p.appendRocketTypeRows(ship.Weapon.Rockets, now, groupDisabled, group)
+		return
+	}
 	switch weaponType {
 	case objUnit.WeaponTypeMainGun, objUnit.WeaponTypeSecondaryGun:
 		guns := ship.Weapon.MainGuns
@@ -446,6 +476,61 @@ func (p *Panel) appendWeaponMounts(
 		}
 	}
 	groupWeaponSides(group, mounts)
+}
+
+// appendRocketTypeRows 把同型号火箭发射器聚合成一行：就绪座数、本轮余弹与最快装填进度。
+// 火箭炮位可达十余座，逐座展开会把面板顶出屏幕；同型号的装填相位通常一致，按型聚合更易读。
+func (p *Panel) appendRocketTypeRows(
+	launchers []*objUnit.RocketLauncher, now int64, groupDisabled bool, group *weaponGroupRow,
+) {
+	for _, launcher := range launchers {
+		status := launcher.MountStatus(now)
+		rowIndex := -1
+		for index := group.MountStart; index < len(p.rocketRows); index++ {
+			if p.rocketRows[index].key == launcher.Name {
+				rowIndex = index
+				break
+			}
+		}
+		if rowIndex < 0 {
+			p.rocketRows = append(p.rocketRows, rocketTypeRow{
+				key:   launcher.Name,
+				role:  missileRoleOf(launcher.AntiAircraft, launcher.AntiShip, launcher.AntiSubmarine),
+				salvo: status.Capacity,
+			})
+			rowIndex = len(p.rocketRows) - 1
+		}
+		row := &p.rocketRows[rowIndex]
+		row.equipped++
+		if groupDisabled || launcher.Disable {
+			row.disabledCount++
+			continue
+		}
+		row.rounds += status.Rounds
+		if status.Ready {
+			row.ready++
+			continue
+		}
+		if status.Progress > row.progress {
+			row.progress = status.Progress
+		}
+	}
+	for index := group.MountStart; index < len(p.rocketRows); index++ {
+		row := &p.rocketRows[index]
+		active := row.equipped - row.disabledCount
+		switch {
+		case active <= 0:
+			row.disabled = true
+			row.steps = 0
+		case row.ready >= active:
+			row.steps = weaponProgressSteps
+		default:
+			row.steps = weaponProgressStepsOf(row.progress)
+		}
+		group.Ready += row.ready
+		group.Equipped += row.equipped
+	}
+	group.MountCount = len(p.rocketRows) - group.MountStart
 }
 
 // addAntiAircraftTypeRows 把同型号防空炮聚合为一行：容量、就绪数、最快就绪进度。
@@ -669,6 +754,7 @@ func (p *Panel) refreshWeaponSnapshot(ms *state.MissionState) {
 	if p.tab != TabWeapons {
 		p.weaponGroups = p.weaponGroups[:0]
 		p.weaponMounts = p.weaponMounts[:0]
+		p.rocketRows = p.rocketRows[:0]
 		return
 	}
 	p.buildWeaponSnapshot(ms, key.tick)

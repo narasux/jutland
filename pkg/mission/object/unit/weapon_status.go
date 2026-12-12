@@ -104,53 +104,53 @@ func torpedoReloadGate(launcher *TorpedoLauncher) reloadGate {
 	return laterReloadGate(reload, interval)
 }
 
-func rocketReloadGate(launcher *RocketLauncher) reloadGate {
-	if launcher.ReloadStartTick > 0 || launcher.LatestFireTick > 0 {
-		reload := reloadGate{tickClock: true}
-		if launcher.ReloadStartTick > 0 {
-			reload = reloadGate{
-				startAt:   launcher.ReloadStartTick,
-				duration:  ReloadTicks(launcher.ReloadTime),
-				tickClock: true,
-			}
-		}
-		if launcher.ShotCountBeforeReload <= 0 {
-			return reload
-		}
-		intervalSeconds := launcher.ShotInterval
-		if launcher.ShotCountBeforeReload%launcher.groupSize() == 0 {
-			intervalSeconds = launcher.GroupInterval
-		}
-		interval := reloadGate{
-			startAt:   launcher.LatestFireTick,
-			duration:  ReloadTicks(intervalSeconds),
+// rocketFullReloadGate 返回整轮装填的计时：打空一轮后重新装填整座发射器。
+// 与同一轮内的发射间隔分开，面板需要区分“还有几发待发”和“整座在装填”。
+func rocketFullReloadGate(launcher *RocketLauncher) reloadGate {
+	if launcher.ReloadStartTick > 0 {
+		return reloadGate{
+			startAt:   launcher.ReloadStartTick,
+			duration:  ReloadTicks(launcher.ReloadTime),
 			tickClock: true,
 		}
-		return laterReloadGate(reload, interval)
 	}
-	reload := reloadGate{}
 	if launcher.ReloadStartAt > 0 {
-		reload = reloadGate{
+		return reloadGate{
 			startAt:  launcher.ReloadStartAt,
 			duration: int64(launcher.ReloadTime * 1e3),
 		}
 	}
-	if launcher.ShotCountBeforeReload <= 0 {
-		return reload
-	}
+	return reloadGate{}
+}
 
+// rocketIntervalGate 返回本轮齐射内相邻两发/两组之间的等待计时。
+// ShotCountBeforeReload 为 0 时没有待发的下一发，不需要间隔门。
+func rocketIntervalGate(launcher *RocketLauncher) reloadGate {
+	if launcher.ShotCountBeforeReload <= 0 {
+		return reloadGate{}
+	}
 	intervalSeconds := launcher.ShotInterval
 	if launcher.ShotCountBeforeReload%launcher.groupSize() == 0 {
 		intervalSeconds = launcher.GroupInterval
 	}
-	interval := reloadGate{}
+	if launcher.LatestFireTick > 0 {
+		return reloadGate{
+			startAt:   launcher.LatestFireTick,
+			duration:  ReloadTicks(intervalSeconds),
+			tickClock: true,
+		}
+	}
 	if launcher.LatestFireAt > 0 {
-		interval = reloadGate{
+		return reloadGate{
 			startAt:  launcher.LatestFireAt,
 			duration: int64(intervalSeconds * 1e3),
 		}
 	}
-	return laterReloadGate(reload, interval)
+	return reloadGate{}
+}
+
+func rocketReloadGate(launcher *RocketLauncher) reloadGate {
+	return laterReloadGate(rocketFullReloadGate(launcher), rocketIntervalGate(launcher))
 }
 
 func missileReloadGate(launcher *MissileLauncher) reloadGate {
@@ -360,6 +360,35 @@ func (lc *TorpedoLauncher) MountStatus(now int64) TorpedoMountStatus {
 			status.Progress = interval.progressAt(now)
 			return status
 		}
+	}
+	status.Ready = status.Rounds > 0
+	status.Progress = 1
+	return status
+}
+
+// RocketMountStatus 是单座火箭发射器的装填与本轮待发弹快照。
+// Rounds 为当前这一轮里还能发射的火箭数；整轮装填期间为 0，齐射间隔期间保留剩余数。
+type RocketMountStatus struct {
+	Ready    bool
+	Progress float64
+	Rounds   int
+	Capacity int
+}
+
+// MountStatus 返回单座火箭发射器在 now 时刻的装填与本轮余弹状态。
+// 整轮装填与齐射间隔分开计时：前者把整座视为空仓，后者不影响剩余待发弹。
+func (r *RocketLauncher) MountStatus(now int64) RocketMountStatus {
+	status := RocketMountStatus{Capacity: max(0, r.RocketCount)}
+	if reload := rocketFullReloadGate(r); reload.remainingAt(now) > 0 {
+		status.Progress = reload.progressAt(now)
+		return status
+	}
+	if rounds := status.Capacity - r.ShotCountBeforeReload; rounds > 0 {
+		status.Rounds = rounds
+	}
+	if interval := rocketIntervalGate(r); interval.remainingAt(now) > 0 {
+		status.Progress = interval.progressAt(now)
+		return status
 	}
 	status.Ready = status.Rounds > 0
 	status.Progress = 1
