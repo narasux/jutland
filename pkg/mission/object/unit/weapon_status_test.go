@@ -93,6 +93,40 @@ func TestRocketReloadStatusUsesGroupInterval(t *testing.T) {
 	}
 }
 
+// TestRocketMountStatusTracksSalvoAndReload 验证单座火箭发射器把“本轮余弹”和“整轮装填”分开计算。
+// 场景：六联装火箭打完 2 发、发射间隔 1s、now=130（间隔过半）；另一座从 tick 100 开始整轮装填 45s、now=1450（过半）。
+// 预期：未开火 6/6 就绪；齐射中途 4/6、进度 0.5、未就绪；整轮装填 0/6、进度 0.5、未就绪；失败意味着整轮装填仍显示满弹或把齐射间隔当成整轮。
+// 覆盖：三种状态直接调用 MountStatus，断言 Rounds/Capacity/Ready/Progress，覆盖齐射间隔门与整轮装填门两条分支。
+func TestRocketMountStatusTracksSalvoAndReload(t *testing.T) {
+	previous := config.G
+	config.G = &config.GameSettings{SpeedMultiplier: 1}
+	t.Cleanup(func() { config.G = previous })
+
+	full := &RocketLauncher{RocketCount: 6, GroupCount: 1, ShotInterval: 1, ReloadTime: 45}
+	status := full.MountStatus(0)
+	if !status.Ready || status.Rounds != 6 || status.Capacity != 6 || status.Progress != 1 {
+		t.Fatalf("loaded status = %+v, want 6/6 ready", status)
+	}
+
+	midSalvo := &RocketLauncher{
+		RocketCount: 6, GroupCount: 1, ShotInterval: 1, ReloadTime: 45,
+		ShotCountBeforeReload: 2, LatestFireTick: 100,
+	}
+	status = midSalvo.MountStatus(130)
+	if status.Ready || status.Rounds != 4 || status.Capacity != 6 || math.Abs(status.Progress-0.5) > 1e-9 {
+		t.Fatalf("mid-salvo status = %+v, want 4/6 at half interval", status)
+	}
+
+	reloading := &RocketLauncher{
+		RocketCount: 6, GroupCount: 1, ShotInterval: 1, ReloadTime: 45,
+		ReloadStartTick: 100,
+	}
+	status = reloading.MountStatus(1450)
+	if status.Ready || status.Rounds != 0 || status.Capacity != 6 || math.Abs(status.Progress-0.5) > 1e-9 {
+		t.Fatalf("reloading status = %+v, want 0/6 at half reload", status)
+	}
+}
+
 // TestReloadStatusAllReady 验证全部武器就绪时状态为满进度、零倒计时。
 // 场景：副炮刚装填完/从未开火，面板应显示 1/1、100%、无倒计时，而不是残余进度。
 // 预期：Ready=1、Progress=1、RemainingMillis=0。

@@ -617,6 +617,10 @@ func (p *Panel) drawWeaponGroup(screen *ebiten.Image, index int) {
 		p.drawAntiAircraftTypeRows(screen, group, top+weaponGroupHeaderH)
 		return
 	}
+	if group.Type == objUnit.WeaponTypeRocket {
+		p.drawRocketTypeRows(screen, group, top+weaponGroupHeaderH)
+		return
+	}
 	if group.Type == objUnit.WeaponTypeMissile {
 		p.drawMissileMounts(screen, group, top+weaponGroupHeaderH)
 		return
@@ -697,6 +701,35 @@ func (p *Panel) drawWeaponLampRow(
 	for index := range mounts {
 		cx := x0 + pitch*(float64(index)+0.5)
 		p.drawWeaponLamp(screen, cx, lampY, diameter, mounts[index])
+	}
+}
+
+// drawRocketTypeRows 每个火箭发射器型号一行：用途 × 每轮弹数 + 聚合装填灯 + 就绪/总数与本轮余弹。
+// 同型号发射器可能多达十余座，逐座画灯会挤成一排，这里沿用防空炮的型号聚合语言。
+func (p *Panel) drawRocketTypeRows(screen *ebiten.Image, group weaponGroupRow, top float64) {
+	area := p.layout.Systems
+	fontSize := float64(theme.SizeCaption - 3)
+	y := top
+	for index := range group.MountCount {
+		row := p.rocketRows[group.MountStart+index]
+		rowY := y + float64(index)*weaponRocketRowH
+		p.drawWeaponLamp(screen, area.X+52, rowY+weaponRocketRowH/2, weaponLampSize, weaponMountRow{
+			ready:    row.steps >= weaponProgressSteps,
+			steps:    row.steps,
+			disabled: row.disabled,
+		})
+		role := missileRoleLabel(row.role)
+		label := fmt.Sprintf("%s ×%d", role, row.salvo)
+		count := fmt.Sprintf("%d/%d · %d", row.ready, row.equipped, row.rounds)
+		countFont := font.ForText(count, theme.Numeric())
+		countW := textLayout.CalcTextWidth(count, fontSize, countFont)
+		countX := area.X + area.W - 8
+		p.drawText(
+			screen,
+			p.fitText(label, countX-countW-6-(area.X+62), fontSize, theme.Body()),
+			area.X+62, rowY+2, fontSize, theme.Body(), missileRoleColor(row.role),
+		)
+		p.drawText(screen, count, countX-countW, rowY+2, fontSize, countFont, colorx.Silver)
 	}
 }
 
