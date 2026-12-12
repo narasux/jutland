@@ -129,7 +129,10 @@ func (g *Gun) dueBurstRounds(now int64) int {
 		return remaining
 	}
 	due := int(math.Floor(float64(now-g.ReloadStartTick)/intervalTicks)) + 1 - g.BurstFired
-	return max(0, min(due, remaining))
+	// 目标短暂离开射界 / 射程时 ReloadStartTick 仍在走，欠账不能在一拍内补射：
+	// 单拍最多交付一个点射间隔能覆盖的发数，其余按正常节奏继续，避免出现霰弹团。
+	perTickCap := max(1, int(math.Ceil(1/intervalTicks)))
+	return max(0, min(min(due, remaining), perTickCap))
 }
 
 // burstIntervalTicks 把点射间隔（秒）换算成拍数；与 ReloadTicks 一样受全局速度倍率影响。
@@ -210,15 +213,35 @@ func (g *Gun) Fire(shooter Attacker, enemy Hurtable) (bullets []*objBullet.Bulle
 	// 弹道落角随射程连续变陡：近距离平射（危险界不限制），远距离吊射（只保留跨射带），
 	// 不再按口径 / 射程阈值切换直射与曲射。
 	plunge := objBullet.PlungeForRange(rangePercent)
+	// 点射内同一拍会交付多发：按每发的计划时刻把它沿弹道往前放相应距离，
+	// 相当于把亚拍的出膛时刻插值出来。否则同拍多发自枪口重叠，弹链间距被拍率
+	// 锁死在 1 拍上，1130 这种高射速炮看不出比 730 更密。
+	intervalTicks := 0.0
+	if g.BurstRounds > 1 && g.BurstInterval > 0 {
+		intervalTicks = burstIntervalTicks(g.BurstInterval)
+	}
+	deltaTicks := float64(now - g.ReloadStartTick)
+	radians := curPos.Angle(targetPos) * math.Pi / 180
 
 	for r := 0; r < rounds; r++ {
+		spawnPos := curPos
+		if intervalTicks > 0 {
+			// 该发计划出膛的拍数相对当前拍的滞后；最多补 1 拍，避免中断后的欠账被甩到远处。
+			ageTicks := deltaTicks - float64(g.BurstFired)*intervalTicks
+			ageTicks = min(max(ageTicks, 0), 1)
+			if ageTicks > 0 {
+				spawnPos = curPos.Copy()
+				spawnPos.AddRx(math.Sin(radians) * ageTicks * bulletSpeed)
+				spawnPos.SubRy(math.Cos(radians) * ageTicks * bulletSpeed)
+			}
+		}
 		for i := 0; i < g.BulletCount; i++ {
 			pos := targetPos.Copy()
 			// RandIntn(3) - 1 算方向，RandFloat64() 算距离
 			pos.AddRx(float64(RandIntn(3)-1) * RandFloat64() * radius)
 			pos.AddRy(float64(RandIntn(3)-1) * RandFloat64() * radius)
 			bt := objBullet.New(
-				g.BulletName, curPos, pos,
+				g.BulletName, spawnPos, pos,
 				shooter.ID(), shooter.ObjType(), shooter.Player(),
 				enemy.ObjType(), bulletSpeed, life, plunge,
 			)
