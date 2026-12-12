@@ -61,6 +61,26 @@
     antiSubmarine: true,
     guidance: { mode: "pursuit", turnRate: 150 }
   },
+  // 中国海军 324mm 鱼-11 反潜鱼雷（长缨-11 的末端雷；2015 年新一代闭式循环热动力鱼雷）
+  {
+    name: "CN/TB/324/2015/Yu11",
+    type: "torpedo",
+    diameter: 324,
+    damage: 2600,
+    criticalRate: 0.03,
+    antiSubmarine: true,
+    guidance: { mode: "pursuit", turnRate: 180 }
+  },
+  // 中国海军 324mm 鱼-15 反潜鱼雷（长缨-15 的末端雷；本作设定的新一代鱼雷）
+  {
+    name: "CN/TB/324/2025/Yu15",
+    type: "torpedo",
+    diameter: 324,
+    damage: 3200,
+    criticalRate: 0.035,
+    antiSubmarine: true,
+    guidance: { mode: "pursuit", turnRate: 210 }
+  },
   // --------- 火箭弹 ----------
   // 中国海军 250mm 65 式反潜火箭深弹（RBU-1200 仿制型；按火箭弹飞行，落点按深弹 AoE 结算，只伤潜艇；
   // 贴图与刺猬弹同放 depth_charges/250.png）
@@ -202,9 +222,10 @@
     launchSpeedRatio: 0.45,
     accelerationTime: 0.8
   },
-  // 中国海军 鱼-8 火箭助飞鱼雷（垂发型反潜导弹；与红旗-16 共用垂发，射程数十公里）
+  // 中国海军 长缨-8 火箭助飞鱼雷（游戏内命名，原型为鱼-8；垂发型反潜导弹，
+  // 与红旗-16 共用 054A 的 H/AJK-16 垂发）
   {
-    name: "CN/MSL/2006/Yu-8",
+    name: "CN/MSL/2006/CY-8",
     type: "missile",
     damage: 2000,
     criticalRate: 0.02,
@@ -214,9 +235,42 @@
     accelerationTime: 1.2,
     // 前段是 324mm 反潜鱼雷、后段是火箭发动机：到速即抛离火箭段。
     sections: [0.423, 0.577],
-    // 飞到目标附近落水后前段鱼雷入水，切换成普通的 324mm 反潜鱼雷（复用鱼-7 的战斗部与转向），
-    // 不再按导弹飞完剩余航程；导弹自身的 damage 只用于图鉴战力估算。
+    // 飞到目标附近落水后前段鱼雷入水，切换成 324mm 鱼-7；入水后的伤害、暴击与转向
+    // 都按末端鱼雷模板结算，不再沿用导弹阶段的数值。
     terminalTorpedo: "CN/TB/324/2005/Yu7"
+  },
+  // 中国海军 长缨-11 火箭助飞鱼雷（新一代舰载反潜导弹；暂未装舰，供后续新舰挂载）
+  // 设计射程约 100 km；挂载时在发射架 loadout 写 range: 100、bulletSpeed: 300。
+  {
+    name: "CN/MSL/2015/CY-11",
+    type: "missile",
+    damage: 2600,
+    criticalRate: 0.025,
+    antiSubmarine: true,
+    // 新一代主动声自导鱼雷，末段转向比长缨-8 更利落
+    guidance: { mode: "pursuit", turnRate: 150 },
+    launchSpeedRatio: 0.38,
+    accelerationTime: 1.1,
+    // 前段鱼雷在弹体中段的大翼之后与助推器分离，比例按贴图翼根位置取 65%。
+    sections: [0.65, 0.35],
+    // 入水后切换成 324mm 鱼-11。
+    terminalTorpedo: "CN/TB/324/2015/Yu11"
+  },
+  // 中国海军 长缨-15 火箭助飞鱼雷（055 后垂发换装的新一代反潜导弹；
+  // 射程、末制导与末端鱼雷均强于长缨-11）
+  {
+    name: "CN/MSL/2025/CY-15",
+    type: "missile",
+    damage: 3200,
+    criticalRate: 0.03,
+    antiSubmarine: true,
+    guidance: { mode: "pursuit", turnRate: 180 },
+    launchSpeedRatio: 0.40,
+    accelerationTime: 1.0,
+    // 前段鱼雷同样在弹体中段的大翼之后分离，比例按贴图翼根位置取 54%。
+    sections: [0.54, 0.46],
+    // 入水后切换成 324mm 鱼-15。
+    terminalTorpedo: "CN/TB/324/2025/Yu15"
   },
   // --------- 镭射 ----------
   // 镭射
@@ -807,7 +861,8 @@
   {
     name: "US/MSL/1961/ASROC",
     type: "missile",
-    damage: 900,
+    // 与末端 Mk44 同战斗部：入水后按鱼雷模板结算 1400，近距离未入水直接命中也不吃亏。
+    damage: 1400,
     criticalRate: 0,
     antiSubmarine: true,
     guidance: { mode: "pursuit", turnRate: 120 },

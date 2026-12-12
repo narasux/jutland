@@ -2,12 +2,21 @@
   // 中国
   // --------- 垂发系统 ----------
   // 中国海军 H/AJK-16 型 32 单元垂直发射系统（650mm，热发射，4 × 8 模块）
+  // 054A 的混装：4 格长缨-8 + 28 格海红旗-16，总格数仍是 32。
+  // loadout 顺序即发射优先级：先反潜，避免反潜弹被同拍防空目标占住通道。
   {
     name: "CN/AJK-16/32",
     loadout: [
       {
+        bulletName: "CN/MSL/2006/CY-8",
+        count: 4,
+        range: 50,
+        bulletSpeed: 275,
+        antiSubmarine: true
+      },
+      {
         bulletName: "CN/MSL/2008/HQ-16",
-        count: 32,
+        count: 28,
         range: 50,
         bulletSpeed: 1372,
         antiAircraft: true
@@ -41,15 +50,15 @@
   // 中国海军 海通-1（HT-1）型舰载通用垂直发射系统 · 055 驱逐舰后部
   // loadout 顺序即发射优先级：反潜 → 反舰 → 防空。
   // 同拍有反舰目标时先打鹰击-20，不会被防空弹占住发射通道；
-  // 鹰击-20 全部打完后，鱼-8 可对半射程内的水面舰应急补刀，但保留一半反潜弹。
+  // 鹰击-20 全部打完后，长缨-15 可对半射程内的水面舰应急补刀，但保留一半反潜弹。
   {
     name: "CN/HT-1/48/055/B",
     loadout: [
       {
-        bulletName: "CN/MSL/2006/Yu-8",
+        bulletName: "CN/MSL/2025/CY-15",
         count: 16,
-        range: 50,
-        bulletSpeed: 275,
+        range: 150,
+        bulletSpeed: 330,
         antiSubmarine: true
       },
       {

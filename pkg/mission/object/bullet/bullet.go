@@ -418,8 +418,13 @@ func (b *Bullet) SplashdownTerminalTorpedo() bool {
 	}
 
 	b.terminalTorpedoEntered = true
+	// 入水后按鱼雷模板结算：型号、口径、战斗部与暴击都换成末端鱼雷自己的，
+	// 不同反潜导弹才能带不同的末端雷，而不是全部沿用导弹阶段的伤害。
+	b.Name = b.TerminalTorpedo
 	b.Type = tpl.Type
 	b.Diameter = tpl.Diameter
+	b.Damage = tpl.Damage
+	b.CriticalRate = tpl.CriticalRate
 	// 入水后按鱼雷口径折算穿深，与普通鱼雷一致。
 	b.PenetrationMM = float64(b.Diameter) * 1.5
 	// 入水后按鱼雷模板的转向能力追踪；模板没写制导时保留导弹段的制导，

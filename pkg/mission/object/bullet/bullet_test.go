@@ -491,22 +491,27 @@ func TestMissileBoosterJettisonByDistance(t *testing.T) {
 }
 
 // TestASROCTerminalTorpedoEntersWaterNearTarget 验证 ASROC 助推段分离后仍按导弹飞行，飞到目标附近才入水转成鱼雷。
-// 场景：注册一个 324mm 反潜鱼雷模板，构造 ASROC 导弹：TypeMissile、AntiSubmarine、
-// Sections [0.662,0.338]、JettisonDistance=0.5、Speed=0.25、TerminalTorpedo=模板名、Fuel=100，
-// 从 (0,0) 向 3 格外的目标飞行，先推进到抛离点，再继续推进到离目标 2 格以内。
+// 场景：注册一个 324mm 反潜鱼雷模板（Damage=1400、CriticalRate=0.02），构造 ASROC 测试弹：
+// TypeMissile、AntiSubmarine、Damage=900、Sections [0.662,0.338]、JettisonDistance=0.5、
+// Speed=0.25、TerminalTorpedo=模板名、Fuel=100，从 (0,0) 向 3 格外的目标飞行，
+// 先推进到抛离点，再继续推进到离目标 2 格以内。
 // 预期：分离前与刚分离时（仍在 2 格外）调用都返回 false、保持 TypeMissile，不会在半路入水；
-// 进入 2 格内首次返回 true，Type 变成 torpedo、Diameter=324、PenetrationMM=486、Sections=nil、
-// Fuel=0、Guidance 切到鱼雷模板的 turnRate，CanHitSubmerged 仍为 true；
+// 进入 2 格内首次返回 true，Name 换成末端鱼雷、Type 变成 torpedo、Diameter=324、PenetrationMM=486、
+// Sections=nil、Fuel=0、Damage 从导弹的 900 换成模板的 1400、CriticalRate 换成模板的 0.02、
+// Guidance 切到鱼雷模板的 turnRate，CanHitSubmerged 仍为 true；
 // 再次调用返回 false，不会重复入水；入水后 GenTrails 走普通 TypeTorpedo 的白色矩形尾迹，
 // 宽度等于 324mm 通用贴图宽度、生命等于宽度 × 8，不再有末端鱼雷专属的放大参数。
-// 失败意味着 ASROC 助推段一分离就按鱼雷落水（旧 bug：发射后很快入水），或入水转换重复触发。
-// 覆盖：BoosterJettisoned + 入水半径两道门槛、terminalTorpedoEntered 去重、模板 Type/Diameter/Guidance 复制、
-// 鱼雷口径穿深折算、TypeTorpedo 的白色尾迹分支与标准尾迹参数。
+// 失败意味着 ASROC 助推段一分离就按鱼雷落水（旧 bug：发射后很快入水），入水转换重复触发，
+// 或反潜导弹入水后仍沿用导弹阶段的伤害。
+// 覆盖：BoosterJettisoned + 入水半径两道门槛、terminalTorpedoEntered 去重、
+// 模板 Type/Diameter/Damage/CriticalRate/Guidance 复制、Name 切换、鱼雷口径穿深折算、
+// TypeTorpedo 的白色尾迹分支与标准尾迹参数。
 func TestASROCTerminalTorpedoEntersWaterNearTarget(t *testing.T) {
 	const terminalName = "test/terminal-torpedo"
 	oldTorpedo, hadTorpedo := Map[terminalName]
 	Map[terminalName] = &Bullet{
 		Name: terminalName, Type: TypeTorpedo, Diameter: 324, AntiSubmarine: true,
+		Damage: 1400, CriticalRate: 0.02,
 		Guidance: &Guidance{Mode: GuidanceModePursuit, TurnRate: 150},
 	}
 	t.Cleanup(func() {
@@ -527,6 +532,7 @@ func TestASROCTerminalTorpedoEntersWaterNearTarget(t *testing.T) {
 		MaxSpeed:         0.25,
 		Fuel:             100,
 		Life:             100,
+		Damage:           900,
 		TerminalTorpedo:  terminalName,
 		CurPos:           objPos.NewR(0, 0),
 		GuidePos:         objPos.NewR(0, 3),
@@ -544,8 +550,11 @@ func TestASROCTerminalTorpedoEntersWaterNearTarget(t *testing.T) {
 		bt.Forward()
 	}
 	assert.True(t, bt.SplashdownTerminalTorpedo())
+	assert.Equal(t, terminalName, bt.Name)
 	assert.Equal(t, TypeTorpedo, bt.Type)
 	assert.Equal(t, 324, bt.Diameter)
+	assert.Equal(t, 1400.0, bt.Damage)
+	assert.Equal(t, 0.02, bt.CriticalRate)
 	assert.InDelta(t, 324*1.5, bt.PenetrationMM, 1e-9)
 	assert.Nil(t, bt.Sections)
 	assert.Zero(t, bt.Fuel)

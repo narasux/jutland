@@ -257,7 +257,7 @@ func newOrderTestShooter(launcher *MissileLauncher) *BattleShip {
 // TestMixedLauncherFiresInLoadoutOrder 验证混装发射架按 loadout 顺序决定同拍目标优先级。
 // 场景：发射架按 反潜 → 反舰 → 防空 装填，同拍同时存在潜艇、敌舰与敌机；
 // 旧实现按 反潜 → 防空 → 反舰 的固定循环，后部垂发的防空弹会先占掉发射通道，反舰弹被推迟。
-// 预期：有潜艇时先打鱼-8；没有潜艇但有敌舰时打鹰击-20；只剩敌机时才打海红旗-9C。
+// 预期：有潜艇时先打长缨-15；没有潜艇但有敌舰时打鹰击-20；只剩敌机时才打海红旗-9C。
 // 覆盖：三个子场景分别构造 潜艇+敌舰+敌机 / 敌舰+敌机 / 敌机，断言首发弹名与三种弹的剩余量。
 func TestMixedLauncherFiresInLoadoutOrder(t *testing.T) {
 	oldSettings := config.G
@@ -460,7 +460,7 @@ func newASWSurfaceTestLauncher(aswLoaded, asmLoaded int) *MissileLauncher {
 // 场景：055 式混装垂发按 反潜 → 反舰 → 防空 装填；用例覆盖反舰弹打光/未打完且无目标、
 // 反潜弹只剩一半、敌舰超出半射程、有潜艇接触、应急目标本身是潜艇等组合。
 // 预期：只有反舰弹全部打完、无潜艇在反潜射程、敌舰在反潜弹半射程内且反潜弹仍高于
-// 一半时，才用鱼-8 对舰；反舰弹还有弹时始终不打鱼-8，保留量不足或距离过远时不打。
+// 一半时，才用长缨-15 对舰；反舰弹还有弹时始终不打长缨-15，保留量不足或距离过远时不打。
 // 覆盖：FireAt 的 fallback 分支、CanUseAntiSubmarineAgainstSurface 的保留量判定、
 // FireAntiShipFallback 的距离/目标类型过滤，以及反潜目标优先于水面补刀。
 func TestASWSurfaceFallbackRule(t *testing.T) {
@@ -503,7 +503,7 @@ func TestASWSurfaceFallbackRule(t *testing.T) {
 		wantASM       int
 	}{
 		{
-			name: "反舰弹打光时鱼-8补刀", aswLoaded: 16, asmLoaded: 0,
+			name: "反舰弹打光时长缨-15补刀", aswLoaded: 16, asmLoaded: 0,
 			targets: FireTargets{
 				AntiShipTargets: []Hurtable{enemy}, CloseSurface: enemy,
 			},
@@ -572,7 +572,7 @@ func TestASWSurfaceFallbackRule(t *testing.T) {
 
 // TestAntiShipAmmoExhaustedIncludesSpare 验证反舰弹备用弹未打完时不算“全部打完”。
 // 场景：混装发射架的反舰弹 Loaded=0、Spare=1，正在等待装填；另一个同为 0/0。
-// 预期：前者 false、后者 true；失败意味着鱼-8 会在反舰弹还在弹库时提前补刀。
+// 预期：前者 false、后者 true；失败意味着长缨-15 会在反舰弹还在弹库时提前补刀。
 // 覆盖：AntiShipAmmoExhausted 的 Loaded+Spare 判定，以及无备弹时的空仓分支。
 func TestAntiShipAmmoExhaustedIncludesSpare(t *testing.T) {
 	withSpare := &MissileLauncher{

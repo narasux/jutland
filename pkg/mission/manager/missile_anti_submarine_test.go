@@ -15,8 +15,8 @@ import (
 )
 
 // TestAntiSubmarineMissilesCapAtTwoPerSubmarine 验证同一艘潜艇同时最多只占用两发在飞反潜导弹。
-// 场景：一艘已装填鱼-8 的 055 在 (10,10)，10 格外有一艘 206 HP 的下潜潜艇；分别构造
-// 已有 1 发、已有 2 发鱼-8 在飞的两种局面，各跑一次 updateShipWeaponFire。
+// 场景：一艘已装填长缨-8 的 055 在 (10,10)，10 格外有一艘 206 HP 的下潜潜艇；分别构造
+// 已有 1 发、已有 2 发长缨-8 在飞的两种局面，各跑一次 updateShipWeaponFire。
 // 预期：1 发在飞时允许再补 1 发（ForwardingBullets 从 1 变 2、占用数为 2）；
 // 2 发在飞时不再补射（仍为 2），AntiSubmarine 仍指向潜艇给火炮/火箭用，
 // 但 AntiSubmarineMissileTarget 为空；清空在飞弹后发射架恢复发射。
@@ -42,7 +42,7 @@ func TestAntiSubmarineMissilesCapAtTwoPerSubmarine(t *testing.T) {
 		shooter.Weapon.MaxToSubmergedRange = 20
 		shooter.Weapon.Missiles = []*objUnit.MissileLauncher{{
 			Name: "test-yu8", ReloadTime: 10, Range: 20, BulletSpeed: 0.07,
-			AntiSubmarine: true, BulletName: "CN/MSL/2006/Yu-8",
+			AntiSubmarine: true, BulletName: "CN/MSL/2006/CY-8",
 			LeftFiringArc:  objUnit.FiringArc{Start: 0, End: 360},
 			RightFiringArc: objUnit.FiringArc{Start: 0, End: 360},
 		}}
@@ -55,7 +55,7 @@ func TestAntiSubmarineMissilesCapAtTwoPerSubmarine(t *testing.T) {
 		bullets := make([]*objBullet.Bullet, 0, inflight)
 		for range inflight {
 			bullets = append(bullets, &objBullet.Bullet{
-				Name: "CN/MSL/2006/Yu-8", Type: objBullet.TypeMissile, AntiSubmarine: true,
+				Name: "CN/MSL/2006/CY-8", Type: objBullet.TypeMissile, AntiSubmarine: true,
 				TargetShipUid: sub.Uid, TargetObjType: object.TypeShip,
 				CurPos: shooter.CurPos, GuidePos: sub.CurPos,
 			})

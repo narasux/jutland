@@ -350,8 +350,8 @@ func TestMissileGroupAggregatesAmmoAndMarksEmptyMounts(t *testing.T) {
 }
 
 // TestMixedMissileMountListsEveryLoadoutType 验证混装垂发按用途逐型分组展示，而不是只显示主弹种。
-// 场景：南昌后部 48 单元垂发一仓混装鹰击-20 / 鱼-8 / 海红旗-9C；只取装填量最大的
-// PrimaryBulletName 时，鱼-8 与另一型防空弹在面板上完全看不到，且用途会误标成「多能」。
+// 场景：南昌后部 48 单元垂发一仓混装鹰击-20 / 长缨-15 / 海红旗-9C；只取装填量最大的
+// PrimaryBulletName 时，长缨-15 与另一型防空弹在面板上完全看不到，且用途会误标成「多能」。
 // 预期：混装发射架 role=missileRoleVLS，loadout 恰好 3 型，逐型余弹 20/10/6、装填数 24/16/16，
 // 用途依次反舰/反潜/舰空；单型海红旗-10 的 loadout 为空、role 仍是舰空；
 // 失败意味着混装仓又退化成只显示一型，或逐型余弹取了配置数而不是当前待发数。
@@ -368,7 +368,7 @@ func TestMixedMissileMountListsEveryLoadoutType(t *testing.T) {
 				Name: "CN/HT-1/48/055/B",
 				Loadout: []objUnit.MissileAmmo{
 					{BulletName: "CN/MSL/2025/YJ-20", Count: 24, Loaded: 20, AntiShip: true},
-					{BulletName: "CN/MSL/2006/Yu-8", Count: 16, Loaded: 10, AntiSubmarine: true},
+					{BulletName: "CN/MSL/2006/CY-8", Count: 16, Loaded: 10, AntiSubmarine: true},
 					{BulletName: "CN/MSL/2025/HHQ-9C", Count: 16, Loaded: 6, AntiAircraft: true},
 				},
 				ShotInterval: 0.1, ReloadTime: 20, LoadedTotal: 36,
@@ -658,7 +658,7 @@ func TestMissileOrderPutsVLSFirstAndHQ10Last(t *testing.T) {
 				Name: "CN/HT-1/48/055/B",
 				Loadout: []objUnit.MissileAmmo{
 					{BulletName: "CN/MSL/2025/YJ-20", Count: 24, Loaded: 8, AntiShip: true},
-					{BulletName: "CN/MSL/2006/Yu-8", Count: 16, Loaded: 16, AntiSubmarine: true},
+					{BulletName: "CN/MSL/2006/CY-8", Count: 16, Loaded: 16, AntiSubmarine: true},
 					{BulletName: "CN/MSL/2025/HHQ-9C", Count: 16, Loaded: 16, AntiAircraft: true},
 				},
 				LoadedTotal: 40, AntiAircraft: true, AntiShip: true, AntiSubmarine: true,
