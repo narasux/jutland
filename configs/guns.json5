@@ -67,6 +67,19 @@
   },
   // 中国
   // --------- 舰炮 ----------
+  // 中国海军 150mm 单装舰炮（逸仙号舰艏主炮；荷兰 HIH 席德留斯 No.8 L/50，1931 年随舰进口）
+  {
+    name: "CN/150/50/1/Siderius",
+    bulletName: "CN/GB/150/1931",
+    bulletCount: 1,
+    reloadTime: 6,
+    range: 19,
+    bulletSpread: 90,
+    bulletSpeed: 800,
+    fundsCost: 2,
+    antiShip: true,
+    antiAircraft: false
+  },
   // 中国海军 H/PJ-45 单管 130mm 舰炮（055 型主炮）
   {
     name: "CN/130/70/1/PJ45",
@@ -110,6 +123,45 @@
     antiAircraft: true,
     // 76mm 双用途主炮：有飞机进入自身对空射程时优先打飞机
     priority: "air"
+  },
+  // 中国海军 克虏伯 75mm 单装高射炮（逸仙号四座；初速低、人工装填）
+  {
+    name: "CN/75/50/1/KruppAA",
+    bulletName: "CN/GB/75/1930",
+    bulletCount: 1,
+    reloadTime: 1.6,
+    range: 8,
+    bulletSpread: 70,
+    bulletSpeed: 620,
+    fundsCost: 1,
+    antiShip: true,
+    antiAircraft: true
+  },
+  // 中国海军 哈奇开斯 47mm 速射炮（逸仙号两座；兼顾对空射击）
+  {
+    name: "CN/47/40/1/Hotchkiss",
+    bulletName: "CN/GB/47/1930",
+    bulletCount: 1,
+    reloadTime: 1,
+    range: 5,
+    bulletSpread: 30,
+    bulletSpeed: 700,
+    fundsCost: 1,
+    antiShip: true,
+    antiAircraft: true
+  },
+  // 中国海军 维克斯 40mm 单装高射炮（宁海号两舷各一门，2 磅碰碰炮）
+  {
+    name: "CN/40/39/1/Vickers2Pdr",
+    bulletName: "CN/GB/40/1932",
+    bulletCount: 1,
+    reloadTime: 0.6,
+    range: 5,
+    bulletSpread: 25,
+    bulletSpeed: 610,
+    fundsCost: 1,
+    antiShip: true,
+    antiAircraft: true
   },
   // 中国海军 76A 式双联装 37mm 炮
   {
@@ -162,6 +214,19 @@
     bulletSpread: 6,
     bulletSpeed: 900,
     fundsCost: 9,
+    antiShip: true,
+    antiAircraft: true
+  },
+  // 中国海军 马克沁 7.7mm 高射机枪（逸仙号六座）
+  {
+    name: "CN/7.7/Maxim",
+    bulletName: "CN/GB/7.7/1930",
+    bulletCount: 1,
+    reloadTime: 0.06,
+    range: 1.6,
+    bulletSpread: 20,
+    bulletSpeed: 760,
+    fundsCost: 1,
     antiShip: true,
     antiAircraft: true
   },

@@ -2896,6 +2896,8 @@
         belongPlayer: "P1",
         maxOncomingShip: 10,
         providedShipNames: [
+          "ning_hai",
+          "yat_sen",
           "puerto_rico",
           "alaska",
           "des_moines",
@@ -3099,49 +3101,49 @@
       // === SP ===
       {
         name: "duck",
-        pos: [43, 38],
+        pos: [49, 37],
         rotation: 90,
         belongPlayer: "P1"
       },
       {
         name: "swordfish",
-        pos: [45, 36],
+        pos: [51, 35],
         rotation: 90,
         belongPlayer: "P1"
       },
       {
         name: "waterdrop",
-        pos: [45, 40],
+        pos: [51, 39],
         rotation: 90,
         belongPlayer: "P1"
       },
       {
         name: "molamola",
-        pos: [38, 38],
+        pos: [44, 37],
         rotation: 90,
         belongPlayer: "P1"
       },
       {
         name: "mercy",
-        pos: [42, 36],
+        pos: [48, 35],
         rotation: 90,
         belongPlayer: "P1"
       },
       {
         name: "peace_ark",
-        pos: [41, 38],
+        pos: [47, 37],
         rotation: 90,
         belongPlayer: "P1"
       },
       {
         name: "britannic",
-        pos: [42, 40],
+        pos: [48, 39],
         rotation: 90,
         belongPlayer: "P1"
       },
       {
         name: "hikawa_maru",
-        pos: [41, 42],
+        pos: [47, 41],
         rotation: 90,
         belongPlayer: "P1"
       },
@@ -3183,33 +3185,47 @@
       },
       // === Chinese ===
       {
-        // 黄山舰（34,37）左侧两格，与 054A 三舰同排
+        // 海南舰退到逸仙号之后两格：本队舰艏朝东（rotation 90），后方即 -x 方向
         name: "hainan",
-        pos: [30, 37],
+        pos: [34, 36],
         rotation: 90,
         belongPlayer: "P1"
       },
       {
         name: "nanchang",
-        pos: [32, 37],
+        pos: [38, 36],
         rotation: 90,
         belongPlayer: "P1"
       },
       {
         name: "huangshan",
-        pos: [34, 37],
+        pos: [40, 36],
         rotation: 90,
         belongPlayer: "P1"
       },
       {
         name: "jiujiang",
-        pos: [34, 38],
+        pos: [40, 37],
         rotation: 90,
         belongPlayer: "P1"
       },
       {
         name: "chaozhou",
-        pos: [34, 39],
+        pos: [40, 38],
+        rotation: 90,
+        belongPlayer: "P1"
+      },
+      {
+        // 逸仙号接替海南舰的原位（30,37），与 054A 三舰同排
+        name: "yat_sen",
+        pos: [36, 36],
+        rotation: 90,
+        belongPlayer: "P1"
+      },
+      {
+        // 宁海号排在逸仙号正后方，同一列
+        name: "ning_hai",
+        pos: [36, 37],
         rotation: 90,
         belongPlayer: "P1"
       },
@@ -4532,13 +4548,13 @@
       // 敌人舰队
       {
         name: "molamola",
-        pos: [15, 90],
+        pos: [21, 89],
         rotation: 90,
         belongPlayer: "P2"
       },
       {
         name: "molamola",
-        pos: [100, 100],
+        pos: [106, 99],
         rotation: 90,
         belongPlayer: "P2"
       },

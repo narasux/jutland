@@ -17026,4 +17026,145 @@
       },
     ],
   },
+  {
+    name: "yat_sen",
+    displayName: "逸仙",
+    type: "轻巡洋舰",
+    armaments: [
+      {
+        label: "主炮",
+        value: "1x1 150mm/50 席德留斯",
+      },
+      {
+        label: "副炮",
+        value: "1x1 140mm/50 三年式",
+      },
+      {
+        label: "高炮",
+        value: "4x1 75mm/50 克虏伯",
+      },
+      {
+        label: "速射炮",
+        value: "2x1 47mm/40 哈奇开斯",
+      },
+      {
+        label: "机枪",
+        value: "6x1 7.7mm 马克沁",
+      },
+    ],
+    description: "逸仙号是中国海军在抗战前自行设计建造的最大军舰，1931 年在江南造船厂完工，舰名取自孙中山的号。受国力所限，她的火力与航速都远不及同期日本轻巡洋舰，主炮仍需从国外进口。1937 年 9 月江阴海战中，逸仙号在封锁线上被日机炸沉；日军将其打捞后改名「阿多田」用作训练舰，1946 年归还中国，1958 年退役，1959 年拆解。",
+    author: "Sergiovillaggio & Gemini",
+    links: [
+      {
+        name: "LiveJournal - 逸仙号炮舰（Sergiovillaggio）",
+        url: "https://sergiovillaggio.livejournal.com/1165527.html",
+      },
+      {
+        name: "维基百科 - 逸仙号轻巡洋舰",
+        url: "https://zh.wikipedia.org/wiki/%E9%80%B8%E4%BB%99%E5%8F%B7%E8%BD%BB%E5%B7%A1%E6%B4%8B%E8%88%B0",
+      },
+    ],
+  },
+  {
+    name: "CN/150/50/1/Siderius",
+    displayName: "150mm/50 席德留斯单装舰炮",
+    type: "武器",
+    armaments: [],
+    description: "逸仙号舰艏主炮，荷兰 HIH 席德留斯 No.8 型 50 倍径 150mm 单装炮，1931 年随舰进口，安装在艏楼甲板的单装炮架上。",
+    author: "",
+    links: [
+      {
+        name: "维基百科 - 逸仙号轻巡洋舰",
+        url: "https://zh.wikipedia.org/wiki/%E9%80%B8%E4%BB%99%E5%8F%B7%E8%BD%BB%E5%B7%A1%E6%B4%8B%E8%88%B0",
+      },
+    ],
+  },
+  {
+    name: "CN/75/50/1/KruppAA",
+    displayName: "75mm/50 克虏伯单装高射炮",
+    type: "武器",
+    armaments: [],
+    description: "逸仙号装备的四门克虏伯 75mm 单装高射炮，人工装填，用于中近程对空射击。",
+    author: "",
+    links: [
+      {
+        name: "维基百科 - 逸仙号轻巡洋舰",
+        url: "https://zh.wikipedia.org/wiki/%E9%80%B8%E4%BB%99%E5%8F%B7%E8%BD%BB%E5%B7%A1%E6%B4%8B%E8%88%B0",
+      },
+    ],
+  },
+  {
+    name: "CN/47/40/1/Hotchkiss",
+    displayName: "47mm/40 哈奇开斯速射炮",
+    type: "武器",
+    armaments: [],
+    description: "哈奇开斯 47mm 速射炮，逸仙号两舷各一门，兼顾对空射击。",
+    author: "",
+    links: [
+      {
+        name: "Wikipedia — QF 3-pounder Hotchkiss",
+        url: "https://en.wikipedia.org/wiki/QF_3-pounder_Hotchkiss",
+      },
+    ],
+  },
+  {
+    name: "CN/7.7/Maxim",
+    displayName: "7.7mm 马克沁高射机枪",
+    type: "武器",
+    armaments: [],
+    description: "马克沁 7.7mm 高射机枪，逸仙号共六座，用于近距离防空。",
+    author: "",
+    links: [
+      {
+        name: "Wikipedia — Maxim gun",
+        url: "https://en.wikipedia.org/wiki/Maxim_gun",
+      },
+    ],
+  },
+  {
+    name: "ning_hai",
+    displayName: "宁海",
+    type: "轻巡洋舰",
+    armaments: [
+      {
+        label: "主炮",
+        value: "3x2 140mm/50 三年式",
+      },
+      {
+        label: "高炮",
+        value: "3x1 76mm/40 三年式",
+      },
+      {
+        label: "高炮",
+        value: "2x1 40mm/39 维克斯",
+      },
+      {
+        label: "鱼雷",
+        value: "2x2 533mm 六年式",
+      },
+    ],
+    description: "宁海号是中国海军战前最现代化的军舰，由日本播磨造船所建造，1932 年完工，设计上可视为夕张号的缩小版，长期担任第一舰队旗舰。1937 年 9 月江阴封锁线战斗中遭日机集中攻击后沉没；日军将其打捞，先作佐世保的浮码头，1944 年改装为护航舰「五百岛」，同年 9 月被美军潜艇击沉。本作按素材所绘炮位配置，防空炮数量少于部分资料记载。",
+    author: "Gemini",
+    links: [
+      {
+        name: "维基百科 - 宁海号巡洋舰",
+        url: "https://zh.wikipedia.org/wiki/%E7%94%AF%E6%B5%B7%E8%99%9F%E8%BC%95%E5%B7%A1%E6%B4%8B%E8%89%A6",
+      },
+    ],
+  },
+  {
+    name: "CN/40/39/1/Vickers2Pdr",
+    displayName: "维克斯 40mm 单装高射炮",
+    type: "武器",
+    armaments: [
+    ],
+    description: "宁海号两舷各装备一门，为维克斯 2 磅碰碰炮（40mm L/39），用于近程对空射击。",
+    author: "",
+    links: [
+      {
+        name: "维基百科 - 宁海号巡洋舰",
+        url: "https://zh.wikipedia.org/wiki/%E7%94%AF%E6%B5%B7%E8%99%9F%E8%BC%95%E5%B7%A1%E6%B4%8B%E8%89%A6",
+      },
+    ],
+  },
 ]

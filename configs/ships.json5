@@ -56,6 +56,231 @@
       ]
     }
   },
+  // --------- 轻巡洋舰 ----------
+  // 宁海
+  {
+    name: "ning_hai",
+    nation: "cn",
+    type: "cruiser",
+    typeAbbr: "CL",
+    year: 1932,
+    historical: "real",
+    totalHP: 2526,
+    horizontalDamageReduction: 0.12,
+    verticalDamageReduction: 0.04,
+    maxSpeed: 23.2,
+    acceleration: 0.6,
+    rotateSpeed: 2.4,
+    length: 109.7,
+    width: 11.9,
+    fundsCost: 100,
+    timeCost: 37,
+    ram: {
+      damage: 642.6144,
+      cooldown: 4,
+      selfDamageRatio: 0.21076,
+      minSpeed: 4,
+      bowArc: 60,
+    },
+    weapon: {
+      mainGuns: [
+        // 舰艏 140mm 双联主炮（中心线）
+        {
+          name: "JP/140/50/2/Type3",
+          posPercent: 0.59,
+          rightFiringArc: [0, 160],
+          leftFiringArc: [200, 360]
+        },
+        // 舰艉 140mm 双联主炮（中心线，前一座）
+        {
+          name: "JP/140/50/2/Type3",
+          posPercent: -0.38,
+          rightFiringArc: [30, 180],
+          leftFiringArc: [180, 330]
+        },
+        // 舰艉 140mm 双联主炮（中心线，后一座）
+        {
+          name: "JP/140/50/2/Type3",
+          posPercent: -0.58,
+          rightFiringArc: [30, 180],
+          leftFiringArc: [180, 330]
+        }
+      ],
+      antiAircraftGuns: [
+        // 76mm 单装高炮（中心线三座，由艏向艉）
+        {
+          name: "JP/76/40/Type3",
+          posPercent: 0.49,
+          rightFiringArc: [0, 150],
+          leftFiringArc: [210, 360]
+        },
+        {
+          name: "JP/76/40/Type3",
+          posPercent: -0.09,
+          rightFiringArc: [10, 150],
+          leftFiringArc: [210, 350]
+        },
+        {
+          name: "JP/76/40/Type3",
+          posPercent: -0.29,
+          rightFiringArc: [30, 180],
+          leftFiringArc: [180, 330]
+        },
+        // 40mm 维克斯高炮（两舷各一门）
+        {
+          name: "CN/40/39/1/Vickers2Pdr",
+          posPercent: 0.4,
+          rightFiringArc: [0, 180],
+          leftFiringArc: [270, 360]
+        },
+        {
+          name: "CN/40/39/1/Vickers2Pdr",
+          posPercent: 0.4,
+          rightFiringArc: [0, 90],
+          leftFiringArc: [180, 360]
+        }
+      ],
+      torpedoes: [
+        // 左舷双联 533mm 鱼雷管
+        {
+          name: "JP/533/2/Type6Mod2",
+          posPercent: 0.13,
+          rightFiringArc: [0, 0],
+          leftFiringArc: [200, 340]
+        },
+        // 右舷双联 533mm 鱼雷管
+        {
+          name: "JP/533/2/Type6Mod2",
+          posPercent: 0.13,
+          rightFiringArc: [20, 160],
+          leftFiringArc: [360, 360]
+        }
+      ]
+    }
+  },
+  // 逸仙
+  {
+    name: "yat_sen",
+    nation: "cn",
+    type: "cruiser",
+    typeAbbr: "CL",
+    year: 1931,
+    historical: "real",
+    totalHP: 1650,
+    horizontalDamageReduction: 0.02,
+    verticalDamageReduction: 0,
+    maxSpeed: 19,
+    acceleration: 1,
+    rotateSpeed: 2.4,
+    length: 82,
+    width: 10,
+    fundsCost: 65,
+    timeCost: 25,
+    ram: {
+      damage: 399.96,
+      cooldown: 4,
+      selfDamageRatio: 0.21846,
+      minSpeed: 4,
+      bowArc: 60,
+    },
+    weapon: {
+      mainGuns: [
+        // 舰艏 150mm 单装主炮（中心线）
+        {
+          name: "CN/150/50/1/Siderius",
+          posPercent: 0.57,
+          rightFiringArc: [0, 150],
+          leftFiringArc: [210, 360]
+        }
+      ],
+      secondaryGuns: [
+        // 舰艉 140mm 单装炮（中心线）
+        {
+          name: "JP/140/50/Type3",
+          posPercent: -0.57,
+          rightFiringArc: [45, 180],
+          leftFiringArc: [180, 315]
+        }
+      ],
+      antiAircraftGuns: [
+        // 75mm 高炮（中心线四座，由艏向艉）
+        {
+          name: "CN/75/50/1/KruppAA",
+          posPercent: 0.45,
+          rightFiringArc: [0, 135],
+          leftFiringArc: [225, 360]
+        },
+        {
+          name: "CN/75/50/1/KruppAA",
+          posPercent: 0.09,
+          rightFiringArc: [30, 150],
+          leftFiringArc: [210, 330]
+        },
+        {
+          name: "CN/75/50/1/KruppAA",
+          posPercent: -0.19,
+          rightFiringArc: [20, 160],
+          leftFiringArc: [200, 340]
+        },
+        {
+          name: "CN/75/50/1/KruppAA",
+          posPercent: -0.44,
+          rightFiringArc: [45, 180],
+          leftFiringArc: [180, 315]
+        },
+        // 47mm 哈奇开斯速射炮（舰桥前方两舷）
+        {
+          name: "CN/47/40/1/Hotchkiss",
+          posPercent: 0.37,
+          rightFiringArc: [0, 180],
+          leftFiringArc: [280, 360]
+        },
+        {
+          name: "CN/47/40/1/Hotchkiss",
+          posPercent: 0.37,
+          rightFiringArc: [0, 80],
+          leftFiringArc: [180, 360]
+        },
+        // 7.7mm 马克沁高射机枪（前二后四，两舷对称）
+        {
+          name: "CN/7.7/Maxim",
+          posPercent: 0.31,
+          rightFiringArc: [0, 180],
+          leftFiringArc: [360, 360]
+        },
+        {
+          name: "CN/7.7/Maxim",
+          posPercent: 0.31,
+          rightFiringArc: [0, 0],
+          leftFiringArc: [180, 360]
+        },
+        {
+          name: "CN/7.7/Maxim",
+          posPercent: -0.27,
+          rightFiringArc: [0, 180],
+          leftFiringArc: [225, 340]
+        },
+        {
+          name: "CN/7.7/Maxim",
+          posPercent: -0.27,
+          rightFiringArc: [20, 135],
+          leftFiringArc: [180, 360]
+        },
+        {
+          name: "CN/7.7/Maxim",
+          posPercent: -0.31,
+          rightFiringArc: [0, 180],
+          leftFiringArc: [270, 340]
+        },
+        {
+          name: "CN/7.7/Maxim",
+          posPercent: -0.31,
+          rightFiringArc: [20, 90],
+          leftFiringArc: [180, 360]
+        }
+      ]
+    }
+  },
   // --------- 驱逐舰 ----------
   // 南昌
   {

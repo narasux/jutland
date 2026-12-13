@@ -10,6 +10,14 @@
   },
   // 中国
   // --------- 炮弹 ----------
+  // 中国海军 150mm 舰炮弹（逸仙号舰艏主炮；荷兰席德留斯 L/50 用，约 46kg 重弹）
+  {
+    name: "CN/GB/150/1931",
+    type: "shell",
+    diameter: 150,
+    damage: 175,
+    criticalRate: 0.004
+  },
   // 中国海军 130mm 舰炮弹（H/PJ-45 使用；约 33kg 杀爆弹）
   {
     name: "CN/GB/130/2014",
@@ -34,6 +42,30 @@
     damage: 38,
     criticalRate: 0.001
   },
+  // 中国海军 75mm 高射炮弹（逸仙号克虏伯高炮用，约 6.3kg）
+  {
+    name: "CN/GB/75/1930",
+    type: "shell",
+    diameter: 75,
+    damage: 30,
+    criticalRate: 0.001
+  },
+  // 中国海军 47mm 速射炮弹（逸仙号三磅炮用）
+  {
+    name: "CN/GB/47/1930",
+    type: "shell",
+    diameter: 47,
+    damage: 7,
+    criticalRate: 0.0006
+  },
+  // 中国海军 40mm 高射炮弹（宁海号维克斯 2 磅炮用）
+  {
+    name: "CN/GB/40/1932",
+    type: "shell",
+    diameter: 40,
+    damage: 4,
+    criticalRate: 0.0005
+  },
   // 中国海军 37mm 舰炮弹
   {
     name: "CN/GB/37/1960",
@@ -49,6 +81,14 @@
     diameter: 30,
     damage: 4,
     criticalRate: 0.001
+  },
+  // 中国海军 7.7mm 机枪弹（马克沁高射机枪）
+  {
+    name: "CN/GB/7.7/1930",
+    type: "shell",
+    diameter: 8,
+    damage: 0.11,
+    criticalRate: 0
   },
   // --------- 鱼雷 ----------
   // 中国海军 324mm 鱼-7 反潜鱼雷（仿美 Mk 46；056 型三联装发射管）

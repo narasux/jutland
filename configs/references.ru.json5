@@ -17048,4 +17048,145 @@
       },
     ],
   },
+  {
+    name: "yat_sen",
+    displayName: "Исянь",
+    type: "Лёгкий крейсер",
+    armaments: [
+      {
+        label: "Главная батарея",
+        value: "1x1 150mm/50 Siderius",
+      },
+      {
+        label: "Вспомогательная батарея",
+        value: "1x1 140mm/50 3rd Year Type",
+      },
+      {
+        label: "Зенитные орудия",
+        value: "4x1 75mm/50 Krupp",
+      },
+      {
+        label: "Скорострельные орудия",
+        value: "2x1 47mm/40 Hotchkiss",
+      },
+      {
+        label: "Пулемёты",
+        value: "6x1 7.7mm Maxim",
+      },
+    ],
+    description: "«Исянь» — самый крупный корабль, спроектированный и построенный в Китае до начала японо-китайской войны. Он был завершён на судостроительном заводе Цзяннань в 1931 году и назван в честь второго имени Сунь Ятсена. Ограниченные возможности промышленности не позволяли достичь скорости и огневой мощи современных японских лёгких крейсеров, а главное орудие пришлось закупить за границей. В сентябре 1937 года корабль был потоплен японской авиацией на линии заграждения у Цзянъиня; японцы подняли его и использовали как учебный корабль «Атада», вернув Китаю в 1946 году. В 1958 году корабль вывели из состава флота, в 1959 году разобрали.",
+    author: "Sergiovillaggio & Gemini",
+    links: [
+      {
+        name: "LiveJournal — Канонерская лодка «Исянь»",
+        url: "https://sergiovillaggio.livejournal.com/1165527.html",
+      },
+      {
+        name: "Wikipedia — Chinese cruiser Yat Sen",
+        url: "https://en.wikipedia.org/wiki/Chinese_cruiser_Yat_Sen",
+      },
+    ],
+  },
+  {
+    name: "CN/150/50/1/Siderius",
+    displayName: "150-мм орудие Siderius",
+    type: "Оружие",
+    armaments: [],
+    description: "Главное орудие «Исяня»: голландское 150-мм орудие HIH Siderius No. 8 с длиной ствола 50 калибров, импортированное вместе с кораблём в 1931 году и установленное на полубаке.",
+    author: "",
+    links: [
+      {
+        name: "Wikipedia — Chinese cruiser Yat Sen",
+        url: "https://en.wikipedia.org/wiki/Chinese_cruiser_Yat_Sen",
+      },
+    ],
+  },
+  {
+    name: "CN/75/50/1/KruppAA",
+    displayName: "75-мм зенитное орудие Krupp",
+    type: "Оружие",
+    armaments: [],
+    description: "Четыре 75-мм одноорудийные зенитные пушки Krupp, установленные на «Исяне»; заряжание ручное, огонь по воздушным целям на средней и малой дальности.",
+    author: "",
+    links: [
+      {
+        name: "Wikipedia — Chinese cruiser Yat Sen",
+        url: "https://en.wikipedia.org/wiki/Chinese_cruiser_Yat_Sen",
+      },
+    ],
+  },
+  {
+    name: "CN/47/40/1/Hotchkiss",
+    displayName: "47-мм скорострельное орудие Hotchkiss",
+    type: "Оружие",
+    armaments: [],
+    description: "47-мм скорострельные орудия Hotchkiss, по одному на каждом борту «Исяня»; могли вести огонь и по воздушным целям.",
+    author: "",
+    links: [
+      {
+        name: "Wikipedia — QF 3-pounder Hotchkiss",
+        url: "https://en.wikipedia.org/wiki/QF_3-pounder_Hotchkiss",
+      },
+    ],
+  },
+  {
+    name: "CN/7.7/Maxim",
+    displayName: "7,7-мм пулемёт Maxim",
+    type: "Оружие",
+    armaments: [],
+    description: "7,7-мм зенитные пулемёты Maxim; на «Исяне» устанавливалось шесть штук для ближней ПВО.",
+    author: "",
+    links: [
+      {
+        name: "Wikipedia — Maxim gun",
+        url: "https://en.wikipedia.org/wiki/Maxim_gun",
+      },
+    ],
+  },
+  {
+    name: "ning_hai",
+    displayName: "Нин Хай",
+    type: "Лёгкий крейсер",
+    armaments: [
+      {
+        label: "Главная батарея",
+        value: "3x2 140mm/50 3rd Year Type",
+      },
+      {
+        label: "Зенитные орудия",
+        value: "3x1 76mm/40 3rd Year Type",
+      },
+      {
+        label: "Зенитные орудия",
+        value: "2x1 40mm/39 Vickers",
+      },
+      {
+        label: "Торпеды",
+        value: "2x2 533mm 6th Year Type",
+      },
+    ],
+    description: "«Нин Хай» — самый современный корабль ВМС Китая довоенного периода, построенный на верфи «Харима» в Японии и завершённый в 1932 году. Спроектированный как уменьшенный «Юбари», он служил флагманом 1-й эскадры. В сентябре 1937 года корабль был потоплен японской авиацией на линии заграждения у Цзянъиня; японцы подняли его, использовали как плавказарму в Сасебо, а в 1944 году переоборудовали в эскортный корабль «Иосима», который в сентябре того же года был торпедирован американской подлодкой. Расположение орудий в игре соответствует исходному рисунку, где зенитных орудий меньше, чем в некоторых источниках.",
+    author: "Gemini",
+    links: [
+      {
+        name: "Wikipedia — Ioshima-class cruiser",
+        url: "https://en.wikipedia.org/wiki/Ioshima-class_cruiser",
+      },
+    ],
+  },
+  {
+    name: "CN/40/39/1/Vickers2Pdr",
+    displayName: "40-мм зенитное орудие Vickers",
+    type: "Оружие",
+    armaments: [
+    ],
+    description: "По одному на каждом борту «Нин Хая»; 40-мм пушка Vickers (2-фунтовая, L/39) для ближней ПВО.",
+    author: "",
+    links: [
+      {
+        name: "Wikipedia — Ioshima-class cruiser",
+        url: "https://en.wikipedia.org/wiki/Ioshima-class_cruiser",
+      },
+    ],
+  },
 ]
