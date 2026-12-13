@@ -2809,19 +2809,19 @@
       },
       {
         label: "副炮",
-        value: "16x1 140mm/50 三年式",
+        value: "12x1 140mm/50 三年式",
       },
       {
         label: "高平炮",
-        value: "4x2 127mm/40 八九式",
+        value: "6x2 127mm/40 八九式",
       },
       {
         label: "高炮",
-        value: "12x3 25mm/60 九六式",
+        value: "23x3 25mm/60 九六式",
       },
       {
         label: "高炮",
-        value: "6x2 25mm/60 九六式",
+        value: "4x2 25mm/60 九六式",
       },
       {
         label: "高炮",
@@ -2836,16 +2836,16 @@
         value: "2x 零式水上观测机（F1M2）",
       },
     ],
-    description: "长门号是日本海军长门级战列舰首舰，1920 年服役，是世界上最早装备 410 毫米主炮的战列舰之一。太平洋战争期间曾长期担任联合舰队旗舰，1944 年参加莱特湾海战并幸存；战后被美军接收，最终在十字路口行动核试验中沉没。",
-    author: "Alexpl",
+    description: "长门号是日本海军长门级战列舰首舰，1920 年服役，是世界上最早装备 410 毫米主炮的战列舰之一。太平洋战争期间曾长期担任联合舰队旗舰，1944 年参加莱特湾海战并幸存；战后被美军接收，最终在十字路口行动核试验中沉没。1944 年秋完成防空改装，拆除部分舷侧副炮，增设大量 25 毫米机炮、127 毫米高平炮以及 13 号、21 号、22 号电探。",
+    author: "TZoli",
     links: [
+      {
+        name: "DeviantArt — IJN Nagato AA Refit 1944",
+        url: "https://www.deviantart.com/tzoli/art/IJN-Nagato-AA-Refit-1944-898761041",
+      },
       {
         name: "维基百科 - 长门号战列舰",
         url: "https://zh.wikipedia.org/wiki/%E9%95%B7%E9%96%80%E8%99%9F%E6%88%B0%E8%89%A6",
-      },
-      {
-        name: "Wiki: Nagato1944.png",
-        url: "https://commons.wikimedia.org/wiki/File:Nagato1944.png",
       },
     ],
   },

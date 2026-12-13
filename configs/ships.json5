@@ -31558,442 +31558,486 @@
         {
           name: "JP/410/45/2/Type3",
           posPercent: 0.53,
-          rightFiringArc: [0, 135],
-          leftFiringArc: [225, 360]
+          rightFiringArc: [0, 150],
+          leftFiringArc: [210, 360]
         },
         // 前主炮 B
         {
           name: "JP/410/45/2/Type3",
-          posPercent: 0.4,
-          rightFiringArc: [0, 135],
-          leftFiringArc: [225, 360]
+          posPercent: 0.42,
+          rightFiringArc: [0, 150],
+          leftFiringArc: [210, 360]
         },
         // 后主炮 C
         {
           name: "JP/410/45/2/Type3",
-          posPercent: -0.47,
-          rightFiringArc: [45, 180],
-          leftFiringArc: [180, 315]
+          posPercent: -0.45,
+          rightFiringArc: [30, 180],
+          leftFiringArc: [180, 330]
         },
         // 后主炮 D
         {
           name: "JP/410/45/2/Type3",
-          posPercent: -0.61,
-          rightFiringArc: [45, 180],
-          leftFiringArc: [180, 315]
+          posPercent: -0.56,
+          rightFiringArc: [30, 180],
+          leftFiringArc: [180, 330]
         }
       ],
       secondaryGuns: [
-        // 前向副炮
-        // 左右副炮 A
+        // 两舷副炮 A
         {
           name: "JP/140/50/Type3",
-          posPercent: 0.25,
-          rightFiringArc: [0, 150],
+          posPercent: 0.28,
+          rightFiringArc: [15, 150],
           leftFiringArc: [360, 360]
         },
         {
           name: "JP/140/50/Type3",
-          posPercent: 0.25,
+          posPercent: 0.28,
           rightFiringArc: [0, 0],
-          leftFiringArc: [210, 360]
+          leftFiringArc: [210, 345]
         },
-        // 左右副炮 B
+        // 两舷副炮 B
         {
           name: "JP/140/50/Type3",
-          posPercent: 0.17,
-          rightFiringArc: [0, 150],
+          posPercent: 0.21,
+          rightFiringArc: [5, 160],
           leftFiringArc: [360, 360]
         },
         {
           name: "JP/140/50/Type3",
-          posPercent: 0.17,
+          posPercent: 0.21,
           rightFiringArc: [0, 0],
-          leftFiringArc: [210, 360]
+          leftFiringArc: [200, 355]
         },
-        // 左右副炮 C
-        {
-          name: "JP/140/50/Type3",
-          posPercent: 0.09,
-          rightFiringArc: [0, 150],
-          leftFiringArc: [360, 360]
-        },
-        {
-          name: "JP/140/50/Type3",
-          posPercent: 0.09,
-          rightFiringArc: [0, 0],
-          leftFiringArc: [210, 360]
-        },
-        // 左右副炮 D
-        {
-          name: "JP/140/50/Type3",
-          posPercent: 0.02,
-          rightFiringArc: [0, 150],
-          leftFiringArc: [360, 360]
-        },
-        {
-          name: "JP/140/50/Type3",
-          posPercent: 0.02,
-          rightFiringArc: [0, 0],
-          leftFiringArc: [210, 360]
-        },
-        // 左右副炮 E
-        {
-          name: "JP/140/50/Type3",
-          posPercent: 0.22,
-          rightFiringArc: [0, 150],
-          leftFiringArc: [360, 360]
-        },
-        {
-          name: "JP/140/50/Type3",
-          posPercent: 0.22,
-          rightFiringArc: [0, 0],
-          leftFiringArc: [210, 360]
-        },
-        // 左右副炮 F
+        // 两舷副炮 C
         {
           name: "JP/140/50/Type3",
           posPercent: 0.13,
-          rightFiringArc: [0, 150],
+          rightFiringArc: [10, 150],
           leftFiringArc: [360, 360]
         },
         {
           name: "JP/140/50/Type3",
           posPercent: 0.13,
           rightFiringArc: [0, 0],
-          leftFiringArc: [210, 360]
+          leftFiringArc: [210, 350]
         },
-        // 后向副炮
-        // 左右副炮 G
+        // 两舷副炮 D
         {
           name: "JP/140/50/Type3",
-          posPercent: -0.2,
+          posPercent: 0.06,
+          rightFiringArc: [10, 165],
+          leftFiringArc: [360, 360]
+        },
+        {
+          name: "JP/140/50/Type3",
+          posPercent: 0.06,
+          rightFiringArc: [0, 0],
+          leftFiringArc: [195, 350]
+        },
+        // 两舷副炮 E
+        {
+          name: "JP/140/50/Type3",
+          posPercent: -0.15,
           rightFiringArc: [30, 180],
           leftFiringArc: [360, 360]
         },
         {
           name: "JP/140/50/Type3",
-          posPercent: -0.2,
+          posPercent: -0.15,
           rightFiringArc: [0, 0],
           leftFiringArc: [180, 330]
         },
-        // 左右副炮 H
+        // 两舷副炮 F
         {
           name: "JP/140/50/Type3",
-          posPercent: -0.26,
+          posPercent: -0.21,
           rightFiringArc: [30, 180],
           leftFiringArc: [360, 360]
         },
         {
           name: "JP/140/50/Type3",
-          posPercent: -0.26,
+          posPercent: -0.21,
           rightFiringArc: [0, 0],
           leftFiringArc: [180, 330]
         },
         // 高平炮
-        // 左右高平炮 A
+        // 两舷高平炮 A
         {
           name: "JP/127/40/2/Type89/DP",
-          posPercent: 0.15,
+          posPercent: 0.2,
           rightFiringArc: [0, 180],
           leftFiringArc: [360, 360]
         },
         {
           name: "JP/127/40/2/Type89/DP",
-          posPercent: 0.15,
+          posPercent: 0.2,
           rightFiringArc: [0, 0],
           leftFiringArc: [180, 360]
         },
-        // 左右高平炮 B
+        // 两舷高平炮 B
         {
           name: "JP/127/40/2/Type89/DP",
-          posPercent: 0.22,
+          posPercent: -0.02,
           rightFiringArc: [0, 180],
           leftFiringArc: [360, 360]
         },
         {
           name: "JP/127/40/2/Type89/DP",
-          posPercent: 0.22,
+          posPercent: -0.02,
+          rightFiringArc: [0, 0],
+          leftFiringArc: [180, 360]
+        },
+        // 两舷高平炮 C
+        {
+          name: "JP/127/40/2/Type89/DP",
+          posPercent: -0.16,
+          rightFiringArc: [0, 180],
+          leftFiringArc: [360, 360]
+        },
+        {
+          name: "JP/127/40/2/Type89/DP",
+          posPercent: -0.16,
           rightFiringArc: [0, 0],
           leftFiringArc: [180, 360]
         }
       ],
       antiAircraftGuns: [
         // 三联装高炮
-        // 左右高炮 A
+        // 两舷三联高炮 A
         {
           name: "JP/25/60/3/Type96",
-          posPercent: 0.46,
+          posPercent: 0.45,
+          rightFiringArc: [0, 180],
+          leftFiringArc: [340, 360]
+        },
+        {
+          name: "JP/25/60/3/Type96",
+          posPercent: 0.45,
+          rightFiringArc: [0, 20],
+          leftFiringArc: [180, 360]
+        },
+        // 两舷三联高炮 B
+        {
+          name: "JP/25/60/3/Type96",
+          posPercent: 0.41,
+          rightFiringArc: [0, 150],
+          leftFiringArc: [225, 360]
+        },
+        {
+          name: "JP/25/60/3/Type96",
+          posPercent: 0.41,
+          rightFiringArc: [0, 135],
+          leftFiringArc: [210, 360]
+        },
+        // 两舷三联高炮 C
+        {
+          name: "JP/25/60/3/Type96",
+          posPercent: 0.3,
+          rightFiringArc: [0, 150],
+          leftFiringArc: [360, 360]
+        },
+        {
+          name: "JP/25/60/3/Type96",
+          posPercent: 0.3,
+          rightFiringArc: [0, 0],
+          leftFiringArc: [210, 360]
+        },
+        // 两舷三联高炮 D
+        {
+          name: "JP/25/60/3/Type96",
+          posPercent: 0.19,
           rightFiringArc: [0, 180],
           leftFiringArc: [360, 360]
         },
         {
           name: "JP/25/60/3/Type96",
-          posPercent: 0.46,
+          posPercent: 0.19,
           rightFiringArc: [0, 0],
           leftFiringArc: [180, 360]
         },
-        // 前炮塔高炮 B
+        // 两舷三联高炮 E
         {
           name: "JP/25/60/3/Type96",
-          posPercent: 0.38,
+          posPercent: 0.14,
           rightFiringArc: [0, 180],
           leftFiringArc: [360, 360]
         },
         {
           name: "JP/25/60/3/Type96",
-          posPercent: 0.38,
+          posPercent: 0.14,
           rightFiringArc: [0, 0],
           leftFiringArc: [180, 360]
         },
-        // 左右高炮 C
+        // 两舷三联高炮 F
         {
           name: "JP/25/60/3/Type96",
-          posPercent: 0.23,
+          posPercent: 0.1,
           rightFiringArc: [0, 180],
           leftFiringArc: [360, 360]
         },
         {
           name: "JP/25/60/3/Type96",
-          posPercent: 0.23,
+          posPercent: 0.1,
           rightFiringArc: [0, 0],
           leftFiringArc: [180, 360]
         },
-        // 舰桥后高炮 D
+        // 两舷三联高炮 G
         {
           name: "JP/25/60/3/Type96",
-          posPercent: 0.24,
-          rightFiringArc: [90, 180],
-          leftFiringArc: [180, 270]
+          posPercent: 0.04,
+          rightFiringArc: [0, 180],
+          leftFiringArc: [270, 335]
         },
-        // 后炮塔高炮 E
         {
           name: "JP/25/60/3/Type96",
-          posPercent: -0.45,
+          posPercent: 0.04,
+          rightFiringArc: [25, 90],
+          leftFiringArc: [180, 360]
+        },
+        // 两舷三联高炮 H
+        {
+          name: "JP/25/60/3/Type96",
+          posPercent: -0.12,
+          rightFiringArc: [0, 180],
+          leftFiringArc: [360, 360]
+        },
+        {
+          name: "JP/25/60/3/Type96",
+          posPercent: -0.12,
+          rightFiringArc: [0, 0],
+          leftFiringArc: [180, 360]
+        },
+        // 两舷三联高炮 I
+        {
+          name: "JP/25/60/3/Type96",
+          posPercent: -0.17,
+          rightFiringArc: [0, 180],
+          leftFiringArc: [360, 360]
+        },
+        {
+          name: "JP/25/60/3/Type96",
+          posPercent: -0.17,
+          rightFiringArc: [0, 0],
+          leftFiringArc: [180, 360]
+        },
+        // 两舷三联高炮 J
+        {
+          name: "JP/25/60/3/Type96",
+          posPercent: -0.43,
+          rightFiringArc: [15, 180],
+          leftFiringArc: [180, 340]
+        },
+        {
+          name: "JP/25/60/3/Type96",
+          posPercent: -0.43,
+          rightFiringArc: [20, 180],
+          leftFiringArc: [180, 345]
+        },
+        // 两舷三联高炮 K
+        {
+          name: "JP/25/60/3/Type96",
+          posPercent: -0.87,
           rightFiringArc: [0, 180],
           leftFiringArc: [180, 360]
         },
         {
           name: "JP/25/60/3/Type96",
-          posPercent: -0.45,
+          posPercent: -0.87,
           rightFiringArc: [0, 180],
           leftFiringArc: [180, 360]
         },
-        // 后左右高炮 F
+        // 中线三联高炮 L
         {
           name: "JP/25/60/3/Type96",
-          posPercent: -0.82,
-          rightFiringArc: [0, 180],
-          leftFiringArc: [180, 360]
-        },
-        {
-          name: "JP/25/60/3/Type96",
-          posPercent: -0.82,
-          rightFiringArc: [0, 180],
-          leftFiringArc: [180, 360]
-        },
-        // 后高炮 G
-        {
-          name: "JP/25/60/3/Type96",
-          posPercent: -0.94,
+          posPercent: -0.9,
           rightFiringArc: [0, 180],
           leftFiringArc: [180, 360]
         },
         // 双联装高炮
-        // 左右高炮 A
+        // 两舷双联高炮 A
         {
           name: "JP/25/60/2/Type96",
-          posPercent: 0.25,
+          posPercent: -0.02,
+          rightFiringArc: [0, 180],
+          leftFiringArc: [225, 270]
+        },
+        {
+          name: "JP/25/60/2/Type96",
+          posPercent: -0.02,
           rightFiringArc: [0, 180],
           leftFiringArc: [360, 360]
         },
         {
           name: "JP/25/60/2/Type96",
-          posPercent: 0.25,
+          posPercent: -0.02,
           rightFiringArc: [0, 0],
           leftFiringArc: [180, 360]
         },
-        // 左右高炮 B
         {
           name: "JP/25/60/2/Type96",
-          posPercent: -0.07,
-          rightFiringArc: [0, 180],
-          leftFiringArc: [360, 360]
-        },
-        {
-          name: "JP/25/60/2/Type96",
-          posPercent: -0.07,
-          rightFiringArc: [0, 0],
-          leftFiringArc: [180, 360]
-        },
-        // 左右高炮 C
-        {
-          name: "JP/25/60/2/Type96",
-          posPercent: -0.18,
-          rightFiringArc: [0, 180],
-          leftFiringArc: [360, 360]
-        },
-        {
-          name: "JP/25/60/2/Type96",
-          posPercent: -0.18,
-          rightFiringArc: [0, 0],
+          posPercent: -0.02,
+          rightFiringArc: [90, 135],
           leftFiringArc: [180, 360]
         },
         // 单装高炮
-        // 前左右高炮 A
+        // 中线单装高炮 A
         {
           name: "JP/25/60/Type96",
-          posPercent: 0.95,
+          posPercent: 0.94,
+          rightFiringArc: [0, 175],
+          leftFiringArc: [185, 360]
+        },
+        // 中线单装高炮 B
+        {
+          name: "JP/25/60/Type96",
+          posPercent: 0.9,
+          rightFiringArc: [0, 175],
+          leftFiringArc: [185, 360]
+        },
+        // 两舷单装高炮 C
+        {
+          name: "JP/25/60/Type96",
+          posPercent: 0.78,
           rightFiringArc: [0, 180],
+          leftFiringArc: [200, 360]
+        },
+        {
+          name: "JP/25/60/Type96",
+          posPercent: 0.78,
+          rightFiringArc: [0, 160],
           leftFiringArc: [180, 360]
         },
+        // 两舷单装高炮 D
         {
           name: "JP/25/60/Type96",
-          posPercent: 0.95,
+          posPercent: 0.74,
+          rightFiringArc: [0, 175],
+          leftFiringArc: [210, 360]
+        },
+        {
+          name: "JP/25/60/Type96",
+          posPercent: 0.74,
+          rightFiringArc: [0, 150],
+          leftFiringArc: [185, 360]
+        },
+        // 右舷单装高炮 E
+        {
+          name: "JP/25/60/Type96",
+          posPercent: 0.65,
           rightFiringArc: [0, 180],
-          leftFiringArc: [180, 360]
+          leftFiringArc: [240, 360]
         },
-        // 前左右高炮 B
+        // 两舷单装高炮 F
         {
           name: "JP/25/60/Type96",
-          posPercent: 0.77,
+          posPercent: 0.61,
           rightFiringArc: [0, 180],
-          leftFiringArc: [180, 360]
-        },
-        {
-          name: "JP/25/60/Type96",
-          posPercent: 0.77,
-          rightFiringArc: [0, 180],
-          leftFiringArc: [180, 360]
-        },
-        // 前左右高炮 C
-        {
-          name: "JP/25/60/Type96",
-          posPercent: 0.72,
-          rightFiringArc: [0, 180],
-          leftFiringArc: [180, 360]
-        },
-        {
-          name: "JP/25/60/Type96",
-          posPercent: 0.72,
-          rightFiringArc: [0, 180],
-          leftFiringArc: [180, 360]
-        },
-        // 前左右高炮 D
-        {
-          name: "JP/25/60/Type96",
-          posPercent: 0.63,
-          rightFiringArc: [0, 180],
-          leftFiringArc: [360, 360]
-        },
-        {
-          name: "JP/25/60/Type96",
-          posPercent: 0.63,
-          rightFiringArc: [0, 0],
-          leftFiringArc: [180, 360]
-        },
-        // 前左右高炮 E
-        {
-          name: "JP/25/60/Type96",
-          posPercent: 0.58,
-          rightFiringArc: [0, 180],
-          leftFiringArc: [360, 360]
-        },
-        {
-          name: "JP/25/60/Type96",
-          posPercent: 0.58,
-          rightFiringArc: [0, 0],
-          leftFiringArc: [180, 360]
-        },
-        // 前左右高炮 F
-        {
-          name: "JP/25/60/Type96",
-          posPercent: 0.53,
-          rightFiringArc: [0, 180],
-          leftFiringArc: [360, 360]
-        },
-        {
-          name: "JP/25/60/Type96",
-          posPercent: 0.53,
-          rightFiringArc: [0, 0],
-          leftFiringArc: [180, 360]
-        },
-        // 舰桥后左右高炮 G
-        {
-          name: "JP/25/60/Type96",
-          posPercent: 0.11,
-          rightFiringArc: [90, 180],
           leftFiringArc: [270, 360]
         },
         {
           name: "JP/25/60/Type96",
-          posPercent: 0.11,
+          posPercent: 0.61,
+          rightFiringArc: [0, 90],
+          leftFiringArc: [180, 360]
+        },
+        // 两舷单装高炮 G
+        {
+          name: "JP/25/60/Type96",
+          posPercent: 0.57,
+          rightFiringArc: [0, 180],
+          leftFiringArc: [300, 360]
+        },
+        {
+          name: "JP/25/60/Type96",
+          posPercent: 0.57,
+          rightFiringArc: [0, 60],
+          leftFiringArc: [180, 360]
+        },
+        // 左舷单装高炮 H
+        {
+          name: "JP/25/60/Type96",
+          posPercent: 0.53,
+          rightFiringArc: [0, 30],
+          leftFiringArc: [180, 360]
+        },
+        // 两舷单装高炮 I
+        {
+          name: "JP/25/60/Type96",
+          posPercent: 0.16,
+          rightFiringArc: [0, 180],
+          leftFiringArc: [360, 360]
+        },
+        {
+          name: "JP/25/60/Type96",
+          posPercent: 0.16,
+          rightFiringArc: [0, 0],
+          leftFiringArc: [180, 360]
+        },
+        // 两舷单装高炮 J
+        {
+          name: "JP/25/60/Type96",
+          posPercent: -0.5,
+          rightFiringArc: [0, 180],
+          leftFiringArc: [180, 270]
+        },
+        {
+          name: "JP/25/60/Type96",
+          posPercent: -0.5,
           rightFiringArc: [90, 180],
-          leftFiringArc: [270, 360]
-        },
-        // 后左右高炮 A
-        {
-          name: "JP/25/60/Type96",
-          posPercent: -0.49,
-          rightFiringArc: [0, 180],
-          leftFiringArc: [360, 360]
-        },
-        {
-          name: "JP/25/60/Type96",
-          posPercent: -0.49,
-          rightFiringArc: [0, 0],
           leftFiringArc: [180, 360]
         },
-        // 后左右高炮 B
+        // 两舷单装高炮 K
         {
           name: "JP/25/60/Type96",
-          posPercent: -0.53,
+          posPercent: -0.54,
           rightFiringArc: [0, 180],
-          leftFiringArc: [360, 360]
+          leftFiringArc: [180, 300]
         },
         {
           name: "JP/25/60/Type96",
-          posPercent: -0.53,
-          rightFiringArc: [0, 0],
+          posPercent: -0.54,
+          rightFiringArc: [60, 180],
           leftFiringArc: [180, 360]
         },
-        // 后左右高炮 C
+        // 两舷单装高炮 L
         {
           name: "JP/25/60/Type96",
-          posPercent: -0.62,
+          posPercent: -0.63,
           rightFiringArc: [0, 180],
-          leftFiringArc: [360, 360]
+          leftFiringArc: [180, 330]
         },
         {
           name: "JP/25/60/Type96",
-          posPercent: -0.62,
-          rightFiringArc: [0, 0],
+          posPercent: -0.63,
+          rightFiringArc: [30, 180],
           leftFiringArc: [180, 360]
         },
-        // 后左右高炮 D
+        // 两舷单装高炮 M
         {
           name: "JP/25/60/Type96",
-          posPercent: -0.68,
+          posPercent: -0.67,
           rightFiringArc: [0, 180],
-          leftFiringArc: [360, 360]
+          leftFiringArc: [180, 300]
         },
         {
           name: "JP/25/60/Type96",
-          posPercent: -0.68,
-          rightFiringArc: [0, 0],
+          posPercent: -0.67,
+          rightFiringArc: [60, 180],
           leftFiringArc: [180, 360]
         },
-        // 后左右高炮 E
+        // 两舷单装高炮 N
         {
           name: "JP/25/60/Type96",
-          posPercent: -0.72,
+          posPercent: -0.71,
           rightFiringArc: [0, 180],
-          leftFiringArc: [360, 360]
+          leftFiringArc: [180, 315]
         },
         {
           name: "JP/25/60/Type96",
-          posPercent: -0.72,
-          rightFiringArc: [0, 0],
+          posPercent: -0.71,
+          rightFiringArc: [45, 180],
           leftFiringArc: [180, 360]
         }
       ]
