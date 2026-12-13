@@ -7590,19 +7590,19 @@
       },
       {
         label: "Secondary Battery",
-        value: "16x1 140mm/50 3rd Year Type",
+        value: "12x1 140mm/50 3rd Year Type",
       },
       {
         label: "Dual-purpose Guns",
-        value: "4x2 127mm/40 Type 89",
+        value: "6x2 127mm/40 Type 89",
       },
       {
         label: "Anti-aircraft Guns",
-        value: "12x3 25mm/60 Type 96",
+        value: "23x3 25mm/60 Type 96",
       },
       {
         label: "Anti-aircraft Guns",
-        value: "6x2 25mm/60 Type 96",
+        value: "4x2 25mm/60 Type 96",
       },
       {
         label: "Anti-aircraft Guns",
@@ -7617,16 +7617,16 @@
         value: "2× F1M2",
       },
     ],
-    description: "Nagato was the lead ship of her class and one of the first battleships armed with 410 mm guns. She served as Combined Fleet flagship during the early Pacific War and survived the Battle of Leyte Gulf. Seized after Japan's surrender, she sank at Bikini Atoll following the Operation Crossroads nuclear tests.",
-    author: "Alexpl",
+    description: "Nagato was the lead ship of her class and one of the first battleships armed with 410 mm guns. She served as Combined Fleet flagship during the early Pacific War and survived the Battle of Leyte Gulf. Seized after Japan's surrender, she sank at Bikini Atoll following the Operation Crossroads nuclear tests. She received her anti-aircraft refit in late 1944, landing part of her casemate battery for more 25 mm guns, additional 127 mm dual-purpose mounts and Type 13, 21 and 22 radars.",
+    author: "TZoli",
     links: [
       {
-        name: "Wiki: Nagato1944.png",
-        url: "https://commons.wikimedia.org/wiki/File:Nagato1944.png",
+        name: "DeviantArt — IJN Nagato AA Refit 1944",
+        url: "https://www.deviantart.com/tzoli/art/IJN-Nagato-AA-Refit-1944-898761041",
       },
       {
         name: "Wikipedia — Nagato",
-        url: "https://en.wikipedia.org/wiki/Japanese%20battleship%20Nagato",
+        url: "https://en.wikipedia.org/wiki/Japanese_battleship_Nagato",
       },
     ],
   },
