@@ -13242,7 +13242,7 @@
         value: "2x4 610mm",
       },
     ],
-    description: "Yukikaze was a Kagerō-class destroyer famous for surviving many of the Imperial Japanese Navy's most dangerous operations. She fought from the opening Pacific campaigns through Operation Ten-Go. Transferred to the Republic of China after the war and renamed Tan Yang, she remained in service until 1966.",
+    description: "Yukikaze was a Kagerō-class destroyer famous for surviving many of the Imperial Japanese Navy's most dangerous operations. She fought from the opening Pacific campaigns through Operation Ten-Go. Transferred to China after the war and renamed Tan Yang, she remained in service until 1966.",
     author: "Midnike",
     links: [
       {
@@ -17122,6 +17122,147 @@
       {
         name: "Wikipedia - 5-inch/54-caliber gun",
         url: "https://en.wikipedia.org/wiki/5-inch/54-caliber_gun",
+      },
+    ],
+  },
+  {
+    name: "yat_sen",
+    displayName: "Yat Sen",
+    type: "Light Cruiser",
+    armaments: [
+      {
+        label: "Main Battery",
+        value: "1x1 150mm/50 Siderius",
+      },
+      {
+        label: "Secondary Battery",
+        value: "1x1 140mm/50 3rd Year Type",
+      },
+      {
+        label: "Anti-aircraft Guns",
+        value: "4x1 75mm/50 Krupp",
+      },
+      {
+        label: "Rapid-fire Guns",
+        value: "2x1 47mm/40 Hotchkiss",
+      },
+      {
+        label: "Machine Guns",
+        value: "6x1 7.7mm Maxim",
+      },
+    ],
+    description: "Yat Sen was the largest warship designed and built in China before the Second Sino-Japanese War, completed at the Jiangnan Shipyard in 1931 and named after Sun Yat-sen's courtesy name. Limited by the country's industry, her speed and firepower fell well short of contemporary Japanese light cruisers, and her main battery had to be imported. In September 1937 she was bombed and sunk by Japanese aircraft on the Jiangyin blockade line; the Japanese salvaged her and used her as the training ship Atada until returning her to China in 1946. She was decommissioned in 1958 and broken up in 1959.",
+    author: "Sergiovillaggio & Gemini",
+    links: [
+      {
+        name: "LiveJournal — Yixian gunboat (Sergiovillaggio)",
+        url: "https://sergiovillaggio.livejournal.com/1165527.html",
+      },
+      {
+        name: "Wikipedia — Chinese cruiser Yat Sen",
+        url: "https://en.wikipedia.org/wiki/Chinese_cruiser_Yat_Sen",
+      },
+    ],
+  },
+  {
+    name: "CN/150/50/1/Siderius",
+    displayName: "150mm/50 Siderius Single Mount",
+    type: "Weapon",
+    armaments: [],
+    description: "The forward main battery of Yat Sen: a Dutch HIH Siderius No. 8 50-caliber 150 mm gun imported with the ship in 1931 and mounted singly on the forecastle deck.",
+    author: "",
+    links: [
+      {
+        name: "Wikipedia — Chinese cruiser Yat Sen",
+        url: "https://en.wikipedia.org/wiki/Chinese_cruiser_Yat_Sen",
+      },
+    ],
+  },
+  {
+    name: "CN/75/50/1/KruppAA",
+    displayName: "75mm/50 Krupp AA Gun",
+    type: "Weapon",
+    armaments: [],
+    description: "Four Krupp 75 mm single AA guns mounted on Yat Sen, hand-loaded and intended for medium- and short-range anti-aircraft fire.",
+    author: "",
+    links: [
+      {
+        name: "Wikipedia — Chinese cruiser Yat Sen",
+        url: "https://en.wikipedia.org/wiki/Chinese_cruiser_Yat_Sen",
+      },
+    ],
+  },
+  {
+    name: "CN/47/40/1/Hotchkiss",
+    displayName: "47mm/40 Hotchkiss QF Gun",
+    type: "Weapon",
+    armaments: [],
+    description: "Hotchkiss 47 mm quick-firing guns, one on each beam of Yat Sen, also usable against aircraft.",
+    author: "",
+    links: [
+      {
+        name: "Wikipedia — QF 3-pounder Hotchkiss",
+        url: "https://en.wikipedia.org/wiki/QF_3-pounder_Hotchkiss",
+      },
+    ],
+  },
+  {
+    name: "CN/7.7/Maxim",
+    displayName: "7.7mm Maxim Machine Gun",
+    type: "Weapon",
+    armaments: [],
+    description: "Maxim 7.7 mm anti-aircraft machine guns; six were mounted on Yat Sen for close-range air defense.",
+    author: "",
+    links: [
+      {
+        name: "Wikipedia — Maxim gun",
+        url: "https://en.wikipedia.org/wiki/Maxim_gun",
+      },
+    ],
+  },
+  {
+    name: "ning_hai",
+    displayName: "Ning Hai",
+    type: "Light Cruiser",
+    armaments: [
+      {
+        label: "Main Battery",
+        value: "3x2 140mm/50 3rd Year Type",
+      },
+      {
+        label: "Anti-aircraft Guns",
+        value: "3x1 76mm/40 3rd Year Type",
+      },
+      {
+        label: "Anti-aircraft Guns",
+        value: "2x1 40mm/39 Vickers",
+      },
+      {
+        label: "Torpedoes",
+        value: "2x2 533mm 6th Year Type",
+      },
+    ],
+    description: "Ning Hai was the most modern warship of the Chinese Navy before the war, built by the Harima shipyard in Japan and completed in 1932. Derived from the Yubari design, she served as flagship of the First Squadron. In September 1937 she was sunk by Japanese aircraft on the Jiangyin blockade line; the Japanese raised her, used her as a floating barracks at Sasebo, and in 1944 converted her into the escort Ioshima, which was torpedoed by USS Shad that September. The in-game mount layout follows the source artwork, which shows fewer anti-aircraft guns than some records.",
+    author: "Gemini",
+    links: [
+      {
+        name: "Wikipedia — Ioshima-class cruiser",
+        url: "https://en.wikipedia.org/wiki/Ioshima-class_cruiser",
+      },
+    ],
+  },
+  {
+    name: "CN/40/39/1/Vickers2Pdr",
+    displayName: "Vickers 40mm AA Gun",
+    type: "Weapon",
+    armaments: [
+    ],
+    description: "One was mounted on each beam of Ning Hai; the Vickers 2-pounder (40mm L/39) served for short-range anti-aircraft fire.",
+    author: "",
+    links: [
+      {
+        name: "Wikipedia — Ioshima-class cruiser",
+        url: "https://en.wikipedia.org/wiki/Ioshima-class_cruiser",
       },
     ],
   },

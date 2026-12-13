@@ -13242,7 +13242,7 @@
         value: "2x4 610mm",
       },
     ],
-    description: "雪風は陽炎型駆逐艦で、日本海軍の危険な主要作戦を数多く生き延びたことで知られる。太平洋戦争開戦時から天一号作戦まで戦い続けた。戦後は中華民国へ引き渡され丹陽と改名し、1966年まで在籍した。",
+    description: "雪風は陽炎型駆逐艦で、日本海軍の危険な主要作戦を数多く生き延びたことで知られる。太平洋戦争開戦時から天一号作戦まで戦い続けた。戦後は中国へ引き渡され丹陽と改名し、1966年まで在籍した。",
     author: "Midnike",
     links: [
       {
@@ -17122,6 +17122,147 @@
       {
         name: "Wikipedia - 5-inch/54-caliber gun",
         url: "https://en.wikipedia.org/wiki/5-inch/54-caliber_gun",
+      },
+    ],
+  },
+  {
+    name: "yat_sen",
+    displayName: "逸仙",
+    type: "軽巡洋艦",
+    armaments: [
+      {
+        label: "主砲",
+        value: "1x1 150mm/50 シデリウス",
+      },
+      {
+        label: "副砲",
+        value: "1x1 140mm/50 三年式",
+      },
+      {
+        label: "対空砲",
+        value: "4x1 75mm/50 クルップ",
+      },
+      {
+        label: "速射砲",
+        value: "2x1 47mm/40 ホチキス",
+      },
+      {
+        label: "機銃",
+        value: "6x1 7.7mm マキシム",
+      },
+    ],
+    description: "逸仙は、日中戦争前に中国海軍が自国で設計・建造した最大の軍艦で、1931年に江南造船所で竣工した。艦名は孫文の号にちなむ。国力の制約から速力と火力は同時代の日本軽巡洋艦に大きく劣り、主砲も輸入に頼っていた。1937年9月の江陰海戦で日本機の爆撃により沈没し、日本側が引き揚げて練習艦「阿多田」として使用した。1946年に中国へ返還され、1958年に退役、1959年に解体された。",
+    author: "Sergiovillaggio & Gemini",
+    links: [
+      {
+        name: "LiveJournal — 砲艦「逸仙」（Sergiovillaggio）",
+        url: "https://sergiovillaggio.livejournal.com/1165527.html",
+      },
+      {
+        name: "ウィキペディア — 逸仙",
+        url: "https://ja.wikipedia.org/wiki/%E9%80%B8%E4%BB%99",
+      },
+    ],
+  },
+  {
+    name: "CN/150/50/1/Siderius",
+    displayName: "150mm/50 シデリウス単装砲",
+    type: "兵器",
+    armaments: [],
+    description: "逸仙の艦首主砲。オランダのHIHシデリウス No.8 50口径150mm砲を1931年に輸入し、単装砲架に搭載した。",
+    author: "",
+    links: [
+      {
+        name: "ウィキペディア — 逸仙",
+        url: "https://ja.wikipedia.org/wiki/%E9%80%B8%E4%BB%99",
+      },
+    ],
+  },
+  {
+    name: "CN/75/50/1/KruppAA",
+    displayName: "75mm/50 クルップ単装高射砲",
+    type: "兵器",
+    armaments: [],
+    description: "逸仙に搭載されたクルップ製75mm単装高射砲4門。手動装填で中近距離の対空射撃に用いた。",
+    author: "",
+    links: [
+      {
+        name: "ウィキペディア — 逸仙",
+        url: "https://ja.wikipedia.org/wiki/%E9%80%B8%E4%BB%99",
+      },
+    ],
+  },
+  {
+    name: "CN/47/40/1/Hotchkiss",
+    displayName: "47mm/40 ホチキス速射砲",
+    type: "兵器",
+    armaments: [],
+    description: "ホチキス製47mm速射砲。逸仙の両舷に1門ずつ搭載され、対空射撃にも使用できた。",
+    author: "",
+    links: [
+      {
+        name: "ウィキペディア - QF 3-pounder Hotchkiss",
+        url: "https://en.wikipedia.org/wiki/QF_3-pounder_Hotchkiss",
+      },
+    ],
+  },
+  {
+    name: "CN/7.7/Maxim",
+    displayName: "7.7mm マキシム機銃",
+    type: "兵器",
+    armaments: [],
+    description: "マキシム7.7mm高射機銃。逸仙には6挺が搭載され、近距離防空を担った。",
+    author: "",
+    links: [
+      {
+        name: "ウィキペディア - Maxim gun",
+        url: "https://en.wikipedia.org/wiki/Maxim_gun",
+      },
+    ],
+  },
+  {
+    name: "ning_hai",
+    displayName: "寧海",
+    type: "軽巡洋艦",
+    armaments: [
+      {
+        label: "主砲",
+        value: "3x2 140mm/50 三年式",
+      },
+      {
+        label: "高角砲",
+        value: "3x1 76mm/40 三年式",
+      },
+      {
+        label: "高角砲",
+        value: "2x1 40mm/39 ヴィッカース",
+      },
+      {
+        label: "魚雷",
+        value: "2x2 533mm 六年式",
+      },
+    ],
+    description: "寧海は日中戦争前に中国海軍が持った最も新しい軍艦で、日本・播磨造船所で1932年に竣工した。夕張を小型化した設計で、第一艦隊の旗艦を務めた。1937年9月、江陰封鎖線で日本機の攻撃により沈没。日本側に引き揚げられて佐世保で浮桟橋として使われ、1944年に護衛艦「五百島」へ改装されたが、同年9月に米潜水艦の雷撃で沈没した。本作の砲配置は素材の図に従っており、高角砲の数は一部資料より少ない。",
+    author: "Gemini",
+    links: [
+      {
+        name: "ウィキペディア — 寧海 (巡洋艦)",
+        url: "https://ja.wikipedia.org/wiki/%E5%AF%A7%E6%B5%B7_(%E5%B7%A1%E6%B4%8B%E8%89%A6)",
+      },
+    ],
+  },
+  {
+    name: "CN/40/39/1/Vickers2Pdr",
+    displayName: "ヴィッカース 40mm 単装高射砲",
+    type: "兵器",
+    armaments: [
+    ],
+    description: "寧海の両舷に1門ずつ搭載されたヴィッカース2ポンド砲（40mm L/39）。近距離の対空射撃に用いた。",
+    author: "",
+    links: [
+      {
+        name: "ウィキペディア — 寧海 (巡洋艦)",
+        url: "https://ja.wikipedia.org/wiki/%E5%AF%A7%E6%B5%B7_(%E5%B7%A1%E6%B4%8B%E8%89%A6)",
       },
     ],
   },
