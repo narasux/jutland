@@ -172,6 +172,26 @@ func TestBattleWeaponAndDamageTextStable(t *testing.T) {
 	require.True(t, strings.Contains(battleDamageText(1234.4), "1,234"))
 }
 
+// TestBattleWeaponTextShowsMIRVSourceMissile 验证 headless 战报的分弹头文案带出母弹型号。
+// 场景：W76 分弹头的 HitInfo 带 AmmoName=US/MSL/2030/W76、SourceAmmoName=US/MSL/2030/UGM-133A；
+// 旧逻辑只输出「W76 分弹头 导弹」，与游戏内战报一样丢失三叉戟 II D5 的来源。
+// 预期：battleWeaponText 返回「三叉戟 II D5 导弹的 W76 分弹头」，无来源的普通导弹仍返回「黄铜骑士 导弹」。
+// 覆盖：构造带来源与不带来源两个 BattleLogEntry，调用 battleWeaponText 断言两条分支。
+func TestBattleWeaponTextShowsMIRVSourceMissile(t *testing.T) {
+	mirv := state.BattleLogEntry{Hit: objUnit.HitInfo{
+		WeaponType:     string(objBullet.TypeMissile),
+		AmmoName:       "US/MSL/2030/W76",
+		SourceAmmoName: "US/MSL/2030/UGM-133A",
+	}}
+	require.Equal(t, "三叉戟 II D5 导弹的 W76 分弹头", battleWeaponText(mirv))
+
+	ordinary := state.BattleLogEntry{Hit: objUnit.HitInfo{
+		WeaponType: string(objBullet.TypeMissile),
+		AmmoName:   "US/MSL/1959/RIM-8G",
+	}}
+	require.Equal(t, "黄铜骑士 导弹", battleWeaponText(ordinary))
+}
+
 // TestBattleWeaponTextFritzXUsesName 验证 F3 战报不再把 Fritz X 显示成泛化的「1400kg 炸弹」。
 // 场景：Do217K 投放的制导弹 WeaponType 仍是 bomb，Weight 仍为 1400；旧逻辑只按重量拼「1400kg 炸弹」，
 // 战报无法区分 Fritz X 与普通 1400kg 炸弹。

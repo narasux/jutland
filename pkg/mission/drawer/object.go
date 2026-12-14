@@ -15,6 +15,7 @@ import (
 	"github.com/narasux/jutland/pkg/mission/object"
 	objBullet "github.com/narasux/jutland/pkg/mission/object/bullet"
 	objExplosion "github.com/narasux/jutland/pkg/mission/object/explosion"
+	objPos "github.com/narasux/jutland/pkg/mission/object/position"
 	objTrail "github.com/narasux/jutland/pkg/mission/object/trail"
 	objUnit "github.com/narasux/jutland/pkg/mission/object/unit"
 	"github.com/narasux/jutland/pkg/mission/state"
@@ -136,25 +137,47 @@ func rotatedRectangleCorners(centerX, centerY, length, width, rotation float64) 
 	return corners
 }
 
-// drawUnitHitBox 按伤害判定使用的中心、长宽和朝向绘制单位受打击范围。
+// drawUnitHitBox 按伤害判定使用的各船体中心、长宽和朝向绘制单位受打击范围。
+// 多体舰逐船体绘制，调试框与实际命中判定保持一致。
 func drawUnitHitBox(screen *ebiten.Image, ms *state.MissionState, battleUnit objUnit.BattleUnit) {
+	clr := color.RGBA{R: 255, A: 80}
+	if battleUnit.Player() == ms.Player.CurPlayer {
+		clr = color.RGBA{G: 255, A: 80}
+	}
+	if ship, ok := battleUnit.(*objUnit.BattleShip); ok {
+		blockSize := ms.MapBlockDisplaySize()
+		for _, hull := range ship.ResolvedHitHulls() {
+			cx, cy, length, width, rotation := ship.HitHullRect(hull)
+			centerX, centerY := ms.CameraPosToScreen(objPos.NewR(cx, cy))
+			drawRotatedHitBox(
+				screen, centerX, centerY,
+				length*blockSize, width*blockSize, rotation, clr,
+			)
+		}
+		return
+	}
 	movementState := battleUnit.MovementState()
 	geometricSize := battleUnit.GeometricSize()
 	centerX, centerY := ms.CameraPosToScreen(movementState.CurPos)
 	blockSize := ms.MapBlockDisplaySize()
-	corners := rotatedRectangleCorners(
+	drawRotatedHitBox(
+		screen,
 		centerX,
 		centerY,
 		geometricSize.Length/constants.MapBlockSize*blockSize,
 		geometricSize.Width/constants.MapBlockSize*blockSize,
 		movementState.CurRotation,
+		clr,
 	)
+}
+
+// drawRotatedHitBox 绘制一个以屏幕坐标为中心、长度沿 Y 轴的旋转矩形。
+func drawRotatedHitBox(
+	screen *ebiten.Image, centerX, centerY, length, width, rotation float64, clr color.RGBA,
+) {
+	corners := rotatedRectangleCorners(centerX, centerY, length, width, rotation)
 	for idx, corner := range corners {
 		nextCorner := corners[(idx+1)%len(corners)]
-		clr := color.RGBA{R: 255, A: 80}
-		if battleUnit.Player() == ms.Player.CurPlayer {
-			clr = color.RGBA{G: 255, A: 80}
-		}
 		vector.StrokeLine(
 			screen,
 			float32(corner[0]), float32(corner[1]),
@@ -1287,9 +1310,10 @@ func (d *Drawer) drawShotBullets(screen *ebiten.Image, ms *state.MissionState) {
 		// 分体导弹抛掉助推段后只剩前段：贴图裁到前段，绘制中心沿弹道前移，
 		// 让弹头位置保持不变、弹尾缩短，否则整枚导弹会突然向前跳半截。
 		if b.Type == objBullet.TypeMissile {
-			if ratio := b.MissileBodyRatio(); ratio < 1 {
-				fullH := float64(img.Bounds().Dy())
-				img = b.MissileBodyImg()
+			ratio := b.MissileBodyRatio()
+			img = b.MissileBodyImg()
+			if ratio < 1 {
+				fullH := float64(objBullet.GetImgOf(b).Bounds().Dy())
 				shift := fullH * (1 - ratio) * ms.ZoomScale() / 2
 				offsetX += shift * math.Sin(rotation*math.Pi/180)
 				offsetY -= shift * math.Cos(rotation*math.Pi/180)

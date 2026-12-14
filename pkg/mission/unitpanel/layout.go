@@ -293,16 +293,17 @@ func (p *Panel) weaponGroupHeight(group weaponGroupRow) float64 {
 // 弹仓不超过 8 格时与型号同处一行；超过时把格子排到文字下方，每行 16 格换行。
 // 混装垂发在文字下方逐型分组，每型一行，格子从这些行下方起排。
 func missileMountHeight(mount weaponMountRow) float64 {
-	if mount.capacity <= missilePipGroupSize && len(mount.loadout) == 0 {
+	cells := mount.pipCells()
+	if cells <= missilePipGroupSize && len(mount.loadout) == 0 {
 		return weaponMissileRowH
 	}
 	height := missilePipTextH + float64(len(mount.loadout))*missileLoadoutLineH
-	return height + float64(missilePipRows(mount.capacity))*missilePipPitchY
+	return height + float64(missilePipRows(cells))*missilePipPitchY
 }
 
-// missilePipRows 返回容量为 capacity 的弹仓按每行 16 格排布所需行数。
-func missilePipRows(capacity uint8) int {
-	return (int(capacity) + missilePipPerRow - 1) / missilePipPerRow
+// missilePipRows 返回 cells 个弹仓格子按每行 16 格排布所需行数。
+func missilePipRows(cells int) int {
+	return (cells + missilePipPerRow - 1) / missilePipPerRow
 }
 
 // missilePipOffsetX 返回一行中第 column 格相对行首的横向偏移；

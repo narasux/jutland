@@ -73,14 +73,16 @@ func (d *Drawer) Draw(
 		d.drawFog(screen, misState)
 		// 地图元素
 		d.drawBuildingsInCamera(screen, misState)
-		d.drawShotBullets(screen, misState)
-		d.drawBoosters(screen, misState)
 		d.drawObjectTrails(screen, misState)
 		d.drawExplosions(screen, misState)
 		d.drawHospitalShipHealRange(screen, misState)
 		d.drawSonarRanges(screen, misState)
 		d.drawBattleShips(screen, misState)
 		d.drawDestroyedShips(screen, misState)
+		// 导弹和助推段画在舰体之上，否则从垂发出管时会被舰体完全盖住，
+		// 看起来像从船底冒出来；飞机仍在导弹之上，保持空袭目标的可见性。
+		d.drawShotBullets(screen, misState)
+		d.drawBoosters(screen, misState)
 		d.drawFlyingPlanes(screen, misState)
 		d.drawDestroyedPlanes(screen, misState)
 		// 命中火球压在舰船之上，否则会被舰体完全遮住

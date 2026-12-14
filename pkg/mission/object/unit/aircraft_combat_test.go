@@ -84,10 +84,10 @@ func TestGunInShotRangeAndAntiType(t *testing.T) {
 		RightFiringArc: FiringArc{Start: 225, End: 315},
 	}
 	origin := objPos.New(0, 0)
-	require.True(t, gun.InShotRange(0, origin, objPos.New(5, 0)))
-	require.False(t, gun.InShotRange(0, origin, objPos.New(20, 0)))
-	require.True(t, gun.InShotRange(0, origin, objPos.New(-5, 0)))
-	require.False(t, gun.InShotRange(0, origin, objPos.New(0, 5)))
+	require.True(t, gun.InShotRange(0, origin, origin, objPos.New(5, 0)))
+	require.False(t, gun.InShotRange(0, origin, origin, objPos.New(20, 0)))
+	require.True(t, gun.InShotRange(0, origin, origin, objPos.New(-5, 0)))
+	require.False(t, gun.InShotRange(0, origin, origin, objPos.New(0, 5)))
 
 	require.True(t, gun.IsAvailableAntiType(object.TypePlane))
 	require.True(t, gun.IsAvailableAntiType(object.TypeShip))

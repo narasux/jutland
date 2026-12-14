@@ -20,6 +20,7 @@ import (
 	textureImg "github.com/narasux/jutland/pkg/resources/images/texture"
 	"github.com/narasux/jutland/pkg/resources/mapcfg"
 	"github.com/narasux/jutland/pkg/utils/colorx"
+	"github.com/narasux/jutland/pkg/utils/geometry"
 )
 
 // ShipType 战舰类型
@@ -140,6 +141,10 @@ type BattleShip struct {
 	WakeHulls []WakeHull `json:"wakeHulls"`
 	// 生成时算好的尾流船体，尾流每拍只读这一份
 	cachedWakeHulls []WakeHull `json:"-"`
+	// 命中船体；空则退化为覆盖整舰的单矩形（Length × Width）
+	HitHulls []HitHull `json:"hitHulls"`
+	// 生成时算好的命中船体，命中判定每拍只读这一份
+	cachedHitHulls []HitHull `json:"-"`
 	// 舰体费（不含舰载机）
 	FundsCost int64 `json:"fundsCost"`
 	// 耗时
@@ -610,6 +615,7 @@ func (s *BattleShip) FireAt(targets FireTargets) (shotBullets []*objBullet.Bulle
 			roleCount := missile.fireRoles(&roles)
 			for i := 0; i < roleCount; i++ {
 				var target Hurtable
+				usedShipTarget := false
 				switch roles[i] {
 				case missileTargetRoleAntiSubmarine:
 					if targets.AntiSubmarineMissileTarget == nil || !missile.HasLoadedAntiSubmarine() {
@@ -617,10 +623,22 @@ func (s *BattleShip) FireAt(targets FireTargets) (shotBullets []*objBullet.Bulle
 					}
 					target = targets.AntiSubmarineMissileTarget
 				case missileTargetRoleAntiShip:
-					if shipTargetIdx >= len(targets.AntiShipTargets) || !missile.HasLoadedAntiShip() {
+					if !missile.HasLoadedAntiShip() {
 						continue
 					}
-					target = targets.AntiShipTargets[shipTargetIdx]
+					if shipTargetIdx < len(targets.AntiShipTargets) {
+						target = targets.AntiShipTargets[shipTargetIdx]
+						usedShipTarget = true
+					} else if missile.IsStrategicAntiShip() {
+						// 普通反舰弹已占满目标名额时，核/战略反舰弹仍打主目标。
+						primaryShip, ok := targets.Primary.(*BattleShip)
+						if !ok || primaryShip.Submerged() {
+							continue
+						}
+						target = primaryShip
+					} else {
+						continue
+					}
 				case missileTargetRoleAntiShipFallback:
 					// 反潜弹只在反舰弹全部打完、没有潜艇在反潜射程内、且仍保留
 					// 一半反潜弹时，才用于近程水面舰补刀；每拍最多补一发。
@@ -648,7 +666,9 @@ func (s *BattleShip) FireAt(targets FireTargets) (shotBullets []*objBullet.Bulle
 				shotBullets = append(shotBullets, fired...)
 				switch roles[i] {
 				case missileTargetRoleAntiShip:
-					shipTargetIdx++
+					if usedShipTarget {
+						shipTargetIdx++
+					}
 				case missileTargetRoleAntiShipFallback:
 					closeSurfaceFired = true
 				case missileTargetRoleAntiAircraft:
@@ -809,6 +829,122 @@ func (s *BattleShip) hullWakeLength(hull WakeHull) float64 {
 		return s.Length
 	}
 	return s.Length * span
+}
+
+// HitHull 一条参与弹道命中判定的船体矩形。
+// 多体舰（如三体航母）用它分别描述中央舰体与侧体；未配置时整舰按 Length × Width 单矩形结算。
+type HitHull struct {
+	// 该船体中心线距舰体中线的横向偏移（米），右舷为正
+	Lateral float64 `json:"lateral"`
+	// 该船体宽度（米）；0 则使用舰 width
+	Width float64 `json:"width"`
+	// 船体前缘：中点向前的舰长比例，默认 0.5（舰艏）
+	Front float64 `json:"front"`
+	// 船体后缘：中点向后的舰长比例，默认 -0.5（舰艉）
+	Back float64 `json:"back"`
+}
+
+// ResolvedHitHulls 返回实际生效的命中船体。
+// 配置缺失或全部非法时回退为覆盖整舰的单矩形，保证任何舰都有可命中的舰体。
+func (s *BattleShip) ResolvedHitHulls() []HitHull {
+	if s.cachedHitHulls != nil {
+		return s.cachedHitHulls
+	}
+	hulls := make([]HitHull, 0, len(s.HitHulls))
+	for _, hull := range s.HitHulls {
+		if hull.Width <= 0 {
+			hull.Width = s.Width
+		}
+		if hull.Front == 0 && hull.Back == 0 {
+			hull.Front, hull.Back = 0.5, -0.5
+		}
+		// 零长度或前后缘颠倒的配置没有可命中的面积，跳过而不是生成退化矩形。
+		if hull.Width <= 0 || hull.Front <= hull.Back {
+			continue
+		}
+		hulls = append(hulls, hull)
+	}
+	if len(hulls) == 0 {
+		hulls = append(hulls, HitHull{
+			Width: s.Width,
+			Front: 0.5,
+			Back:  -0.5,
+		})
+	}
+	s.cachedHitHulls = hulls
+	return s.cachedHitHulls
+}
+
+// HullBeam 返回舰体命中框覆盖的总宽（米）。
+// 多体舰取最外侧船体外缘（如三体航母的侧体或整宽矩形），没有 hitHulls 时回退到 width。
+// 武器挂点的 lateral 比例用它做分母，缩放舰体时不需要重算挂点。
+func (s *BattleShip) HullBeam() float64 {
+	maxHalf := s.Width / 2
+	for _, hull := range s.ResolvedHitHulls() {
+		maxHalf = max(maxHalf, math.Abs(hull.Lateral)+hull.Width/2)
+	}
+	return maxHalf * 2
+}
+
+// HitHullRadius 返回舰体中心到最远命中船体角点的距离（地图格）。
+// 用于命中粗筛：多体舰的侧体可能比 Length × Width 对角线更靠外，不能只按中心矩形估。
+func (s *BattleShip) HitHullRadius() float64 {
+	maxLateral, maxForward := 0.0, 0.0
+	for _, hull := range s.ResolvedHitHulls() {
+		maxLateral = max(maxLateral, math.Abs(hull.Lateral)+hull.Width/2)
+		maxForward = max(maxForward, math.Abs(hull.Front), math.Abs(hull.Back))
+	}
+	return math.Hypot(maxLateral, maxForward*s.Length) / constants.MapBlockSize
+}
+
+// HitHullRect 返回一条命中船体在世界坐标中的中心、长度、宽度（地图格）与朝向。
+func (s *BattleShip) HitHullRect(hull HitHull) (cx, cy, length, width, rotation float64) {
+	radians := s.CurRotation * math.Pi / 180
+	cx, cy, length, width = s.hitHullRectAt(hull, math.Sin(radians), math.Cos(radians))
+	return cx, cy, length, width, s.CurRotation
+}
+
+// hitHullRectAt 在给定航向三角值时换算船体矩形，避免逐船体重复求 sin/cos。
+func (s *BattleShip) hitHullRectAt(
+	hull HitHull, sinVal, cosVal float64,
+) (cx, cy, length, width float64) {
+	lengthCells := s.Length / constants.MapBlockSize
+	lateralCells := hull.Lateral / constants.MapBlockSize
+	midForward := (hull.Front + hull.Back) / 2
+
+	length = (hull.Front - hull.Back) * lengthCells
+	width = hull.Width / constants.MapBlockSize
+	cx = s.CurPos.RX + sinVal*lengthCells*midForward + cosVal*lateralCells
+	cy = s.CurPos.RY - cosVal*lengthCells*midForward + sinVal*lateralCells
+	return cx, cy, length, width
+}
+
+// HitHullContainsPoint 判断地图坐标点是否落在任意一条命中船体内。
+func (s *BattleShip) HitHullContainsPoint(x, y float64) bool {
+	radians := s.CurRotation * math.Pi / 180
+	sinVal, cosVal := math.Sin(radians), math.Cos(radians)
+	for _, hull := range s.ResolvedHitHulls() {
+		cx, cy, length, width := s.hitHullRectAt(hull, sinVal, cosVal)
+		if geometry.IsPointInRotatedRectangle(x, y, cx, cy, length, width, s.CurRotation) {
+			return true
+		}
+	}
+	return false
+}
+
+// HitHullIntersectsSegment 判断线段是否扫过任意一条命中船体。
+func (s *BattleShip) HitHullIntersectsSegment(x1, y1, x2, y2 float64) bool {
+	radians := s.CurRotation * math.Pi / 180
+	sinVal, cosVal := math.Sin(radians), math.Cos(radians)
+	for _, hull := range s.ResolvedHitHulls() {
+		cx, cy, length, width := s.hitHullRectAt(hull, sinVal, cosVal)
+		if geometry.IsSegmentIntersectRotatedRectangle(
+			x1, y1, x2, y2, cx, cy, length, width, s.CurRotation,
+		) {
+			return true
+		}
+	}
+	return false
 }
 
 // MarkContact 记录本拍舰体与敌舰发生了接触或分离位移。
@@ -1314,6 +1450,7 @@ func NewShip(
 		}
 	}
 	s.resolvedWakeHulls()
+	s.ResolvedHitHulls()
 	return &s
 }
 

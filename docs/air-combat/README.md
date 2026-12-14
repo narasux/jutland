@@ -299,7 +299,7 @@ airDoctrine: {
 
 | 场景 | 用途 |
 |---|---|
-| `MidwayAllTypesDuelTest` | 主回归：31v31 航母、全机型；检查波次、CAP、交换比 |
+| `MidwayAllTypesDuelTest` | 主回归：30v31 航母、全机型；检查波次、CAP、交换比 |
 | `PearlHarbor1941` | 单方面空袭回归：不能因为 CAP 逻辑让进攻方完全打不动 |
 | 新增 `air-cap-duel` | 1 航母 + 4 战斗机 + 4 打击机 vs 1 航母；确定性地测 CAP/护航 |
 | 新增 `bomber-box` | 1 B-29 vs 4 A6M2；测自卫火力，不涉及舰队 AI |

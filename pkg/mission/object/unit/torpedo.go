@@ -59,9 +59,11 @@ type TorpedoLauncher struct {
 	// 造价
 	FundsCost int64 `json:"fundsCost"`
 	// 相对位置
-	// 0.35 -> 从中心往舰首 35% 舰体长度
-	// -0.3 -> 从中心往舰尾 30% 舰体长度
+	// 0.35 -> 从中心往舰首 0.35 × 半舰长
+	// -0.3 -> 从中心往舰尾 0.3 × 半舰长
 	PosPercent float64
+	// 挂点横向比例（0 中线，0.5 右舷边缘，-0.5 左舷边缘）
+	PosLateral float64
 	// 左射界 (180, 360]
 	LeftFiringArc FiringArc
 	// 右射界 (0, 180]
@@ -128,18 +130,14 @@ func (lc *TorpedoLauncher) Reloaded() bool {
 	return lc.ShotCountBeforeReload < lc.BulletCount
 }
 
-// InShotRange 是否在射程 & 射界内
-func (lc *TorpedoLauncher) InShotRange(shipCurRotation float64, curPos, targetPos objPos.MapPos) bool {
-	// 不在射程内，不可发射
-	if curPos.Distance(targetPos) > lc.Range*torpedoFireRangeRatio {
+// InShotRange 是否在射程 & 射界内。射程按发射管挂点量，射界按舰体中心量。
+func (lc *TorpedoLauncher) InShotRange(
+	shipCurRotation float64, shipPos, mountPos, targetPos objPos.MapPos,
+) bool {
+	if mountPos.Distance(targetPos) > lc.Range*torpedoFireRangeRatio {
 		return false
 	}
-	// 不在射界范围内，不可发射
-	rotation := math.Mod(curPos.Angle(targetPos)-shipCurRotation+360, 360)
-	if !lc.LeftFiringArc.Contains(rotation) && !lc.RightFiringArc.Contains(rotation) {
-		return false
-	}
-	return true
+	return inFiringArc(shipCurRotation, shipPos, targetPos, lc.LeftFiringArc, lc.RightFiringArc)
 }
 
 // Fire 发射
@@ -152,10 +150,13 @@ func (lc *TorpedoLauncher) Fire(shooter Attacker, enemy Hurtable) (bullets []*ob
 	sState, eState := shooter.MovementState(), enemy.MovementState()
 
 	curPos := sState.CurPos.Copy()
-	// 炮塔距离战舰中心的距离
-	gunOffset := lc.PosPercent * shooter.GeometricSize().Length / constants.MapBlockSize / 2
-	curPos.AddRx(math.Sin(sState.CurRotation*math.Pi/180) * gunOffset)
-	curPos.SubRy(math.Cos(sState.CurRotation*math.Pi/180) * gunOffset)
+	// 发射管挂点：纵向按半舰长百分比，横向按舷侧偏移（右舷为正）。
+	mountX, mountY := weaponMountOffset(
+		sState.CurRotation, shooter.GeometricSize().Length, shooterHullBeam(shooter),
+		lc.PosPercent, lc.PosLateral,
+	)
+	curPos.AddRx(mountX)
+	curPos.AddRy(mountY)
 
 	// 应用全局速度倍率
 	bulletSpeed := lc.BulletSpeed * config.G.SpeedMultiplier
@@ -175,7 +176,7 @@ func (lc *TorpedoLauncher) Fire(shooter Attacker, enemy Hurtable) (bullets []*ob
 		targetPos = objPos.NewR(targetRx, targetRY)
 	}
 
-	if !lc.InShotRange(sState.CurRotation, curPos, targetPos) {
+	if !lc.InShotRange(sState.CurRotation, sState.CurPos, curPos, targetPos) {
 		return
 	}
 	// 水面舰普通鱼雷打不到下潜潜艇；潜艇自身鱼雷与反潜鱼雷可以
@@ -421,7 +422,7 @@ var TorpedoLauncherMap = map[string]*TorpedoLauncher{}
 // 一张以瞄准线为中心的扇面，中轴、左舷、右舷各自成组。
 // fastReloadRounds 是这艘舰实际装配时的快速装填轮数，会覆盖模板默认值。
 func NewTorpedoLauncher(
-	name string, posPercent float64,
+	name string, pos WeaponMountPos,
 	leftFireArc, rightFireArc FiringArc,
 	fanTrack, fanStride, fanTracks, fastReloadRounds int,
 ) *TorpedoLauncher {
@@ -430,7 +431,7 @@ func NewTorpedoLauncher(
 		log.Fatalf("torpedo launcher %s no found", name)
 	}
 	lc := deepcopy.Copy(*launcher).(TorpedoLauncher)
-	lc.PosPercent = posPercent
+	lc.PosPercent, lc.PosLateral = pos.Percent, pos.Lateral
 	lc.LeftFiringArc = leftFireArc
 	lc.RightFiringArc = rightFireArc
 	lc.FanTrack = max(fanTrack, 0)

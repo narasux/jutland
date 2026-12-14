@@ -456,26 +456,19 @@
     displayName: "美利坚号",
     type: "航空母舰",
     armaments: [
-      {
-        label: "主炮",
-        value: "2x1 155mm/62 Mk51",
-      },
-      {
-        label: "高平炮",
-        value: "4x1 76mm/62 SR",
-      },
-      {
-        label: "近防炮",
-        value: "8x1 20mm/99 Mk15B1B",
-      },
+      { label: "主炮", value: "2x1 155mm/62 Mk51" },
+      { label: "高平炮", value: "4x1 76mm/62 SR" },
+      { label: "近防炮", value: "6x1 20mm/99 Mk15B1B" },
+      { label: "近防导弹", value: "2x21 RIM-116 RAM" },
+      { label: "舰艏垂发", value: "2x72 Mk41 RIM-174 SM-6" },
+      { label: "左舷垂发", value: "3x72 Mk41（ESSM 288 / LRASM 72 / ASROC 72）" },
+      { label: "右舷垂发", value: "3x72 Mk41（ESSM 288 / LRASM 72 / ASROC 72）" },
+      { label: "战略垂发", value: "2x16 UGM-133A 三叉戟 II D5" },
     ],
-    description: "CVX-100 美利坚号是 bagera3005 绘制的未来概念超级航母，设定 2024 年 6 月 22 日铺龙骨、2030 年 7 月 4 日下水并服役，核融合动力、履带推进。原图顶部比例尺为 100 米；按此量得全长约 493 米、三体总宽约 255 米、中央舰体宽约 54 米。作者所写 3092 英尺与 1 万吨排水量和比例尺不符，游戏按侧视吃水与方形系数估为约 23 万吨。本配置暂未编入舰载机。",
+    description: "CVX-100 美利坚号是 bagera3005 绘制的未来概念超级航母，设定 2024 年 6 月 22 日铺龙骨、2030 年 7 月 4 日下水并服役，核聚变动力。原图顶部比例尺为 100 米；按此量得全长约 493 米、三体总宽约 255 米、中央舰体宽约 54 米。作者所写 3092 英尺与 1 万吨排水量和比例尺不符，游戏按侧视吃水与方形系数估为约 23 万吨。",
     author: "bagera3005",
     links: [
-      {
-        name: "DeviantArt - CVX-100 USS America",
-        url: "https://www.deviantart.com/bagera3005/art/CVX-100-USS-America-85696387",
-      },
+      { name: "DeviantArt - CVX-100 USS America", url: "https://www.deviantart.com/bagera3005/art/CVX-100-USS-America-85696387" },
     ],
   },
   {
@@ -12858,6 +12851,62 @@
     ],
   },
   {
+    name: "US/MSL/1992/RIM-116",
+    displayName: "RIM-116 滚体导弹",
+    type: "武器",
+    armaments: [],
+    description: "RIM-116「滚体导弹」RAM 是美国海军 1992 年服役的近程防空导弹，使用 Mk 49 21 联装发射装置，被动射频 / 红外复合制导，专门拦截反舰导弹与漏网飞机。本作装在美国号桅杆两侧，作为近防导弹使用。",
+    author: "",
+    links: [
+      {
+        name: "维基百科 - RIM-116",
+        url: "https://en.wikipedia.org/wiki/RIM-116_Rolling_Airframe_Missile",
+      },
+    ],
+  },
+  {
+    name: "US/MSL/2013/RIM-174",
+    displayName: "RIM-174 标准-6",
+    type: "武器",
+    armaments: [],
+    description: "RIM-174 标准-6（SM-6）是美国海军 2013 年服役的远程舰空导弹，使用 Mk41 垂直发射系统，主动雷达末制导，射程约 240 公里，兼具末段反舰能力。",
+    author: "",
+    links: [
+      {
+        name: "维基百科 - RIM-174",
+        url: "https://en.wikipedia.org/wiki/RIM-174_Standard_ERAM",
+      },
+    ],
+  },
+  {
+    name: "US/MSL/2004/RIM-162",
+    displayName: "RIM-162 改进型海麻雀 ESSM",
+    type: "武器",
+    armaments: [],
+    description: "RIM-162 改进型海麻雀（ESSM）是美国雷神公司研制的中近程舰空导弹，2004 年服役。可由 Mk41 垂发一坑四弹装填，射程约 50 公里，飞行速度约 4 马赫，采用 39 公斤级破片战斗部；Block 2 增加主动雷达导引头。",
+    author: "",
+    links: [
+      {
+        name: "维基百科 - RIM-162 ESSM",
+        url: "https://en.wikipedia.org/wiki/RIM-162_ESSM",
+      },
+    ],
+  },
+  {
+    name: "US/MSL/2018/AGM-158C",
+    displayName: "AGM-158C LRASM",
+    type: "武器",
+    armaments: [],
+    description: "AGM-158C LRASM 是美国洛克希德·马丁公司在 JASSM-ER 基础上研制的远程反舰导弹，2018 年服役。采用低可探测弹体、被动射频/红外复合导引头和 450 公斤级半穿甲战斗部，射程约 560 公里以上，可由 Mk41 垂发发射。",
+    author: "",
+    links: [
+      {
+        name: "维基百科 - AGM-158C LRASM",
+        url: "https://en.wikipedia.org/wiki/AGM-158C_LRASM",
+      },
+    ],
+  },
+  {
     name: "US/MSL/1961/ASROC",
     displayName: "阿斯洛克",
     type: "武器",
@@ -12896,6 +12945,34 @@
       {
         name: "维基百科 - UGM-27 Polaris",
         url: "https://en.wikipedia.org/wiki/UGM-27_Polaris",
+      },
+    ],
+  },
+  {
+    name: "US/MSL/2030/UGM-133A",
+    displayName: "三叉戟 II D5",
+    type: "武器",
+    armaments: [],
+    description: "UGM-133A「三叉戟 II」D5 是美国海军现役潜射弹道导弹，长 13.41 米、直径 2.11 米，射程约 7,360 公里，由俄亥俄级与英国前卫级核潜艇携带。本作把它作为美国号超大型垂发的核打击弹药；现实中没有任何水面舰采用这种配置。",
+    author: "",
+    links: [
+      {
+        name: "维基百科 - UGM-133A Trident II",
+        url: "https://en.wikipedia.org/wiki/UGM-133A_Trident_II",
+      },
+    ],
+  },
+  {
+    name: "US/MSL/2030/W76",
+    displayName: "W76 分弹头",
+    type: "武器",
+    armaments: [],
+    description: "W76 是美国洛斯阿拉莫斯国家实验室研制的分导式热核弹头，由 Mk4 再入飞行器携带，装备三叉戟 I C4 与三叉戟 II D5 潜射弹道导弹。W76-0/W76-1 当量约 10 万吨，W76-2 为低当量型，当量约 5–7 千吨。",
+    author: "",
+    links: [
+      {
+        name: "维基百科 - W76",
+        url: "https://en.wikipedia.org/wiki/W76",
       },
     ],
   },

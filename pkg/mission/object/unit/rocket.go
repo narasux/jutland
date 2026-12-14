@@ -53,6 +53,8 @@ type RocketLauncher struct {
 	BlastRadius float64 `json:"blastRadius"`
 	// 相对位置
 	PosPercent float64
+	// 挂点横向比例（0 中线，0.5 右舷边缘，-0.5 左舷边缘）
+	PosLateral float64
 	// 左射界 (180, 360]
 	LeftFiringArc FiringArc
 	// 右射界 (0, 180]
@@ -108,13 +110,14 @@ func (r *RocketLauncher) groupSize() int {
 	return max(1, int(math.Ceil(float64(r.RocketCount)/float64(max(1, r.GroupCount)))))
 }
 
-// InShotRange 是否在射程 / 射界内
-func (r *RocketLauncher) InShotRange(shipCurRotation float64, curPos, targetPos objPos.MapPos) bool {
-	if curPos.Distance(targetPos) > r.Range {
+// InShotRange 是否在射程 / 射界内。射程按挂点量，射界按舰体中心量。
+func (r *RocketLauncher) InShotRange(
+	shipCurRotation float64, shipPos, mountPos, targetPos objPos.MapPos,
+) bool {
+	if mountPos.Distance(targetPos) > r.Range {
 		return false
 	}
-	rotation := math.Mod(curPos.Angle(targetPos)-shipCurRotation+360, 360)
-	return r.LeftFiringArc.Contains(rotation) || r.RightFiringArc.Contains(rotation)
+	return inFiringArc(shipCurRotation, shipPos, targetPos, r.LeftFiringArc, r.RightFiringArc)
 }
 
 // Fire 发射一次火箭弹；SalvoSize > 1 时同一次调用齐投多枚，否则逐发打完
@@ -133,9 +136,12 @@ func (r *RocketLauncher) Fire(shooter Attacker, enemy Hurtable) (bullets []*objB
 
 	sState, eState := shooter.MovementState(), enemy.MovementState()
 	curPos := sState.CurPos.Copy()
-	rocketOffset := r.PosPercent * shooter.GeometricSize().Length / constants.MapBlockSize / 2
-	curPos.AddRx(math.Sin(sState.CurRotation*math.Pi/180) * rocketOffset)
-	curPos.SubRy(math.Cos(sState.CurRotation*math.Pi/180) * rocketOffset)
+	mountX, mountY := weaponMountOffset(
+		sState.CurRotation, shooter.GeometricSize().Length, shooterHullBeam(shooter),
+		r.PosPercent, r.PosLateral,
+	)
+	curPos.AddRx(mountX)
+	curPos.AddRy(mountY)
 
 	bulletSpeed := r.BulletSpeed * config.G.SpeedMultiplier
 	_, targetRx, targetRY := geometry.CalcWeaponFireAngle(
@@ -143,7 +149,7 @@ func (r *RocketLauncher) Fire(shooter Attacker, enemy Hurtable) (bullets []*objB
 		eState.CurPos.RX, eState.CurPos.RY, eState.CurSpeed, eState.CurRotation,
 	)
 	targetPos := objPos.NewR(targetRx, targetRY)
-	if !r.InShotRange(sState.CurRotation, curPos, targetPos) {
+	if !r.InShotRange(sState.CurRotation, sState.CurPos, curPos, targetPos) {
 		return nil
 	}
 	if target, ok := enemy.(*BattleShip); ok {
@@ -204,13 +210,13 @@ func IsASWRocketLauncher(name string) bool {
 }
 
 // NewRocketLauncher 基于模板创建带舰体位置与射界的火箭炮实例
-func NewRocketLauncher(name string, posPercent float64, leftFireArc, rightFireArc FiringArc) *RocketLauncher {
+func NewRocketLauncher(name string, pos WeaponMountPos, leftFireArc, rightFireArc FiringArc) *RocketLauncher {
 	launcher, ok := RocketLauncherMap[name]
 	if !ok {
 		log.Fatalf("rocket launcher %s no found", name)
 	}
 	r := deepcopy.Copy(*launcher).(RocketLauncher)
-	r.PosPercent = posPercent
+	r.PosPercent, r.PosLateral = pos.Percent, pos.Lateral
 	r.LeftFiringArc = leftFireArc
 	r.RightFiringArc = rightFireArc
 	return &r

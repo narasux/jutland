@@ -1629,26 +1629,19 @@
     displayName: "USS America",
     type: "Aircraft Carrier",
     armaments: [
-      {
-        label: "Main Battery",
-        value: "2x1 155mm/62 Mk51",
-      },
-      {
-        label: "Dual-purpose Guns",
-        value: "4x1 76mm/62 SR",
-      },
-      {
-        label: "Anti-aircraft Guns",
-        value: "8x1 20mm/99 Mk15B1B",
-      },
+      { label: "Main Battery", value: "2x1 155mm/62 Mk51" },
+      { label: "Dual-purpose Guns", value: "4x1 76mm/62 SR" },
+      { label: "Anti-aircraft Guns", value: "6x1 20mm/99 Mk15B1B" },
+      { label: "Point-defense Missiles", value: "2x21 RIM-116 RAM" },
+      { label: "Bow VLS", value: "2x72 Mk41 RIM-174 SM-6" },
+      { label: "Port VLS", value: "3x72 Mk41 (ESSM 288 / LRASM 72 / ASROC 72)" },
+      { label: "Starboard VLS", value: "3x72 Mk41 (ESSM 288 / LRASM 72 / ASROC 72)" },
+      { label: "Strategic VLS", value: "2x16 UGM-133A Trident II D5" },
     ],
-    description: "CVX-100 USS America is a fictional fusion-powered trimaran supercarrier by bagera3005, laid down 22 June 2024 and commissioned 4 July 2030. The drawing’s 100-metre scale bar yields about 493 m length and a 54 m centre-hull beam; the posted 3,092 ft and 10,000 tons do not match. Displacement is estimated at about 230,000 tons. No air group is fitted yet.",
+    description: "CVX-100 USS America is a fictional fusion-powered trimaran supercarrier designed by bagera3005, laid down 22 June 2024 and commissioned 4 July 2030. The drawing’s 100-metre scale bar gives about 493 m overall length, a 255 m trimaran beam and a 54 m centre hull. The artist’s stated 3,092 ft and 10,000 tons do not match the scale; displacement is estimated at about 230,000 tons.",
     author: "bagera3005",
     links: [
-      {
-        name: "DeviantArt - CVX-100 USS America",
-        url: "https://www.deviantart.com/bagera3005/art/CVX-100-USS-America-85696387",
-      },
+      { name: "DeviantArt - CVX-100 USS America", url: "https://www.deviantart.com/bagera3005/art/CVX-100-USS-America-85696387" },
     ],
   },
   {
@@ -12049,6 +12042,62 @@
     ],
   },
   {
+    name: "US/MSL/1992/RIM-116",
+    displayName: "RIM-116 Rolling Airframe Missile",
+    type: "Weapon",
+    armaments: [],
+    description: "The RIM-116 Rolling Airframe Missile (RAM) is a US Navy point-defense missile introduced in 1992. It uses the 21-cell Mk 49 launcher and passive RF/IR guidance to intercept anti-ship missiles and leakers. In this game two mounts are fitted on USS America as point-defense missiles.",
+    author: "",
+    links: [
+      {
+        name: "Wikipedia - RIM-116",
+        url: "https://en.wikipedia.org/wiki/RIM-116_Rolling_Airframe_Missile",
+      },
+    ],
+  },
+  {
+    name: "US/MSL/2013/RIM-174",
+    displayName: "RIM-174 Standard ERAM (SM-6)",
+    type: "Weapon",
+    armaments: [],
+    description: "The RIM-174 Standard ERAM (SM-6) is a US Navy surface-to-air missile introduced in 2013. It is fired from the Mk41 vertical launch system, uses an active radar seeker, has a range of about 240 km, and also has a terminal anti-ship capability.",
+    author: "",
+    links: [
+      {
+        name: "Wikipedia - RIM-174",
+        url: "https://en.wikipedia.org/wiki/RIM-174_Standard_ERAM",
+      },
+    ],
+  },
+  {
+    name: "US/MSL/2004/RIM-162",
+    displayName: "RIM-162 Evolved SeaSparrow Missile (ESSM)",
+    type: "Weapon",
+    armaments: [],
+    description: "The RIM-162 Evolved SeaSparrow Missile (ESSM) is a medium-range surface-to-air missile developed by Raytheon and introduced in 2004. It is quad-packed in the Mk41 VLS, has a range of about 50 km, flies at about Mach 4, and carries a 39 kg blast-fragmentation warhead; Block 2 adds an active radar seeker.",
+    author: "",
+    links: [
+      {
+        name: "Wikipedia - RIM-162 ESSM",
+        url: "https://en.wikipedia.org/wiki/RIM-162_ESSM",
+      },
+    ],
+  },
+  {
+    name: "US/MSL/2018/AGM-158C",
+    displayName: "AGM-158C LRASM",
+    type: "Weapon",
+    armaments: [],
+    description: "The AGM-158C LRASM is a long-range anti-ship missile developed by Lockheed Martin from the JASSM-ER and introduced in 2018. It combines a low-observable airframe, passive RF/IIR seekers and a 450 kg-class penetrator/blast warhead, with a range of over 560 km; it can be fired from the Mk41 VLS.",
+    author: "",
+    links: [
+      {
+        name: "Wikipedia - AGM-158C LRASM",
+        url: "https://en.wikipedia.org/wiki/AGM-158C_LRASM",
+      },
+    ],
+  },
+  {
     name: "US/MSL/1961/ASROC",
     displayName: "ASROC",
     type: "Weapon",
@@ -12087,6 +12136,34 @@
       {
         name: "Wikipedia - UGM-27 Polaris",
         url: "https://en.wikipedia.org/wiki/UGM-27_Polaris",
+      },
+    ],
+  },
+  {
+    name: "US/MSL/2030/UGM-133A",
+    displayName: "UGM-133A Trident II D5",
+    type: "Weapon",
+    armaments: [],
+    description: "The UGM-133A Trident II D5 is the US Navy's current submarine-launched ballistic missile, 13.41 m long and 2.11 m in diameter, with a range of about 7,360 km, carried by Ohio-class and Royal Navy Vanguard-class submarines. In this game it arms USS America's super-large vertical launch cells; no real surface ship uses this configuration.",
+    author: "",
+    links: [
+      {
+        name: "Wikipedia - UGM-133A Trident II",
+        url: "https://en.wikipedia.org/wiki/UGM-133A_Trident_II",
+      },
+    ],
+  },
+  {
+    name: "US/MSL/2030/W76",
+    displayName: "W76 MIRV warhead",
+    type: "Weapon",
+    armaments: [],
+    description: "The W76 is a MIRV thermonuclear warhead designed by Los Alamos National Laboratory and carried by the Mk4 reentry vehicle on the Trident I C4 and Trident II D5 submarine-launched ballistic missiles. The W76-0/W76-1 has a yield of about 100 kilotons; the low-yield W76-2 is estimated at about 5–7 kilotons.",
+    author: "",
+    links: [
+      {
+        name: "Wikipedia - W76",
+        url: "https://en.wikipedia.org/wiki/W76",
       },
     ],
   },

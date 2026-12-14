@@ -110,16 +110,19 @@ HTML = r"""<!doctype html>
       pointer-events: none;
       display: none;
     }
-    #splitLine {
+    #splitLines {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    .split-line {
       position: absolute;
       left: 0;
       right: 0;
       height: 0;
       border-top: 2px dashed #ff7272;
-      pointer-events: none;
-      display: none;
     }
-    #splitLine span {
+    .split-line span {
       position: absolute;
       right: 4px;
       top: -20px;
@@ -130,6 +133,9 @@ HTML = r"""<!doctype html>
       font-size: 12px;
       white-space: nowrap;
     }
+    .split-inputs { display: grid; gap: 6px; margin: 8px 0 12px; }
+    .split-inputs label { display: flex; align-items: center; gap: 6px; color: var(--muted); }
+    .split-inputs input { width: 80px; }
     .rows { display: grid; gap: 6px; margin-bottom: 12px; }
     .rows b { color: var(--accent); font-variant-numeric: tabular-nums; }
     .previews { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
@@ -181,8 +187,8 @@ HTML = r"""<!doctype html>
 <header>
   <h1>导弹分离点标记</h1>
   <div class="subtitle">
-    点击弹体上要切断的位置，导出 <code>configs/bullets.json5</code> 的 <code>sections</code>。
-    上方是弹头，下方是助推器。
+    点击弹体上要切断的位置（最多 3 条分离线），导出 <code>configs/bullets.json5</code> 的 <code>sections</code>。
+    上方是弹头，下方是助推器；三级导弹标 3 条线，得到 4 段。
   </div>
 </header>
 <div class="toolbar">
@@ -197,6 +203,7 @@ HTML = r"""<!doctype html>
   <button id="copyAll" class="primary">复制全部 JSON</button>
   <button id="copyOne">复制当前 JSON</button>
   <button id="noSplit">不需要标记</button>
+  <button id="removeSplit">删除最后一条线</button>
   <button id="clearOne">清除当前</button>
   <span id="status" class="status"></span>
 </div>
@@ -205,23 +212,25 @@ HTML = r"""<!doctype html>
     <div id="stage">
       <img id="sprite" alt="" />
       <div id="rearShade"></div>
-      <div id="splitLine"><span id="splitLabel"></span></div>
+      <div id="splitLines"></div>
     </div>
   </section>
   <aside class="panel">
     <div class="rows">
       <div>尺寸：<b id="metaSize">-</b></div>
-      <div>分离点：<b id="metaSplit">未标记</b></div>
-      <div>前段：<b id="metaFront">-</b></div>
-      <div>后段：<b id="metaRear">-</b></div>
+      <div>分离线：<b id="metaSplit">未标记</b></div>
+      <div>分段：<b id="metaSections">-</b></div>
+      <div>第一段：<b id="metaFront">-</b></div>
+      <div>最后一段：<b id="metaRear">-</b></div>
     </div>
+    <div id="splitInputs" class="split-inputs"></div>
     <div class="previews">
       <figure>
-        <figcaption>前段（续航弹体）</figcaption>
+        <figcaption id="frontCaption">第一段（弹头）</figcaption>
         <canvas id="frontPreview"></canvas>
       </figure>
       <figure>
-        <figcaption>后段（助推器）</figcaption>
+        <figcaption id="rearCaption">最后一段（第一级）</figcaption>
         <canvas id="rearPreview"></canvas>
       </figure>
     </div>
@@ -235,6 +244,7 @@ const meta = __META__;
 const storageKey = "jutland-missile-split-marker:v1";
 const images = meta.images;
 const state = { index: 0, zoom: 6, bow: "top", marks: {}, noSplit: {} };
+const MAX_SPLITS = 3;
 try {
   const saved = JSON.parse(localStorage.getItem(storageKey) || "{}");
   if (Number.isInteger(saved.index)) state.index = saved.index;
@@ -254,8 +264,11 @@ const bow = document.getElementById("bow");
 const sprite = document.getElementById("sprite");
 const stage = document.getElementById("stage");
 const rearShade = document.getElementById("rearShade");
-const splitLine = document.getElementById("splitLine");
-const splitLabel = document.getElementById("splitLabel");
+const splitLines = document.getElementById("splitLines");
+const splitInputs = document.getElementById("splitInputs");
+const metaSections = document.getElementById("metaSections");
+const frontCaption = document.getElementById("frontCaption");
+const rearCaption = document.getElementById("rearCaption");
 const metaSize = document.getElementById("metaSize");
 const metaSplit = document.getElementById("metaSplit");
 const metaFront = document.getElementById("metaFront");
@@ -280,9 +293,11 @@ function fmt(value) {
   return Number(value.toFixed(3));
 }
 
-function markOf(image) {
-  const y = state.marks[image.path];
-  return Number.isFinite(y) ? y : null;
+// marksOf 返回该贴图的分离线像素 y，兼容旧版保存的单个数字。
+function marksOf(image) {
+  const raw = state.marks[image.path];
+  const values = Array.isArray(raw) ? raw : Number.isFinite(raw) ? [raw] : [];
+  return values.filter(Number.isFinite).sort((a, b) => a - b).slice(0, MAX_SPLITS);
 }
 
 function isNoSplit(image) {
@@ -290,19 +305,54 @@ function isNoSplit(image) {
 }
 
 function isProcessed(image) {
-  return markOf(image) !== null || isNoSplit(image);
+  return marksOf(image).length > 0 || isNoSplit(image);
 }
 
-function frontRatio(image, y) {
-  const ratio = y / image.height;
-  return state.bow === "top" ? ratio : 1 - ratio;
+// cutData 返回物理 y、鼻到尾的分段比例，以及每段的像素区间。
+// 弹头在下方时，鼻到尾的顺序与 y 升序相反，所以边界从图片底部往回排。
+function cutData(image) {
+  const marks = marksOf(image);
+  const boundaries = state.bow === "top"
+    ? [0, ...marks, image.height]
+    : [image.height, ...marks.slice().sort((a, b) => b - a), 0];
+  const sections = [];
+  const segments = [];
+  for (let i = 0; i < boundaries.length - 1; i++) {
+    const a = boundaries[i];
+    const b = boundaries[i + 1];
+    sections.push(fmt(Math.abs(b - a) / image.height));
+    segments.push({ y: Math.min(a, b), h: Math.abs(b - a) });
+  }
+  return { marks, sections, segments };
 }
 
 function setMark(y) {
   const image = current();
   const clamped = Math.max(1, Math.min(image.height - 1, Math.round(y)));
-  state.marks[image.path] = clamped;
+  const marks = marksOf(image);
+  if (marks.length < MAX_SPLITS) {
+    marks.push(clamped);
+  } else {
+    // 已有三条线时，点击替换离点击位置最近的一条，避免无限叠加。
+    let nearest = 0;
+    for (let i = 1; i < marks.length; i++) {
+      if (Math.abs(marks[i] - clamped) < Math.abs(marks[nearest] - clamped)) nearest = i;
+    }
+    marks[nearest] = clamped;
+  }
+  marks.sort((a, b) => a - b);
+  state.marks[image.path] = marks;
   delete state.noSplit[image.path];
+  save();
+  render();
+}
+
+function removeLastSplit() {
+  const image = current();
+  const marks = marksOf(image);
+  marks.pop();
+  if (marks.length) state.marks[image.path] = marks;
+  else delete state.marks[image.path];
   save();
   render();
 }
@@ -349,11 +399,11 @@ function itemData(image) {
     bow: state.bow,
     noSplit,
   };
-  const y = markOf(image);
-  if (!noSplit && y !== null) {
-    const front = frontRatio(image, y);
-    data.splitY = y;
-    data.sections = [fmt(front), fmt(1 - front)];
+  const { marks, sections } = cutData(image);
+  if (!noSplit && marks.length > 0) {
+    data.splitY = marks[0];
+    data.splitYs = marks;
+    data.sections = sections;
   }
   return data;
 }
@@ -381,7 +431,7 @@ function renderPicker() {
     const option = document.createElement("option");
     let suffix = "";
     if (isNoSplit(image)) suffix = "（不需要标记）";
-    else if (markOf(image) !== null) suffix = " ✓";
+    else if (marksOf(image).length > 0) suffix = " ✓";
     option.value = String(index);
     option.textContent = image.file + suffix;
     picker.appendChild(option);
@@ -398,39 +448,78 @@ function renderStage() {
   sprite.style.width = `${image.width * state.zoom}px`;
 }
 
+function renderSplitInputs(image, marks) {
+  splitInputs.innerHTML = "";
+  marks.forEach((y, index) => {
+    const label = document.createElement("label");
+    label.textContent = `分离 ${index + 1} `;
+    const input = document.createElement("input");
+    input.type = "number";
+    input.min = "1";
+    input.max = String(image.height - 1);
+    input.step = "1";
+    input.value = String(Math.round(y));
+    input.addEventListener("change", () => {
+      const next = marksOf(image);
+      next[index] = Math.max(1, Math.min(image.height - 1, Number(input.value) || 1));
+      next.sort((a, b) => a - b);
+      state.marks[image.path] = next;
+      delete state.noSplit[image.path];
+      save();
+      render();
+    });
+    label.appendChild(input);
+    splitInputs.appendChild(label);
+  });
+}
+
 function renderOverlay() {
   const image = current();
-  const y = markOf(image);
-  const hasMark = y !== null && !isNoSplit(image);
+  const { marks, sections } = cutData(image);
+  const hasMark = marks.length > 0 && !isNoSplit(image);
+  splitLines.innerHTML = "";
   rearShade.style.display = hasMark ? "block" : "none";
-  splitLine.style.display = hasMark ? "block" : "none";
   if (isNoSplit(image)) {
     metaSplit.textContent = "整弹飞行（不需要标记）";
+    metaSections.textContent = "-";
     metaFront.textContent = "-";
     metaRear.textContent = "-";
+    splitInputs.innerHTML = "";
     return;
   }
   if (!hasMark) {
     metaSplit.textContent = "未标记";
+    metaSections.textContent = "-";
     metaFront.textContent = "-";
     metaRear.textContent = "-";
+    splitInputs.innerHTML = "";
     return;
   }
-  const top = (y / image.height) * 100;
-  splitLine.style.top = `${top}%`;
-  splitLabel.textContent = `y=${y}`;
-  // 红色区域永远表示“将被抛掉的后段”
+  metaSplit.textContent = marks.map(y => `${y}px`).join(" / ");
+  metaSections.textContent = sections.map(value => `${(value * 100).toFixed(1)}%`).join(" / ");
+  metaFront.textContent = `${(sections[0] * 100).toFixed(1)}%`;
+  metaRear.textContent = `${(sections[sections.length - 1] * 100).toFixed(1)}%`;
+  renderSplitInputs(image, marks);
+
+  // 每条红线是一级分离点；红色半透明区域表示最终会被抛掉的尾段。
+  marks.forEach((y, index) => {
+    const line = document.createElement("div");
+    line.className = "split-line";
+    line.style.top = `${(y / image.height) * 100}%`;
+    const label = document.createElement("span");
+    label.textContent = `分离 ${index + 1}`;
+    line.appendChild(label);
+    splitLines.appendChild(line);
+  });
   if (state.bow === "top") {
-    rearShade.style.top = `${top}%`;
-    rearShade.style.height = `${100 - top}%`;
+    const top = marks[marks.length - 1];
+    rearShade.style.top = `${(top / image.height) * 100}%`;
+    rearShade.style.height = `${((image.height - top) / image.height) * 100}%`;
   } else {
+    const top = marks[0];
     rearShade.style.top = "0";
-    rearShade.style.height = `${top}%`;
+    rearShade.style.height = `${(top / image.height) * 100}%`;
   }
-  const front = frontRatio(image, y);
-  metaSplit.textContent = `${y}px`;
-  metaFront.textContent = `${(front * 100).toFixed(1)}%`;
-  metaRear.textContent = `${((1 - front) * 100).toFixed(1)}%`;
 }
 
 function drawPart(canvas, sourceY, sourceH) {
@@ -453,26 +542,26 @@ function clearCanvas(canvas) {
 
 function renderPreviews() {
   const image = current();
-  const y = markOf(image);
-  if (y === null || isNoSplit(image)) {
+  const { marks, sections, segments } = cutData(image);
+  if (marks.length === 0 || isNoSplit(image)) {
     clearCanvas(frontPreview);
     clearCanvas(rearPreview);
+    frontCaption.textContent = "第一段（弹头）";
+    rearCaption.textContent = "最后一段（第一级）";
     return;
   }
-  if (state.bow === "top") {
-    drawPart(frontPreview, 0, y);
-    drawPart(rearPreview, y, image.height - y);
-  } else {
-    drawPart(frontPreview, y, image.height - y);
-    drawPart(rearPreview, 0, y);
-  }
+  const first = segments[0];
+  const last = segments[segments.length - 1];
+  drawPart(frontPreview, first.y, first.h);
+  drawPart(rearPreview, last.y, last.h);
+  frontCaption.textContent = `第一段（弹头，${(sections[0] * 100).toFixed(1)}%）`;
+  rearCaption.textContent = `最后一段（第一级，${(sections[sections.length - 1] * 100).toFixed(1)}%）`;
 }
 
 function renderList() {
   markedList.innerHTML = "";
   let processed = 0;
   images.forEach((image, index) => {
-    const y = markOf(image);
     const noSplit = isNoSplit(image);
     if (isProcessed(image)) processed += 1;
     const item = document.createElement("li");
@@ -483,9 +572,9 @@ function renderList() {
     value.className = "value";
     if (noSplit) {
       value.textContent = "不需要标记";
-    } else if (y !== null) {
-      const front = frontRatio(image, y);
-      value.textContent = `${y}px · ${(front * 100).toFixed(1)}% / ${((1 - front) * 100).toFixed(1)}%`;
+    } else if (marksOf(image).length > 0) {
+      const { marks, sections } = cutData(image);
+      value.textContent = `${marks.length} 条线 · ${sections.map(v => `${(v * 100).toFixed(1)}%`).join(" / ")}`;
     } else {
       value.textContent = "未标记";
     }
@@ -587,17 +676,24 @@ document.getElementById("copyAll").addEventListener("click", () => {
 
 document.getElementById("noSplit").addEventListener("click", setNoSplit);
 
+document.getElementById("removeSplit").addEventListener("click", removeLastSplit);
+
 document.getElementById("clearOne").addEventListener("click", clearCurrent);
 
 window.addEventListener("keydown", (event) => {
   if (event.target.tagName === "INPUT" || event.target.tagName === "SELECT") return;
   if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
   if (isNoSplit(current())) return;
-  const y = markOf(current());
-  if (y === null) return;
+  const image = current();
+  const marks = marksOf(image);
+  if (marks.length === 0) return;
   event.preventDefault();
   const step = event.shiftKey ? 5 : 1;
-  setMark(y + (event.key === "ArrowUp" ? -step : step));
+  marks[marks.length - 1] = Math.max(1, Math.min(image.height - 1, marks[marks.length - 1] + (event.key === "ArrowUp" ? -step : step)));
+  marks.sort((a, b) => a - b);
+  state.marks[image.path] = marks;
+  save();
+  render();
 });
 
 bow.value = state.bow;

@@ -801,16 +801,17 @@ func (p *Panel) drawMissileMounts(screen *ebiten.Image, group weaponGroupRow, to
 				lineY += missileLoadoutLineH
 			}
 		}
-		if mount.capacity <= missilePipGroupSize && !hasLoadout {
+		cells := mount.pipCells()
+		if cells <= missilePipGroupSize && !hasLoadout {
 			// 单行弹仓：格子夹在型号与余弹之间，型号宽度让位给格子。
-			pipsW := missilePipRowWidth(int(mount.capacity))
+			pipsW := missilePipRowWidth(cells)
 			pipsStart := countX - countW - 8 - pipsW
 			p.drawText(
 				screen,
 				p.fitText(mount.name, pipsStart-nameX-6, fontSize, theme.Body()),
 				nameX, rowY+3, fontSize, theme.Body(), colorx.White,
 			)
-			drawMissilePips(screen, pipsStart, rowY+5, mount.capacity, mount.rounds, int(mount.capacity))
+			drawMissilePips(screen, pipsStart, rowY+5, mount.capacity, mount.rounds, cells, cells)
 		} else {
 			// 多单元弹仓：首行文字用满宽度，格子排在文字下方、与余弹右对齐。
 			// 混装垂发不再单列主弹种名，型号都在逐型分组行里。
@@ -823,7 +824,7 @@ func (p *Panel) drawMissileMounts(screen *ebiten.Image, group weaponGroupRow, to
 			}
 			drawMissilePips(
 				screen, countX-missilePipRowWidth(missilePipPerRow), pipsTop,
-				mount.capacity, mount.rounds, missilePipPerRow,
+				mount.capacity, mount.rounds, cells, missilePipPerRow,
 			)
 		}
 		p.drawText(screen, count, countX-countW, rowY+3, fontSize, countFont, colorx.Silver)
@@ -852,7 +853,7 @@ func (p *Panel) drawTorpedoMounts(screen *ebiten.Image, group weaponGroupRow, to
 		pipsW := 0.0
 		nameEndX := countX - countW - 6
 		if showPips {
-			pipsW = missilePipRowWidth(int(mount.capacity))
+			pipsW = missilePipRowWidth(mount.capacity)
 			nameEndX = countX - countW - 8 - pipsW
 		}
 		p.drawText(
@@ -863,27 +864,68 @@ func (p *Panel) drawTorpedoMounts(screen *ebiten.Image, group weaponGroupRow, to
 		if showPips {
 			drawMissilePips(
 				screen, countX-countW-8-pipsW, rowY+5,
-				mount.capacity, mount.rounds, int(mount.capacity),
+				mount.capacity, mount.rounds, mount.capacity, mount.capacity,
 			)
 		}
 		p.drawText(screen, count, countX-countW, rowY+3, fontSize, countFont, colorx.Silver)
 	}
 }
 
-// drawMissilePips 绘制一座发射架的弹仓格子：每行 columns 格，每 8 格一组、
-// 两组之间空出一格。前 rounds 格填绿表示待发，其余填深灰表示空仓。
-func drawMissilePips(screen *ebiten.Image, x, y float64, capacity, rounds uint8, columns int) {
-	for pip := range int(capacity) {
-		fill := color.RGBA{R: 40, G: 55, B: 60, A: 255}
-		if pip < int(rounds) {
+// drawMissilePips 绘制一座发射架的弹仓格子：cells 是物理单元数，每行 columns 格、
+// 每 8 格一组空出一格。每格按 capacity/cells 拆成多枚小格（一坑多弹）逐发显示，
+// 已发射的小格填深灰；未配置物理单元数时每格一弹。
+func drawMissilePips(screen *ebiten.Image, x, y float64, capacity, rounds, cells, columns int) {
+	if cells <= 0 {
+		return
+	}
+	perCell := 1
+	if capacity > cells {
+		perCell = capacity / cells
+	}
+	for cell := range cells {
+		column, row := cell%columns, cell/columns
+		drawMissilePipCell(
+			screen,
+			x+missilePipOffsetX(column),
+			y+float64(row)*missilePipPitchY,
+			missilePipCellRounds(rounds, cell, perCell), perCell,
+		)
+	}
+}
+
+// missilePipCellRounds 返回第 cell 个弹仓格子的剩余弹数：前面的格子先装满，每格至多 perCell 发。
+func missilePipCellRounds(rounds, cell, perCell int) int {
+	return min(max(rounds-cell*perCell, 0), perCell)
+}
+
+// drawMissilePipCell 绘制单个弹仓格：perCell > 1 时按格子内小格逐发填绿，
+// 剩余弹数从左上开始占位，其余深灰表示已发射；perCell 为 1 时整格一弹。
+func drawMissilePipCell(screen *ebiten.Image, x, y float64, remaining, perCell int) {
+	empty := color.RGBA{R: 40, G: 55, B: 60, A: 255}
+	if perCell <= 1 {
+		fill := empty
+		if remaining > 0 {
 			fill = colorx.Green
 		}
-		column, row := pip%columns, pip/columns
+		vector.FillRect(screen, float32(x), float32(y), missilePipW, missilePipH, fill, false)
+		return
+	}
+	vector.FillRect(screen, float32(x), float32(y), missilePipW, missilePipH, empty, false)
+	columns := 1
+	if perCell >= 4 {
+		columns = 2
+	}
+	rows := (perCell + columns - 1) / columns
+	const gap = 1.0
+	subW := (missilePipW - float64(columns-1)*gap) / float64(columns)
+	subH := (missilePipH - float64(rows-1)*gap) / float64(rows)
+	for index := range min(remaining, perCell) {
+		column, row := index%columns, index/columns
 		vector.FillRect(
 			screen,
-			float32(x+missilePipOffsetX(column)),
-			float32(y+float64(row)*missilePipPitchY),
-			missilePipW, missilePipH, fill, false,
+			float32(x+float64(column)*(subW+gap)),
+			float32(y+float64(row)*(subH+gap)),
+			float32(subW), float32(subH), colorx.Green, false,
 		)
 	}
 }

@@ -730,7 +730,8 @@
     name: "US/GB/20/2008",
     type: "shell",
     diameter: 20,
-    damage: 1.8,
+    // 20mm 弹丸，质量小于 30mm 弹。
+    damage: 2.8,
     criticalRate: 0.0001
   },
   {
@@ -903,6 +904,82 @@
     launchSpeedRatio: 0.60,
     accelerationTime: 0.4
   },
+  // 美国海军 RIM-116「滚体导弹」RAM（1992 年服役；Mk 49 21 联装发射装置）
+  // 被动射频 / 红外复合制导的近程防空导弹，专门拦截反舰导弹与漏网飞机。
+  // 本作作为美国号的近防导弹使用，数值与海红旗-10 同档，但弹体更轻、转弯更快。
+  {
+    name: "US/MSL/1992/RIM-116",
+    type: "missile",
+    damage: 120,
+    criticalRate: 0,
+    // 近程防空导弹命中率（不按口径推导）
+    antiAirHitChance: 0.10,
+    // 近炸触发半径（地图格）
+    proximityRadius: 0.3,
+    // 破片杀伤半径（地图格）
+    blastRadius: 0.35,
+    // 滚体导弹末段修正能力强
+    guidance: { mode: "pursuit", turnRate: 360 },
+    launchSpeedRatio: 0.60,
+    accelerationTime: 0.25
+  },
+  // 美国海军 RIM-174「标准-6」舰空导弹（SM-6；2013 年服役，Mk41 垂发）
+  // 主动雷达末制导的远程防空导弹，兼顾末段反舰；本作按区域防空导弹使用。
+  {
+    name: "US/MSL/2013/RIM-174",
+    type: "missile",
+    // 弹体 + 助推段；助推段分离后按前段继续飞行。
+    sections: [0.753, 0.247],
+    damage: 200,
+    criticalRate: 0,
+    // 远程舰空导弹命中率（不按口径推导）
+    antiAirHitChance: 0.09,
+    // 近炸触发半径（地图格）
+    proximityRadius: 0.5,
+    // 破片杀伤半径（地图格）
+    blastRadius: 0.65,
+    // 主动雷达末制导，末段修正能力较强
+    guidance: { mode: "pursuit", turnRate: 300 },
+    launchSpeedRatio: 0.50,
+    accelerationTime: 0.30
+  },
+  // 美国海军 AGM-158C LRASM 远程反舰导弹（2018 年服役；Mk41 垂发）
+  // 低可探测亚音速反舰导弹，助推段分离后展开弹翼，再掠海飞向目标。
+  {
+    name: "US/MSL/2018/AGM-158C",
+    type: "missile",
+    // 弹体 + 助推段；分离后切换到展开弹翼的 deployedSprite。
+    sections: [0.741, 0.259],
+    deployedSprite: "AGM-158C_deployed",
+    damage: 4500,
+    criticalRate: 0.08,
+    // 半穿甲战斗部近失时的小范围爆炸伤害（地图格）
+    blastRadius: 0.55,
+    // 亚音速巡航，末段才做较大修正
+    guidance: { mode: "pursuit", turnRate: 90 },
+    // 舰射型使用 Mk-114 助升火箭：公开资料其约 5 秒燃尽，LRASM-SL 在燃尽前就抛离；
+    // 具体分离时刻未公开，这里按 4.5 秒加速到巡航速度并在这一拍分离助推段，之后展开弹翼。
+    launchSpeedRatio: 0.40,
+    accelerationTime: 4.5
+  },
+  // 美国海军 RIM-162「改进型海麻雀」ESSM 舰空导弹（2004 年服役；Mk41 一坑四弹）
+  // 中近程舰空导弹，四弹共架；本作按 8 格 Mk41 模块装 32 发使用。
+  {
+    name: "US/MSL/2004/RIM-162",
+    type: "missile",
+    damage: 120,
+    criticalRate: 0,
+    // 中近程舰空导弹命中率（不按口径推导）
+    antiAirHitChance: 0.10,
+    // 近炸触发半径（地图格）
+    proximityRadius: 0.4,
+    // 破片杀伤半径（地图格）
+    blastRadius: 0.5,
+    // 高速轻弹体，末段修正能力强
+    guidance: { mode: "pursuit", turnRate: 360 },
+    launchSpeedRatio: 0.55,
+    accelerationTime: 0.25
+  },
   // 美国海军 RUR-5 ASROC 反潜导弹（1961 年；Mk 16 八联装发射箱）
   // 只反潜，不反舰；前段是 324mm 反潜鱼雷，末端入水后按普通鱼雷追踪
   {
@@ -965,6 +1042,45 @@
     // 加速度按全局倍率平方换算，1x/2x 轨迹一致。
     launchSpeedRatio: 0.12,
     accelerationTime: 3.3
+  },
+  // 美国海军 UGM-133A「三叉戟 II」D5 潜射弹道导弹（2030 年架空舰用；现实为俄亥俄级 / 前卫级）
+  // 真实弹长 13.41 m、直径 2.11 m，只能放进专用超大型发射井，不能塞进 Mk41。
+  // 游戏按 7 枚分弹头结算：母弹飞到目标附近释放分弹头，自身不直接结算伤害。
+  // 每枚分弹头伤害比北极星高一档（22000），但单朵核爆半径缩小到 1.2 格。
+  {
+    name: "US/MSL/2030/UGM-133A",
+    type: "missile",
+    damage: 22000,
+    criticalRate: 0,
+    nuclear: true,
+    // 母弹不直接引爆；保留一个较小的值，避免被当成单弹头 3 格核弹。
+    blastRadius: 1.2,
+    // 弹头 + 三级固体助推器（从弹头到弹尾）：第三级、第二级、第一级依次抛离。
+    sections: [0.259, 0.121, 0.075, 0.546],
+    // 弹道导弹末段修正很小，靠分弹头核爆半径覆盖误差。
+    guidance: { mode: "pursuit", turnRate: 40 },
+    launchSpeedRatio: 0.12,
+    accelerationTime: 3.6,
+    // 7 枚分弹头：1 个中心点 + 6 个环向点，7 枚各形成一朵蘑菇云。
+    mirv: {
+      count: 7,
+      warhead: "US/MSL/2030/W76",
+      releaseRadius: 2.5,
+      spread: 3.0
+    }
+  },
+  // 三叉戟 II D5 的 W76 分弹头：深灰色三角锥，独立核爆结算。
+  {
+    name: "US/MSL/2030/W76",
+    type: "missile",
+    // 比北极星单弹头高一档；7 枚分弹头分散落点，不按 7 倍北极星堆总伤害。
+    damage: 22000,
+    criticalRate: 0,
+    nuclear: true,
+    blastRadius: 1.2,
+    // 分弹头由母弹直接生成，不走发射架起飞段；保留合法参数供启动期校验。
+    launchSpeedRatio: 0.8,
+    accelerationTime: 0.2
   },
   // 德国
   // --------- 炮弹 ----------

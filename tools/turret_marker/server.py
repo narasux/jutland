@@ -236,7 +236,7 @@ HTML = r"""<!doctype html>
 <body>
   <header>
     <h1>Jutland posPercent Marker</h1>
-    <div class="subtitle">点击俯视图标记火炮纵向位置；图片会按比例放大到画布最大宽度。</div>
+    <div class="subtitle">点击俯视图标记武器纵向位置与横向比例；图片会按比例放大到画布最大宽度。</div>
     <div id="shipPickerRow" style="margin-top: 8px; display: none;">
       <label>当前舰船：<select id="shipPicker"></select></label>
       <span id="shipPickerHint" class="footnote">切换舰船只换图片，标注按图片分别保存在本机浏览器里。</span>
@@ -266,7 +266,7 @@ HTML = r"""<!doctype html>
     <aside class="side">
       <section class="panel">
         <h2>标记列表</h2>
-        <p class="hint">选择类型后点击图片；同一类型的近距离重复点击会吸附到已有 posPercent。</p>
+        <p class="hint">选择类型后点击图片；同一类型的近距离重复点击会吸附到已有 posPercent。每行同时显示 pos.lateral（0 中线、±0.5 舷边）。</p>
         <ol id="markerList"></ol>
       </section>
 
@@ -348,7 +348,7 @@ HTML = r"""<!doctype html>
   <script>
     const meta = __META__;
     const typeDefs = meta.types;
-    const storageKey = `jutland-turret-marker:${meta.key}`;
+    const storageKey = `jutland-turret-marker:${meta.key}:${meta.bow}:${meta.width}x${meta.height}`;
     const arcRulesVersion = 2;
     const state = {
       markers: [],
@@ -430,6 +430,26 @@ HTML = r"""<!doctype html>
       return (transverse < center) === lowSideIsPort ? "port" : "starboard";
     }
 
+    // lateralFor 把点击位置换算成 pos.lateral：舰体全宽比例，0 中线、±0.5 舷边。
+    // 分母用 Alpha 边界算出的可见舰体全宽，和游戏的 BattleShip.HullBeam 口径一致。
+    function lateralFor(x, y) {
+      const transverse = meta.axis === "y" ? x : y;
+      const spanStart = Number(meta.beamStart ?? 0);
+      const spanEnd = Number(meta.beamEnd ?? (meta.axis === "y" ? meta.width : meta.height));
+      const center = (spanStart + spanEnd) / 2;
+      const half = Math.max(1, (spanEnd - spanStart) / 2);
+      const ratio = Math.abs((transverse - center) / half);
+      const lowSideIsPort = meta.axis === "y" ? meta.bow === "top" : meta.bow === "right";
+      const isPort = (transverse < center) === lowSideIsPort;
+      const lateral = (isPort ? -0.5 : 0.5) * ratio;
+      return Math.abs(lateral) < 0.0005 ? 0 : lateral;
+    }
+
+    function lateralText(x, y) {
+      const lateral = lateralFor(x, y);
+      return `${lateral.toFixed(3)} (${(lateral * 100).toFixed(1)}%)`;
+    }
+
     function projectData() {
       return {
         image: meta.name,
@@ -450,6 +470,8 @@ HTML = r"""<!doctype html>
           x: Number(marker.x.toFixed(2)),
           y: Number(marker.y.toFixed(2)),
           posPercent: Number(fmt(marker.pos)),
+          lateral: Number(lateralFor(marker.x, marker.y).toFixed(3)),
+          lateralPercent: Number((lateralFor(marker.x, marker.y) * 100).toFixed(1)),
           arcs: marker.arcs,
           snapped: marker.snapped
         }))
@@ -644,14 +666,15 @@ HTML = r"""<!doctype html>
         raw,
         pos,
         side,
+        lateral: lateralFor(x, y),
         snapped: Boolean(nearest),
         arcs
       };
       state.markers.push(marker);
       state.selected = marker.id;
       status.textContent = nearest
-        ? `已吸附到已有 ${state.type} 标记，posPercent=${fmt(pos)}${opposite ? "，射界已按对侧镜像" : ""}`
-        : `已添加 ${state.type}，posPercent=${fmt(pos)}`;
+        ? `已吸附到已有 ${state.type} 标记，posPercent=${fmt(pos)}，lateral=${lateralText(x, y)}${opposite ? "，射界已按对侧镜像" : ""}`
+        : `已添加 ${state.type}，posPercent=${fmt(pos)}，lateral=${lateralText(x, y)}`;
       render();
       saveState();
     }
@@ -721,7 +744,7 @@ HTML = r"""<!doctype html>
         node.className = `marker ${marker.type}${marker.id === state.selected ? " selected" : ""}`;
         node.style.left = `${(marker.x / meta.width) * 100}%`;
         node.style.top = `${(marker.y / meta.height) * 100}%`;
-        node.title = `${index + 1}. ${marker.type}: ${fmt(marker.pos)}${marker.snapped ? " (snapped)" : ""}`;
+        node.title = `${index + 1}. ${marker.type}: pos=${fmt(marker.pos)} lateral=${lateralText(marker.x, marker.y)}${marker.snapped ? " (snapped)" : ""}`;
         overlay.appendChild(node);
       });
     }
@@ -734,7 +757,7 @@ HTML = r"""<!doctype html>
         const row = document.createElement("div");
         row.className = "marker-row";
         const label = document.createElement("span");
-        label.textContent = `${index + 1}. ${marker.type} [${marker.side ?? sideFor(marker.x, marker.y)}]: ${fmt(marker.pos)}${marker.snapped ? " *" : ""}`;
+        label.textContent = `${index + 1}. ${marker.type} [${marker.side ?? sideFor(marker.x, marker.y)}]: pos=${fmt(marker.pos)} lateral=${lateralText(marker.x, marker.y)}${marker.snapped ? " *" : ""}`;
         label.style.cursor = "pointer";
         label.addEventListener("click", () => selectMarker(marker.id));
         const remove = document.createElement("button");
@@ -1036,6 +1059,9 @@ TYPE_LABELS = {
     "torpedo": "鱼雷",
     "rocket": "火箭炮",
     "missile": "导弹",
+    "vls": "通用垂发",
+    "trident": "三叉戟垂发",
+    "ram": "海拉姆 RAM",
     "custom": "自定义",
 }
 
@@ -1142,6 +1168,10 @@ def load_meta(image: Image.Image, name: str, bow: str) -> dict:
         edge_warnings.append("舰艉或首个端点贴边")
     if end >= axis_length - 2:
         edge_warnings.append("舰艏或末端端点贴边")
+    # 横向范围：axis=y 时取图片左右边界，axis=x 时取上下边界；
+    # 页面用它在标注时实时换算 pos.lateral（舰体全宽比例，0 中线、±0.5 舷边）。
+    beam_start = left if axis == "y" else top
+    beam_end = right if axis == "y" else bottom
     return {
         "name": name,
         "width": image.width,
@@ -1149,6 +1179,8 @@ def load_meta(image: Image.Image, name: str, bow: str) -> dict:
         "axis": axis,
         "start": start,
         "end": end,
+        "beamStart": beam_start,
+        "beamEnd": beam_end,
         "bow": bow,
         "edgeWarning": "；".join(edge_warnings),
     }

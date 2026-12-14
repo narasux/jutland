@@ -204,6 +204,8 @@ other = " лазером"
 other = " ракетой"
 [BattleReportWeaponMissile]
 other = " зенитной ракетой"
+[BattleReportWeaponMIRVWarhead]
+other = " {{.Warhead}} ракеты {{.Missile}}"
 [BattleReportWeaponDepthCharge]
 other = " глубинной бомбой"
 [BattleReportWeaponRam]

@@ -204,6 +204,8 @@ other = "レーザー"
 other = "ロケット弾"
 [BattleReportWeaponMissile]
 other = "ミサイル"
+[BattleReportWeaponMIRVWarhead]
+other = "{{.Missile}} ミサイルの {{.Warhead}}"
 [BattleReportWeaponDepthCharge]
 other = "爆雷"
 [BattleReportWeaponRam]

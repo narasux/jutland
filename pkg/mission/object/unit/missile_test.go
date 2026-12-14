@@ -4,6 +4,8 @@ import (
 	"math"
 	"testing"
 
+	"github.com/stretchr/testify/require"
+
 	"github.com/narasux/jutland/pkg/config"
 	"github.com/narasux/jutland/pkg/mission/faction"
 	"github.com/narasux/jutland/pkg/mission/object"
@@ -424,9 +426,9 @@ func TestMissileLauncherFiniteAmmoStopsAfterLastBatch(t *testing.T) {
 // TestMissileLauncherJettisonsBoosterAtCruiseSpeed 验证分体导弹的助推段恰好在到速那一拍抛离。
 // 场景：弹药模板 launchSpeedRatio=0.5、accelerationTime=0.5、sections=[0.5,0.5]；
 // 发射架巡航速度 0.25 格/拍，向 6 格外的飞机发射，导弹沿直线飞行。
-// 预期：JettisonDistance 等于 BoostDistance≈5.625 格（平均速度 0.1875 × 30 拍）；
+// 预期：JettisonDistances 等于 BoostDistance≈5.625 格（平均速度 0.1875 × 30 拍）；
 // 分离前一拍 Speed < MaxSpeed 且尚未抛离，分离那一拍 Speed 正好升到 0.25 并 BoosterJettisoned；
-// 失败意味着 JettisonDistance 没有取 BoostDistance，或者到速与分离错开，看不到“到速瞬间掉一级”。
+// 失败意味着 JettisonDistances 没有取 BoostDistance，或者到速与分离错开，看不到“到速瞬间掉一级”。
 // 覆盖：MissileLauncher.Fire 的 BoostDistance 分支、Forward 加速与 BoosterJettisoned 距离门槛的同拍判定。
 func TestMissileLauncherJettisonsBoosterAtCruiseSpeed(t *testing.T) {
 	oldSettings := config.G
@@ -487,11 +489,11 @@ func TestMissileLauncherJettisonsBoosterAtCruiseSpeed(t *testing.T) {
 		t.Fatalf("fired %d bullets, want 1", len(bullets))
 	}
 	bt := bullets[0]
-	if want := bt.BoostDistance(); math.Abs(bt.JettisonDistance-want) > 1e-9 {
-		t.Fatalf("jettison distance = %v, want BoostDistance %v", bt.JettisonDistance, want)
+	if want := bt.BoostDistance(); math.Abs(bt.JettisonDistances[0]-want) > 1e-9 {
+		t.Fatalf("jettison distance = %v, want BoostDistance %v", bt.JettisonDistances[0], want)
 	}
-	if math.Abs(bt.JettisonDistance-5.625) > 1e-9 {
-		t.Fatalf("jettison distance = %v, want 5.625", bt.JettisonDistance)
+	if math.Abs(bt.JettisonDistances[0]-5.625) > 1e-9 {
+		t.Fatalf("jettison distance = %v, want 5.625", bt.JettisonDistances[0])
 	}
 
 	ticks := 0
@@ -516,4 +518,52 @@ func TestMissileLauncherJettisonsBoosterAtCruiseSpeed(t *testing.T) {
 	if ticks != 30 {
 		t.Fatalf("separation took %d ticks, want 30", ticks)
 	}
+}
+
+// TestStrategicAntiShipFiresWithoutAllocatedTarget 验证普通反舰目标名额耗尽时，
+// 核/战略反舰发射架仍会回头打主目标，而不是整场闲置。
+// 场景：一艘舰只有一座核反舰发射架，FireTargets 只给 Primary、不给 AntiShipTargets，
+// 模拟 LRASM 等在飞导弹已把同一敌舰的两发目标名额占满。
+// 预期：FireAt 仍返回 1 枚核导弹；失败意味着三叉戟这类战略反舰弹会被普通反舰弹饿死。
+// 覆盖：IsStrategicAntiShip 的 Nuclear 判定与 AntiShip 目标回退到 Primary 的分支。
+func TestStrategicAntiShipFiresWithoutAllocatedTarget(t *testing.T) {
+	oldSettings := config.G
+	config.G = config.NewDefaultGameSettings()
+	t.Cleanup(func() { config.G = oldSettings })
+
+	const bulletName = "test/strategic-anti-ship"
+	oldBullet, hadBullet := objBullet.Map[bulletName]
+	objBullet.Map[bulletName] = &objBullet.Bullet{
+		Type:             objBullet.TypeMissile,
+		Nuclear:          true,
+		LaunchSpeedRatio: 0.5,
+		AccelerationTime: 0.5,
+	}
+	t.Cleanup(func() {
+		if hadBullet {
+			objBullet.Map[bulletName] = oldBullet
+		} else {
+			delete(objBullet.Map, bulletName)
+		}
+	})
+
+	shooter := &BattleShip{
+		Uid: "shooter", CurHP: 100, Length: 128, Width: 12.8,
+		CurPos: objPos.NewR(10, 10), BelongPlayer: faction.HumanAlpha,
+	}
+	target := &BattleShip{
+		Uid: "target", CurHP: 1000, Length: 128, Width: 12.8,
+		CurPos: objPos.NewR(10, 2), BelongPlayer: faction.ComputerAlpha,
+	}
+	shooter.Weapon.Missiles = []*MissileLauncher{{
+		Name: "test-strategic", BulletName: bulletName,
+		BulletCount: 16, ShotInterval: 0, ReloadTime: 0,
+		Range: 100, BulletSpeed: 0.25, AntiShip: true,
+		RightFiringArc: FiringArc{Start: 0, End: 180},
+		LeftFiringArc:  FiringArc{Start: 180, End: 360},
+		SpareAmmo:      16,
+	}}
+
+	bullets := shooter.FireAt(FireTargets{Primary: target})
+	require.Len(t, bullets, 1)
 }

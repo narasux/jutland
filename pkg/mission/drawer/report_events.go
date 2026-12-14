@@ -725,6 +725,12 @@ func battleReportWeaponText(entry state.BattleLogEntry) string {
 		return i18n.Text(i18n.MsgBattleReportWeaponRocket)
 	case string(objBullet.TypeMissile):
 		display := objBullet.DisplayName(entry.Hit.AmmoName)
+		if source := objBullet.DisplayName(entry.Hit.SourceAmmoName); source != "" && display != "" {
+			return i18n.Format(i18n.MsgBattleReportWeaponMIRVWarhead, map[string]any{
+				"Missile": source,
+				"Warhead": display,
+			})
+		}
 		if display != "" {
 			return display + " " + strings.TrimSpace(i18n.Text(i18n.MsgBattleReportWeaponMissile))
 		}

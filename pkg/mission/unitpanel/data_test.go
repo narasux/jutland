@@ -364,6 +364,40 @@ func TestMissileMountsExposeRoleAndRounds(t *testing.T) {
 	}
 }
 
+// TestMissileMountCellCountKeepsLargeMagazine 验证一坑四弹的弹仓容量不会被面板截断到 255，并把物理单元数带到明细行。
+// 场景：ESSM 72 格、每格 4 发共 288 发，当前剩 280 发；旧实现把 capacity/rounds 存成 uint8 并 min(255)，
+// 面板容量会显示成 255，剩弹降到 255 之前格子不动。
+// 预期：mount.capacity=288、rounds=280、cellCount=72、pipCells()=72；失败意味着容量仍被截断或物理单元数丢失。
+// 覆盖：构造 CellCount=72、单型 loadout Count=288、LoadedTotal=280 的发射架，buildWeaponSnapshot 后断言 mount 字段。
+func TestMissileMountCellCountKeepsLargeMagazine(t *testing.T) {
+	if config.G == nil {
+		config.G = config.NewDefaultGameSettings()
+	}
+	ship := &objUnit.BattleShip{
+		Uid: "ship", Name: "america", CurHP: 1,
+		Weapon: objUnit.ShipWeapon{
+			Missiles: []*objUnit.MissileLauncher{
+				{
+					Name: "US/Mk41/72/ESSM", CellCount: 72,
+					Loadout: []objUnit.MissileAmmo{
+						{BulletName: "US/MSL/2004/RIM-162", Count: 288, Loaded: 280, AntiAircraft: true},
+					},
+					LoadedTotal: 280, AntiAircraft: true,
+					ShotInterval: 0.5, ReloadTime: 30,
+				},
+			},
+		},
+	}
+	panel := New()
+	panel.buildWeaponSnapshot(panelTestState(ship), 100)
+
+	group := panel.weaponGroups[0]
+	mount := panel.weaponMounts[group.MountStart]
+	if mount.capacity != 288 || mount.rounds != 280 || mount.cellCount != 72 || mount.pipCells() != 72 {
+		t.Fatalf("ESSM mount = %+v, want capacity 288 rounds 280 cells 72", mount)
+	}
+}
+
 // TestMissileGroupAggregatesAmmoAndMarksEmptyMounts 验证导弹组汇总剩余弹量并把打空的发射架标成不可用。
 // 场景：一艘舰两座舰空导弹：一座弹库剩 4 发、本批已打 1 发（合计 5 发），另一座弹库为 0 且本批已打光。
 // 预期：group.Ammo=5、Ready=1/2；空弹发射架 empty=true、ready=false；失败意味着面板仍按无限弹显示或空弹仍算就绪。

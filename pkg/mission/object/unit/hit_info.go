@@ -12,6 +12,8 @@ type HitInfo struct {
 	WeaponName string
 	// AmmoName 弹药配置名，用于战报显示导弹型号等具体弹药
 	AmmoName string
+	// SourceAmmoName 释放该弹药的母弹配置名（MIRV 分弹头用）；普通弹药为空
+	SourceAmmoName string
 	// Diameter 口径整数（旧字段；精确值优先看 Caliber）
 	Diameter int
 	// Caliber 弹药配置中的精确口径文本，例如 7.62 / 12.7 / 203

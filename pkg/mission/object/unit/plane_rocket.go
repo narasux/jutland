@@ -2,7 +2,6 @@ package unit
 
 import (
 	"log"
-	"math"
 
 	"github.com/mohae/deepcopy"
 
@@ -40,6 +39,8 @@ type PlaneRocketLauncher struct {
 	BlastRadius float64 `json:"blastRadius"`
 	// 相对位置
 	PosPercent float64
+	// 挂点横向比例（0 中线，0.5 右舷边缘，-0.5 左舷边缘）
+	PosLateral float64
 	// 左射界
 	LeftFiringArc FiringArc
 	// 右射界
@@ -79,13 +80,14 @@ func (r *PlaneRocketLauncher) Reloaded() bool {
 	return ticksReady(r.LatestFireTick, r.ShotInterval)
 }
 
-// InShotRange 是否在射程 / 射界内。
-func (r *PlaneRocketLauncher) InShotRange(planeCurRotation float64, curPos, targetPos objPos.MapPos) bool {
-	if curPos.Distance(targetPos) > r.Range {
+// InShotRange 是否在射程 / 射界内。射程按挂点量，射界按机体中心量。
+func (r *PlaneRocketLauncher) InShotRange(
+	planeCurRotation float64, planePos, mountPos, targetPos objPos.MapPos,
+) bool {
+	if mountPos.Distance(targetPos) > r.Range {
 		return false
 	}
-	rotation := math.Mod(curPos.Angle(targetPos)-planeCurRotation+360, 360)
-	return r.LeftFiringArc.Contains(rotation) || r.RightFiringArc.Contains(rotation)
+	return inFiringArc(planeCurRotation, planePos, targetPos, r.LeftFiringArc, r.RightFiringArc)
 }
 
 // Fire 发射下一枚飞机火箭弹；目标类型由飞机当前目标规则决定。
@@ -97,9 +99,12 @@ func (r *PlaneRocketLauncher) Fire(shooter Attacker, enemy Hurtable) (bullets []
 
 	sState, eState := shooter.MovementState(), enemy.MovementState()
 	curPos := sState.CurPos.Copy()
-	rocketOffset := r.PosPercent * shooter.GeometricSize().Length / constants.MapBlockSize / 2
-	curPos.AddRx(math.Sin(sState.CurRotation*math.Pi/180) * rocketOffset)
-	curPos.SubRy(math.Cos(sState.CurRotation*math.Pi/180) * rocketOffset)
+	mountX, mountY := weaponMountOffset(
+		sState.CurRotation, shooter.GeometricSize().Length, shooterHullBeam(shooter),
+		r.PosPercent, r.PosLateral,
+	)
+	curPos.AddRx(mountX)
+	curPos.AddRy(mountY)
 
 	bulletSpeed := r.BulletSpeed * config.G.SpeedMultiplier
 	_, targetRx, targetRY := geometry.CalcWeaponFireAngle(
@@ -107,7 +112,7 @@ func (r *PlaneRocketLauncher) Fire(shooter Attacker, enemy Hurtable) (bullets []
 		eState.CurPos.RX, eState.CurPos.RY, eState.CurSpeed, eState.CurRotation,
 	)
 	targetPos := objPos.NewR(targetRx, targetRY)
-	if !r.InShotRange(sState.CurRotation, curPos, targetPos) {
+	if !r.InShotRange(sState.CurRotation, sState.CurPos, curPos, targetPos) {
 		return nil
 	}
 
@@ -146,7 +151,7 @@ var PlaneRocketLauncherMap = map[string]*PlaneRocketLauncher{}
 // NewPlaneRocketLauncher 基于模板创建带飞机挂点位置与射界的火箭发射器实例。
 func NewPlaneRocketLauncher(
 	name string,
-	posPercent float64,
+	pos WeaponMountPos,
 	leftFireArc, rightFireArc FiringArc,
 ) *PlaneRocketLauncher {
 	launcher, ok := PlaneRocketLauncherMap[name]
@@ -154,7 +159,7 @@ func NewPlaneRocketLauncher(
 		log.Fatalf("plane rocket launcher %s no found", name)
 	}
 	r := deepcopy.Copy(*launcher).(PlaneRocketLauncher)
-	r.PosPercent = posPercent
+	r.PosPercent, r.PosLateral = pos.Percent, pos.Lateral
 	r.LeftFiringArc = leftFireArc
 	r.RightFiringArc = rightFireArc
 	return &r

@@ -240,7 +240,7 @@ func TestDepthChargeRackCanFireAhead(t *testing.T) {
 		Submarine: objUnit.SubmarineState{DiveState: objUnit.DiveStateSubmerged},
 	}
 	launcher := objUnit.NewRocketLauncher(
-		"UK/DC/5/MkVII", -0.86,
+		"UK/DC/5/MkVII", objUnit.WeaponMountPos{Percent: -0.86},
 		objUnit.FiringArc{Start: 0, End: 180},
 		objUnit.FiringArc{Start: 180, End: 360},
 	)

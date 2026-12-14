@@ -1,6 +1,12 @@
 package unit
 
-import "github.com/narasux/jutland/pkg/mission/object"
+import (
+	"math"
+
+	"github.com/narasux/jutland/pkg/common/constants"
+	"github.com/narasux/jutland/pkg/mission/object"
+	objPos "github.com/narasux/jutland/pkg/mission/object/position"
+)
 
 // FiringArc 火炮射界
 type FiringArc struct {
@@ -37,13 +43,23 @@ const (
 	WeaponTypeMissile WeaponType = "missile"
 )
 
+// WeaponMountPos 武器挂点：纵向百分比 + 横向比例。
+// Percent 与 posPercent 同口径（1.0 = 舰艏，-1.0 = 舰艉）。
+// Lateral 是舰体全宽比例：0 = 中线，0.5 = 右舷边缘，-0.5 = 左舷边缘；不再使用米。
+type WeaponMountPos struct {
+	Percent float64 `json:"percent"`
+	Lateral float64 `json:"lateral"`
+}
+
 // WeaponMetadata 武器元数据
 type WeaponMetadata struct {
 	Name string `json:"name"`
 	// 相对位置
-	// 0.35 -> 从中心往舰首 35% 舰体长度
-	// -0.3 -> 从中心往舰尾 30% 舰体长度
+	// 0.35 -> 从中心往舰首 0.35 × 半舰长
+	// -0.3 -> 从中心往舰尾 0.3 × 半舰长
 	PosPercent float64 `json:"posPercent"`
+	// Pos 显式挂点，存在时完全覆盖 PosPercent；用于把武器从甲板中线移到舷侧。
+	Pos *WeaponMountPos `json:"pos"`
 	// 左射界
 	LeftFiringArc [2]float64 `json:"leftFiringArc"`
 	// 右射界
@@ -53,6 +69,46 @@ type WeaponMetadata struct {
 	FastReloadRounds *int `json:"fastReloadRounds"`
 	// Ammo 总备弹数（仅导弹发射装置使用，含管内待发弹）；必填，且必须是弹仓容量的正整数倍。
 	Ammo *int `json:"ammo"`
+}
+
+// MountPos 返回实际生效的武器挂点：显式 pos 优先，否则回退到旧的 posPercent 中线挂点。
+func (m WeaponMetadata) MountPos() WeaponMountPos {
+	if m.Pos != nil {
+		return *m.Pos
+	}
+	return WeaponMountPos{Percent: m.PosPercent}
+}
+
+// weaponMountOffset 把挂点参数换算成相对舰体中心的世界坐标偏移（地图格）。
+// 纵向按半舰长百分比；横向按舰体全宽比例（0.5 = 舷侧边缘），随舰体航向一起旋转。
+func weaponMountOffset(
+	curRotation, shipLength, shipBeam, posPercent, lateral float64,
+) (dx, dy float64) {
+	forward := posPercent * shipLength / constants.MapBlockSize / 2
+	lateralCells := lateral * shipBeam / constants.MapBlockSize
+	radians := curRotation * math.Pi / 180
+	sinVal, cosVal := math.Sin(radians), math.Cos(radians)
+	return sinVal*forward + cosVal*lateralCells,
+		-cosVal*forward + sinVal*lateralCells
+}
+
+// inFiringArc 判断目标相对舰体航向的方位是否落在左右射界内。
+// 方位必须用舰体中心计算：舷侧挂点若用自己的位置算，正前方目标会偏向另一舷，
+// 本来对准的目标会被 [0, 150] 这类窄射界拒之门外。
+func inFiringArc(
+	shipCurRotation float64, shipPos, targetPos objPos.MapPos, left, right FiringArc,
+) bool {
+	rotation := math.Mod(shipPos.Angle(targetPos)-shipCurRotation+360, 360)
+	return left.Contains(rotation) || right.Contains(rotation)
+}
+
+// shooterHullBeam 返回攻击者用于横向挂点的舰体/机体总宽。
+// 舰船优先用 hitHulls 覆盖的全宽，飞机直接用自身 width。
+func shooterHullBeam(shooter Attacker) float64 {
+	if ship, ok := shooter.(*BattleShip); ok {
+		return ship.HullBeam()
+	}
+	return shooter.GeometricSize().Width
 }
 
 // ShipWeapon 战舰武器系统

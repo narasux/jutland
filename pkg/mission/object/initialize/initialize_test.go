@@ -350,7 +350,7 @@ func TestFiveInchMk12FiresAirburstShell(t *testing.T) {
 	t.Cleanup(func() { config.G = oldSettings })
 
 	gun := objUnit.NewGun(
-		"US/127/38/MK12", 0,
+		"US/127/38/MK12", objUnit.WeaponMountPos{},
 		objUnit.FiringArc{Start: 0, End: 360}, objUnit.FiringArc{Start: 0, End: 360},
 	)
 	ship := &objUnit.BattleShip{
@@ -389,7 +389,7 @@ func TestASROCFiresAtSubmergedSubmarine(t *testing.T) {
 	t.Cleanup(func() { config.G = oldSettings })
 
 	launcher := objUnit.NewMissileLauncher(
-		"US/Mk16/8/ASROC", 0,
+		"US/Mk16/8/ASROC", objUnit.WeaponMountPos{},
 		objUnit.FiringArc{Start: 0, End: 360}, objUnit.FiringArc{Start: 0, End: 360},
 		24,
 	)

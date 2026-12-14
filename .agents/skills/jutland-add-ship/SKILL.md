@@ -12,6 +12,7 @@ description: Add or update a Jutland ship from user-confirmed transparent source
 - 保持 `name`、PNG 文件名和所有配置引用一致；优先复用现有舰船、武器、飞机和发射器模式，不为一次性需求扩展数据模型。默认只做构建验证，改 Go 行为时才跑相关测试。
 - 导弹挂载的备弹 `ammo` 必须显式填写，且必须是发射架联装数（`bulletCount`）的整数倍；不允许省略、负数或无限备弹。鱼雷快慢装填与日本 61cm 管数据见「5 → 鱼雷与导弹挂载规则」。
 - 所有导弹必须在 `configs/bullets.json5` 配置起飞速度段：`launchSpeedRatio` 在 (0,1)、`accelerationTime` > 0，哪怕加速时间极短也不能省略；分体导弹的助推段固定在同一时刻（到速）抛离，不存在 `jettisonAt` 兼容字段。
+- 图鉴 `configs/references*.json5` 只写现实参数，不写游戏内射程、伤害、射速等平衡值；这类对照记录在 `references/ciws-balance.md`、`references/trident-mirv.md` 等 skill 参考笔记里。
 - 用户（开发者）在标记页导出的 JSON 是挂点与射界的唯一权威数据：`posPercent`、`side`、`type`、数量、左右射界角度全部按原值写入配置，不得自行补齐、归一化、夹紧或按目测/历史资料改写。导出结果缺项、`expected` 与 `actual` 不符，或看起来与资料矛盾时，先停下来向用户确认，不要猜。
 - 自己的推断（俯视图目测、历史资料、同型舰布局、预期数量）与用户标注有明显出入时，**必须把差异摆出来让用户确认**：列出字段、用户标注值、你的推测值和依据。确认前以用户标注为准，不得静默改成自己的推测，也不得两边折中。
 

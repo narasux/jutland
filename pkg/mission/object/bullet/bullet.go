@@ -82,6 +82,20 @@ const (
 	dangerTanRef = 0.70
 )
 
+// MIRVConfig 核导弹分弹头释放配置。
+// 母弹飞到制导点 ReleaseRadius 内（或越过制导点）时释放 Count 枚 Warhead 弹药，
+// 弹头落点在制导点周围按 Spread 半径不均匀散开。
+type MIRVConfig struct {
+	// 分弹头数量
+	Count int `json:"count"`
+	// 分弹头弹药名（必须是 bullets.json5 中带核战斗部的 missile）
+	Warhead string `json:"warhead"`
+	// 释放半径（地图格）：母弹离制导点小于该距离时释放
+	ReleaseRadius float64 `json:"releaseRadius"`
+	// 散布半径（地图格）：分弹头落点围绕制导点分布
+	Spread float64 `json:"spread"`
+}
+
 // 火炮 / 鱼雷弹药
 type Bullet struct {
 	// 弹药名称
@@ -166,8 +180,16 @@ type Bullet struct {
 	// 制导参数（来自弹药模板，nil 表示无制导）
 	Guidance *Guidance `json:"guidance"`
 	// Sections 弹体分段（弹头→弹尾的长度比例，和应为 1）；例如 [0.5, 0.5]
-	// 表示前段续航弹体、后段助推器。为空表示整弹飞行、不做分离；目前只支持两段。
+	// 表示前段续航弹体、后段助推器；支持 2~4 段（弹头 + 1~3 级助推器）。
 	Sections []float64 `json:"sections"`
+	// DeployedSprite 全部分离后切换的贴图名（如 LRASM 展开弹翼）；空表示继续用原贴图裁切。
+	DeployedSprite string `json:"deployedSprite"`
+	// MIRV 分弹头配置；nil 表示单弹头。母弹释放后自身不再结算伤害。
+	MIRV *MIRVConfig `json:"mirv"`
+	// MIRVSource 是释放该分弹头的母弹配置名；普通弹药为空，用于战报标注来源导弹。
+	MIRVSource string `json:"-"`
+	// mirvReleased 分弹头是否已经释放，保证只释放一次
+	mirvReleased bool
 	// TerminalTorpedo 反潜导弹飞到目标附近入水后变成的鱼雷弹药名（如 ASROC -> 324mm 反潜鱼雷）。
 	// 为空表示全程按导弹飞行；非空时整弹（或抛掉助推段后的前段）飞到目标附近才切换成
 	// 该鱼雷的类型、口径与贴图。
@@ -192,10 +214,10 @@ type Bullet struct {
 	missileTrailFlame bool
 	// traveled 已飞行距离（地图格）；只有分体导弹累计，用于判定助推段抛离
 	traveled float64
-	// JettisonDistance 助推段抛离距离（地图格），发射时由起飞加速段算出；0 表示不分离
-	JettisonDistance float64 `json:"-"`
-	// boosterSpawned 助推段是否已经生成到战场，保证只抛一次
-	boosterSpawned bool
+	// JettisonDistances 各级助推段抛离距离（地图格，从尾级到头级）；空表示不分离
+	JettisonDistances []float64 `json:"-"`
+	// jettisonedStages 已抛离的助推级数
+	jettisonedStages int
 	// terminalTorpedoEntered 末端鱼雷是否已经入水，保证转换与水花只发生一次
 	terminalTorpedoEntered bool
 }
@@ -338,7 +360,7 @@ func (b *Bullet) Forward() {
 	b.CurPos = nextPos
 
 	// 分体导弹按实际飞行距离判定助推段抛离，不受速度倍率影响
-	if len(b.Sections) == 2 {
+	if len(b.Sections) >= 2 {
 		b.traveled += b.Speed
 	}
 
@@ -357,23 +379,98 @@ func (b *Bullet) BoostDistance() float64 {
 	return (b.Speed + b.MaxSpeed) / 2 * ticks
 }
 
-// BoosterJettisoned 尾部助推段是否已经抛离。
-// 抛离距离在发射时写入，正好是起飞加速段结束、导弹刚到巡航速度的位置。
-func (b *Bullet) BoosterJettisoned() bool {
-	return len(b.Sections) == 2 && b.JettisonDistance > 0 &&
-		b.traveled >= b.JettisonDistance
+// separatedStages 返回按飞行距离已经到点的助推级数。
+// 它只看距离，不依赖管理端是否已经生成助推段，绘制与入水判定才能和飞行同步。
+func (b *Bullet) separatedStages() int {
+	count := 0
+	for _, distance := range b.JettisonDistances {
+		if b.traveled < distance {
+			break
+		}
+		count++
+	}
+	return count
 }
 
-// MissileBodyRatio 返回当前应绘制的弹体占整张贴图的比例；未分段或尚未抛离时为 1。
+// BoosterJettisoned 所有助推级是否都已到分离距离。
+// 对两段弹而言就是尾部助推段已分离；对三级导弹则要等第三级也分离。
+func (b *Bullet) BoosterJettisoned() bool {
+	return len(b.Sections) >= 2 && b.separatedStages() >= len(b.Sections)-1
+}
+
+// JettisonedStages 返回已经抛离的助推级数。
+func (b *Bullet) JettisonedStages() int {
+	return b.jettisonedStages
+}
+
+// AssignJettisonDistances 按起飞加速段和剩余航程分配各级抛离距离。
+// 第一级在到速时抛离；后续级沿航程均匀铺开，最后一级留在 MIRV 释放半径之前。
+// FireDistance 为 0（手写测试弹）时退化为第一级距离，不额外铺开。
+func (b *Bullet) AssignJettisonDistances() {
+	stages := len(b.Sections) - 1
+	b.JettisonDistances = b.JettisonDistances[:0]
+	if stages <= 0 {
+		return
+	}
+	first := b.BoostDistance()
+	if stages == 1 || b.FireDistance <= 0 {
+		b.JettisonDistances = append(b.JettisonDistances, first)
+		return
+	}
+	end := b.FireDistance - 1
+	if b.MIRV != nil {
+		release := b.MIRV.ReleaseRadius
+		if release <= 0 {
+			release = 1.5
+		}
+		end = b.FireDistance - release - 1
+	}
+	if end < 1 {
+		end = 1
+	}
+	// 目标很近时，起飞加速段可能已经越过释放点；压到航程前段，保证三级都能在释放前分离。
+	if first <= 0 || first > end*0.4 {
+		first = end * 0.4
+	}
+	if first < 0.1 {
+		first = 0.1
+	}
+	b.JettisonDistances = append(b.JettisonDistances, first)
+	for i := 1; i < stages; i++ {
+		frac := float64(i) / float64(stages-1)
+		b.JettisonDistances = append(b.JettisonDistances, first+(end-first)*frac)
+	}
+}
+
+// MissileBodyRatio 返回当前弹体占整张贴图的比例；未分段或尚未抛离时为 1。
+// 每抛一级，就从弹尾裁掉一段；剩余弹体 = 弹头 + 尚未抛离的级。
 func (b *Bullet) MissileBodyRatio() float64 {
-	if !b.BoosterJettisoned() {
+	if b.DeployedSprite != "" && b.BoosterJettisoned() {
 		return 1
 	}
-	return b.Sections[0]
+	separated := b.separatedStages()
+	if len(b.Sections) < 2 || separated <= 0 {
+		return 1
+	}
+	remaining := len(b.Sections) - separated
+	if remaining < 1 {
+		remaining = 1
+	}
+	ratio := 0.0
+	for i := 0; i < remaining; i++ {
+		ratio += b.Sections[i]
+	}
+	if ratio <= 0 {
+		return 1
+	}
+	return ratio
 }
 
 // MissileBodyImg 返回当前应绘制的导弹贴图；尾部助推段抛离后裁掉弹尾，只保留前段。
 func (b *Bullet) MissileBodyImg() *ebiten.Image {
+	if b.DeployedSprite != "" && b.BoosterJettisoned() {
+		return bulletImg.GetMissile(b.DeployedSprite)
+	}
 	img := GetImgOf(b)
 	ratio := b.MissileBodyRatio()
 	if ratio >= 1 {
@@ -411,7 +508,7 @@ func (b *Bullet) terminalTorpedoEntryAim() objPos.MapPos {
 func (b *Bullet) SplashdownTerminalTorpedo() bool {
 	if b.terminalTorpedoEntered || b.TerminalTorpedo == "" ||
 		b.Type != TypeMissile || !b.AntiSubmarine ||
-		(len(b.Sections) == 2 && !b.BoosterJettisoned()) ||
+		(len(b.Sections) >= 2 && !b.BoosterJettisoned()) ||
 		!b.CurPos.Near(b.terminalTorpedoEntryAim(), terminalTorpedoEntryRadiusCells) {
 		return false
 	}
@@ -441,6 +538,124 @@ func (b *Bullet) SplashdownTerminalTorpedo() bool {
 	b.Fuel = 0
 	b.Sections = nil
 	return true
+}
+
+// MIRVSpent 返回母弹是否已经释放分弹头。释放后的母弹不再参与命中、伤害和特效。
+func (b *Bullet) MIRVSpent() bool {
+	return b.mirvReleased
+}
+
+// TakeReleasedWarheads 在母弹进入释放半径 / 越过制导点 / 寿命耗尽时生成分弹头。
+// 返回的弹头已经具备独立的落点与飞行参数；同一发母弹只会释放一次。
+func (b *Bullet) TakeReleasedWarheads() []*Bullet {
+	if b.MIRV == nil || b.mirvReleased || b.Type != TypeMissile {
+		return nil
+	}
+	aim := b.GuidePos
+	if aim.RX == 0 && aim.RY == 0 {
+		aim = b.TargetPos
+	}
+	releaseRadius := b.MIRV.ReleaseRadius
+	if releaseRadius <= 0 {
+		releaseRadius = 1.5
+	}
+	distance := b.CurPos.Distance(aim)
+	radians := b.Rotation * math.Pi / 180
+	// 与核导弹引爆口径一致：目标方向点积 <= 0 表示已经越过制导点。
+	along := math.Sin(radians)*(aim.RX-b.CurPos.RX) - math.Cos(radians)*(aim.RY-b.CurPos.RY)
+	if b.Life > 0 && distance > releaseRadius && along > 0 {
+		return nil
+	}
+	b.mirvReleased = true
+	if b.MIRV.Warhead == "" {
+		return nil
+	}
+	tpl, ok := Map[b.MIRV.Warhead]
+	if !ok || tpl == nil || tpl.Type != TypeMissile || !tpl.Nuclear {
+		return nil
+	}
+
+	count := max(1, b.MIRV.Count)
+	spread := b.MIRV.Spread
+	if spread <= 0 {
+		spread = 2.5
+	}
+	points := mirvAimPoints(aim, count, spread, b.CurPos.RX, b.CurPos.RY, b.ForwardAge)
+	warheads := make([]*Bullet, 0, count)
+	speed := max(b.Speed, 0.35)
+	for i := 0; i < count; i++ {
+		w := *tpl
+		w.CurPos = b.CurPos.Copy()
+		w.TargetPos = points[i]
+		w.GuidePos = points[i]
+		w.Rotation = w.CurPos.Angle(points[i])
+		w.Speed = speed
+		w.MaxSpeed = speed
+		w.Life = int(math.Ceil(w.CurPos.Distance(points[i])/speed)) + 5
+		w.TargetObjType = object.TypeShip
+		w.HitKind = ""
+		w.HitObjType = object.TypeNone
+		w.RealDamage = 0
+		w.TargetUID = b.TargetUID
+		w.Shooter = b.Shooter
+		w.ShooterName = b.ShooterName
+		w.ShooterType = b.ShooterType
+		w.ShooterObjType = b.ShooterObjType
+		w.WeaponName = b.WeaponName
+		w.BelongPlayer = b.BelongPlayer
+		w.TargetShipUid = ""
+		w.TargetPlaneUid = ""
+		w.TargetTorpedo = nil
+		w.MIRVSource = b.Name
+		w.FireDistance = b.FireDistance
+		w.FireRangeRatio = b.FireRangeRatio
+		w.MIRV = nil
+		w.Sections = nil
+		w.Guidance = nil
+		w.TerminalTorpedo = ""
+		w.Fuel = 0
+		w.accel = 0
+		w.Plunge = 1
+		w.ArmorPlunge = 1
+		w.ForwardAge = 0
+		w.traveled = 0
+		w.trailCarry = 0
+		w.JettisonDistances = nil
+		w.jettisonedStages = 0
+		w.terminalTorpedoEntered = false
+		w.mirvReleased = false
+		warheads = append(warheads, &w)
+	}
+	return warheads
+}
+
+// mirvAimPoints 生成分弹头落点：1 个中心点 + count-1 个环向点，每枚弹头独立落点。
+// 中心点保证目标本体一定吃到伤害，环向点按角度 / 半径确定性抖动，避免均匀圆环。
+func mirvAimPoints(
+	aim objPos.MapPos, count int, spread, seedX, seedY float64, age int,
+) []objPos.MapPos {
+	unique := max(1, count)
+	ringUnique := max(1, unique-1)
+	seed := uint32(math.Abs(seedX*97 + seedY*53 + float64(age)*11))
+	points := make([]objPos.MapPos, 0, count)
+	for i := 0; i < count; i++ {
+		slot := i % unique
+		if slot == 0 {
+			// 中心点由一枚弹头命中，保证目标本体一定吃到伤害。
+			points = append(points, objPos.NewR(aim.RX, aim.RY))
+			continue
+		}
+		ringIndex := slot - 1
+		angleJitter := float64(int((seed>>uint(slot*3))&7)-3) * 0.04
+		radiusJitter := float64((seed>>uint(slot*5+2))&15) / 15
+		angle := 2*math.Pi*float64(ringIndex)/float64(ringUnique) + angleJitter
+		radius := spread * (0.55 + 0.45*radiusJitter)
+		points = append(points, objPos.NewR(
+			aim.RX+math.Cos(angle)*radius,
+			aim.RY+math.Sin(angle)*radius,
+		))
+	}
+	return points
 }
 
 const (

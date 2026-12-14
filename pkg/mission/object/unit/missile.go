@@ -6,7 +6,6 @@ import (
 
 	"github.com/mohae/deepcopy"
 
-	"github.com/narasux/jutland/pkg/common/constants"
 	"github.com/narasux/jutland/pkg/config"
 	"github.com/narasux/jutland/pkg/mission/object"
 	objBullet "github.com/narasux/jutland/pkg/mission/object/bullet"
@@ -47,6 +46,9 @@ type MissileLauncher struct {
 	BulletName string `json:"bulletName"`
 	// 单型发射架的待发弹数（多联装/弹仓容量）；配置 loadout 时忽略
 	BulletCount int `json:"bulletCount"`
+	// 物理发射单元数（如 Mk41 72 格）；0 或省略表示一弹一格。
+	// 仅单型发射架支持多弹共坑（如 ESSM 一坑四弹），弹仓容量必须是它的整数倍。
+	CellCount int `json:"cellCount"`
 	// 多型混装弹药列表；非空时按列表逐型计弹，弹仓容量为各型 count 之和。
 	// 列表顺序同时是同一拍的目标优先级：排在前面的弹种先打对应目标。
 	Loadout []MissileAmmo `json:"loadout"`
@@ -71,8 +73,14 @@ type MissileLauncher struct {
 	PointDefense bool `json:"pointDefense"`
 	// 造价
 	FundsCost int64 `json:"fundsCost"`
+	// Unloaded 只保留发射架容量、尚未装弹：不能发射，也不计入战力与射程。
+	Unloaded bool `json:"unloaded"`
+	// DisplayName 未装弹/容量型发射架在单位面板的显示名；空则回退到弹种名。
+	DisplayName string `json:"displayName"`
 	// 相对位置
 	PosPercent float64
+	// 挂点横向比例（0 中线，0.5 右舷边缘，-0.5 左舷边缘）
+	PosLateral float64
 	// 左射界 (180, 360]
 	LeftFiringArc FiringArc
 	// 右射界 (0, 180]
@@ -288,11 +296,17 @@ func (m *MissileLauncher) magazineSize() int {
 
 // MagazineSize 返回弹仓容量，供初始化阶段校验备弹是否为整架装填的整数倍。
 func (m *MissileLauncher) MagazineSize() int {
+	if m.Unloaded {
+		return max(m.BulletCount, 0)
+	}
 	return m.magazineSize()
 }
 
 // AmmoLeft 返回本发射架剩余导弹总数（含管内待发和正在装填的一批）。
 func (m *MissileLauncher) AmmoLeft() int {
+	if m.Unloaded {
+		return 0
+	}
 	if len(m.Loadout) > 0 {
 		total := 0
 		for i := range m.Loadout {
@@ -333,6 +347,9 @@ func (m *MissileLauncher) startReload() bool {
 
 // Reloaded 是否可以发射下一发：弹仓还有待发弹、装填完成、且满足弹仓内发射间隔。
 func (m *MissileLauncher) Reloaded() bool {
+	if m.Unloaded {
+		return false
+	}
 	if !ticksReady(m.ReloadStartTick, m.ReloadTime) {
 		return false
 	}
@@ -347,6 +364,9 @@ func (m *MissileLauncher) Reloaded() bool {
 
 // PrimaryBulletName 返回装填量最大的一型弹药名；单型发射架直接返回 bulletName。
 func (m *MissileLauncher) PrimaryBulletName() string {
+	if m.Unloaded {
+		return ""
+	}
 	if len(m.Loadout) == 0 {
 		return m.BulletName
 	}
@@ -404,6 +424,17 @@ func (m *MissileLauncher) hasLoadedAmmo(match func(ammo *MissileAmmo) bool) bool
 		}
 	}
 	return false
+}
+
+// IsStrategicAntiShip 是否为核/战略反舰导弹。
+// 这类发射架在普通反舰弹把同一目标的名额占满后，仍应能对主目标发射，
+// 否则三叉戟会一直等不到目标，整场只用 LRASM。
+func (m *MissileLauncher) IsStrategicAntiShip() bool {
+	if m.Unloaded || !m.AntiShip {
+		return false
+	}
+	tpl, ok := objBullet.Map[m.PrimaryBulletName()]
+	return ok && tpl != nil && tpl.Nuclear
 }
 
 // HasLoadedAntiShip 返回弹仓内是否还有待发的反舰弹。
@@ -472,7 +503,7 @@ func angleGap(a, b float64) float64 {
 
 // Fire 发射一枚导弹；目标可以是飞机或舰船，离架后由弹体追踪目标。
 func (m *MissileLauncher) Fire(shooter Attacker, enemy Hurtable) []*objBullet.Bullet {
-	if m.Disable || !m.Reloaded() {
+	if m.Unloaded || m.Disable || !m.Reloaded() {
 		return nil
 	}
 	if len(m.Loadout) > 0 {
@@ -511,7 +542,7 @@ func (m *MissileLauncher) Fire(shooter Attacker, enemy Hurtable) []*objBullet.Bu
 // 与 Fire 的区别是允许反潜弹打非潜艇目标；只由 FireAt 在反舰弹全部打完、
 // 无潜艇接触且反潜弹仍高于保留线时调用。
 func (m *MissileLauncher) FireAntiShipFallback(shooter Attacker, enemy Hurtable) []*objBullet.Bullet {
-	if m.Disable || !m.Reloaded() {
+	if m.Unloaded || m.Disable || !m.Reloaded() {
 		return nil
 	}
 	target, ok := enemy.(*BattleShip)
@@ -585,9 +616,12 @@ func (m *MissileLauncher) launch(
 	sState, eState := shooter.MovementState(), enemy.MovementState()
 
 	curPos := sState.CurPos.Copy()
-	mountOffset := m.PosPercent * shooter.GeometricSize().Length / constants.MapBlockSize / 2
-	curPos.AddRx(math.Sin(sState.CurRotation*math.Pi/180) * mountOffset)
-	curPos.SubRy(math.Cos(sState.CurRotation*math.Pi/180) * mountOffset)
+	mountX, mountY := weaponMountOffset(
+		sState.CurRotation, shooter.GeometricSize().Length, shooterHullBeam(shooter),
+		m.PosPercent, m.PosLateral,
+	)
+	curPos.AddRx(mountX)
+	curPos.AddRy(mountY)
 
 	bulletSpeed := missileSpeed * config.G.SpeedMultiplier
 
@@ -648,10 +682,10 @@ func (m *MissileLauncher) launch(
 	if missileRange > 0 {
 		bt.FireRangeRatio = bt.FireDistance / missileRange
 	}
-	// 分体导弹在起飞加速段结束、刚到巡航速度时抛离助推段；
-	// 目标很近时可能还没到速就已命中，这时助推器会留在弹体上一起撞上去。
-	if len(bt.Sections) == 2 {
-		bt.JettisonDistance = bt.BoostDistance()
+	// 分体导弹按起飞加速段与剩余航程分配各级抛离距离；
+	// 第一级到速即抛，后续级依次铺开，最后一级留在 MIRV 释放半径之前。
+	if len(bt.Sections) >= 2 {
+		bt.AssignJettisonDistances()
 	}
 	if bt.IsGuided() {
 		switch enemy.ObjType() {
@@ -671,16 +705,21 @@ var MissileLauncherMap = map[string]*MissileLauncher{}
 // NewMissileLauncher 基于模板创建带舰体位置与射界的导弹发射装置实例。
 // ammo 是该发射架的总备弹（含初始装入的一批），必须是弹仓容量的正整数倍。
 func NewMissileLauncher(
-	name string, posPercent float64, leftFireArc, rightFireArc FiringArc, ammo int,
+	name string, pos WeaponMountPos, leftFireArc, rightFireArc FiringArc, ammo int,
 ) *MissileLauncher {
 	launcher, ok := MissileLauncherMap[name]
 	if !ok {
 		log.Fatalf("missile launcher %s no found", name)
 	}
 	m := deepcopy.Copy(*launcher).(MissileLauncher)
-	m.PosPercent = posPercent
+	m.PosPercent, m.PosLateral = pos.Percent, pos.Lateral
 	m.LeftFiringArc = leftFireArc
 	m.RightFiringArc = rightFireArc
+	if m.Unloaded {
+		m.LoadedTotal = 0
+		m.SpareAmmo = 0
+		return &m
+	}
 	if len(m.Loadout) > 0 {
 		size := m.cells()
 		if ammo <= 0 || ammo < size {

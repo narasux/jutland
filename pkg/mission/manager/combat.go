@@ -44,6 +44,14 @@ type missileShipCandidate struct {
 // 砸向同一目标，溢出伤害超过目标总血量两倍，后续目标反而无人处理。
 const antiShipMissileTargetCap = 2
 
+// antiShipMissileLastTargetCap 场上只剩一个高血量水面目标时的在飞上限。
+// 两发上限是为了防止多目标时全弹砸一艘；最后清场没有别的目标可分配，
+// 仍卡两发会让高血量目标被少量 LRASM 反复磨很久，所以放宽到四发。
+const antiShipMissileLastTargetCap = 4
+
+// antiShipMissileLastTargetHP 触发“最后高血量目标”放宽的血量阈值。
+const antiShipMissileLastTargetHP = 20000
+
 // antiSubmarineWeaponTargetCap 同一艘潜艇同时最多被几发在飞反潜武器（导弹/鱼雷）盯上。
 // 反潜导弹单发伤害远高于二战潜艇血量，且发射架在命中前会按 shotInterval 继续补射；
 // 不封顶时一艘 055 会在第一发命中前把 4~5 发反潜弹 全部砸向同一艘潜艇。
@@ -491,7 +499,12 @@ func (m *MissionManager) shipFireTargets(ship *objUnit.BattleShip) objUnit.FireT
 				return m.antiShipCandidates[i].ship.Uid < m.antiShipCandidates[j].ship.Uid
 			})
 			m.antiShipTargets = m.antiShipTargets[:0]
-			for round := 1; round <= antiShipMissileTargetCap; round++ {
+			targetCap := antiShipMissileTargetCap
+			if len(m.antiShipCandidates) == 1 &&
+				m.antiShipCandidates[0].ship.CurHP > antiShipMissileLastTargetHP {
+				targetCap = antiShipMissileLastTargetCap
+			}
+			for round := 1; round <= targetCap; round++ {
 				for _, candidate := range m.antiShipCandidates {
 					if len(m.antiShipTargets) >= ready {
 						break
@@ -1289,19 +1302,33 @@ func (m *MissionManager) resolveNuclearDamage(bt *objBullet.Bullet) {
 
 // 更新弹药状态
 func (m *MissionManager) updateShotBullets() {
+	releasedWarheads := []*objBullet.Bullet{}
 	for i := 0; i < len(m.state.Arena.ForwardingBullets); i++ {
 		bt := m.state.Arena.ForwardingBullets[i]
 		m.guideBullet(bt)
 		bt.Forward()
-		// 分体导弹飞到抛离点后，把尾部助推段作为独立物体加入战场
-		if booster := bt.TakeJettisonedBooster(); booster != nil {
+		// 分体导弹飞到抛离点后，把当前尾级作为独立物体加入战场；
+		// 三级导弹可能在同一拍或连续几拍抛出多个助推段。
+		for {
+			booster := bt.TakeJettisonedBooster()
+			if booster == nil {
+				break
+			}
 			m.state.Arena.Boosters = append(m.state.Arena.Boosters, booster)
+		}
+		// 三叉戟母弹飞到目标附近后释放 7 枚分弹头；母弹随后退出结算。
+		if warheads := bt.TakeReleasedWarheads(); len(warheads) > 0 {
+			releasedWarheads = append(releasedWarheads, warheads...)
 		}
 		// 反潜导弹飞到目标附近后入水（整弹，或抛掉助推段后的前段），
 		// 按普通反潜鱼雷继续追踪目标。
 		if bt.SplashdownTerminalTorpedo() {
 			m.spawnTorpedoEntrySplash(bt)
 		}
+	}
+	// 分弹头在母弹之后加入本拍列表：不额外推进一拍，下一拍开始飞向各自落点。
+	if len(releasedWarheads) > 0 {
+		m.state.Arena.ForwardingBullets = append(m.state.Arena.ForwardingBullets, releasedWarheads...)
 	}
 	m.rebuildCombatBuckets()
 
@@ -1331,7 +1358,7 @@ func (m *MissionManager) updateShotBullets() {
 					}
 				}
 
-				reach := targetHitRadius(ship.Length, ship.Width) + bt.Speed
+				reach := ship.HitHullRadius() + bt.Speed
 				if beyondHitReach(bt.CurPos.RX, bt.CurPos.RY, ship.CurPos.RX, ship.CurPos.RY, reach) {
 					return false
 				}
@@ -1342,13 +1369,11 @@ func (m *MissionManager) updateShotBullets() {
 				if math.Abs(along) > bt.DangerSpace() {
 					return false
 				}
-				if !geometry.IsSegmentIntersectRotatedRectangle(
+				// 多体舰逐命中矩形做线段相交：三体舰的侧体与中间区域由整宽矩形覆盖，
+				// 覆盖范围之外不会误判为命中。
+				if !ship.HitHullIntersectsSegment(
 					prevRX, prevRY,
 					bt.CurPos.RX, bt.CurPos.RY,
-					ship.CurPos.RX, ship.CurPos.RY,
-					ship.Length/constants.MapBlockSize,
-					ship.Width/constants.MapBlockSize,
-					ship.CurRotation,
 				) {
 					return false
 				}
@@ -1529,6 +1554,15 @@ func (m *MissionManager) updateShotBullets() {
 
 	arrivedBullets, forwardingBullets := []*objBullet.Bullet{}, []*objBullet.Bullet{}
 	for _, bt := range m.state.Arena.ForwardingBullets {
+		// 分弹头已释放的母弹：不参与命中、伤害和特效，本拍直接从列表消失。
+		if bt.MIRVSpent() {
+			continue
+		}
+		// 尚未释放的 MIRV 母弹只负责飞到释放点，不按普通导弹直击。
+		if bt.MIRV != nil {
+			forwardingBullets = append(forwardingBullets, bt)
+			continue
+		}
 		// 已被其他弹药摧毁的目标（如被机炮拦下的鱼雷）直接进入到达列表，
 		// 不能继续推进，也不能重复结算。
 		if bt.HitObjType != object.TypeNone {
@@ -1778,13 +1812,8 @@ func (m *MissionManager) insideAnyHull(pos objPos.MapPos, ignoreUID string) bool
 		if ship.Uid == ignoreUID {
 			return false
 		}
-		if geometry.IsPointInRotatedRectangle(
-			pos.RX, pos.RY,
-			ship.CurPos.RX, ship.CurPos.RY,
-			ship.Length/constants.MapBlockSize,
-			ship.Width/constants.MapBlockSize,
-			ship.CurRotation,
-		) {
+		// 多体舰按各船体矩形判断，落点落在船体之间的空隙不算入舰。
+		if ship.HitHullContainsPoint(pos.RX, pos.RY) {
 			inside = true
 			return true
 		}
