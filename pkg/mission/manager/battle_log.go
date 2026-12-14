@@ -45,12 +45,13 @@ func markBulletShooter(bullets []*objBullet.Bullet, name, unitType string) {
 // bulletHitInfo 把弹药信息转成战报需要的武器与伤害结构。
 func bulletHitInfo(bt *objBullet.Bullet) objUnit.HitInfo {
 	info := objUnit.HitInfo{
-		WeaponType: string(bt.Type),
-		WeaponName: bt.WeaponName,
-		AmmoName:   bt.Name,
-		Diameter:   bt.Diameter,
-		Caliber:    bulletCaliber(bt.Name),
-		Critical:   bt.CriticalType,
+		WeaponType:     string(bt.Type),
+		WeaponName:     bt.WeaponName,
+		AmmoName:       bt.Name,
+		SourceAmmoName: bt.MIRVSource,
+		Diameter:       bt.Diameter,
+		Caliber:        bulletCaliber(bt.Name),
+		Critical:       bt.CriticalType,
 	}
 	if bt.Type == objBullet.TypeBomb {
 		info.Weight = bulletBombWeight(bt.Name)

@@ -1,6 +1,7 @@
 package initialize
 
 import (
+	"fmt"
 	"io"
 	"log"
 	"math"
@@ -69,6 +70,26 @@ func validateMissionShipPlacement() {
 	}
 }
 
+// shipHitHullError 校验多体舰命中框：宽度不能为负，前后缘必须形成正跨度。
+// front/back 同时省略（0/0）表示整舰默认矩形，合法。
+func shipHitHullError(s objUnit.BattleShip) error {
+	for i, hull := range s.HitHulls {
+		if hull.Width < 0 {
+			return fmt.Errorf("ship %q hitHulls[%d].width must be >= 0", s.Name, i)
+		}
+		if hull.Front == 0 && hull.Back == 0 {
+			continue
+		}
+		if hull.Front <= hull.Back {
+			return fmt.Errorf(
+				"ship %q hitHulls[%d] front %.3f must be > back %.3f",
+				s.Name, i, hull.Front, hull.Back,
+			)
+		}
+	}
+	return nil
+}
+
 func initBulletMap() {
 	file, err := os.Open(filepath.Join(config.ConfigBaseDir, "bullets.json5"))
 	if err != nil {
@@ -86,13 +107,15 @@ func initBulletMap() {
 	for _, b := range bullets {
 		validateBulletGuidance(b)
 		validateMissileSprite(b)
+		validateMissileDeployedSprite(b)
 		validateMissileSections(b)
 		validateMissileAcceleration(b)
 		objBullet.Map[b.Name] = &b
 	}
-	// 末端鱼雷引用可能指向文件里靠后定义的弹药，全部装入 Map 后再校验。
+	// 末端鱼雷 / MIRV 分弹头引用可能指向文件里靠后定义的弹药，全部装入 Map 后再校验。
 	for _, b := range bullets {
 		validateTerminalTorpedo(b)
+		validateMissileMIRV(b)
 	}
 	log.Println("bullets data loaded from json5 file")
 }
@@ -122,8 +145,26 @@ func validateBulletGuidance(b objBullet.Bullet) {
 	}
 }
 
-// validateMissileSections 启动期校验导弹分体配置：只支持“前段续航弹体 + 后段助推器”
-// 两段，比例必须为正且相加为 1；助推段在导弹到速时抛离。
+// validateMissileDeployedSprite 启动期校验分体导弹的展开贴图：
+// 只有抛掉助推段后才切换，所以必须配置 sections，且贴图文件必须存在。
+func validateMissileDeployedSprite(b objBullet.Bullet) {
+	if b.DeployedSprite == "" {
+		return
+	}
+	if b.Type != objBullet.TypeMissile {
+		log.Fatalf("bullet %q has deployedSprite but type is %q", b.Name, b.Type)
+	}
+	if len(b.Sections) < 2 {
+		log.Fatalf("bullet %q has deployedSprite but no sections", b.Name)
+	}
+	if bulletImg.GetMissile(b.DeployedSprite) == bulletImg.NotFount {
+		log.Fatalf("missile %q missing deployed sprite bullets/missiles/%s.png",
+			b.Name, path.Base(b.DeployedSprite))
+	}
+}
+
+// validateMissileSections 启动期校验导弹分体配置：支持“弹头 + 一至三级助推器”，
+// 即 2~4 段；比例必须为正且相加为 1，分离顺序从弹尾到弹头。
 // 配错会在飞行中裁出空贴图或永远不分离，必须在启动阶段直接报错。
 func validateMissileSections(b objBullet.Bullet) {
 	if len(b.Sections) == 0 {
@@ -132,8 +173,8 @@ func validateMissileSections(b objBullet.Bullet) {
 	if b.Type != objBullet.TypeMissile {
 		log.Fatalf("bullet %q has sections but type is %q", b.Name, b.Type)
 	}
-	if len(b.Sections) != 2 {
-		log.Fatalf("bullet %q sections must have exactly 2 parts, got %d", b.Name, len(b.Sections))
+	if len(b.Sections) < 2 || len(b.Sections) > 4 {
+		log.Fatalf("bullet %q sections must have 2 to 4 parts, got %d", b.Name, len(b.Sections))
 	}
 	sum := 0.0
 	for _, ratio := range b.Sections {
@@ -171,6 +212,33 @@ func validateTerminalTorpedo(b objBullet.Bullet) {
 			"terminal torpedo %q missing sprite bullets/torpedoes/%d.png",
 			b.TerminalTorpedo, tpl.Diameter,
 		)
+	}
+}
+
+// validateMissileMIRV 启动期校验分弹头：数量、释放半径、散布必须合法，
+// 且分弹头必须是已装入、带核战斗部的导弹，避免母弹释放出一堆普通弹或空引用。
+func validateMissileMIRV(b objBullet.Bullet) {
+	if b.MIRV == nil {
+		return
+	}
+	if b.Type != objBullet.TypeMissile {
+		log.Fatalf("bullet %q has mirv but type is %q", b.Name, b.Type)
+	}
+	if b.MIRV.Count <= 0 {
+		log.Fatalf("bullet %q mirv.count must be positive", b.Name)
+	}
+	if b.MIRV.ReleaseRadius <= 0 {
+		log.Fatalf("bullet %q mirv.releaseRadius must be positive", b.Name)
+	}
+	if b.MIRV.Spread < 0 {
+		log.Fatalf("bullet %q mirv.spread must be >= 0", b.Name)
+	}
+	warhead, ok := objBullet.Map[b.MIRV.Warhead]
+	if !ok || warhead == nil {
+		log.Fatalf("bullet %q mirv.warhead %q not found", b.Name, b.MIRV.Warhead)
+	}
+	if warhead.Type != objBullet.TypeMissile || !warhead.Nuclear {
+		log.Fatalf("bullet %q mirv.warhead %q must be a nuclear missile", b.Name, b.MIRV.Warhead)
 	}
 }
 
@@ -336,6 +404,17 @@ func initMissileLauncherMap() {
 			lc.Range /= 2
 			lc.BulletSpeed /= 4000
 		}
+		if lc.CellCount > 0 {
+			if len(lc.Loadout) > 1 {
+				log.Fatalf("missile launcher %s cellCount only supports single-type launchers", lc.Name)
+			}
+			if size := lc.MagazineSize(); lc.CellCount > size || size%lc.CellCount != 0 {
+				log.Fatalf(
+					"missile launcher %s cellCount %d must divide magazine size %d",
+					lc.Name, lc.CellCount, size,
+				)
+			}
+		}
 		objUnit.MissileLauncherMap[lc.Name] = &lc
 	}
 	log.Println("missile launchers data loaded from json5 file")
@@ -435,7 +514,7 @@ func initPlaneMap() {
 		// 机关炮
 		for _, gunMD := range p.Weapon.GunsMD {
 			p.Weapon.Guns = append(p.Weapon.Guns, objUnit.NewGun(
-				gunMD.Name, gunMD.PosPercent,
+				gunMD.Name, gunMD.MountPos(),
 				objUnit.FiringArc{Start: gunMD.LeftFiringArc[0], End: gunMD.LeftFiringArc[1]},
 				objUnit.FiringArc{Start: gunMD.RightFiringArc[0], End: gunMD.RightFiringArc[1]},
 			))
@@ -459,7 +538,7 @@ func initPlaneMap() {
 		// 火箭弹
 		for _, rocketMD := range p.Weapon.RocketsMD {
 			p.Weapon.Rockets = append(p.Weapon.Rockets, objUnit.NewPlaneRocketLauncher(
-				rocketMD.Name, rocketMD.PosPercent,
+				rocketMD.Name, rocketMD.MountPos(),
 				objUnit.FiringArc{Start: rocketMD.LeftFiringArc[0], End: rocketMD.LeftFiringArc[1]},
 				objUnit.FiringArc{Start: rocketMD.RightFiringArc[0], End: rocketMD.RightFiringArc[1]},
 			))
@@ -529,6 +608,10 @@ func initShipMap() {
 		if s.Ram.Damage < 0 {
 			log.Fatalf("ship %q ram.damage must be >= 0", s.Name)
 		}
+		// 命中框配错会让多体舰出现打不中的空洞，必须在启动阶段直接报错。
+		if err := shipHitHullError(s); err != nil {
+			log.Fatal(err)
+		}
 		if !s.Ram.Enabled() {
 			if profile, ok := objUnit.DefaultRamProfile(
 				s.Type, s.TotalHP, s.HorizontalDamageReduction, s.VerticalDamageReduction,
@@ -540,7 +623,7 @@ func initShipMap() {
 		// 主炮
 		for _, gunMD := range s.Weapon.MainGunsMD {
 			s.Weapon.MainGuns = append(s.Weapon.MainGuns, objUnit.NewGun(
-				gunMD.Name, gunMD.PosPercent,
+				gunMD.Name, gunMD.MountPos(),
 				objUnit.FiringArc{Start: gunMD.LeftFiringArc[0], End: gunMD.LeftFiringArc[1]},
 				objUnit.FiringArc{Start: gunMD.RightFiringArc[0], End: gunMD.RightFiringArc[1]},
 			))
@@ -549,7 +632,7 @@ func initShipMap() {
 		// 副炮
 		for _, gunMD := range s.Weapon.SecondaryGunsMD {
 			s.Weapon.SecondaryGuns = append(s.Weapon.SecondaryGuns, objUnit.NewGun(
-				gunMD.Name, gunMD.PosPercent,
+				gunMD.Name, gunMD.MountPos(),
 				objUnit.FiringArc{Start: gunMD.LeftFiringArc[0], End: gunMD.LeftFiringArc[1]},
 				objUnit.FiringArc{Start: gunMD.RightFiringArc[0], End: gunMD.RightFiringArc[1]},
 			))
@@ -558,7 +641,7 @@ func initShipMap() {
 		// 防空炮
 		for _, gunMD := range s.Weapon.AntiAircraftGunsMD {
 			s.Weapon.AntiAircraftGuns = append(s.Weapon.AntiAircraftGuns, objUnit.NewGun(
-				gunMD.Name, gunMD.PosPercent,
+				gunMD.Name, gunMD.MountPos(),
 				objUnit.FiringArc{Start: gunMD.LeftFiringArc[0], End: gunMD.LeftFiringArc[1]},
 				objUnit.FiringArc{Start: gunMD.RightFiringArc[0], End: gunMD.RightFiringArc[1]},
 			))
@@ -571,7 +654,7 @@ func initShipMap() {
 		// 火箭炮
 		for _, rocketMD := range s.Weapon.RocketsMD {
 			s.Weapon.Rockets = append(s.Weapon.Rockets, objUnit.NewRocketLauncher(
-				rocketMD.Name, rocketMD.PosPercent,
+				rocketMD.Name, rocketMD.MountPos(),
 				objUnit.FiringArc{Start: rocketMD.LeftFiringArc[0], End: rocketMD.LeftFiringArc[1]},
 				objUnit.FiringArc{Start: rocketMD.RightFiringArc[0], End: rocketMD.RightFiringArc[1]},
 			))
@@ -579,22 +662,28 @@ func initShipMap() {
 		s.Weapon.HasRocket = len(s.Weapon.Rockets) > 0
 		// 导弹发射装置
 		for _, missileMD := range s.Weapon.MissilesMD {
-			if missileMD.Ammo == nil {
-				log.Fatalf("ship %q missile %s ammo is required", s.Name, missileMD.Name)
-			}
-			ammo := *missileMD.Ammo
 			launcher, ok := objUnit.MissileLauncherMap[missileMD.Name]
 			if !ok {
 				log.Fatalf("missile launcher %s no found", missileMD.Name)
 			}
-			if size := launcher.MagazineSize(); ammo <= 0 || ammo%size != 0 {
-				log.Fatalf(
-					"ship %q missile %s ammo %d must be a positive multiple of %d",
-					s.Name, missileMD.Name, ammo, size,
-				)
+			ammo := 0
+			if missileMD.Ammo != nil {
+				ammo = *missileMD.Ammo
+			}
+			// 空发射架只提供容量，不要求 ammo；装弹发射架仍必须写对备弹。
+			if !launcher.Unloaded {
+				if missileMD.Ammo == nil {
+					log.Fatalf("ship %q missile %s ammo is required", s.Name, missileMD.Name)
+				}
+				if size := launcher.MagazineSize(); ammo <= 0 || ammo%size != 0 {
+					log.Fatalf(
+						"ship %q missile %s ammo %d must be a positive multiple of %d",
+						s.Name, missileMD.Name, ammo, size,
+					)
+				}
 			}
 			s.Weapon.Missiles = append(s.Weapon.Missiles, objUnit.NewMissileLauncher(
-				missileMD.Name, missileMD.PosPercent,
+				missileMD.Name, missileMD.MountPos(),
 				objUnit.FiringArc{Start: missileMD.LeftFiringArc[0], End: missileMD.LeftFiringArc[1]},
 				objUnit.FiringArc{Start: missileMD.RightFiringArc[0], End: missileMD.RightFiringArc[1]},
 				ammo,
@@ -810,7 +899,7 @@ func newTorpedoLaunchers(mds []objUnit.WeaponMetadata) []*objUnit.TorpedoLaunche
 		for track, idx := range group.launchers {
 			md := mds[idx]
 			out[idx] = objUnit.NewTorpedoLauncher(
-				md.Name, md.PosPercent,
+				md.Name, md.MountPos(),
 				objUnit.FiringArc{Start: md.LeftFiringArc[0], End: md.LeftFiringArc[1]},
 				objUnit.FiringArc{Start: md.RightFiringArc[0], End: md.RightFiringArc[1]},
 				track, len(group.launchers), group.tracks,

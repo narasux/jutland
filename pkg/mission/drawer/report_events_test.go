@@ -9,6 +9,7 @@ import (
 	"github.com/narasux/jutland/pkg/i18n"
 	"github.com/narasux/jutland/pkg/mission/faction"
 	objBullet "github.com/narasux/jutland/pkg/mission/object/bullet"
+	objRef "github.com/narasux/jutland/pkg/mission/object/reference"
 	objUnit "github.com/narasux/jutland/pkg/mission/object/unit"
 	"github.com/narasux/jutland/pkg/mission/state"
 	"github.com/narasux/jutland/pkg/utils/colorx"
@@ -282,6 +283,46 @@ func TestBattleReportDistinguishesDepthChargeVariants(t *testing.T) {
 		}}
 		require.Equal(t, i18n.Text(tc.want), battleReportWeaponText(entry))
 	}
+}
+
+// TestBattleReportWeaponTextMarksMIRVSourceMissile 验证 MIRV 分弹头的战报武器文案带出母弹名。
+// 场景：三叉戟 II D5 释放的 W76 分弹头命中，HitInfo 记 AmmoName=弹头、SourceAmmoName=母弹；
+// 旧文案只按弹头显示名拼成「W76 分弹头 导弹」，看不出它来自哪枚导弹。
+// 预期：battleReportWeaponText 返回「三叉戟 II D5 导弹的 W76 分弹头」；
+// 不带 SourceAmmoName 的普通导弹仍按「型号 导弹」显示。
+// 覆盖：临时注册 W76、三叉戟 II D5 与普通导弹的展示名（用后还原），中文语言下断言带来源与不带来源两条分支。
+func TestBattleReportWeaponTextMarksMIRVSourceMissile(t *testing.T) {
+	previousLanguage := i18n.CurrentLanguage()
+	i18n.SetLanguage(string(i18n.LanguageZhHans))
+	t.Cleanup(func() { i18n.SetLanguage(string(previousLanguage)) })
+
+	const (
+		warhead = "test/US/MSL/2030/W76"
+		missile = "test/US/MSL/2030/UGM-133A"
+		plain   = "test/US/MSL/1959/RIM-8G"
+	)
+	for name, display := range map[string]string{
+		warhead: "W76 分弹头",
+		missile: "三叉戟 II D5",
+		plain:   "黄铜骑士",
+	} {
+		old := objRef.GetReference(name)
+		objRef.SetReference(i18n.LanguageZhHans, name, &objRef.Reference{DisplayName: display})
+		t.Cleanup(func() { objRef.SetReference(i18n.LanguageZhHans, name, old) })
+	}
+
+	mirv := state.BattleLogEntry{Hit: objUnit.HitInfo{
+		WeaponType:     string(objBullet.TypeMissile),
+		AmmoName:       warhead,
+		SourceAmmoName: missile,
+	}}
+	require.Equal(t, "三叉戟 II D5 导弹的 W76 分弹头", battleReportWeaponText(mirv))
+
+	ordinary := state.BattleLogEntry{Hit: objUnit.HitInfo{
+		WeaponType: string(objBullet.TypeMissile),
+		AmmoName:   plain,
+	}}
+	require.Equal(t, "黄铜骑士 导弹", battleReportWeaponText(ordinary))
 }
 
 // TestBattleReportASWRocketShowsASWRocket 验证反潜火箭深弹以 rocket 类型结算后仍显示「反潜火箭」。

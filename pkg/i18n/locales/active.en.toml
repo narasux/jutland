@@ -204,6 +204,8 @@ other = "laser"
 other = "rocket"
 [BattleReportWeaponMissile]
 other = " missile"
+[BattleReportWeaponMIRVWarhead]
+other = "{{.Warhead}} from a {{.Missile}} missile"
 [BattleReportWeaponDepthCharge]
 other = "depth charge"
 [BattleReportWeaponRam]

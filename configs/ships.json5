@@ -3949,105 +3949,131 @@
         back: -0.46
       },
     ],
+    // 三体命中框只用两块矩形：中央舰体按 54 m 舰宽贯穿全长，
+    // 左右侧体与两者之间的区域合并成一块 255 m 宽、前后缘取侧体范围的矩形。
+    hitHulls: [
+      {
+        lateral: 0,
+        width: 54,
+        front: 0.5,
+        back: -0.5
+      },
+      {
+        lateral: 0,
+        width: 255,
+        front: 0.12,
+        back: -0.49
+      }
+    ],
     fundsCost: 665,
     timeCost: 130,
+    // 武器挂点按俯视图舷侧标注：pos.lateral 为舰体全宽比例（0 中线，0.5 右舷边缘，-0.5 左舷边缘），
+    // 分母取 hitHulls 的三体总宽；percent 与旧 posPercent 同口径。不写 pos 的武器仍从甲板中线出膛。
     weapon: {
       mainGuns: [
-        // 左右舷各一门前向 155 mm/62 Mk51
+        // 左右舷各一门 155 mm/62 Mk51，位于舰体后部两舷
         {
           name: "US/155/62/MK51",
-          posPercent: 0.29,
-          rightFiringArc: [0, 150],
-          leftFiringArc: [360, 360]
+          pos: { percent: -0.25, lateral: 0.464 },
+          rightFiringArc: [0, 180],
+          leftFiringArc: [352, 360]
         },
         {
           name: "US/155/62/MK51",
-          posPercent: 0.29,
-          rightFiringArc: [0, 0],
-          leftFiringArc: [210, 360]
+          pos: { percent: -0.25, lateral: -0.464 },
+          rightFiringArc: [0, 8],
+          leftFiringArc: [180, 360]
         }
       ],
       secondaryGuns: [
-        // 舰桥前、右、左、后各一门 76/62 Super Rapid
+        // 舰体中部两舷各一门 76/62 Super Rapid
         {
           name: "US/76/62/SR",
-          posPercent: -0.43,
+          pos: { percent: -0.41, lateral: 0.08 },
+          rightFiringArc: [0, 160],
+          leftFiringArc: [250, 360]
+        },
+        {
+          name: "US/76/62/SR",
+          pos: { percent: -0.41, lateral: -0.079 },
+          rightFiringArc: [0, 110],
+          leftFiringArc: [200, 360]
+        },
+        // 舰体后部两舷各一门 76/62 Super Rapid
+        {
+          name: "US/76/62/SR",
+          pos: { percent: -0.85, lateral: 0.042 },
           rightFiringArc: [0, 180],
-          leftFiringArc: [270, 360]
+          leftFiringArc: [180, 315]
         },
         {
           name: "US/76/62/SR",
-          posPercent: -0.43,
-          rightFiringArc: [0, 90],
-          leftFiringArc: [180, 360]
-        },
-        {
-          name: "US/76/62/SR",
-          posPercent: -0.86,
-          rightFiringArc: [0, 180],
-          leftFiringArc: [180, 270]
-        },
-        {
-          name: "US/76/62/SR",
-          posPercent: -0.86,
-          rightFiringArc: [90, 180],
+          pos: { percent: -0.85, lateral: -0.043 },
+          rightFiringArc: [45, 180],
           leftFiringArc: [180, 360]
         }
       ],
       antiAircraftGuns: [
-        // 密集阵
-        // 主舰体前部左右
+        // 舰体前部两舷各一座密集阵
         {
           name: "US/20/99/MK15B1B",
-          posPercent: 0.64,
-          rightFiringArc: [0, 150],
-          leftFiringArc: [300, 360]
-        },
-        {
-          name: "US/20/99/MK15B1B",
-          posPercent: 0.64,
-          rightFiringArc: [0, 60],
-          leftFiringArc: [210, 360]
-        },
-        // 舰桥前左右
-        {
-          name: "US/20/99/MK15B1B",
-          posPercent: -0.46,
+          pos: { percent: 0.64, lateral: 0.079 },
           rightFiringArc: [0, 160],
+          leftFiringArc: [280, 360]
+        },
+        {
+          name: "US/20/99/MK15B1B",
+          pos: { percent: 0.64, lateral: -0.08 },
+          rightFiringArc: [0, 80],
+          leftFiringArc: [200, 360]
+        },
+        // 舰桥前两舷各一座密集阵
+        {
+          name: "US/20/99/MK15B1B",
+          pos: { percent: -0.46, lateral: 0.044 },
+          rightFiringArc: [0, 135],
           leftFiringArc: [270, 360]
         },
         {
           name: "US/20/99/MK15B1B",
-          posPercent: -0.46,
+          pos: { percent: -0.46, lateral: -0.044 },
           rightFiringArc: [0, 90],
-          leftFiringArc: [200, 360]
+          leftFiringArc: [225, 360]
         },
-        // 桅杆左右 TODO 这里其实是海拉姆，后面支持导弹了再换吧
+        // 舰体后部两舷各一座密集阵
         {
           name: "US/20/99/MK15B1B",
-          posPercent: -0.72,
+          pos: { percent: -0.83, lateral: 0.035 },
           rightFiringArc: [0, 180],
-          leftFiringArc: [180, 270]
+          leftFiringArc: [180, 315]
         },
         {
           name: "US/20/99/MK15B1B",
-          posPercent: -0.62,
-          rightFiringArc: [90, 180],
-          leftFiringArc: [180, 360]
-        },
-        // 舰桥后左右
-        {
-          name: "US/20/99/MK15B1B",
-          posPercent: -0.83,
-          rightFiringArc: [0, 180],
-          leftFiringArc: [180, 270]
-        },
-        {
-          name: "US/20/99/MK15B1B",
-          posPercent: -0.83,
-          rightFiringArc: [90, 180],
+          pos: { percent: -0.83, lateral: -0.035 },
+          rightFiringArc: [45, 180],
           leftFiringArc: [180, 360]
         }
+      ],
+      // 通用垂发 576 坑：舰艏 144 坑全 SM-6；舰艉左/右各 216 坑，
+      // 每舷 3 个 72 坑单元，一个单元只装一种弹：ESSM 288 发、LRASM 72 发、ASROC 72 发。
+      // 三叉戟放在左右舷各一个 16 格战略垂发井里，共 32 枚；两座 Mk 49 RAM 在桅杆两侧。
+      missiles: [
+        // 舰艏 2 区：SM-6 144 发
+        { name: "US/Mk41/72/SM-6", pos: { percent: -0.40, lateral: 0 }, rightFiringArc: [0, 360], leftFiringArc: [0, 360], ammo: 72 },
+        { name: "US/Mk41/72/SM-6", pos: { percent: -0.44, lateral: 0.001 }, rightFiringArc: [0, 360], leftFiringArc: [0, 360], ammo: 72 },
+        // 左舷 3 区：ESSM 72 坑、LRASM 72 坑、ASROC 72 坑
+        { name: "US/Mk41/72/ESSM", pos: { percent: -0.75, lateral: -0.081 }, rightFiringArc: [0, 360], leftFiringArc: [0, 360], ammo: 288 },
+        { name: "US/Mk41/72/LRASM", pos: { percent: -0.79, lateral: -0.081 }, rightFiringArc: [0, 360], leftFiringArc: [0, 360], ammo: 72 },
+        { name: "US/Mk41/72/ASROC", pos: { percent: -0.82, lateral: -0.08 }, rightFiringArc: [0, 360], leftFiringArc: [0, 360], ammo: 72 },
+        // 右舷 3 区：与左舷完全对称
+        { name: "US/Mk41/72/ESSM", pos: { percent: -0.75, lateral: 0.08 }, rightFiringArc: [0, 360], leftFiringArc: [0, 360], ammo: 288 },
+        { name: "US/Mk41/72/LRASM", pos: { percent: -0.79, lateral: 0.081 }, rightFiringArc: [0, 360], leftFiringArc: [0, 360], ammo: 72 },
+        { name: "US/Mk41/72/ASROC", pos: { percent: -0.82, lateral: 0.081 }, rightFiringArc: [0, 360], leftFiringArc: [0, 360], ammo: 72 },
+        { name: "US/Trident/16/UGM-133A", pos: { percent: -0.77, lateral: -0.141 }, rightFiringArc: [0, 360], leftFiringArc: [0, 360], ammo: 16 },
+        { name: "US/Trident/16/UGM-133A", pos: { percent: -0.77, lateral: 0.14 }, rightFiringArc: [0, 360], leftFiringArc: [0, 360], ammo: 16 },
+        // 两座 Mk 49 RAM：桅杆两侧，全向回转
+        { name: "US/RAM/21/RIM-116", pos: { percent: -0.71, lateral: -0.04 }, rightFiringArc: [0, 360], leftFiringArc: [0, 360], ammo: 21 },
+        { name: "US/RAM/21/RIM-116", pos: { percent: -0.71, lateral: 0.042 }, rightFiringArc: [0, 360], leftFiringArc: [0, 360], ammo: 21 }
       ]
     }
   },

@@ -204,6 +204,8 @@ other = "激光"
 other = "火箭弹"
 [BattleReportWeaponMissile]
 other = "导弹"
+[BattleReportWeaponMIRVWarhead]
+other = "{{.Missile}} 导弹的 {{.Warhead}}"
 [BattleReportWeaponDepthCharge]
 other = "深水炸弹"
 [BattleReportWeaponRam]

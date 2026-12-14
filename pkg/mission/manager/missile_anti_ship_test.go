@@ -154,3 +154,27 @@ func TestShipFireTargetsFindsCloseSurfaceFallback(t *testing.T) {
 	targets = m.shipFireTargets(farOnly)
 	require.Nil(t, targets.CloseSurface)
 }
+
+// TestShipFireTargetsAllowsMoreMissilesOnLastHighHpTarget 验证最后一个高血量目标不再卡两发上限。
+// 场景：4 座已装填反舰发射架，场上只剩一艘 30000 HP 的敌舰；旧逻辑只会分配 2 个目标，
+// 剩余两座发射架空等。
+// 预期：AntiShipTargets 共 4 个且都指向该敌舰；失败意味着最后清场仍被两发上限拖成少量 LRASM 反复磨。
+// 覆盖：shipFireTargets 的 antiShipMissileLastTargetCap 放宽分支，与低血量目标仍保持两发上限对照。
+func TestShipFireTargetsAllowsMoreMissilesOnLastHighHpTarget(t *testing.T) {
+	shooter := newAntiShipMissileShip("s1", objPos.NewR(10, 10), 4)
+	enemy := &objUnit.BattleShip{
+		Uid: "e1", CurHP: 30000, CurPos: objPos.NewR(10, 16), BelongPlayer: faction.ComputerAlpha,
+	}
+	m := &MissionManager{state: &state.MissionState{
+		Arena: state.MissionArenaState{
+			Ships: map[string]*objUnit.BattleShip{shooter.Uid: shooter, enemy.Uid: enemy},
+		},
+	}}
+	m.rebuildCombatBuckets()
+
+	targets := m.shipFireTargets(shooter)
+	require.Len(t, targets.AntiShipTargets, 4)
+	for _, target := range targets.AntiShipTargets {
+		require.Equal(t, "e1", target.ID())
+	}
+}

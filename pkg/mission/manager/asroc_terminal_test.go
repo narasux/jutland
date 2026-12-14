@@ -18,11 +18,11 @@ import (
 // TestASROCTerminalTorpedoHitsSubmergedSubmarine 验证 ASROC 在真实配置下飞到目标附近才转成鱼雷并命中下潜潜艇。
 // 场景：ASROC 从 (10,1.5) 向 10 格外的静止下潜潜艇发射，开启 IgnoreFog 保证声呐可见；
 // 使用 bullets.json5 的真实 ASROC 模板（含 terminalTorpedo）与 324mm Mk44 末端鱼雷，
-// 按发射流程写入 JettisonDistance、目标 UID 与追踪点，推进最多 400 拍。
+// 按发射流程写入 JettisonDistances、目标 UID 与追踪点，推进最多 400 拍。
 // 预期：潜艇 CurHP 下降，弹药最终 Type=torpedo（说明不是以导弹身份命中）；
 // 入水水花出现在潜艇前方 1~3 格，而不是助推段分离的半路（旧 bug 约 5 格）；
 // 失败意味着前段没有飞到目标附近就入水，或转换后仍无法命中水下目标。
-// 覆盖：objBullet.New 的真实配置加载、BoostDistance/JettisonDistance、guideBullet 追踪、
+// 覆盖：objBullet.New 的真实配置加载、BoostDistance/JettisonDistances、guideBullet 追踪、
 // SplashdownTerminalTorpedo 的入水半径、spawnTorpedoEntrySplash 的水花位置、
 // resolveDamage 对反潜鱼雷命中下潜潜艇的结算。
 func TestASROCTerminalTorpedoHitsSubmergedSubmarine(t *testing.T) {
@@ -51,7 +51,7 @@ func TestASROCTerminalTorpedoHitsSubmergedSubmarine(t *testing.T) {
 	)
 	bt.TargetShipUid = sub.Uid
 	bt.GuidePos = sub.CurPos
-	bt.JettisonDistance = bt.BoostDistance()
+	bt.JettisonDistances = []float64{bt.BoostDistance()}
 	bt.Fuel = float64(life)
 
 	m := &MissionManager{state: &state.MissionState{

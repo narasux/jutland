@@ -1629,26 +1629,19 @@
     displayName: "USS America",
     type: "Авианосец",
     armaments: [
-      {
-        label: "Главный калибр",
-        value: "2x1 155mm/62 Mk51",
-      },
-      {
-        label: "Универсальные орудия",
-        value: "4x1 76mm/62 SR",
-      },
-      {
-        label: "Зенитные орудия",
-        value: "8x1 20mm/99 Mk15B1B",
-      },
+      { label: "Главный калибр", value: "2x1 155mm/62 Mk51" },
+      { label: "Универсальные орудия", value: "4x1 76mm/62 SR" },
+      { label: "Зенитные орудия", value: "6x1 20mm/99 Mk15B1B" },
+      { label: "Зенитные ракеты", value: "2x21 RIM-116 RAM" },
+      { label: "Носовые УВП", value: "2x72 Mk41 RIM-174 SM-6" },
+      { label: "УВП левого борта", value: "3x72 Mk41 (ESSM 288 / LRASM 72 / ASROC 72)" },
+      { label: "УВП правого борта", value: "3x72 Mk41 (ESSM 288 / LRASM 72 / ASROC 72)" },
+      { label: "Стратегические УВП", value: "2x16 UGM-133A Trident II D5" },
     ],
-    description: "CVX-100 USS America — вымышленный тримаранный суперавианосец bagera3005 с термоядерной силовой установкой, заложен 22 июня 2024 и введён в строй 4 июля 2030. По масштабной линейке 100 м на чертеже длина около 493 м, ширина центрального корпуса около 54 м. Указанные автором 3092 фута и 10 000 т не сходятся со шкалой; водоизмещение оценено примерно в 230 000 т. Авиагруппа пока не задана.",
+    description: "CVX-100 USS America — вымышленный тримаранный суперавианосец bagera3005 с термоядерной силовой установкой, заложен 22 июня 2024 и введён в строй 4 июля 2030. По масштабной линейке 100 м на чертеже длина около 493 м, ширина тримарана около 255 м, ширина центрального корпуса около 54 м. Указанные автором 3092 фута и 10 000 т не сходятся со шкалой; водоизмещение оценено примерно в 230 000 т.",
     author: "bagera3005",
     links: [
-      {
-        name: "DeviantArt - CVX-100 USS America",
-        url: "https://www.deviantart.com/bagera3005/art/CVX-100-USS-America-85696387",
-      },
+      { name: "DeviantArt - CVX-100 USS America", url: "https://www.deviantart.com/bagera3005/art/CVX-100-USS-America-85696387" },
     ],
   },
   {
@@ -12049,6 +12042,62 @@
     ],
   },
   {
+    name: "US/MSL/1992/RIM-116",
+    displayName: "RIM-116 RAM",
+    type: "Оружие",
+    armaments: [],
+    description: "RIM-116 Rolling Airframe Missile (RAM) — американская ракета ближней противовоздушной обороны, принятая на вооружение в 1992 году. Использует 21-ячеечную пусковую установку Mk 49 и пассивное радиочастотное/ИК наведение для перехвата противокорабельных ракет и прорвавшихся самолётов. В игре две установки стоят на USS America.",
+    author: "",
+    links: [
+      {
+        name: "Википедия - RIM-116",
+        url: "https://en.wikipedia.org/wiki/RIM-116_Rolling_Airframe_Missile",
+      },
+    ],
+  },
+  {
+    name: "US/MSL/2013/RIM-174",
+    displayName: "RIM-174 Standard ERAM (SM-6)",
+    type: "Оружие",
+    armaments: [],
+    description: "RIM-174 Standard ERAM (SM-6) — американская зенитная ракета большой дальности, принятая на вооружение в 2013 году. Запускается из УВП Mk41, имеет активную радиолокационную ГСН, дальность около 240 км и возможность поражения надводных целей на конечном участке.",
+    author: "",
+    links: [
+      {
+        name: "Википедия - RIM-174",
+        url: "https://en.wikipedia.org/wiki/RIM-174_Standard_ERAM",
+      },
+    ],
+  },
+  {
+    name: "US/MSL/2004/RIM-162",
+    displayName: "RIM-162 ESSM",
+    type: "Оружие",
+    armaments: [],
+    description: "RIM-162 Evolved SeaSparrow Missile (ESSM) — зенитная ракета средней дальности разработки Raytheon, принята на вооружение в 2004 году. В УВП Mk41 размещается по четыре ракеты в ячейке, дальность около 50 км, скорость около 4 Маха, осколочно-фугасная БЧ массой 39 кг; Block 2 получил активную радиолокационную ГСН.",
+    author: "",
+    links: [
+      {
+        name: "Википедия - RIM-162 ESSM",
+        url: "https://en.wikipedia.org/wiki/RIM-162_ESSM",
+      },
+    ],
+  },
+  {
+    name: "US/MSL/2018/AGM-158C",
+    displayName: "AGM-158C LRASM",
+    type: "Оружие",
+    armaments: [],
+    description: "AGM-158C LRASM — американская противокорабельная ракета большой дальности, разработанная Lockheed Martin на базе JASSM-ER и принятая на вооружение в 2018 году. Имеет малозаметный корпус, пассивную РЧ/ИК ГСН и полубронебойно-фугасную БЧ массой около 450 кг; дальность свыше 560 км, возможен пуск из УВП Mk41.",
+    author: "",
+    links: [
+      {
+        name: "Википедия - AGM-158C LRASM",
+        url: "https://en.wikipedia.org/wiki/AGM-158C_LRASM",
+      },
+    ],
+  },
+  {
     name: "US/MSL/1961/ASROC",
     displayName: "ASROC",
     type: "Оружие",
@@ -12087,6 +12136,34 @@
       {
         name: "Википедия - UGM-27 Polaris",
         url: "https://en.wikipedia.org/wiki/UGM-27_Polaris",
+      },
+    ],
+  },
+  {
+    name: "US/MSL/2030/UGM-133A",
+    displayName: "UGM-133A Trident II D5",
+    type: "Оружие",
+    armaments: [],
+    description: "UGM-133A Trident II D5 — современная американская баллистическая ракета для подводных лодок: длина 13,41 м, диаметр 2,11 м, дальность около 7 360 км; носители — ПЛАРБ типа Ohio и британские Vanguard. В игре ракета стоит в сверхбольших вертикальных ячейках USS America; в реальности на надводных кораблях такая конфигурация не применяется.",
+    author: "",
+    links: [
+      {
+        name: "Википедия - UGM-133A Trident II",
+        url: "https://en.wikipedia.org/wiki/UGM-133A_Trident_II",
+      },
+    ],
+  },
+  {
+    name: "US/MSL/2030/W76",
+    displayName: "Боеголовка W76",
+    type: "Оружие",
+    armaments: [],
+    description: "W76 — разделяющаяся термоядерная боеголовка, разработанная Лос-Аламосской национальной лабораторией; устанавливается в головном блоке Mk4 на ракетах Trident I C4 и Trident II D5. Мощность W76-0/W76-1 около 100 кт, маломощной W76-2 — около 5–7 кт.",
+    author: "",
+    links: [
+      {
+        name: "Википедия - W76",
+        url: "https://en.wikipedia.org/wiki/W76",
       },
     ],
   },

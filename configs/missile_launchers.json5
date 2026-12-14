@@ -195,6 +195,22 @@
     launchRangeRatio: 0.9,
     fundsCost: 12
   },
+  // 美国海军 Mk 49 21 联装 RAM 发射装置（RIM-116 滚体导弹；美国号桅杆两侧各一座）
+  // 21 发弹箱打完后整箱再装填；近防导弹在单位面板排在最后。
+  {
+    name: "US/RAM/21/RIM-116",
+    bulletName: "US/MSL/1992/RIM-116",
+    bulletCount: 21,
+    shotInterval: 0.5,
+    reloadTime: 40,
+    range: 10,
+    bulletSpeed: 858,
+    antiShip: false,
+    antiAircraft: true,
+    pointDefense: true,
+    launchRangeRatio: 0.9,
+    fundsCost: 25
+  },
   // --------- 反舰导弹 ----------
   // 美国海军「北极星」A-1 垂直发射筒（肯塔基 1956 案，左右舷各一座）
   {
@@ -210,6 +226,99 @@
     antiAircraft: false,
     launchRangeRatio: 0.9,
     fundsCost: 60
+  },
+  // --------- 通用垂发 / 战略垂发 ----------
+  // 美国海军 Mk41 72 格通用垂发（8 × 9 模块；仅提供容量，弹种后续填充）
+  // unloaded：只保留发射架容量，不装弹、不参与战力与射程；单位面板显示为 Mk41 VLS。
+  {
+    name: "US/Mk41/72/Empty",
+    displayName: "Mk41 VLS",
+    bulletCount: 72,
+    unloaded: true,
+    // reloadTime 0：空发射架不计入战力评估
+    reloadTime: 0,
+    range: 0,
+    shotInterval: 0,
+    fundsCost: 0
+  },
+  // 美国海军 Mk41 72 格通用垂发装填 ESSM（RIM-162；一坑四弹，共 288 发）
+  {
+    name: "US/Mk41/72/ESSM",
+    // 72 个发射单元，每单元四弹；单位面板按 72 格绘制，格内分 4 发显示
+    cellCount: 72,
+    loadout: [
+      {
+        bulletName: "US/MSL/2004/RIM-162",
+        count: 288,
+        range: 50,
+        bulletSpeed: 1200,
+        antiAircraft: true
+      }
+    ],
+    shotInterval: 0.5,
+    reloadTime: 30,
+    launchRangeRatio: 0.9,
+    fundsCost: 40
+  },
+  // 美国海军 Mk41 72 格通用垂发装填 LRASM（AGM-158C 反舰导弹；一坑一弹，整区同型）
+  {
+    name: "US/Mk41/72/LRASM",
+    bulletName: "US/MSL/2018/AGM-158C",
+    bulletCount: 72,
+    shotInterval: 1,
+    reloadTime: 60,
+    range: 560,
+    bulletSpeed: 270,
+    antiShip: true,
+    antiAircraft: false,
+    launchRangeRatio: 0.9,
+    fundsCost: 85
+  },
+  // 美国海军 Mk41 72 格通用垂发装填 ASROC（RUR-5 反潜导弹；一坑一弹，整区同型）
+  {
+    name: "US/Mk41/72/ASROC",
+    bulletName: "US/MSL/1961/ASROC",
+    bulletCount: 72,
+    shotInterval: 1.0,
+    reloadTime: 60,
+    range: 20,
+    bulletSpeed: 315,
+    antiShip: false,
+    antiAircraft: false,
+    antiSubmarine: true,
+    launchRangeRatio: 0.9,
+    fundsCost: 30
+  },
+  // 美国海军 Mk41 72 格通用垂发装填 SM-6（RIM-174）
+  // 单型装填：72 格全部装 SM-6，打完一整仓后海上再装填。
+  {
+    name: "US/Mk41/72/SM-6",
+    bulletName: "US/MSL/2013/RIM-174",
+    bulletCount: 72,
+    shotInterval: 0.5,
+    reloadTime: 10,
+    range: 240,
+    bulletSpeed: 1200,
+    antiShip: false,
+    antiAircraft: true,
+    launchRangeRatio: 0.9,
+    fundsCost: 90
+  },
+  // 美国海军超大型战略垂发（左右各 16 格，4 × 4；装三叉戟 II D5）
+  // 现实中没有水面舰采用这种配置；按架空设定，每个发射井可容纳 13.4 m 级弹道导弹。
+  {
+    name: "US/Trident/16/UGM-133A",
+    bulletName: "US/MSL/2030/UGM-133A",
+    bulletCount: 16,
+    // 16 枚打完后整井再装填；核导弹不追求高射速
+    shotInterval: 6,
+    reloadTime: 1200,
+    range: 7360,
+    bulletSpeed: 1500,
+    antiShip: true,
+    antiAircraft: false,
+    launchRangeRatio: 0.9,
+    fundsCost: 200
   },
   // --------- 反潜导弹 ----------
   // 美国海军 RAT 双联装反潜导弹发射器（奥克兰的 1x2 RAT）

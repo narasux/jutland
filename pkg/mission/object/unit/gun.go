@@ -49,9 +49,11 @@ type Gun struct {
 	// 对空爆炸伤害半径（地图格）；仅对空编程弹药使用
 	BlastRadius float64 `json:"blastRadius"`
 	// 相对位置
-	// 0.35 -> 从中心往舰首 35% 舰体长度
-	// -0.3 -> 从中心往舰尾 30% 舰体长度
+	// 0.35 -> 从中心往舰首 0.35 × 半舰长
+	// -0.3 -> 从中心往舰尾 0.3 × 半舰长
 	PosPercent float64
+	// 挂点横向比例（0 中线，0.5 右舷边缘，-0.5 左舷边缘）
+	PosLateral float64
 	// 左射界 (180, 360]
 	LeftFiringArc FiringArc
 	// 右射界 (0, 180]
@@ -144,18 +146,14 @@ func burstIntervalTicks(seconds float64) float64 {
 	return seconds * float64(constants.MaxTPS) / mult
 }
 
-// InShotRange 是否在射程 / 射界内
-func (g *Gun) InShotRange(shipCurRotation float64, curPos, targetPos objPos.MapPos) bool {
-	// 不在射程内，不可发射
-	if curPos.Distance(targetPos) > g.Range {
+// InShotRange 是否在射程 / 射界内。射程按挂点量，射界按舰体中心量。
+func (g *Gun) InShotRange(
+	shipCurRotation float64, shipPos, mountPos, targetPos objPos.MapPos,
+) bool {
+	if mountPos.Distance(targetPos) > g.Range {
 		return false
 	}
-	// 不在射界范围内，不可发射
-	rotation := math.Mod(curPos.Angle(targetPos)-shipCurRotation+360, 360)
-	if !g.LeftFiringArc.Contains(rotation) && !g.RightFiringArc.Contains(rotation) {
-		return false
-	}
-	return true
+	return inFiringArc(shipCurRotation, shipPos, targetPos, g.LeftFiringArc, g.RightFiringArc)
 }
 
 // Fire 发射
@@ -168,10 +166,13 @@ func (g *Gun) Fire(shooter Attacker, enemy Hurtable) (bullets []*objBullet.Bulle
 	sState, eState := shooter.MovementState(), enemy.MovementState()
 
 	curPos := sState.CurPos.Copy()
-	// 炮塔距离战舰中心的距离
-	gunOffset := g.PosPercent * shooter.GeometricSize().Length / constants.MapBlockSize / 2
-	curPos.AddRx(math.Sin(sState.CurRotation*math.Pi/180) * gunOffset)
-	curPos.SubRy(math.Cos(sState.CurRotation*math.Pi/180) * gunOffset)
+	// 炮塔挂点：纵向按半舰长百分比，横向按舷侧偏移（右舷为正）。
+	mountX, mountY := weaponMountOffset(
+		sState.CurRotation, shooter.GeometricSize().Length, shooterHullBeam(shooter),
+		g.PosPercent, g.PosLateral,
+	)
+	curPos.AddRx(mountX)
+	curPos.AddRy(mountY)
 
 	// 应用全局速度倍率
 	bulletSpeed := g.BulletSpeed * config.G.SpeedMultiplier
@@ -183,7 +184,7 @@ func (g *Gun) Fire(shooter Attacker, enemy Hurtable) (bullets []*objBullet.Bulle
 	)
 	targetPos := objPos.NewR(targetRx, targetRY)
 
-	if !g.InShotRange(sState.CurRotation, curPos, targetPos) {
+	if !g.InShotRange(sState.CurRotation, sState.CurPos, curPos, targetPos) {
 		return
 	}
 	now := SimTick()
@@ -280,13 +281,13 @@ func (g *Gun) applyAirburst(bt *objBullet.Bullet, target object.Type) {
 var GunMap = map[string]*Gun{}
 
 // NewGun 从模板创建舰船挂载使用的独立火炮实例，并设置安装位置和左右射界。
-func NewGun(name string, posPercent float64, leftFireArc, rightFireArc FiringArc) *Gun {
+func NewGun(name string, pos WeaponMountPos, leftFireArc, rightFireArc FiringArc) *Gun {
 	gun, ok := GunMap[name]
 	if !ok {
 		log.Fatalf("gun %s no found", name)
 	}
 	g := deepcopy.Copy(*gun).(Gun)
-	g.PosPercent = posPercent
+	g.PosPercent, g.PosLateral = pos.Percent, pos.Lateral
 	g.LeftFiringArc = leftFireArc
 	g.RightFiringArc = rightFireArc
 	return &g

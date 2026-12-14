@@ -57,19 +57,19 @@ func TestBoosterLandingWithoutHitEffects(t *testing.T) {
 }
 
 // TestMissileJettisonSpawnsBoosterInBattle 验证实战里分体导弹飞到抛离点会把助推段交给管理端。
-// 场景：JettisonDistance=0.2 格、Speed=0.25 的导弹放进 ForwardingBullets，跑一拍 updateShotBullets。
+// 场景：JettisonDistances=0.2 格、Speed=0.25 的导弹放进 ForwardingBullets，跑一拍 updateShotBullets。
 // 预期：Arena.Boosters 恰好 1 个、速度 0.25、剩余寿命大于 0；继续推进到寿命耗尽后
 // Boosters 清空并生成 1 个水花；失败意味着 Forward→TakeJettisonedBooster→updateBoosters
 // 这条接线断了，实战里助推段永远不会出现或永远不落水。
 // 覆盖：updateShotBullets 的生成分支、updateBoosters 的整段生命周期。
 func TestMissileJettisonSpawnsBoosterInBattle(t *testing.T) {
 	bt := &objBullet.Bullet{
-		Name:             "test/booster",
-		Type:             objBullet.TypeMissile,
-		Sections:         []float64{0.5, 0.5},
-		JettisonDistance: 0.2,
-		Speed:            0.25,
-		Life:             10,
+		Name:              "test/booster",
+		Type:              objBullet.TypeMissile,
+		Sections:          []float64{0.5, 0.5},
+		JettisonDistances: []float64{0.2},
+		Speed:             0.25,
+		Life:              10,
 	}
 	m := newBulletFallManager(bt)
 	m.state.UI.GameOpts.DisplayHitEffects = true
@@ -92,7 +92,7 @@ func TestMissileJettisonSpawnsBoosterInBattle(t *testing.T) {
 
 // TestASROCTerminalTorpedoEntrySpawnsSplash 验证管理端在反潜导弹飞到目标附近后把前段转成鱼雷并入水。
 // 场景：注册一个 324mm 反潜鱼雷模板，构造一枚已到抛离点、且已进入目标 2 格内的 ASROC 导弹：TypeMissile、
-// AntiSubmarine、Sections [0.662,0.338]、JettisonDistance=0.2、Speed=0.25、制导跟踪点 (5,1.5)、
+// AntiSubmarine、Sections [0.662,0.338]、JettisonDistances=0.2、Speed=0.25、制导跟踪点 (5,1.5)、
 // TerminalTorpedo=模板名，放在海面 (3.5,1.5)，开启命中特效，跑一拍 updateShotBullets。
 // 预期：Arena.Boosters 恰好 1 个；导弹 Type 变成 torpedo、Diameter=324、Sections=nil、Fuel=0；
 // Explosions 恰好 1 个 KindSplash，位置等于前进 0.25 格后的入水点 (3.75,1.5)；再跑一拍不会重复生成水花。
@@ -115,21 +115,21 @@ func TestASROCTerminalTorpedoEntrySpawnsSplash(t *testing.T) {
 	})
 
 	bt := &objBullet.Bullet{
-		Name:             "test/asroc",
-		Type:             objBullet.TypeMissile,
-		AntiSubmarine:    true,
-		Sections:         []float64{0.662, 0.338},
-		JettisonDistance: 0.2,
-		Speed:            0.25,
-		MaxSpeed:         0.25,
-		Fuel:             100,
-		Life:             100,
-		TerminalTorpedo:  terminalName,
-		CurPos:           objPos.NewR(3.5, 1.5),
-		TargetPos:        objPos.NewR(6, 1.5),
-		GuidePos:         objPos.NewR(5, 1.5),
-		TargetObjType:    object.TypeShip,
-		Rotation:         90,
+		Name:              "test/asroc",
+		Type:              objBullet.TypeMissile,
+		AntiSubmarine:     true,
+		Sections:          []float64{0.662, 0.338},
+		JettisonDistances: []float64{0.2},
+		Speed:             0.25,
+		MaxSpeed:          0.25,
+		Fuel:              100,
+		Life:              100,
+		TerminalTorpedo:   terminalName,
+		CurPos:            objPos.NewR(3.5, 1.5),
+		TargetPos:         objPos.NewR(6, 1.5),
+		GuidePos:          objPos.NewR(5, 1.5),
+		TargetObjType:     object.TypeShip,
+		Rotation:          90,
 	}
 	m := newBulletFallManager(bt)
 	m.state.UI.GameOpts.DisplayHitEffects = true

@@ -204,6 +204,8 @@ other = "雷射"
 other = "火箭彈"
 [BattleReportWeaponMissile]
 other = "飛彈"
+[BattleReportWeaponMIRVWarhead]
+other = "{{.Missile}} 飛彈的 {{.Warhead}}"
 [BattleReportWeaponDepthCharge]
 other = "深水炸彈"
 [BattleReportWeaponRam]

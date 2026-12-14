@@ -145,11 +145,13 @@ type weaponMountRow struct {
 	pointDefense bool
 	// steps 是 0-8 档装填进度，8 表示已装填完成。
 	steps    uint8
-	capacity uint8
-	rounds   uint8
+	capacity int
+	rounds   int
+	// cellCount 是物理弹仓单元数（如 Mk41 72 格）；0 表示一弹一格。
+	cellCount int
 	// progress 是防空炮型号聚合后的最快就绪进度（0-1）。
 	progress      float64
-	disabledCount uint8
+	disabledCount int
 	ready         bool
 	disabled      bool
 	// ammo 是导弹发射架剩余弹量；empty 表示备弹打空、不再装填。
@@ -157,6 +159,14 @@ type weaponMountRow struct {
 	empty bool
 	// loadout 是混装垂发逐型弹药的展示行；单型发射架为空。
 	loadout []missileLoadoutRow
+}
+
+// pipCells 返回弹仓在面板上绘制的格子数：配置了物理单元数时按单元绘制，否则一弹一格。
+func (m weaponMountRow) pipCells() int {
+	if m.cellCount > 0 {
+		return m.cellCount
+	}
+	return m.capacity
 }
 
 // missileLoadoutRow 是混装垂发内一型导弹的展示行：用途、图鉴展示名与逐型余弹。
@@ -281,6 +291,14 @@ func missileMountRole(m *objUnit.MissileLauncher) missileRole {
 		return missileRoleVLS
 	}
 	return missileRoleOf(m.AntiAircraft, m.AntiShip, m.AntiSubmarine)
+}
+
+// launcherCellCount 返回面板绘制格子用的物理单元数；多型混装、未配置或不能整除时回退为一弹一格。
+func launcherCellCount(m *objUnit.MissileLauncher, capacity int) int {
+	if len(m.Loadout) > 1 || m.CellCount <= 0 || m.CellCount > capacity || capacity%m.CellCount != 0 {
+		return 0
+	}
+	return m.CellCount
 }
 
 // missileRoleOf 按可打击目标推导导弹用途；发射架与混装垂发的逐型弹药共用。
@@ -412,8 +430,8 @@ func (p *Panel) appendWeaponMounts(
 				pos:      launcher.PosPercent,
 				side:     torpedoMountSide(launcher),
 				name:     objBullet.DisplayName(launcher.BulletName),
-				capacity: uint8(min(status.Capacity, 255)),
-				rounds:   uint8(min(status.Rounds, 255)),
+				capacity: status.Capacity,
+				rounds:   status.Rounds,
 			}
 			fillWeaponMount(&mount, status.Ready, status.Progress, groupDisabled || launcher.Disable)
 			p.weaponMounts = append(p.weaponMounts, mount)
@@ -423,13 +441,22 @@ func (p *Panel) appendWeaponMounts(
 	case objUnit.WeaponTypeMissile:
 		for _, launcher := range ship.Weapon.Missiles {
 			status := launcher.MountStatus(now)
+			// 空发射架没有弹种名，用发射架自己的显示名兜底，避免面板出现空白行。
+			name := objBullet.DisplayName(launcher.PrimaryBulletName())
+			if name == "" {
+				name = launcher.DisplayName
+			}
+			if name == "" {
+				name = "VLS"
+			}
 			mount := weaponMountRow{
 				pos:          launcher.PosPercent,
 				role:         missileMountRole(launcher),
 				pointDefense: launcher.PointDefense,
-				name:         objBullet.DisplayName(launcher.PrimaryBulletName()),
-				capacity:     uint8(min(status.Capacity, 255)),
-				rounds:       uint8(min(status.RoundsLeft, 255)),
+				name:         name,
+				capacity:     status.Capacity,
+				rounds:       status.RoundsLeft,
+				cellCount:    launcherCellCount(launcher, status.Capacity),
 				ammo:         uint16(min(status.Ammo, 65535)),
 				empty:        status.Empty,
 			}
@@ -464,8 +491,8 @@ func (p *Panel) appendWeaponMounts(
 	if weaponType == objUnit.WeaponTypeAntiAircraftGun {
 		// 防空炮的一行代表一个型号，就绪数按炮位合计而不是按型号行合计。
 		for index := range mounts {
-			group.Equipped += int(mounts[index].capacity)
-			group.Ready += int(mounts[index].rounds)
+			group.Equipped += mounts[index].capacity
+			group.Ready += mounts[index].rounds
 		}
 		return
 	}

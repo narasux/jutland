@@ -40,31 +40,45 @@ type Booster struct {
 	Speed float64
 	// Life 剩余拍数；减到 0 表示落水
 	Life int
-	// FrontRatio 断口在整弹贴图上的位置（弹头→弹尾比例），用于裁出尾部助推段
+	// FrontRatio 被抛离段在整弹贴图上的起点（弹头→弹尾比例）
 	FrontRatio float64
+	// BackRatio 被抛离段在整弹贴图上的终点（弹头→弹尾比例）；0 表示到弹尾
+	BackRatio float64
 	// BelongPlayer 归属玩家，迷雾下据此决定是否绘制
 	BelongPlayer faction.Player
 }
 
-// TakeJettisonedBooster 返回本拍刚抛离的助推段；只生成一次，没有分离的弹药返回 nil。
-// 由管理端在弹药前进后调用，负责把助推段加入战场。
+// TakeJettisonedBooster 返回本拍刚抛离的助推段；每次只抛当前剩余弹体的尾级。
+// 由管理端在弹药前进后循环调用，三级导弹会依次生成三个助推段。
 func (b *Bullet) TakeJettisonedBooster() *Booster {
-	if b.boosterSpawned || !b.BoosterJettisoned() {
+	if len(b.Sections) < 2 || b.jettisonedStages >= len(b.Sections)-1 {
 		return nil
 	}
-	b.boosterSpawned = true
+	index := b.jettisonedStages
+	if index >= len(b.JettisonDistances) || b.traveled < b.JettisonDistances[index] {
+		return nil
+	}
+	// 当前要抛掉的是剩余弹体的最后一段；cropStart/cropEnd 是它在整弹贴图上的位置。
+	tail := len(b.Sections) - 1 - index
+	cropStart, cropEnd := 0.0, 0.0
+	for i := 0; i < tail; i++ {
+		cropStart += b.Sections[i]
+	}
+	cropEnd = cropStart + b.Sections[tail]
+	b.jettisonedStages++
 
-	// 尾部段中心在断口后方，把生成点从弹体中心挪过去，避免助推段凭空向前跳。
+	// 抛离段中心相对整弹中心向后偏移，避免助推段凭空向前跳。
 	// 贴图已按 1/4 缩放，除以 MapBlockSize 才是地图格。
 	spriteH := float64(GetImgOf(b).Bounds().Dy()) / constants.MapBlockSize
-	offset := b.Sections[0] * spriteH / 2
+	offset := (cropStart+cropEnd)/2*spriteH - spriteH/2
 	rad := b.Rotation * math.Pi / 180
 	pos := b.CurPos.Copy()
 	pos.SubRx(math.Sin(rad) * offset)
 	pos.AddRy(math.Cos(rad) * offset)
 
 	// 左/右与夹角共用一次位置散列：不消耗战斗随机数，同一发弹的结果可复现。
-	hash := int(math.Abs(b.CurPos.RX*11 + b.CurPos.RY*7 + float64(b.ForwardAge)*3))
+	// 加上级数，避免同一拍抛出的两个助推段完全重叠。
+	hash := int(math.Abs(b.CurPos.RX*11 + b.CurPos.RY*7 + float64(b.ForwardAge)*3 + float64(index)*13))
 	veer := 1.0
 	if hash%2 == 0 {
 		veer = -1
@@ -76,7 +90,8 @@ func (b *Bullet) TakeJettisonedBooster() *Booster {
 		Rotation:     math.Mod(b.Rotation+veer*angle+360, 360),
 		Speed:        b.Speed,
 		Life:         boosterFallTicks,
-		FrontRatio:   b.Sections[0],
+		FrontRatio:   cropStart,
+		BackRatio:    cropEnd,
 		BelongPlayer: b.BelongPlayer,
 	}
 }
@@ -90,13 +105,19 @@ func (b *Booster) Update() {
 	b.Life--
 }
 
-// Img 返回助推段贴图：整弹贴图裁掉前段，只留断口之后的部分。
+// Img 返回助推段贴图：按 FrontRatio / BackRatio 裁出被抛离的那一段。
 func (b *Booster) Img() *ebiten.Image {
 	img := bulletImg.GetMissile(b.MissileName)
 	bounds := img.Bounds()
-	cut := bounds.Min.Y + int(math.Round(float64(bounds.Dy())*b.FrontRatio))
-	cut = max(bounds.Min.Y, min(cut, bounds.Max.Y))
-	sub, ok := img.SubImage(image.Rect(bounds.Min.X, cut, bounds.Max.X, bounds.Max.Y)).(*ebiten.Image)
+	start := bounds.Min.Y + int(math.Round(float64(bounds.Dy())*b.FrontRatio))
+	endRatio := b.BackRatio
+	if endRatio <= 0 || endRatio > 1 {
+		endRatio = 1
+	}
+	end := bounds.Min.Y + int(math.Round(float64(bounds.Dy())*endRatio))
+	start = max(bounds.Min.Y, min(start, bounds.Max.Y))
+	end = max(start, min(end, bounds.Max.Y))
+	sub, ok := img.SubImage(image.Rect(bounds.Min.X, start, bounds.Max.X, end)).(*ebiten.Image)
 	if !ok {
 		return img
 	}

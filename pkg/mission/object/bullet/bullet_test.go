@@ -13,6 +13,7 @@ import (
 	"github.com/narasux/jutland/pkg/mission/object"
 	objPos "github.com/narasux/jutland/pkg/mission/object/position"
 	"github.com/narasux/jutland/pkg/mission/object/trail"
+	bulletImg "github.com/narasux/jutland/pkg/resources/images/bullet"
 	textureImg "github.com/narasux/jutland/pkg/resources/images/texture"
 	"github.com/narasux/jutland/pkg/utils/colorx"
 )
@@ -453,7 +454,7 @@ func TestMissileTrailSamplesByDistance(t *testing.T) {
 }
 
 // TestMissileBoosterJettisonByDistance 验证分体导弹按发射装置算出的抛离距离抛离，并生成只抛一次的助推段。
-// 场景：两段 [0.5,0.5]、JettisonDistance=2 格、Speed=0.25 格/拍的导弹连续前进，
+// 场景：两段 [0.5,0.5]、JettisonDistances=2 格、Speed=0.25 格/拍的导弹连续前进，
 // 第 7 拍累计 1.75 格尚未到 2 格阈值，第 8 拍刚好越线；弹头朝向正北，无需目标对象。
 // 预期：第 7 拍 BoosterJettisoned=false、MissileBodyRatio=1；第 8 拍翻转为 true/0.5，
 // TakeJettisonedBooster 首次返回速度 0.25、后段比例 0.5、朝向偏 2~8° 的助推段，第二次返回 nil；
@@ -461,12 +462,12 @@ func TestMissileTrailSamplesByDistance(t *testing.T) {
 // 覆盖：跨阈值前后两个分支、生成与去重两个分支，断言 6 个字段。
 func TestMissileBoosterJettisonByDistance(t *testing.T) {
 	bt := &Bullet{
-		Name:             "test/booster",
-		Type:             TypeMissile,
-		Sections:         []float64{0.5, 0.5},
-		JettisonDistance: 2,
-		Speed:            0.25,
-		CurPos:           objPos.NewR(0, 0),
+		Name:              "test/booster",
+		Type:              TypeMissile,
+		Sections:          []float64{0.5, 0.5},
+		JettisonDistances: []float64{2},
+		Speed:             0.25,
+		CurPos:            objPos.NewR(0, 0),
 	}
 	for i := 0; i < 7; i++ {
 		bt.Forward()
@@ -490,9 +491,108 @@ func TestMissileBoosterJettisonByDistance(t *testing.T) {
 	assert.Equal(t, bt.BelongPlayer, booster.BelongPlayer)
 }
 
+// TestAssignJettisonDistancesKeepsLastStageBeforeMIRV 验证三级助推的抛离距离依次递增，
+// 且最后一级留在 MIRV 释放半径之前。
+// 场景：Sections=[0.10,0.16,0.24,0.50]、FireDistance=100 格、MIRV releaseRadius=2.5；
+// 巡航速度已到（BoostDistance=0），没有真实发射架数据。
+// 预期：JettisonDistances 长度为 3、严格递增，最后一级 < 97.5（100-2.5），
+// 保证第三级先分离、母弹再进入释放半径；失败意味着末级可能和弹头一起消失。
+// 覆盖：AssignJettisonDistances 的三级铺开、MIRV 释放半径扣减与近程 first 回退分支。
+func TestAssignJettisonDistancesKeepsLastStageBeforeMIRV(t *testing.T) {
+	bt := &Bullet{
+		Type:         TypeMissile,
+		Sections:     []float64{0.10, 0.16, 0.24, 0.50},
+		FireDistance: 100,
+		Speed:        0.25,
+		MaxSpeed:     0.25,
+		MIRV:         &MIRVConfig{Count: 7, ReleaseRadius: 2.5},
+	}
+	bt.AssignJettisonDistances()
+	require.Len(t, bt.JettisonDistances, 3)
+	for i := 1; i < len(bt.JettisonDistances); i++ {
+		require.Greater(t, bt.JettisonDistances[i], bt.JettisonDistances[i-1])
+	}
+	require.Less(t, bt.JettisonDistances[2], 97.5)
+}
+
+// TestMissileThreeStageJettisonSequence 验证弹头 + 三级助推的导弹按距离依次抛离三个尾级。
+// 场景：Sections=[0.10,0.16,0.24,0.50]（弹头、第三级、第二级、第一级），
+// JettisonDistances=[0.5,1.0,1.5]，Speed=0.25；前进 3 拍越过第一级、再 2 拍越过第二级、再 2 拍越过第三级。
+// 预期：每级只生成一个 Booster，裁切区间依次为 [0.50,1.00]、[0.26,0.50]、[0.10,0.26]；
+// 弹体比例依次为 0.50、0.26、0.10，三级都抛完后 BoosterJettisoned=true，第四次返回 nil。
+// 失败意味着多级分离顺序、裁切区间或弹体缩短算错，会重复抛级或把弹头也裁掉。
+// 覆盖：TakeJettisonedBooster 的三次尾级分离、JettisonedStages 计数与 MissileBodyRatio 的累计比例。
+func TestMissileThreeStageJettisonSequence(t *testing.T) {
+	bt := &Bullet{
+		Name:              "test/three-stage",
+		Type:              TypeMissile,
+		Sections:          []float64{0.10, 0.16, 0.24, 0.50},
+		JettisonDistances: []float64{0.5, 1.0, 1.5},
+		Speed:             0.25,
+		CurPos:            objPos.NewR(0, 0),
+	}
+	for i := 0; i < 3; i++ {
+		bt.Forward()
+	}
+	first := bt.TakeJettisonedBooster()
+	require.NotNil(t, first)
+	assert.InDelta(t, 0.50, first.FrontRatio, 1e-9)
+	assert.InDelta(t, 1.00, first.BackRatio, 1e-9)
+	assert.InDelta(t, 0.50, bt.MissileBodyRatio(), 1e-9)
+
+	for i := 0; i < 2; i++ {
+		bt.Forward()
+	}
+	second := bt.TakeJettisonedBooster()
+	require.NotNil(t, second)
+	assert.InDelta(t, 0.26, second.FrontRatio, 1e-9)
+	assert.InDelta(t, 0.50, second.BackRatio, 1e-9)
+	assert.InDelta(t, 0.26, bt.MissileBodyRatio(), 1e-9)
+
+	for i := 0; i < 2; i++ {
+		bt.Forward()
+	}
+	third := bt.TakeJettisonedBooster()
+	require.NotNil(t, third)
+	assert.InDelta(t, 0.10, third.FrontRatio, 1e-9)
+	assert.InDelta(t, 0.26, third.BackRatio, 1e-9)
+	assert.InDelta(t, 0.10, bt.MissileBodyRatio(), 1e-9)
+	assert.Equal(t, 3, bt.JettisonedStages())
+	assert.True(t, bt.BoosterJettisoned())
+	assert.Nil(t, bt.TakeJettisonedBooster())
+}
+
+// TestLRASMDeployedSpriteAfterBooster 验证 LRASM 抛掉助推段后从折叠弹翼贴图切换到展开弹翼贴图。
+// 场景：US/MSL/2018/AGM-158C、Sections=[0.741,0.259]、JettisonDistances=[1]；分离前 traveled=0，
+// 手动把 traveled 推到 2 格越过助推段。贴图由资源初始化加载。
+// 预期：分离前 MissileBodyImg 返回折叠弹翼整图；分离后 BoosterJettisoned=true、MissileBodyRatio=1，
+// MissileBodyImg 返回 AGM-158C_deployed 的尺寸，且与折叠图不同；失败意味着仍画着带助推段的旧图。
+// 覆盖：DeployedSprite 的分离门槛、MissileBodyRatio 的返回 1 分支与 MissileBodyImg 的换图分支。
+func TestLRASMDeployedSpriteAfterBooster(t *testing.T) {
+	bt := &Bullet{
+		Name:              "US/MSL/2018/AGM-158C",
+		Type:              TypeMissile,
+		Sections:          []float64{0.741, 0.259},
+		DeployedSprite:    "AGM-158C_deployed",
+		JettisonDistances: []float64{1},
+		Speed:             0.25,
+		CurPos:            objPos.NewR(0, 0),
+	}
+	folded := bt.MissileBodyImg()
+	assert.Equal(t, bulletImg.GetMissile("AGM-158C").Bounds(), folded.Bounds())
+	assert.False(t, bt.BoosterJettisoned())
+
+	bt.traveled = 2
+	assert.True(t, bt.BoosterJettisoned())
+	assert.Equal(t, 1.0, bt.MissileBodyRatio())
+	deployed := bt.MissileBodyImg()
+	assert.Equal(t, bulletImg.GetMissile("AGM-158C_deployed").Bounds(), deployed.Bounds())
+	assert.NotEqual(t, folded.Bounds(), deployed.Bounds())
+}
+
 // TestASROCTerminalTorpedoEntersWaterNearTarget 验证 ASROC 助推段分离后仍按导弹飞行，飞到目标附近才入水转成鱼雷。
 // 场景：注册一个 324mm 反潜鱼雷模板（Damage=1400、CriticalRate=0.02），构造 ASROC 测试弹：
-// TypeMissile、AntiSubmarine、Damage=900、Sections [0.662,0.338]、JettisonDistance=0.5、
+// TypeMissile、AntiSubmarine、Damage=900、Sections [0.662,0.338]、JettisonDistances=0.5、
 // Speed=0.25、TerminalTorpedo=模板名、Fuel=100，从 (0,0) 向 3 格外的目标飞行，
 // 先推进到抛离点，再继续推进到离目标 2 格以内。
 // 预期：分离前与刚分离时（仍在 2 格外）调用都返回 false、保持 TypeMissile，不会在半路入水；
@@ -523,20 +623,20 @@ func TestASROCTerminalTorpedoEntersWaterNearTarget(t *testing.T) {
 	})
 
 	bt := &Bullet{
-		Name:             "US/MSL/1961/ASROC",
-		Type:             TypeMissile,
-		AntiSubmarine:    true,
-		Sections:         []float64{0.662, 0.338},
-		JettisonDistance: 0.5,
-		Speed:            0.25,
-		MaxSpeed:         0.25,
-		Fuel:             100,
-		Life:             100,
-		Damage:           900,
-		TerminalTorpedo:  terminalName,
-		CurPos:           objPos.NewR(0, 0),
-		GuidePos:         objPos.NewR(0, 3),
-		Rotation:         180,
+		Name:              "US/MSL/1961/ASROC",
+		Type:              TypeMissile,
+		AntiSubmarine:     true,
+		Sections:          []float64{0.662, 0.338},
+		JettisonDistances: []float64{0.5},
+		Speed:             0.25,
+		MaxSpeed:          0.25,
+		Fuel:              100,
+		Life:              100,
+		Damage:            900,
+		TerminalTorpedo:   terminalName,
+		CurPos:            objPos.NewR(0, 0),
+		GuidePos:          objPos.NewR(0, 3),
+		Rotation:          180,
 	}
 
 	for !bt.BoosterJettisoned() {
@@ -656,11 +756,11 @@ func TestBoosterFallsAlongHeading(t *testing.T) {
 }
 
 // TestMissileBodyRatioWithoutJettison 验证没有可分离配置的弹药始终按整张贴图绘制。
-// 场景：普通炮弹没有 Sections；手写测试导弹有 Sections，但没有 JettisonDistance，
+// 场景：普通炮弹没有 Sections；手写测试导弹有 Sections，但 JettisonDistances 为空，
 // 模拟未走发射流程、没算出抛离距离的弹药；两者各前进 20 拍。
 // 预期：BoosterJettisoned 均为 false，MissileBodyRatio 恒为 1；
 // 失败意味着缺少抛离距离的旧弹药/测试弹会被误判为已分离而裁掉半截。
-// 覆盖：len(Sections)!=2 与 JettisonDistance==0 两条提前返回分支，各断言一次。
+// 覆盖：len(Sections)<2 与 JettisonDistances 为空两条提前返回分支，各断言一次。
 func TestMissileBodyRatioWithoutJettison(t *testing.T) {
 	shell := &Bullet{Type: TypeShell, Speed: 0.25, CurPos: objPos.NewR(0, 0)}
 	missile := &Bullet{
@@ -686,11 +786,11 @@ func TestMissileBodyRatioWithoutJettison(t *testing.T) {
 // 覆盖：MissileBodyImg 与 Booster.Img 两条裁切路径的断口换算。
 func TestMissileAndBoosterBodyCropsComplement(t *testing.T) {
 	bt := &Bullet{
-		Name:             "test/crop",
-		Type:             TypeMissile,
-		Sections:         []float64{0.53, 0.47},
-		JettisonDistance: 2,
-		traveled:         5,
+		Name:              "test/crop",
+		Type:              TypeMissile,
+		Sections:          []float64{0.53, 0.47},
+		JettisonDistances: []float64{2},
+		traveled:          5,
 	}
 	front := bt.MissileBodyImg()
 	booster := (&Booster{MissileName: bt.Name, FrontRatio: 0.53}).Img()
@@ -709,14 +809,14 @@ func TestBoosterJettisonAngleVariesByPosition(t *testing.T) {
 	angles := map[float64]bool{}
 	for x := 1.0; x <= 4; x++ {
 		bt := &Bullet{
-			Name:             "test/booster-angle",
-			Type:             TypeMissile,
-			Sections:         []float64{0.5, 0.5},
-			JettisonDistance: 1,
-			Speed:            0.25,
-			CurPos:           objPos.NewR(x, 0),
-			ForwardAge:       10,
-			traveled:         2,
+			Name:              "test/booster-angle",
+			Type:              TypeMissile,
+			Sections:          []float64{0.5, 0.5},
+			JettisonDistances: []float64{1},
+			Speed:             0.25,
+			CurPos:            objPos.NewR(x, 0),
+			ForwardAge:        10,
+			traveled:          2,
 		}
 		booster := bt.TakeJettisonedBooster()
 		require.NotNil(t, booster)

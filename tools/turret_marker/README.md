@@ -72,6 +72,14 @@ python3 tools/turret_marker/server.py path/to/new_top.png --markers old-project.
 
 `posPercent` 的计算与运行时一致：以校准中心为 `0`，向舰艏为正、向舰艉为负，范围约为 `-1..1`。默认舰艏在上方；如果舰艏在下方，启动时增加 `--bow bottom`。
 
+每个标记同时导出 `lateral`：舰体全宽比例，`0` 为中线，`0.5` 为右舷边缘，`-0.5` 为左舷边缘；分母取图片 Alpha 边界的可见舰体全宽，和游戏的 `BattleShip.HullBeam()` 口径一致。导出里另有 `lateralPercent`（百分数）便于核对。
+
+```bash
+# 只标通用垂发和三叉戟井
+python3 tools/turret_marker/server.py resources/images/ships/top/aircraft_carrier/america.png \
+  --types vls:8,trident:2
+```
+
 标记状态会自动保存在当前浏览器的本地存储中，刷新页面不会丢失。若图片的长轴端点贴边，页面顶部状态栏会显示裁切警告。
 
 ## 导弹发射装置

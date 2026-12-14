@@ -1629,26 +1629,19 @@
     displayName: "アメリカ",
     type: "空母",
     armaments: [
-      {
-        label: "主砲",
-        value: "2x1 155mm/62 Mk51",
-      },
-      {
-        label: "両用砲",
-        value: "4x1 76mm/62 SR",
-      },
-      {
-        label: "対空砲",
-        value: "8x1 20mm/99 Mk15B1B",
-      },
+      { label: "主砲", value: "2x1 155mm/62 Mk51" },
+      { label: "両用砲", value: "4x1 76mm/62 SR" },
+      { label: "対空砲", value: "6x1 20mm/99 Mk15B1B" },
+      { label: "近接防空ミサイル", value: "2x21 RIM-116 RAM" },
+      { label: "艦首VLS", value: "2x72 Mk41 RIM-174 SM-6" },
+      { label: "左舷VLS", value: "3x72 Mk41（ESSM 288 / LRASM 72 / ASROC 72）" },
+      { label: "右舷VLS", value: "3x72 Mk41（ESSM 288 / LRASM 72 / ASROC 72）" },
+      { label: "戦略垂直発射", value: "2x16 UGM-133A トライデント II D5" },
     ],
-    description: "CVX-100 アメリカは bagera3005 による架空の核融合三胴スーパーキャリアで、2024年6月22日起工、2030年7月4日就役。原図の100mスケールから全長約493m、中央船体幅約54mと読める。作者記載の3092フィートと排水量1万トンはスケールと一致しないため、喫水と方形係数から約23万トンとした。艦載機は未搭載。",
+    description: "CVX-100 アメリカは bagera3005 による架空の核融合三胴スーパーキャリアで、2024年6月22日起工、2030年7月4日就役。原図の100mスケールから全長約493m、三胴幅約255m、中央船体幅約54mと読める。作者記載の3092フィートと排水量1万トンはスケールと一致しないため、喫水と方形係数から約23万トンとした。",
     author: "bagera3005",
     links: [
-      {
-        name: "DeviantArt - CVX-100 USS America",
-        url: "https://www.deviantart.com/bagera3005/art/CVX-100-USS-America-85696387",
-      },
+      { name: "DeviantArt - CVX-100 USS America", url: "https://www.deviantart.com/bagera3005/art/CVX-100-USS-America-85696387" },
     ],
   },
   {
@@ -12049,6 +12042,62 @@
     ],
   },
   {
+    name: "US/MSL/1992/RIM-116",
+    displayName: "RIM-116 ローリング・エアフレーム・ミサイル",
+    type: "兵器",
+    armaments: [],
+    description: "RIM-116 RAM は 1992 年に就役したアメリカ海軍の近接防空ミサイルである。21 セルの Mk 49 発射装置とパッシブ RF / 赤外線複合誘導を使い、対艦ミサイルや漏れた航空機を迎撃する。本作ではアメリカ号のマスト両舷に近接防空ミサイルとして搭載する。",
+    author: "",
+    links: [
+      {
+        name: "ウィキペディア - RIM-116",
+        url: "https://en.wikipedia.org/wiki/RIM-116_Rolling_Airframe_Missile",
+      },
+    ],
+  },
+  {
+    name: "US/MSL/2013/RIM-174",
+    displayName: "RIM-174 スタンダード ERAM（SM-6）",
+    type: "兵器",
+    armaments: [],
+    description: "RIM-174 スタンダード ERAM（SM-6）は 2013 年に就役したアメリカ海軍の長距離艦対空ミサイルである。Mk41 垂直発射システムから発射され、アクティブレーダー終末誘導、射程約 240 km、終末段の対艦能力も持つ。",
+    author: "",
+    links: [
+      {
+        name: "ウィキペディア - RIM-174",
+        url: "https://en.wikipedia.org/wiki/RIM-174_Standard_ERAM",
+      },
+    ],
+  },
+  {
+    name: "US/MSL/2004/RIM-162",
+    displayName: "RIM-162 発展型シースパロー（ESSM）",
+    type: "兵器",
+    armaments: [],
+    description: "RIM-162 ESSM はレイセオンが開発した中近距離艦対空ミサイルで、2004 年に就役した。Mk41 垂直発射システムに 1 セル 4 発で装填でき、射程約 50 km、速度約マッハ 4、39 kg 級の破片弾頭を備える。Block 2 ではアクティブレーダーシーカーを追加。",
+    author: "",
+    links: [
+      {
+        name: "ウィキペディア - RIM-162 ESSM",
+        url: "https://en.wikipedia.org/wiki/RIM-162_ESSM",
+      },
+    ],
+  },
+  {
+    name: "US/MSL/2018/AGM-158C",
+    displayName: "AGM-158C LRASM",
+    type: "兵器",
+    armaments: [],
+    description: "AGM-158C LRASM はロッキード・マーティンが JASSM-ER を基に開発した長距離対艦ミサイルで、2018 年に就役した。低観測性の弾体、パッシブ RF / 赤外線複合シーカー、450 kg 級の半徹甲 / 破片弾頭を備え、射程は 560 km 以上。Mk41 垂直発射システムから発射できる。",
+    author: "",
+    links: [
+      {
+        name: "ウィキペディア - AGM-158C LRASM",
+        url: "https://en.wikipedia.org/wiki/AGM-158C_LRASM",
+      },
+    ],
+  },
+  {
     name: "US/MSL/1961/ASROC",
     displayName: "アスロック",
     type: "兵器",
@@ -12087,6 +12136,34 @@
       {
         name: "ウィキペディア - UGM-27 Polaris",
         url: "https://en.wikipedia.org/wiki/UGM-27_Polaris",
+      },
+    ],
+  },
+  {
+    name: "US/MSL/2030/UGM-133A",
+    displayName: "UGM-133A トライデント II D5",
+    type: "兵器",
+    armaments: [],
+    description: "UGM-133A「トライデント II」D5 はアメリカ海軍現用の潜水艦発射弾道ミサイルで、全長 13.41 m、直径 2.11 m、射程約 7,360 km。オハイオ級とイギリス前衛級が搭載する。本作ではアメリカ号の超大型垂直発射セルの核弾頭として使用する架空設定で、現実の水上艦には採用例がない。",
+    author: "",
+    links: [
+      {
+        name: "ウィキペディア - UGM-133A Trident II",
+        url: "https://en.wikipedia.org/wiki/UGM-133A_Trident_II",
+      },
+    ],
+  },
+  {
+    name: "US/MSL/2030/W76",
+    displayName: "W76 分弾頭",
+    type: "兵器",
+    armaments: [],
+    description: "W76 はロスアラモス国立研究所が開発した多弾頭（MIRV）熱核弾頭で、Mk4 再突入体に搭載され、トライデント I C4 とトライデント II D5 潜水艦発射弾道ミサイルに使用される。W76-0/W76-1 の威力は約 10 万トン、低威力型 W76-2 は約 5〜7 千トンとされる。",
+    author: "",
+    links: [
+      {
+        name: "ウィキペディア - W76",
+        url: "https://en.wikipedia.org/wiki/W76",
       },
     ],
   },

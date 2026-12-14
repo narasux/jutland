@@ -440,6 +440,7 @@ const (
 	MsgBattleReportWeaponFritzX      MessageID = "BattleReportWeaponFritzX"
 	MsgBattleReportWeaponRocket      MessageID = "BattleReportWeaponRocket"
 	MsgBattleReportWeaponMissile     MessageID = "BattleReportWeaponMissile"
+	MsgBattleReportWeaponMIRVWarhead MessageID = "BattleReportWeaponMIRVWarhead"
 	MsgBattleReportWeaponDepthCharge MessageID = "BattleReportWeaponDepthCharge"
 	MsgBattleReportWeaponRam         MessageID = "BattleReportWeaponRam"
 	MsgBattleReportWeaponHedgehog    MessageID = "BattleReportWeaponHedgehog"

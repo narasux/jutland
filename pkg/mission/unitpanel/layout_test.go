@@ -524,6 +524,29 @@ func TestMissileMountHeightWrapsSixteenPipsPerRow(t *testing.T) {
 	}
 }
 
+// TestMissileMountHeightCountsPhysicalCells 验证一坑多弹按物理单元数而不是弹药数决定格子行数。
+// 场景：ESSM 弹仓容量 288 发、配置 72 个物理单元（每格 4 发），旧逻辑按 288 个格子排 18 行，面板被无谓撑高；
+// 未配置 cellCount 的发射架仍按一弹一格。
+// 预期：capacity=288、cellCount=72 时 pipCells()=72、行高 20+5×11；capacity=288、cellCount=0 时 pipCells()=288、行高 20+18×11；
+// 失败意味着格子仍按弹药数绘制或物理单元数被忽略。
+// 覆盖：直接调用 weaponMountRow.pipCells 与 missileMountHeight，对比配置和省略 cellCount 两种排版。
+func TestMissileMountHeightCountsPhysicalCells(t *testing.T) {
+	packed := weaponMountRow{capacity: 288, cellCount: 72}
+	if got := packed.pipCells(); got != 72 {
+		t.Fatalf("packed pipCells = %d, want 72", got)
+	}
+	if got, want := missileMountHeight(packed), missilePipTextH+5*missilePipPitchY; got != want {
+		t.Fatalf("packed height = %v, want %v", got, want)
+	}
+	plain := weaponMountRow{capacity: 288}
+	if got := plain.pipCells(); got != 288 {
+		t.Fatalf("plain pipCells = %d, want 288", got)
+	}
+	if got, want := missileMountHeight(plain), missilePipTextH+18*missilePipPitchY; got != want {
+		t.Fatalf("plain height = %v, want %v", got, want)
+	}
+}
+
 // TestMissilePipGroupGapSplitsEveryEightCells 验证弹仓格子每行 16 格、两个八联装单元之间空出一格。
 // 场景：格子按固定步距排布，若组间不留空，16 格会连成一条长条，玩家分不清两个装填单元；
 // 组间距必须比常规格距多出正好一格（missilePipPitchX），行宽也按此计算才能和余弹文本右对齐。

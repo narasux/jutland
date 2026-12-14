@@ -1499,7 +1499,7 @@
     bulletName: "US/GB/20/2008",
     bulletCount: 6,
     reloadTime: 0.08,
-    range: 5.5,
+    range: 5.0,
     bulletSpread: 12,
     bulletSpeed: 1110,
     fundsCost: 9,
