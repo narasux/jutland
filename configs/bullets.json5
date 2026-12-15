@@ -184,8 +184,9 @@
     blastRadius: 0.5,
     // 巡航段航路修正较缓，末段才做机动
     guidance: { mode: "pursuit", turnRate: 120 },
+    // 固体火箭助推器约 3 秒燃尽后抛离（公开资料 3~4 秒）
     launchSpeedRatio: 0.45,
-    accelerationTime: 0.5,
+    accelerationTime: 3,
     // 弹体分两段：前段续航弹体占 81%，后段助推段占 19%，
     // 加速到巡航速度时抛离助推段。
     sections: [0.81, 0.19]
@@ -200,8 +201,9 @@
     // 近失时的小范围爆炸伤害（地图格）
     blastRadius: 0.5,
     guidance: { mode: "pursuit", turnRate: 120 },
+    // 固体火箭助推器约 3 秒燃尽后抛离（公开资料只表述为“数秒”）
     launchSpeedRatio: 0.45,
-    accelerationTime: 0.5,
+    accelerationTime: 3,
     // 弹体分两段：前段续航弹体占 79.9%，后段助推段占 20.1%，
     // 加速到巡航速度时抛离助推段。
     sections: [0.799, 0.201]
@@ -858,11 +860,11 @@
     blastRadius: 0.45,
     // 纯追踪制导：每拍把弹头转向目标飞机当前位置
     guidance: { mode: "pursuit", turnRate: 240 },
-    // 固体助推器点火后约 0.28 秒推到巡航速度，到速即抛离助推段
+    // 两级串联：前段续航弹体、后段固体助推器。Terrier 助推器公开资料约 3~4 秒燃尽，
+    // 但游戏内 18 格射程只飞约 1 秒，照搬真实秒数会让助推器来不及分离；
+    // 近距离射击时还没到速就会命中，助推器跟着弹体一起撞上去。
     launchSpeedRatio: 0.55,
     accelerationTime: 0.28,
-    // 两级串联：前段续航弹体、后段固体助推器。助推器真实燃尽约 3 秒即抛离，
-    // 近距离射击时还没到速就会命中，助推器跟着弹体一起撞上去。
     sections: [0.543, 0.457]
   },
   // 美国海军 RIM-8G「黄铜骑士」舰空导弹（1959 年；Mk 12 双臂发射装置）
@@ -879,10 +881,9 @@
     blastRadius: 0.70,
     // 黄铜骑士转弯能力弱于小猎犬
     guidance: { mode: "pursuit", turnRate: 180 },
-    // 冲压发动机 + 助推器更重，约 0.45 秒推到巡航速度，到速即抛离助推段
+    // 冲压发动机 + 尾部固体助推器：助推器约 2 秒燃尽后抛离
     launchSpeedRatio: 0.45,
-    accelerationTime: 0.45,
-    // 冲压发动机 + 尾部固体助推器：助推器约 2 秒燃尽后抛离，比小猎犬更早。
+    accelerationTime: 2,
     sections: [0.720, 0.280]
   },
   // 美国海军 RIM-24「鞑靼人」舰空导弹（1962 年；Mk 13 单臂发射装置）
@@ -940,8 +941,9 @@
     blastRadius: 0.65,
     // 主动雷达末制导，末段修正能力较强
     guidance: { mode: "pursuit", turnRate: 300 },
+    // Mk72 助推器约 6 秒燃尽后抛离
     launchSpeedRatio: 0.50,
-    accelerationTime: 0.30
+    accelerationTime: 6
   },
   // 美国海军 AGM-158C LRASM 远程反舰导弹（2018 年服役；Mk41 垂发）
   // 低可探测亚音速反舰导弹，助推段分离后展开弹翼，再掠海飞向目标。
@@ -990,11 +992,12 @@
     criticalRate: 0,
     antiSubmarine: true,
     guidance: { mode: "pursuit", turnRate: 120 },
-    // 火箭助推鱼雷离箱时只有低速，约 1.8 秒推到巡航速度，到速即抛离火箭段
+    // 火箭助推鱼雷离箱时只有低速，约 1.8 秒推到巡航速度，到速即抛离火箭段。
+    // 真实 ASROC 火箭约燃烧 4 秒，但当前 10 格射程下若照搬会在入水前不分离，
+    // 末端鱼雷转换也会失效，因此保留游戏压缩后的加速时间。
     launchSpeedRatio: 0.30,
     accelerationTime: 1.79,
-    // 前段是 324mm 反潜鱼雷、后段是火箭发动机。真实 ASROC 的火箭约燃烧 4 秒，
-    // 分离后再开伞入水。
+    // 前段是 324mm 反潜鱼雷、后段是火箭发动机，分离后开伞入水。
     sections: [0.662, 0.338],
     // 分离后前段继续按导弹飞向目标，飞到目标附近才入水，切换成普通的 324mm 反潜鱼雷（复用 Mk44 贴图与转向），
     // 不再按导弹飞完剩余航程。
@@ -1013,7 +1016,7 @@
     launchSpeedRatio: 0.30,
     accelerationTime: 1.13,
     // RAT 是 ASROC 的前身，同为火箭助飞鱼雷：前段鱼雷、后段火箭发动机，
-    // 分离点与 ASROC 一致，都在加速到巡航速度时抛离。
+    // 加速到巡航速度时抛离。
     sections: [0.662, 0.338]
   },
   // 美国海军 UGM-27A「北极星」A-1 弹道导弹（1960 年；肯塔基 1956 案左右舷各一座发射筒）
