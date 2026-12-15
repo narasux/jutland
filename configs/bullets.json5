@@ -941,9 +941,9 @@
     blastRadius: 0.65,
     // 主动雷达末制导，末段修正能力较强
     guidance: { mode: "pursuit", turnRate: 300 },
-    // Mk72 助推器约 6 秒燃尽后抛离
+    // Mk72 公开资料约 6 秒燃尽；游戏内取 4 秒加速段，到速即抛离
     launchSpeedRatio: 0.50,
-    accelerationTime: 6
+    accelerationTime: 4
   },
   // 美国海军 AGM-158C LRASM 远程反舰导弹（2018 年服役；Mk41 垂发）
   // 低可探测亚音速反舰导弹，助推段分离后展开弹翼，再掠海飞向目标。
