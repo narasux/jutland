@@ -235,22 +235,25 @@ func singleShipState() *state.MissionState {
 	}
 }
 
-// TestInlineMainGunGroupUsesHeaderHeight 验证单舷主炮只占标题行高度，不再额外占一条灯带。
-// 场景：3 门双舷主炮（战列舰常见布局），主炮灯并入「主炮」标题行绘制。
-// 预期：weaponGroupInline=true，weaponGroupHeight 等于 weaponGroupHeaderH；失败意味着布局还按两行算高度，会多出一段空白。
-// 覆盖：用 3 门同射界主炮构造单选状态，updateWithPointer 后取主炮分组断言。
-func TestInlineMainGunGroupUsesHeaderHeight(t *testing.T) {
+// TestMainGunGroupUsesModelRowHeight 验证同型号主炮合并为一条型号行并计入布局高度。
+// 场景：3 门同型号双舷主炮（战列舰常见布局），应合并为一行并画竖直装填条。
+// 预期：MountCount=1、sideCount=1，weaponGroupHeight = weaponGroupHeaderH + weaponGunRowH；
+// 失败意味着主炮仍按多门各占一行或高度没有为型号行留出空间。
+// 覆盖：用 3 门同型号同射界主炮构造单选状态，updateWithPointer 后取主炮分组断言行数与高度。
+func TestMainGunGroupUsesModelRowHeight(t *testing.T) {
 	seat := objUnit.FiringArc{Start: 180, End: 360}
 	star := objUnit.FiringArc{Start: 0, End: 180}
+	gun := func(pos float64) *objUnit.Gun {
+		return &objUnit.Gun{
+			Name: "GER/380/52/2/SKC34", PosPercent: pos,
+			LeftFiringArc: seat, RightFiringArc: star,
+		}
+	}
 	ship := &objUnit.BattleShip{
 		Uid: "ship", Name: "bismarck", Type: objUnit.ShipTypeBattleShip,
 		TotalHP: 1000, CurHP: 900,
 		Weapon: objUnit.ShipWeapon{
-			MainGuns: []*objUnit.Gun{
-				{PosPercent: 0.55, LeftFiringArc: seat, RightFiringArc: star},
-				{PosPercent: 0.4, LeftFiringArc: seat, RightFiringArc: star},
-				{PosPercent: -0.55, LeftFiringArc: seat, RightFiringArc: star},
-			},
+			MainGuns: []*objUnit.Gun{gun(0.55), gun(0.4), gun(-0.55)},
 		},
 	}
 	ms := &state.MissionState{
@@ -264,11 +267,12 @@ func TestInlineMainGunGroupUsesHeaderHeight(t *testing.T) {
 	panel := New()
 	panel.updateWithPointer(ms, Rect{X: 0, Y: 0, W: 280, H: 480}, 0, pointerInput{})
 	group := panel.weaponGroups[0]
-	if !weaponGroupInline(group) {
-		t.Fatalf("group inline = false, want single-side main guns inline")
+	if group.MountCount != 1 || group.sideCount != 1 {
+		t.Fatalf("group = %+v, want one row on one side", group)
 	}
-	if got := panel.weaponGroupHeight(group); got != weaponGroupHeaderH {
-		t.Fatalf("group height = %.1f, want header height %.1f", got, weaponGroupHeaderH)
+	want := weaponGroupHeaderH + weaponGunRowH
+	if got := panel.weaponGroupHeight(group); got != want {
+		t.Fatalf("group height = %.1f, want %.1f", got, want)
 	}
 }
 
