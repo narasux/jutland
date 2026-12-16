@@ -255,7 +255,7 @@
         antiAircraft: true
       }
     ],
-    shotInterval: 0.5,
+    shotInterval: 0.1,
     reloadTime: 30,
     launchRangeRatio: 0.9,
     fundsCost: 40
@@ -279,7 +279,7 @@
     name: "US/Mk41/72/ASROC",
     bulletName: "US/MSL/1961/ASROC",
     bulletCount: 72,
-    shotInterval: 1.0,
+    shotInterval: 1,
     reloadTime: 60,
     range: 20,
     bulletSpeed: 315,
