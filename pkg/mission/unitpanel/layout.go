@@ -25,8 +25,6 @@ const (
 	weaponListTop = 40.0
 	// weaponGroupHeaderH 是带明细的武器分组标题行高度。
 	weaponGroupHeaderH = 22.0
-	// weaponSideRowH 是单条分舷炮位灯带的行高。
-	weaponSideRowH = 22.0
 	// weaponMissileRowH 是单个导弹发射架明细行的行高。
 	weaponMissileRowH = 19.0
 	// weaponTorpedoRowH 是单个鱼雷发射管明细行的行高。
@@ -52,13 +50,10 @@ const (
 	// 首行偏移与行距；每型一行，弹仓格子排在这些行下方。
 	missileLoadoutLineY = 16.0
 	missileLoadoutLineH = 13.0
-	// weaponAARowH 是防空炮按型号聚合后的单行行高。
-	weaponAARowH = 18.0
+	// weaponGunRowH 是主炮/副炮/防空炮按型号聚合后单行的行高。
+	weaponGunRowH = 18.0
 	// weaponSummaryH 是无明细分组的汇总行高度（名称行 + 进度条）。
 	weaponSummaryH = 34.0
-	// weaponMountLabelGutter 是炮位灯带左侧固定预留的舷别列宽度。
-	// 主炮等没有舷别标签的行也保留这段空白，保证所有行的灯列对齐。
-	weaponMountLabelGutter = 30.0
 	// weaponGroupGap 是相邻武器分组的间距。
 	weaponGroupGap = 6.0
 	// weaponListBottomPad 是最后一个武器分组与卡片底缘的间距。
@@ -275,17 +270,13 @@ func (p *Panel) weaponGroupHeight(group weaponGroupRow) float64 {
 			total += missileMountHeight(p.weaponMounts[group.MountStart+index])
 		}
 		return total
-	case objUnit.WeaponTypeAntiAircraftGun:
-		return height + float64(group.MountCount)*weaponAARowH
+	case objUnit.WeaponTypeMainGun, objUnit.WeaponTypeSecondaryGun, objUnit.WeaponTypeAntiAircraftGun:
+		return height + float64(group.MountCount)*weaponGunRowH
 	case objUnit.WeaponTypeTorpedo:
 		return height + float64(group.MountCount)*weaponTorpedoRowH
 	case objUnit.WeaponTypeRocket:
 		return height + float64(group.MountCount)*weaponRocketRowH
 	}
-	if weaponGroupInline(group) {
-		return height
-	}
-	height += float64(group.sideCount) * weaponSideRowH
 	return height
 }
 

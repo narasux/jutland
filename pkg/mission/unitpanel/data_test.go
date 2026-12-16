@@ -55,10 +55,12 @@ func TestWeaponGroupsHideUnequippedAndReportMixedState(t *testing.T) {
 	}
 }
 
-// TestWeaponMountSidesAndSteps 验证单舰主炮按舷别分组，并把装填进度量化为 8 档。
-// 场景：4 门主炮，2 门只能射左舷、2 门只能射右舷；其中一门开火后装填到一半（tick 100 开火、装填 1s、now=130）。
-// 预期：detail=true、sideCount=2，先左舷后右舷；半装填炮 steps=4 且未就绪，其余就绪；失败意味着舷别判断或进度量化错。
-// 覆盖：构造四门不同射界/ReloadStartTick 的主炮，buildWeaponSnapshot 后断言分组顺序、Ready 与 steps。
+// TestWeaponMountSidesAndSteps 验证单舰主炮按型号与舷别聚合成行，并把装填进度量化为 8 档。
+// 场景：4 门同型号主炮，2 门只能射左舷、2 门只能射右舷；左舷一门开火后装填到一半（tick 100 开火、装填 1s、now=130）。
+// 预期：detail=true、MountCount=2、sideCount=2，先左舷后右舷；两行 capacity=2，左舷 rounds=1、ready=false、steps=4，
+// 右舷 rounds=2、ready=true、steps=8，型号名显示为短标签「380mm×2 SKC34」；
+// 行内保留逐炮位装填档位（左舷 [8,4]、右舷 [8,8]）；失败意味着舷别/型号合并、进度量化或逐炮位档位丢失。
+// 覆盖：构造四门带名称、不同射界/ReloadStartTick 的主炮，buildWeaponSnapshot 后断言行顺序、容量、就绪数、steps 与 weaponLoads。
 func TestWeaponMountSidesAndSteps(t *testing.T) {
 	if config.G == nil {
 		config.G = config.NewDefaultGameSettings()
@@ -66,20 +68,21 @@ func TestWeaponMountSidesAndSteps(t *testing.T) {
 	portArc := objUnit.FiringArc{Start: 180, End: 360}
 	starArc := objUnit.FiringArc{Start: 0, End: 180}
 	emptyArc := objUnit.FiringArc{Start: 0, End: 0}
+	gun := func(pos float64, left, right objUnit.FiringArc, startTick int64) *objUnit.Gun {
+		return &objUnit.Gun{
+			Name: "GER/380/52/2/SKC34", PosPercent: pos,
+			LeftFiringArc: left, RightFiringArc: right,
+			ReloadStartTick: startTick, ReloadTime: 1,
+		}
+	}
 	ship := &objUnit.BattleShip{
 		Uid: "ship", Name: "bismarck", CurHP: 1,
 		Weapon: objUnit.ShipWeapon{
 			MainGuns: []*objUnit.Gun{
-				{PosPercent: 0.5, LeftFiringArc: portArc, RightFiringArc: emptyArc},
-				{
-					PosPercent:      0.3,
-					LeftFiringArc:   portArc,
-					RightFiringArc:  emptyArc,
-					ReloadStartTick: 100,
-					ReloadTime:      1,
-				},
-				{PosPercent: 0.4, LeftFiringArc: emptyArc, RightFiringArc: starArc},
-				{PosPercent: 0.2, LeftFiringArc: emptyArc, RightFiringArc: starArc},
+				gun(0.5, portArc, emptyArc, 0),
+				gun(0.3, portArc, emptyArc, 100),
+				gun(0.4, emptyArc, starArc, 0),
+				gun(0.2, emptyArc, starArc, 0),
 			},
 		},
 	}
@@ -87,41 +90,59 @@ func TestWeaponMountSidesAndSteps(t *testing.T) {
 	panel.buildWeaponSnapshot(panelTestState(ship), 130)
 
 	group := panel.weaponGroups[0]
-	if !group.detail || group.sideCount != 2 {
-		t.Fatalf("group = %+v, want 2 detail side rows", group)
-	}
-	if group.sideRuns[0].side != mountSidePort || group.sideRuns[1].side != mountSideStarboard {
-		t.Fatalf("side runs = %+v, want port then starboard", group.sideRuns)
+	if !group.detail || group.MountCount != 2 || group.sideCount != 2 {
+		t.Fatalf("group = %+v, want 2 detail model rows on 2 sides", group)
 	}
 	if group.Ready != 3 || group.Equipped != 4 {
 		t.Fatalf("ready/equipped = %d/%d, want 3/4", group.Ready, group.Equipped)
 	}
-	mounts := panel.weaponMounts[group.MountStart : group.MountStart+group.MountCount]
-	if mounts[0].pos < mounts[1].pos {
-		t.Fatalf("port mounts not sorted bow→stern: %+v", mounts[:2])
+	rows := panel.weaponMounts[group.MountStart : group.MountStart+group.MountCount]
+	if rows[0].side != mountSidePort || rows[1].side != mountSideStarboard {
+		t.Fatalf("rows = %+v, want port then starboard", rows)
 	}
-	if mounts[1].ready || mounts[1].steps != 4 {
-		t.Fatalf("reloading mount = %+v, want steps=4", mounts[1])
+	if rows[0].name != "380mm×2 SKC34" || rows[0].capacity != 2 || rows[0].rounds != 1 ||
+		rows[0].ready || rows[0].steps != 4 || rows[0].loadCount != 2 {
+		t.Fatalf("port row = %+v, want 1/2 reloading at steps=4", rows[0])
+	}
+	if rows[1].capacity != 2 || rows[1].rounds != 2 || !rows[1].ready || rows[1].steps != 8 ||
+		rows[1].loadCount != 2 {
+		t.Fatalf("starboard row = %+v, want 2/2 ready", rows[1])
+	}
+	portLoads := panel.weaponLoads[rows[0].loadStart : rows[0].loadStart+rows[0].loadCount]
+	if len(portLoads) != 2 || portLoads[0] != 8 || portLoads[1] != 4 {
+		t.Fatalf("port per-mount loads = %v, want [8 4]", portLoads)
+	}
+	starboardLoads := panel.weaponLoads[rows[1].loadStart : rows[1].loadStart+rows[1].loadCount]
+	if len(starboardLoads) != 2 || starboardLoads[0] != 8 || starboardLoads[1] != 8 {
+		t.Fatalf("starboard per-mount loads = %v, want [8 8]", starboardLoads)
 	}
 }
 
-// TestGunMountColumnsUseMaxSideCount 验证灯列按组内最多一行炮位数等宽切分，左右舷序号可对齐。
-// 场景：左舷 3 门、右舷 2 门副炮；若每行按自身数量均分，1/2 号灯会错位，旧实现就是这样。
-// 预期：mountColumns=3，左舷 3 个灯占满 3 列，右舷前 2 列与左舷对齐、第 3 列留空；失败意味着左右舷灯位仍各算各的。
-// 覆盖：构造 3 左 + 2 右副炮，buildWeaponSnapshot 后断言 mountColumns 与两侧 sideRuns 数量。
-func TestGunMountColumnsUseMaxSideCount(t *testing.T) {
+// TestGunRowsAggregateByModelAndSide 验证副炮按型号与舷别合并成行，不同型号不会混在一行。
+// 场景：5 门副炮：左舷 2 门 US/127/38/MK12 + 1 门 US/40/56/4，右舷 2 门 US/127/38/MK12，全部就绪。
+// 预期：detail=true、MountCount=3、Ready/Equipped=5/5、sideCount=2；行顺序为左舷 127mm、左舷 40mm、右舷 127mm，
+// 容量/就绪数分别为 2/2、1/1、2/2，型号名显示为「127mm MK12」与「40mm×4」，每行逐炮位档位均为 8；
+// 失败意味着按舷别或型号合并错误、或逐炮位装填档位没有跟随行。
+// 覆盖：构造两种型号 5 门副炮，buildWeaponSnapshot 后断言行数、侧别顺序、容量/就绪数、side、name 与 weaponLoads。
+func TestGunRowsAggregateByModelAndSide(t *testing.T) {
 	port := objUnit.FiringArc{Start: 180, End: 360}
 	star := objUnit.FiringArc{Start: 0, End: 180}
 	empty := objUnit.FiringArc{}
-	mount := func(pos float64, left, right objUnit.FiringArc) *objUnit.Gun {
-		return &objUnit.Gun{PosPercent: pos, LeftFiringArc: left, RightFiringArc: right, ReloadTime: 3}
+	mount := func(name string, pos float64, left, right objUnit.FiringArc) *objUnit.Gun {
+		return &objUnit.Gun{
+			Name: name, PosPercent: pos,
+			LeftFiringArc: left, RightFiringArc: right, ReloadTime: 3,
+		}
 	}
 	ship := &objUnit.BattleShip{
 		Uid: "ship", Name: "test", CurHP: 1,
 		Weapon: objUnit.ShipWeapon{
 			SecondaryGuns: []*objUnit.Gun{
-				mount(0.3, port, empty), mount(0.2, port, empty), mount(0.1, port, empty),
-				mount(0.3, empty, star), mount(0.2, empty, star),
+				mount("US/127/38/MK12", 0.3, port, empty),
+				mount("US/127/38/MK12", 0.2, port, empty),
+				mount("US/40/56/4", 0.1, port, empty),
+				mount("US/127/38/MK12", 0.3, empty, star),
+				mount("US/127/38/MK12", 0.2, empty, star),
 			},
 		},
 	}
@@ -129,48 +150,37 @@ func TestGunMountColumnsUseMaxSideCount(t *testing.T) {
 	panel.buildWeaponSnapshot(panelTestState(ship), 100)
 
 	group := panel.weaponGroups[0]
-	if group.mountColumns != 3 {
-		t.Fatalf("mountColumns = %d, want 3 (max side count)", group.mountColumns)
+	if !group.detail || group.MountCount != 3 || group.sideCount != 2 {
+		t.Fatalf("group = %+v, want 3 model rows on 2 sides", group)
 	}
-	if group.sideCount != 2 || group.sideRuns[0].count != 3 || group.sideRuns[1].count != 2 {
-		t.Fatalf("side runs = %+v, want 3 port then 2 starboard", group.sideRuns)
+	if group.Ready != 5 || group.Equipped != 5 {
+		t.Fatalf("ready/equipped = %d/%d, want 5/5", group.Ready, group.Equipped)
 	}
-}
-
-// TestWeaponGroupInlineRules 验证主炮灯并入标题行的条件：单舷、最多 4 门。
-// 场景：战列舰常见 3-4 门双舷主炮可并成一行；5 门以上或分舷主炮（航母舷侧炮）仍要独立灯带。
-// 预期：3 门单舷 true；5 门单舷 false；4 门分舷 false；副炮单舷 false；失败意味着内联条件放得过宽。
-// 覆盖：表驱动构造 detail/sideCount/MountCount/Type 组合，直接调用 weaponGroupInline。
-func TestWeaponGroupInlineRules(t *testing.T) {
-	cases := []struct {
-		name  string
-		group weaponGroupRow
-		want  bool
-	}{
-		{
-			"3-both-main",
-			weaponGroupRow{Type: objUnit.WeaponTypeMainGun, detail: true, sideCount: 1, MountCount: 3},
-			true,
-		},
-		{
-			"5-both-main",
-			weaponGroupRow{Type: objUnit.WeaponTypeMainGun, detail: true, sideCount: 1, MountCount: 5},
-			false,
-		},
-		{
-			"4-split-main",
-			weaponGroupRow{Type: objUnit.WeaponTypeMainGun, detail: true, sideCount: 2, MountCount: 4},
-			false,
-		},
-		{
-			"secondary",
-			weaponGroupRow{Type: objUnit.WeaponTypeSecondaryGun, detail: true, sideCount: 1, MountCount: 4},
-			false,
-		},
+	rows := panel.weaponMounts[group.MountStart : group.MountStart+group.MountCount]
+	type wantRow struct {
+		name     string
+		side     weaponMountSide
+		capacity int
+		rounds   int
 	}
-	for _, testCase := range cases {
-		if got := weaponGroupInline(testCase.group); got != testCase.want {
-			t.Fatalf("%s: inline = %v, want %v", testCase.name, got, testCase.want)
+	want := []wantRow{
+		{"127mm MK12", mountSidePort, 2, 2},
+		{"40mm×4", mountSidePort, 1, 1},
+		{"127mm MK12", mountSideStarboard, 2, 2},
+	}
+	for index, expected := range want {
+		row := rows[index]
+		if row.name != expected.name || row.side != expected.side ||
+			row.capacity != expected.capacity || row.rounds != expected.rounds || !row.ready {
+			t.Fatalf("row %d = %+v, want %+v ready", index, row, expected)
+		}
+		if row.loadCount != expected.capacity {
+			t.Fatalf("row %d loadCount = %d, want %d", index, row.loadCount, expected.capacity)
+		}
+		for _, steps := range panel.weaponLoads[row.loadStart : row.loadStart+row.loadCount] {
+			if steps != 8 {
+				t.Fatalf("row %d load steps = %d, want 8", index, steps)
+			}
 		}
 	}
 }

@@ -244,20 +244,28 @@ func captureBattleship() *objUnit.BattleShip {
 	}{
 		{0.23, 0}, {0.15, 560}, {0.05, 0}, {-0.05, 520}, {-0.12, 0}, {-0.2, 580}, {-0.25, 0},
 	} {
-		secondary = append(secondary, gun(entry.pos, port, empty, entry.start))
-		secondary = append(secondary, gun(entry.pos, empty, star, entry.start))
+		portGun := gun(entry.pos, port, empty, entry.start)
+		portGun.Name = "GER/150/55/2/SKC28"
+		secondary = append(secondary, portGun)
+		starboardGun := gun(entry.pos, empty, star, entry.start)
+		starboardGun.Name = "GER/150/55/2/SKC28"
+		secondary = append(secondary, starboardGun)
+	}
+	mainGuns := []*objUnit.Gun{
+		gun(0.55, port, star, 0),
+		gun(0.4, port, star, 0),
+		gun(-0.45, port, star, 500),
+		gun(-0.6, port, star, 0),
+	}
+	for _, gun := range mainGuns {
+		gun.Name = "GER/380/52/2/SKC34"
 	}
 	return &objUnit.BattleShip{
 		Uid: "bismarck-1", Name: "bismarck", Type: objUnit.ShipTypeBattleShip,
 		TotalHP: 10_000, CurHP: 8_200, MaxSpeed: 0.05, CurSpeed: 0.035,
 		CurRotation: 65, CurPos: objPos.NewR(30, 30), GroupID: object.GroupID2,
 		Weapon: objUnit.ShipWeapon{
-			MainGuns: []*objUnit.Gun{
-				gun(0.55, port, star, 0),
-				gun(0.4, port, star, 0),
-				gun(-0.45, port, star, 500),
-				gun(-0.6, port, star, 0),
-			},
+			MainGuns:         mainGuns,
 			SecondaryGuns:    secondary,
 			AntiAircraftGuns: captureAntiAircraftGuns(gun),
 		},
@@ -302,7 +310,7 @@ func captureMissileCruiser() *objUnit.BattleShip {
 		TotalHP: 5_000, CurHP: 4_300, MaxSpeed: 0.06, CurSpeed: 0.03,
 		CurRotation: 200, CurPos: objPos.NewR(32, 34),
 		Weapon: objUnit.ShipWeapon{
-			MainGuns: []*objUnit.Gun{{PosPercent: -0.24, ReloadTime: 3}},
+			MainGuns: []*objUnit.Gun{{Name: "US/127/38/MK12", PosPercent: -0.24, ReloadTime: 3}},
 			Missiles: []*objUnit.MissileLauncher{
 				launcher("US/Mk10/2/RIM-2D", "US/MSL/1962/RIM-2D", 2, true, false, 0),
 				launcher("US/Mk10/2/RIM-2D", "US/MSL/1962/RIM-2D", 2, true, false, 560),
@@ -320,8 +328,8 @@ func captureNanchang() *objUnit.BattleShip {
 		TotalHP: 13_000, CurHP: 12_000, MaxSpeed: 0.08, CurSpeed: 0.04,
 		CurRotation: 90, CurPos: objPos.NewR(32, 34),
 		Weapon: objUnit.ShipWeapon{
-			MainGuns:         []*objUnit.Gun{{PosPercent: 0.66, ReloadTime: 4}},
-			AntiAircraftGuns: []*objUnit.Gun{{PosPercent: 0.36, ReloadTime: 2}},
+			MainGuns:         []*objUnit.Gun{{Name: "CN/130/70/1/PJ45", PosPercent: 0.66, ReloadTime: 4}},
+			AntiAircraftGuns: []*objUnit.Gun{{Name: "CN/30/70/11/PJ11", PosPercent: 0.36, ReloadTime: 2}},
 			Torpedoes: []*objUnit.TorpedoLauncher{
 				{
 					BulletName: "CN/TB/324/2005/Yu7", BulletCount: 3,

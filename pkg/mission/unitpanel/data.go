@@ -1,6 +1,7 @@
 package unitpanel
 
 import (
+	"math/bits"
 	"slices"
 	"sort"
 	"strconv"
@@ -131,13 +132,13 @@ const (
 	missileRoleVLS
 )
 
-// weaponMountRow 是单个炮位/发射装置的展示数据。
+// weaponMountRow 是单个炮位/发射装置或同型号聚合行的展示数据。
 type weaponMountRow struct {
 	// pos 是相对舰体中心的位置，只用于按艏→艉排序。
 	pos float64
-	// name 是展示名：导弹用本地化名称，防空炮用型号短标签（如「25mm×3 Type96」）。
+	// name 是展示名：导弹用本地化名称，火炮用型号短标签（如「25mm×3 Type96」）。
 	name string
-	// key 是防空炮型号的原始武器名，仅用于同型号聚合。
+	// key 是火炮型号的原始武器名，仅用于同型号聚合。
 	key  string
 	side weaponMountSide
 	role missileRole
@@ -149,11 +150,15 @@ type weaponMountRow struct {
 	rounds   int
 	// cellCount 是物理弹仓单元数（如 Mk41 72 格）；0 表示一弹一格。
 	cellCount int
-	// progress 是防空炮型号聚合后的最快就绪进度（0-1）。
+	// progress 是该行聚合后的最快就绪进度（0-1）。
 	progress      float64
 	disabledCount int
 	ready         bool
 	disabled      bool
+	// loadStart / loadCount 是主炮/副炮行内各炮位装填档位在 Panel.weaponLoads 中的区间；
+	// loadCount=0 表示该行按型号聚合，只画一根聚合装填条。
+	loadStart int
+	loadCount int
 	// ammo 是导弹发射架剩余弹量；empty 表示备弹打空、不再装填。
 	ammo  uint16
 	empty bool
@@ -201,15 +206,8 @@ type rocketTypeRow struct {
 	disabled bool
 }
 
-// weaponSideRun 是同一舷别的一组炮位在 mounts 中的区间（下标相对分组起点）。
-type weaponSideRun struct {
-	side  weaponMountSide
-	start int
-	count int
-}
-
 // weaponGroupRow 是一类武器的展示数据。
-// detail 为 true 时展开逐炮位/逐发射架，否则保持一行汇总。
+// detail 为 true 时展开逐型号/逐发射架明细，否则保持一行汇总。
 type weaponGroupRow struct {
 	Type       objUnit.WeaponType
 	Toggle     toggleState
@@ -218,10 +216,8 @@ type weaponGroupRow struct {
 	Progress   float64
 	MountStart int
 	MountCount int
-	// mountColumns 是该组所有炮位行中最多的一行炮位数，用作等宽灯列的列数。
-	mountColumns uint8
-	sideRuns     [3]weaponSideRun
-	sideCount    uint8
+	// sideCount 是主炮/副炮聚合行中出现的舷别数；大于 1 时明细行标注左/右舷。
+	sideCount uint8
 	// Ammo 是导弹类武器的剩余备弹合计；其他武器不适用。
 	Ammo   int
 	detail bool
@@ -231,6 +227,9 @@ type weaponGroupRow struct {
 
 // weaponProgressSteps 是装填进度灯的分档数量：0-7 表示装填中，8 表示完成。
 const weaponProgressSteps = 8
+
+// weaponLoadDisabled 是主炮/副炮逐炮位装填档位里的禁用标记（正常档位为 0-8）。
+const weaponLoadDisabled uint8 = 255
 
 // weaponProgressStepsOf 把 [0,1] 装填进度量化为 0-8 档。
 func weaponProgressStepsOf(progress float64) uint8 {
@@ -316,7 +315,7 @@ func missileRoleOf(antiAircraft, antiShip, antiSubmarine bool) missileRole {
 }
 
 // weaponHasMountDetail 判断该武器类型是否展开明细。
-// 主炮/副炮/鱼雷/导弹逐炮位展开；防空炮与火箭炮数量太多，按型号聚合成一行一个型号。
+// 主炮/副炮按型号与舷别聚合，防空炮按型号聚合；鱼雷/导弹逐发射装置展开。
 func weaponHasMountDetail(weaponType objUnit.WeaponType) bool {
 	switch weaponType {
 	case objUnit.WeaponTypeMainGun, objUnit.WeaponTypeSecondaryGun,
@@ -326,14 +325,6 @@ func weaponHasMountDetail(weaponType objUnit.WeaponType) bool {
 	default:
 		return false
 	}
-}
-
-// weaponGroupInline 判断是否把炮位灯并到分组标题行。
-// 主炮通常只有一个射界组（全部双舷），单独占一行只剩一排灯，并到「主炮」同一行更紧凑。
-// 炮位超过 4 个时标题行放不下足够大的灯（长文种窄面板尤甚），退回独立灯带。
-func weaponGroupInline(group weaponGroupRow) bool {
-	return group.Type == objUnit.WeaponTypeMainGun && group.detail &&
-		group.sideCount <= 1 && group.MountCount <= 4
 }
 
 // fillWeaponMount 写入单个炮位的装填档位；禁用炮位不显示装填态。
@@ -356,6 +347,7 @@ func fillWeaponMount(mount *weaponMountRow, ready bool, progress float64, disabl
 func (p *Panel) buildWeaponSnapshot(ms *state.MissionState, now int64) {
 	p.weaponGroups = p.weaponGroups[:0]
 	p.weaponMounts = p.weaponMounts[:0]
+	p.weaponLoads = p.weaponLoads[:0]
 	p.rocketRows = p.rocketRows[:0]
 	ships := selectedShips(ms)
 	if len(ships) == 0 {
@@ -395,7 +387,7 @@ func (p *Panel) buildWeaponSnapshot(ms *state.MissionState, now int64) {
 	}
 }
 
-// appendWeaponMounts 追加一类武器的逐炮位明细，并按舷别/艏艉切分展示行。
+// appendWeaponMounts 追加一类武器的明细行。
 func (p *Panel) appendWeaponMounts(
 	ship *objUnit.BattleShip, weaponType objUnit.WeaponType, now int64, group *weaponGroupRow,
 ) {
@@ -413,16 +405,9 @@ func (p *Panel) appendWeaponMounts(
 		if weaponType == objUnit.WeaponTypeSecondaryGun {
 			guns = ship.Weapon.SecondaryGuns
 		}
-		for _, gun := range guns {
-			status := gun.MountStatus(now)
-			mount := weaponMountRow{pos: gun.PosPercent, side: gunMountSide(gun)}
-			fillWeaponMount(&mount, status.Ready, status.Progress, groupDisabled || gun.Disable)
-			p.weaponMounts = append(p.weaponMounts, mount)
-		}
-		mounts := p.weaponMounts[group.MountStart:]
-		slices.SortFunc(mounts, weaponMountOrder)
+		p.appendGunTypeRows(guns, now, groupDisabled, true, group)
 	case objUnit.WeaponTypeAntiAircraftGun:
-		p.appendAntiAircraftTypeRows(ship.Weapon.AntiAircraftGuns, now, groupDisabled, group)
+		p.appendGunTypeRows(ship.Weapon.AntiAircraftGuns, now, groupDisabled, false, group)
 	case objUnit.WeaponTypeTorpedo:
 		for _, launcher := range ship.Weapon.Torpedoes {
 			status := launcher.MountStatus(now)
@@ -487,12 +472,25 @@ func (p *Panel) appendWeaponMounts(
 		slices.SortFunc(mounts, missileMountOrder)
 	}
 	mounts := p.weaponMounts[group.MountStart:]
+	if weaponType == objUnit.WeaponTypeMainGun || weaponType == objUnit.WeaponTypeSecondaryGun {
+		slices.SortStableFunc(mounts, func(a, b weaponMountRow) int {
+			return mountSideRank(a.side) - mountSideRank(b.side)
+		})
+	}
 	group.MountCount = len(mounts)
-	if weaponType == objUnit.WeaponTypeAntiAircraftGun {
-		// 防空炮的一行代表一个型号，就绪数按炮位合计而不是按型号行合计。
+	if weaponType == objUnit.WeaponTypeMainGun || weaponType == objUnit.WeaponTypeSecondaryGun ||
+		weaponType == objUnit.WeaponTypeAntiAircraftGun {
+		// 火炮的一行代表一个型号（主炮/副炮还分舷别），就绪数按炮位合计。
+		var sideMask uint8
 		for index := range mounts {
 			group.Equipped += mounts[index].capacity
 			group.Ready += mounts[index].rounds
+			if weaponType != objUnit.WeaponTypeAntiAircraftGun {
+				sideMask |= 1 << mounts[index].side
+			}
+		}
+		if weaponType != objUnit.WeaponTypeAntiAircraftGun {
+			group.sideCount = uint8(bits.OnesCount8(sideMask))
 		}
 		return
 	}
@@ -502,7 +500,6 @@ func (p *Panel) appendWeaponMounts(
 			group.Ready++
 		}
 	}
-	groupWeaponSides(group, mounts)
 }
 
 // appendRocketTypeRows 把同型号火箭发射器聚合成一行：就绪座数、本轮余弹与最快装填进度。
@@ -560,32 +557,50 @@ func (p *Panel) appendRocketTypeRows(
 	group.MountCount = len(p.rocketRows) - group.MountStart
 }
 
-// addAntiAircraftTypeRows 把同型号防空炮聚合为一行：容量、就绪数、最快就绪进度。
-func (p *Panel) appendAntiAircraftTypeRows(
-	guns []*objUnit.Gun, now int64, groupDisabled bool, group *weaponGroupRow,
+// appendGunTypeRows 把同型号火炮聚合为一行：容量、就绪数、最快就绪进度。
+// splitBySide 为主炮/副炮打开时同型号不同舷别分行，防空炮只按型号合并。
+func (p *Panel) appendGunTypeRows(
+	guns []*objUnit.Gun, now int64, groupDisabled, splitBySide bool, group *weaponGroupRow,
 ) {
 	for _, gun := range guns {
 		status := gun.MountStatus(now)
 		disabled := groupDisabled || gun.Disable
+		load := uint8(weaponProgressSteps)
+		switch {
+		case disabled:
+			load = weaponLoadDisabled
+		case !status.Ready:
+			load = weaponProgressStepsOf(status.Progress)
+		}
+		side := mountSideBoth
+		if splitBySide {
+			side = gunMountSide(gun)
+		}
 		rowIndex := -1
 		for index := group.MountStart; index < len(p.weaponMounts); index++ {
-			if p.weaponMounts[index].key == gun.Name {
+			if p.weaponMounts[index].key == gun.Name && p.weaponMounts[index].side == side {
 				rowIndex = index
 				break
 			}
 		}
 		if rowIndex < 0 {
 			p.weaponMounts = append(p.weaponMounts, weaponMountRow{
-				key:      gun.Name,
-				name:     gunTypeLabel(gun.Name),
-				ready:    true,
-				steps:    weaponProgressSteps,
-				capacity: 0,
+				key:       gun.Name,
+				name:      gunTypeLabel(gun.Name),
+				side:      side,
+				ready:     true,
+				steps:     weaponProgressSteps,
+				capacity:  0,
+				loadStart: len(p.weaponLoads),
 			})
 			rowIndex = len(p.weaponMounts) - 1
 		}
 		row := &p.weaponMounts[rowIndex]
 		row.capacity++
+		if splitBySide {
+			p.weaponLoads = append(p.weaponLoads, load)
+			row.loadCount++
+		}
 		switch {
 		case disabled:
 			row.disabledCount++
@@ -600,17 +615,18 @@ func (p *Panel) appendAntiAircraftTypeRows(
 	}
 	for index := group.MountStart; index < len(p.weaponMounts); index++ {
 		row := &p.weaponMounts[index]
-		if row.disabledCount >= row.capacity {
+		active := row.capacity - row.disabledCount
+		switch {
+		case active <= 0:
 			row.ready = false
 			row.disabled = true
 			row.steps = 0
-			continue
-		}
-		if row.ready {
+		case row.rounds >= active:
+			row.ready = true
 			row.steps = weaponProgressSteps
-			continue
+		default:
+			row.steps = weaponProgressStepsOf(row.progress)
 		}
-		row.steps = weaponProgressStepsOf(row.progress)
 	}
 }
 
@@ -686,35 +702,6 @@ func missileMountOrder(a, b weaponMountRow) int {
 	}
 }
 
-// groupWeaponSides 把已排序的炮位按舷别切成展示行。
-func groupWeaponSides(group *weaponGroupRow, mounts []weaponMountRow) {
-	if group.Type != objUnit.WeaponTypeMainGun && group.Type != objUnit.WeaponTypeSecondaryGun {
-		return
-	}
-	for index := range mounts {
-		if group.sideCount > 0 {
-			last := &group.sideRuns[group.sideCount-1]
-			if last.side == mounts[index].side {
-				last.count++
-				continue
-			}
-		}
-		if int(group.sideCount) >= len(group.sideRuns) {
-			// 射界配置异常时最多保留三组，多余炮位并入最后一组。
-			group.sideRuns[len(group.sideRuns)-1].count += len(mounts) - index
-			return
-		}
-		group.sideRuns[group.sideCount] = weaponSideRun{side: mounts[index].side, start: index, count: 1}
-		group.sideCount++
-	}
-	for runIndex := range group.sideCount {
-		count := group.sideRuns[runIndex].count
-		if count > int(group.mountColumns) {
-			group.mountColumns = uint8(count)
-		}
-	}
-}
-
 // appendWeaponSummary 追加一类武器的汇总行数据（多选舰队或不展开的武器类型）。
 func (p *Panel) appendWeaponSummary(
 	ships []*objUnit.BattleShip, weaponType objUnit.WeaponType, now int64, group *weaponGroupRow,
@@ -781,6 +768,7 @@ func (p *Panel) refreshWeaponSnapshot(ms *state.MissionState) {
 	if p.tab != TabWeapons {
 		p.weaponGroups = p.weaponGroups[:0]
 		p.weaponMounts = p.weaponMounts[:0]
+		p.weaponLoads = p.weaponLoads[:0]
 		p.rocketRows = p.rocketRows[:0]
 		return
 	}
