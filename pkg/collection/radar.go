@@ -25,6 +25,9 @@ type abilityDimension struct {
 	// PlaneLabelID 是飞机图鉴中该维度的替代名称，为空时沿用 LabelID。
 	PlaneLabelID i18n.MessageID
 	Value        func(objUnit.CombatPowerInfo) float64
+	// ScaleMedianCap 是满轴相对于比较池中位数的倍数上限，0 表示不设上限。
+	// 投送距离从舰炮到弹道导弹跨越多个数量级，需要避免单个极端值把同池单位压到 0%。
+	ScaleMedianCap float64
 }
 
 // labelID 返回当前对象应使用的维度名称。
@@ -60,10 +63,11 @@ var collectionAbilityDimensions = []abilityDimension{
 		Value:   func(power objUnit.CombatPowerInfo) float64 { return float64(power.Mobility) },
 	},
 	{
-		ID:           "projection",
-		LabelID:      i18n.MsgRadarProjection,
-		PlaneLabelID: i18n.MsgRadarPlaneRange,
-		Value:        func(power objUnit.CombatPowerInfo) float64 { return float64(power.Projection) },
+		ID:             "projection",
+		LabelID:        i18n.MsgRadarProjection,
+		PlaneLabelID:   i18n.MsgRadarPlaneRange,
+		Value:          func(power objUnit.CombatPowerInfo) float64 { return float64(power.Projection) },
+		ScaleMedianCap: 2,
 	},
 	{
 		ID:      "burst",
@@ -87,7 +91,7 @@ type radarHitArea struct {
 	LabelRect image.Rectangle
 	Dimension abilityDimension
 	Subject   radarSubject
-	// Scale 是当前筛选结果在该维度上的 P95 基准，供 tooltip 展示相对位置。
+	// Scale 是当前筛选结果在该维度上的满轴基准，供 tooltip 展示相对位置。
 	Scale float64
 }
 
@@ -158,6 +162,7 @@ func (d *Drawer) drawTruncatedTextTooltip(
 
 func calculateAbilityScales(powers []objUnit.CombatPowerInfo) abilityScales {
 	// 雷达轴的缩放不是线性取最大值，而是取 95 分位，避免极端值把普通单位压扁。
+	// 投送轴再用中位数两倍封顶，修正小样本里 P95 直接落在最大离群值上的问题。
 	scales := abilityScales{}
 	for _, dimension := range collectionAbilityDimensions {
 		values := make([]float64, 0, len(powers))
@@ -171,7 +176,14 @@ func calculateAbilityScales(powers []objUnit.CombatPowerInfo) abilityScales {
 		}
 		idx := int(math.Ceil(float64(len(values))*0.95)) - 1
 		idx = max(0, min(idx, len(values)-1))
-		scales[dimension.ID] = max(1, values[idx])
+		scale := values[idx]
+		if dimension.ScaleMedianCap > 0 {
+			median := (values[(len(values)-1)/2] + values[len(values)/2]) / 2
+			if median > 0 {
+				scale = min(scale, median*dimension.ScaleMedianCap)
+			}
+		}
+		scales[dimension.ID] = max(1, scale)
 	}
 	return scales
 }

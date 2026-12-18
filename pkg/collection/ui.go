@@ -191,6 +191,20 @@ const (
 	collectionDropdownName
 )
 
+// yearRange 表示年份筛选使用的 [start, end) 左闭右开区间；零值表示不筛选。
+type yearRange struct {
+	start int
+	end   int
+}
+
+type yearHandle int
+
+const (
+	yearHandleNone yearHandle = iota
+	yearHandleStart
+	yearHandleEnd
+)
+
 // CollectionUI 管理图鉴的整套交互状态。
 // 它同时持有筛选条件、飞机首项位置、当前选中对象和本帧重建标记。
 // 这样做的目的，是让页面切换只替换根容器，而不是销毁共享 EbitenUI 实例。
@@ -213,12 +227,18 @@ type CollectionUI struct {
 
 	shipNation objUnit.Nation
 	shipClass  shipClassFilter
+	shipYears  yearRange
 	curShip    string
 
 	planeNation objUnit.Nation
 	planeType   planeTypeFilter
+	planeYears  yearRange
 
 	planeFirstIndex int
+
+	// yearAxisMin / yearAxisMax 是年份选择器的值域上限（yearAxisMax 为开区间端点）。
+	yearAxisMin int
+	yearAxisMax int
 
 	shipScales  abilityScales
 	planeScales abilityScales
@@ -233,6 +253,9 @@ type CollectionUI struct {
 	nationCombo    *widget.ListComboButton
 	typeCombo      *widget.ListComboButton
 	nameCombo      *widget.ListComboButton
+	yearSelector   *widget.Container
+	yearDrag       yearHandle
+	yearPickerOpen bool
 	planeCount     *widget.Label
 	pendingRebuild bool
 	openDropdown   collectionDropdown
@@ -261,6 +284,7 @@ func NewCollectionUI(drawers ...*Drawer) *CollectionUI {
 		planeNation: objUnit.NationAll,
 		planeType:   planeTypeAll,
 	}
+	ui.yearAxisMin, ui.yearAxisMax = collectionYearBounds()
 	ui.refreshShipAbilityScales()
 	ui.refreshPlaneAbilityScales()
 	screen := layout.NewScreenLayout()
@@ -320,6 +344,7 @@ func (c *CollectionUI) Update() {
 		}
 	}
 
+	c.updateYearSelectorInput()
 	c.updateManualToolbarInput()
 	// 工具栏下拉框由原生输入层处理，避免全屏模式下 EbitenUI 临时窗口丢失点击。
 	for _, combo := range c.comboButtons {
@@ -565,6 +590,132 @@ func dropdownListWidth(buttonWidth, availableWidth int, scale, fontSize float64,
 	return min(width, max(buttonWidth, availableWidth))
 }
 
+func (c *CollectionUI) drawYearSelector(screen *ebiten.Image, point image.Point) {
+	if c.yearSelector == nil || c.yearAxisMin >= c.yearAxisMax {
+		return
+	}
+	triggerRect := c.yearSelector.GetWidget().Rect
+	if triggerRect.Empty() {
+		return
+	}
+	scale := c.metrics.Scale
+	triggerBG := color.RGBA{30, 28, 25, 235}
+	if point.In(triggerRect) || c.yearPickerOpen {
+		triggerBG = color.RGBA{80, 69, 52, 245}
+	}
+	vector.FillRect(
+		screen, float32(triggerRect.Min.X), float32(triggerRect.Min.Y),
+		float32(triggerRect.Dx()), float32(triggerRect.Dy()), triggerBG, false,
+	)
+	if c.yearPickerOpen {
+		vector.StrokeRect(
+			screen, float32(triggerRect.Min.X), float32(triggerRect.Min.Y),
+			float32(triggerRect.Dx()), float32(triggerRect.Dy()), 1,
+			color.RGBA{100, 92, 80, 255}, false,
+		)
+	}
+	r := c.currentYearRange()
+	triggerFace := &text.GoTextFace{
+		Source: font.LocalizedUI(font.Kai), Size: c.metrics.ToolbarFont,
+	}
+	triggerMetrics := triggerFace.Metrics()
+	triggerY := float64(triggerRect.Min.Y) +
+		(float64(triggerRect.Dy())-(triggerMetrics.HAscent+triggerMetrics.HDescent))*0.5
+	c.drawer.drawText(
+		screen, collectionYearRangeLabel(r, c.yearAxisMin, c.yearAxisMax),
+		float64(triggerRect.Min.X)+12*scale, triggerY,
+		c.metrics.ToolbarFont, font.LocalizedUI(font.Kai), colorx.White,
+	)
+	chevron := dropdownChevronGeometry(triggerRect, scale)
+	strokeWidth := float32(max(1.2, 1.4*scale))
+	vector.StrokeLine(
+		screen, chevron.LeftX, chevron.LeftY, chevron.CenterX, chevron.CenterY,
+		strokeWidth, colorx.White, true,
+	)
+	vector.StrokeLine(
+		screen, chevron.CenterX, chevron.CenterY, chevron.RightX, chevron.RightY,
+		strokeWidth, colorx.White, true,
+	)
+	if !c.yearPickerOpen {
+		return
+	}
+	popup := yearPopupRect(triggerRect, scale, c.width)
+	vector.FillRect(
+		screen, float32(popup.Min.X), float32(popup.Min.Y),
+		float32(popup.Dx()), float32(popup.Dy()), color.RGBA{20, 19, 17, 252}, false,
+	)
+	vector.StrokeRect(
+		screen, float32(popup.Min.X), float32(popup.Min.Y),
+		float32(popup.Dx()), float32(popup.Dy()), 1.5,
+		color.RGBA{86, 83, 78, 255}, false,
+	)
+	c.drawer.drawText(
+		screen, collectionYearRangeLabel(r, c.yearAxisMin, c.yearAxisMax),
+		float64(popup.Min.X)+20*scale, float64(popup.Min.Y)+12*scale,
+		c.metrics.ToolbarFont*0.78, font.LocalizedUI(font.Kai),
+		color.RGBA{214, 201, 178, 255},
+	)
+	geometry := newYearSelectorGeometry(popup, scale)
+	trackHeight := 4 * scale
+	vector.FillRect(
+		screen, float32(geometry.trackX0), float32(geometry.trackY-trackHeight/2),
+		float32(geometry.trackX1-geometry.trackX0), float32(trackHeight),
+		color.RGBA{64, 62, 59, 255}, false,
+	)
+	startX := geometry.xForYear(r.start, c.yearAxisMin, c.yearAxisMax)
+	endX := geometry.xForYear(r.end, c.yearAxisMin, c.yearAxisMax)
+	vector.FillRect(
+		screen, float32(startX), float32(geometry.trackY-trackHeight/2),
+		float32(endX-startX), float32(trackHeight),
+		color.RGBA{142, 139, 135, 255}, false,
+	)
+	handleColor := color.Color(color.RGBA{186, 184, 180, 255})
+	for idx := 0; idx < 2; idx++ {
+		x := startX
+		active := c.yearDrag == yearHandleStart
+		if idx == 1 {
+			x = endX
+			active = c.yearDrag == yearHandleEnd
+		}
+		clr := handleColor
+		if active {
+			clr = colorx.White
+		}
+		vector.FillCircle(
+			screen, float32(x), float32(geometry.trackY), float32(geometry.handleRadius), clr, true,
+		)
+	}
+	axisFontSize := c.metrics.ToolbarFont * 0.72
+	axisY := float64(popup.Min.Y) + 68*scale
+	axisColor := color.RGBA{205, 198, 187, 255}
+	c.drawer.drawText(
+		screen, fmt.Sprintf("%d", c.yearAxisMin), geometry.trackX0, axisY,
+		axisFontSize, font.LocalizedUI(font.Kai), axisColor,
+	)
+	rightLabel := fmt.Sprintf("%d", c.yearAxisMax-1)
+	c.drawer.drawText(
+		screen, rightLabel,
+		geometry.trackX1-estimateCollectionTextWidth(rightLabel, axisFontSize), axisY,
+		axisFontSize, font.LocalizedUI(font.Kai), axisColor,
+	)
+	if yearRangeIsFull(r, c.yearAxisMin, c.yearAxisMax) {
+		return
+	}
+	resetRect := yearPopupResetRect(popup, scale)
+	resetColor := color.Color(color.RGBA{170, 167, 162, 255})
+	if point.In(resetRect) {
+		resetColor = colorx.White
+	}
+	resetLabel := i18n.Text(i18n.MsgCollectionYearReset)
+	resetFontSize := c.metrics.ToolbarFont * 0.68
+	c.drawer.drawText(
+		screen, resetLabel,
+		float64(resetRect.Min.X)+(float64(resetRect.Dx())-estimateCollectionTextWidth(resetLabel, resetFontSize))*0.5,
+		float64(resetRect.Min.Y)+(float64(resetRect.Dy())-resetFontSize)*0.5,
+		resetFontSize, font.LocalizedUI(font.Kai), resetColor,
+	)
+}
+
 func (c *CollectionUI) DrawOverlay(screen *ebiten.Image) {
 	// hover 提示与下拉列表都在共享 UI 之后绘制，保证舰船和战机工具栏视觉一致。
 	point := image.Pt(ebiten.CursorPosition())
@@ -575,6 +726,7 @@ func (c *CollectionUI) DrawOverlay(screen *ebiten.Image) {
 		c.drawToolbarHover(screen, rect)
 	}
 	c.drawDropdownChevrons(screen, point)
+	c.drawYearSelector(screen, point)
 	if c.openDropdown == collectionDropdownNone {
 		return
 	}
@@ -988,6 +1140,7 @@ func (c *CollectionUI) buildUI() {
 	c.comboButtons = c.comboButtons[:0]
 	c.tabButtons = map[collectionCategory]*widget.Button{}
 	c.nationCombo, c.typeCombo, c.nameCombo = nil, nil, nil
+	c.yearSelector = nil
 	c.planeCount = nil
 	root := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewAnchorLayout()))
 	toolbarRect := c.layout.Toolbar
@@ -1033,9 +1186,11 @@ func (c *CollectionUI) buildToolbar(rect image.Rectangle) *widget.Container {
 		c.setShipNation(nation)
 	})
 	c.typeCombo = c.newShipClassCombo()
+	c.yearSelector = c.newYearRangeSelector()
 	c.nameCombo = c.newShipNameCombo()
 	panel.AddChild(c.nationCombo)
 	panel.AddChild(c.typeCombo)
+	panel.AddChild(c.yearSelector)
 	panel.AddChild(c.nameCombo)
 	return panel
 }
@@ -1063,10 +1218,12 @@ func (c *CollectionUI) buildPlaneToolbar(rect image.Rectangle) *widget.Container
 		c.setPlaneNation(nation)
 	})
 	c.typeCombo = c.newPlaneTypeCombo()
+	c.yearSelector = c.newYearRangeSelector()
 	controls.AddChild(shipTab)
 	controls.AddChild(planeTab)
 	controls.AddChild(c.nationCombo)
 	controls.AddChild(c.typeCombo)
+	controls.AddChild(c.yearSelector)
 	controls.GetWidget().LayoutData = widget.AnchorLayoutData{
 		HorizontalPosition: widget.AnchorLayoutPositionStart,
 		VerticalPosition:   widget.AnchorLayoutPositionCenter,
@@ -1197,6 +1354,271 @@ func (c *CollectionUI) newPlaneTypeCombo() *widget.ListComboButton {
 			c.setPlaneType(entry.(planeTypeFilter))
 		},
 	)
+}
+
+// collectionYearBounds 返回全部图鉴单位覆盖的年份范围 [min, max)，没有数据时返回 (0, 0)。
+func collectionYearBounds() (int, int) {
+	minYear, maxYear := 0, 0
+	include := func(year int) {
+		if year <= 0 {
+			return
+		}
+		if minYear == 0 || year < minYear {
+			minYear = year
+		}
+		if year > maxYear {
+			maxYear = year
+		}
+	}
+	for _, name := range objUnit.AllShipNames {
+		if ship := objUnit.ShipMap[name]; ship != nil {
+			include(ship.Year)
+		}
+	}
+	for _, name := range objUnit.AllPlaneNames {
+		if plane := objUnit.PlaneMap[name]; plane != nil {
+			include(plane.Year)
+		}
+	}
+	if minYear == 0 {
+		return 0, 0
+	}
+	return minYear, maxYear + 1
+}
+
+func matchYearRange(year int, r yearRange) bool {
+	if r.start == 0 && r.end == 0 {
+		return true
+	}
+	return year >= r.start && year < r.end
+}
+
+func yearRangeIsFull(r yearRange, axisMin, axisMax int) bool {
+	if r.start == 0 && r.end == 0 {
+		return true
+	}
+	return axisMin < axisMax && r.start <= axisMin && r.end >= axisMax
+}
+
+func collectionYearRangeLabel(r yearRange, axisMin, axisMax int) string {
+	value := ""
+	switch {
+	case yearRangeIsFull(r, axisMin, axisMax):
+		value = i18n.Text(i18n.MsgCollectionAll)
+	case r.end-r.start <= 1:
+		value = fmt.Sprintf("%d", r.start)
+	default:
+		// 内部区间是左闭右开 [start, end)，展示给玩家时换算回包含结束年的自然范围。
+		value = fmt.Sprintf("%d-%d", r.start, r.end-1)
+	}
+	return i18n.Format(i18n.MsgCollectionYearFilter, map[string]any{"Value": value})
+}
+
+func clampYearRange(start, end, axisMin, axisMax int) yearRange {
+	if axisMin >= axisMax {
+		return yearRange{}
+	}
+	start = max(axisMin, min(start, axisMax-1))
+	end = max(axisMin+1, min(end, axisMax))
+	if start >= end {
+		if start == axisMax-1 {
+			end = axisMax
+		} else {
+			end = start + 1
+		}
+	}
+	return yearRange{start: start, end: end}
+}
+
+const (
+	yearPopupWidth       = 280.0
+	yearPopupHeight      = 108.0
+	yearPopupTrackOffset = 58.0
+)
+
+type yearSelectorGeometry struct {
+	rect         image.Rectangle
+	trackX0      float64
+	trackX1      float64
+	trackY       float64
+	handleRadius float64
+}
+
+func yearPopupRect(trigger image.Rectangle, scale float64, screenWidth int) image.Rectangle {
+	width := int(math.Round(yearPopupWidth * scale))
+	if screenWidth > 0 {
+		available := screenWidth - trigger.Min.X - int(math.Round(8*scale))
+		width = min(width, max(trigger.Dx(), available))
+	}
+	height := int(math.Round(yearPopupHeight * scale))
+	top := trigger.Max.Y + int(math.Round(4*scale))
+	return image.Rect(trigger.Min.X, top, trigger.Min.X+width, top+height)
+}
+
+func yearPopupResetRect(popup image.Rectangle, scale float64) image.Rectangle {
+	width := int(math.Round(56 * scale))
+	height := int(math.Round(24 * scale))
+	right := popup.Max.X - int(math.Round(16*scale))
+	top := popup.Min.Y + int(math.Round(8*scale))
+	return image.Rect(right-width, top, right, top+height)
+}
+
+func newYearSelectorGeometry(rect image.Rectangle, scale float64) yearSelectorGeometry {
+	pad := 20 * scale
+	return yearSelectorGeometry{
+		rect:         rect,
+		trackX0:      float64(rect.Min.X) + pad,
+		trackX1:      float64(rect.Max.X) - pad,
+		trackY:       float64(rect.Min.Y) + yearPopupTrackOffset*scale,
+		handleRadius: 6 * scale,
+	}
+}
+
+func (g yearSelectorGeometry) xForYear(year, axisMin, axisMax int) float64 {
+	if axisMax <= axisMin || g.trackX1 <= g.trackX0 {
+		return g.trackX0
+	}
+	t := clampFloat(float64(year-axisMin)/float64(axisMax-axisMin), 0, 1)
+	return g.trackX0 + t*(g.trackX1-g.trackX0)
+}
+
+func (g yearSelectorGeometry) yearAtX(x float64, axisMin, axisMax int) int {
+	if axisMax <= axisMin || g.trackX1 <= g.trackX0 {
+		return axisMin
+	}
+	t := clampFloat((x-g.trackX0)/(g.trackX1-g.trackX0), 0, 1)
+	return axisMin + int(math.Round(t*float64(axisMax-axisMin)))
+}
+
+func (c *CollectionUI) newYearRangeSelector() *widget.Container {
+	// 占位容器只负责在工具栏行布局里预留宽度，按钮与弹窗滑块都在 DrawOverlay 中自绘。
+	// 宽度跟随当前区间文案收缩，选择“全部”时不会留出大段空白。
+	label := ""
+	if c.yearAxisMin < c.yearAxisMax {
+		label = collectionYearRangeLabel(c.currentYearRange(), c.yearAxisMin, c.yearAxisMax)
+	}
+	scale := c.metrics.Scale
+	width := max(90*scale, estimateCollectionTextWidth(label, c.metrics.ToolbarFont)+48*scale)
+	return widget.NewContainer(
+		widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.MinSize(
+			int(math.Round(width)), int(math.Round(34*scale)),
+		)),
+	)
+}
+
+func (c *CollectionUI) currentYearRange() yearRange {
+	r := c.shipYears
+	if c.category == collectionCategoryPlane {
+		r = c.planeYears
+	}
+	if r.start == 0 && r.end == 0 {
+		return yearRange{start: c.yearAxisMin, end: c.yearAxisMax}
+	}
+	return r
+}
+
+func (c *CollectionUI) applyYearRange(r yearRange, rebuild bool) {
+	if c.yearAxisMin >= c.yearAxisMax {
+		return
+	}
+	if yearRangeIsFull(r, c.yearAxisMin, c.yearAxisMax) {
+		r = yearRange{}
+	} else {
+		r = clampYearRange(r.start, r.end, c.yearAxisMin, c.yearAxisMax)
+		if yearRangeIsFull(r, c.yearAxisMin, c.yearAxisMax) {
+			r = yearRange{}
+		}
+	}
+	if c.category == collectionCategoryPlane {
+		if c.planeYears == r {
+			return
+		}
+		c.planeYears = r
+		c.resetPlanePosition()
+		c.refreshPlaneAbilityScales()
+	} else {
+		if c.shipYears == r {
+			return
+		}
+		c.shipYears = r
+		c.ensureCurrentShip()
+		c.refreshShipAbilityScales()
+	}
+	if rebuild {
+		c.pendingRebuild = true
+	}
+}
+
+func (c *CollectionUI) updateYearSelectorInput() {
+	if c.yearSelector == nil || c.yearAxisMin >= c.yearAxisMax {
+		c.yearDrag = yearHandleNone
+		c.yearPickerOpen = false
+		return
+	}
+	triggerRect := c.yearSelector.GetWidget().Rect
+	if triggerRect.Empty() {
+		c.yearDrag = yearHandleNone
+		return
+	}
+	popupRect := yearPopupRect(triggerRect, c.metrics.Scale, c.width)
+	point := image.Pt(ebiten.CursorPosition())
+	pressed := ebiten.IsMouseButtonPressed(ebiten.MouseButtonLeft)
+	if inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft) {
+		switch {
+		case point.In(triggerRect):
+			c.openDropdown = collectionDropdownNone
+			c.yearPickerOpen = !c.yearPickerOpen
+			c.yearDrag = yearHandleNone
+			return
+		case c.yearPickerOpen && point.In(yearPopupResetRect(popupRect, c.metrics.Scale)):
+			c.applyYearRange(yearRange{}, true)
+			return
+		case c.yearPickerOpen && point.In(popupRect):
+			sliderTop := popupRect.Min.Y + int(math.Round(36*c.metrics.Scale))
+			sliderBottom := popupRect.Min.Y + int(math.Round(88*c.metrics.Scale))
+			if point.Y < sliderTop || point.Y > sliderBottom {
+				return
+			}
+			geometry := newYearSelectorGeometry(popupRect, c.metrics.Scale)
+			r := c.currentYearRange()
+			startX := geometry.xForYear(r.start, c.yearAxisMin, c.yearAxisMax)
+			endX := geometry.xForYear(r.end, c.yearAxisMin, c.yearAxisMax)
+			if math.Abs(float64(point.X)-startX) <= math.Abs(float64(point.X)-endX) {
+				c.yearDrag = yearHandleStart
+			} else {
+				c.yearDrag = yearHandleEnd
+			}
+			c.dragYearTo(float64(point.X), geometry)
+		default:
+			c.yearPickerOpen = false
+			c.yearDrag = yearHandleNone
+			return
+		}
+	}
+	if !c.yearPickerOpen || c.yearDrag == yearHandleNone {
+		return
+	}
+	if pressed {
+		geometry := newYearSelectorGeometry(popupRect, c.metrics.Scale)
+		c.dragYearTo(float64(point.X), geometry)
+		return
+	}
+	c.yearDrag = yearHandleNone
+	c.pendingRebuild = true
+}
+
+func (c *CollectionUI) dragYearTo(x float64, geometry yearSelectorGeometry) {
+	value := geometry.yearAtX(x, c.yearAxisMin, c.yearAxisMax)
+	r := c.currentYearRange()
+	switch c.yearDrag {
+	case yearHandleStart:
+		r.start = min(value, r.end-1)
+	case yearHandleEnd:
+		r.end = max(value, r.start+1)
+	default:
+		return
+	}
+	c.applyYearRange(r, false)
 }
 
 func (c *CollectionUI) newShipNameCombo() *widget.ListComboButton {
@@ -1379,6 +1801,8 @@ func (c *CollectionUI) toggleCategory() {
 func (c *CollectionUI) selectCategory(category collectionCategory) {
 	// 鼠标、EbitenUI 回调和 Tab 键统一走同一状态转换，确保两个分类的切换行为完全一致。
 	c.openDropdown = collectionDropdownNone
+	c.yearDrag = yearHandleNone
+	c.yearPickerOpen = false
 	if c.category == category {
 		return
 	}
@@ -1526,7 +1950,7 @@ func (c *CollectionUI) filteredShips() []*objUnit.BattleShip {
 	for _, name := range objUnit.AllShipNames {
 		ship := objUnit.ShipMap[name]
 		if ship == nil || (c.shipNation != objUnit.NationAll && ship.Nation != c.shipNation) ||
-			!matchShipClass(ship.Type, c.shipClass) {
+			!matchShipClass(ship.Type, c.shipClass) || !matchYearRange(ship.Year, c.shipYears) {
 			continue
 		}
 		ships = append(ships, ship)
@@ -1574,7 +1998,7 @@ func (c *CollectionUI) filteredPlanes() []*objUnit.Plane {
 	for _, name := range objUnit.AllPlaneNames {
 		plane := objUnit.PlaneMap[name]
 		if plane == nil || (c.planeNation != objUnit.NationAll && plane.Nation != c.planeNation) ||
-			!matchPlaneType(plane.Type, c.planeType) {
+			!matchPlaneType(plane.Type, c.planeType) || !matchYearRange(plane.Year, c.planeYears) {
 			continue
 		}
 		planes = append(planes, plane)
@@ -1761,7 +2185,7 @@ func (c *CollectionUI) currentShipPositionLabel() string {
 	for _, name := range objUnit.AllShipNames {
 		ship := objUnit.ShipMap[name]
 		if ship == nil || (c.shipNation != objUnit.NationAll && ship.Nation != c.shipNation) ||
-			!matchShipClass(ship.Type, c.shipClass) {
+			!matchShipClass(ship.Type, c.shipClass) || !matchYearRange(ship.Year, c.shipYears) {
 			continue
 		}
 		total++
@@ -2007,6 +2431,13 @@ func (c *CollectionUI) drawInfoItems(
 		if stacked {
 			// 数值缩进一行，避免和下一项的标签混在一起。
 			valueX := labelX + 14*scale
+			if item.Nuclear {
+				markSize := fontSize * nuclearMarkSizeRatio
+				c.drawer.drawNuclearMark(
+					screen, valueX, y+valueGap+(fontSize-markSize)/2, markSize,
+				)
+				valueX += nuclearMarkOffset(fontSize)
+			}
 			c.drawFittedText(
 				screen, item.Value, valueX, y+valueGap,
 				card.X+card.W-16*scale-valueX, fontSize, font.LocalizedUI(font.Kai), colorx.White,
@@ -2015,6 +2446,13 @@ func (c *CollectionUI) drawInfoItems(
 			continue
 		}
 		valueX := compactInfoValueX(item.Label, card, fontSize, scale)
+		if item.Nuclear {
+			markSize := fontSize * nuclearMarkSizeRatio
+			c.drawer.drawNuclearMark(
+				screen, valueX, y+(fontSize-markSize)/2, markSize,
+			)
+			valueX += nuclearMarkOffset(fontSize)
+		}
 		maxWidth := card.X + card.W - 16*scale - valueX
 		c.drawFittedText(
 			screen, item.Value, valueX, y, maxWidth, fontSize, font.LocalizedUI(font.Kai), colorx.White,

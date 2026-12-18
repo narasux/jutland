@@ -381,6 +381,53 @@ func TestShipMovePathNoProgressMarksFailed(t *testing.T) {
 	require.False(t, mapCfg.Map.IsLand(ship.CurPos.MX, ship.CurPos.MY), "全程不应压进陆格")
 }
 
+// TestShipMovePathHeldByTrafficDoesNotFail 验证被碰撞/让行拖住的舰船不会触发无进展失败。
+// 场景：8x4 地图中舰船贴着海岸，手工路径指向陆格，单靠地形会 240 拍判失败；
+// 前 500 拍每拍模拟舰船与敌舰接触（MarkContact），复现珍珠港入口被船团堵住的等待。
+// 预期：持续被交通管制拖住时指令不结束、不标记 Failed；停止接触后再经过
+// blockedNoProgressMaxTicks 拍才以 Failed 收尾。失败意味着进港舰船被堵一会儿就永久停船。
+// 覆盖：newBattleShip + newShipMoveState 复用无进展失败夹具，循环设置 SimTick 并每拍
+// MarkContact；随后停止接触继续 Exec，断言解除拖住后最终 Executed 且 Failed。
+func TestShipMovePathHeldByTrafficDoesNotFail(t *testing.T) {
+	setupGameSettings(t)
+	t.Cleanup(func() { objUnit.SetSimTick(0) })
+	rows := mapcfg.MapData{
+		"SSSSSSSS",
+		"SSSCCSSS",
+		"SSSSSSSS",
+		"SSSSSSSS",
+	}
+	mapCfg := &mapcfg.MapCfg{Map: rows, Cells: rows.ToGridCells(), Width: 8, Height: 4}
+	ship := newBattleShip("HA/DD-held", objPos.NewR(2.9, 1.5), 90)
+	ship.MaxSpeed = 0.02
+	ship.Acceleration = 0.001
+	misState := newShipMoveState(mapCfg, ship)
+
+	move := NewShipMovePath(ship.Uid, ship.CurPos, objPos.NewR(5.5, 1.5), 0)
+	move.path = []objPos.MapPos{objPos.NewR(4.5, 1.5)}
+	move.status = Ready
+	move.initSpeed = -1
+
+	for tick := 0; tick < 500; tick++ {
+		objUnit.SetSimTick(int64(tick))
+		ship.MarkContact()
+		_ = move.Exec(misState)
+		if move.status == Preparing {
+			time.Sleep(time.Millisecond)
+		}
+		require.Falsef(t, move.Executed(), "traffic-held ship failed its move at tick %d", tick)
+	}
+	for tick := 500; tick < 500+blockedNoProgressMaxTicks+400 && !move.Executed(); tick++ {
+		objUnit.SetSimTick(int64(tick))
+		_ = move.Exec(misState)
+		if move.status == Preparing {
+			time.Sleep(time.Millisecond)
+		}
+	}
+	require.True(t, move.Executed(), "unblocked ship should finish the stalled move")
+	require.True(t, move.Failed(), "unblocked unreachable path should still fail")
+}
+
 // TestShipMovePathRestoresSpeedAtCruiseSpeed 验证换路径首帧按倍率后的巡航速度恢复航速。
 // 场景：config.G.SpeedMultiplier=2，舰船 MaxSpeed=0.03，CruiseSpeed()=0.06；
 // 以巡航速度 0.06 创建 NewShipMovePath，genPath 后把 CurSpeed 设为 0.06，

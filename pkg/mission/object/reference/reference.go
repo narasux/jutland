@@ -16,6 +16,8 @@ type InfoItem struct {
 	Label string `json:"label"`
 	// 内容
 	Value string `json:"value"`
+	// 是否为核武器条目；图鉴在武装数值前绘制辐射标志。
+	Nuclear bool `json:"nuclear,omitempty"`
 }
 
 // Reference 对象引用信息

@@ -62,6 +62,14 @@ func ValidateLocales(locales map[i18n.Language][]Reference) error {
 					name, len(zhRef.Armaments), lang, len(ref.Armaments),
 				)
 			}
+			for armIdx, zhArm := range zhRef.Armaments {
+				if zhArm.Nuclear != ref.Armaments[armIdx].Nuclear {
+					return fmt.Errorf(
+						"reference %q armament %d nuclear flag differs: zh-Hans=%t %s=%t",
+						name, armIdx, zhArm.Nuclear, lang, ref.Armaments[armIdx].Nuclear,
+					)
+				}
+			}
 			if lang == i18n.LanguageRussian || lang == i18n.LanguageJapanese {
 				enRef := english[name]
 				if len(ref.Links) != len(enRef.Links) {

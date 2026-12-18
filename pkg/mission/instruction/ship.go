@@ -221,7 +221,8 @@ const (
 	// 连续重寻仍然没有位移就停手，避免在真正走不通的位置反复占用寻路线程。
 	blockedRepathMaxStalled = 2
 	// blockedNoProgressMaxTicks 连续“既无位移也无转向”的拍数上限。
-	// 撞岸掉头不会触发；只有目标真的不可达（例如点在陆地上）才会走到这里。
+	// 撞岸掉头不会触发；被碰撞接触、友军让行或前向跟距扣住的等待也不计入，
+	// 只有目标真的不可达（例如点在陆地上）才会走到这里。
 	blockedNoProgressMaxTicks = 240
 	// progressEpsilonDistance / progressEpsilonRotation 判定“有进展”的最小位移（格）与转角（度）。
 	progressEpsilonDistance = 0.05
@@ -477,6 +478,14 @@ func (i *ShipMovePath) trackProgress(ship *objWeapon.BattleShip) {
 		i.lastProgressRot = ship.CurRotation
 		return
 	}
+	// 被友军让行、碰撞接触或前向跟距拖住时，原地等待不是地形无进展：
+	// 清零无进展计数，避免玩家进港/穿过船团的航路被误判失败而永久停船。
+	if shipHeldByTraffic(ship) {
+		i.noProgressTicks = 0
+		i.lastProgressPos = ship.CurPos.Copy()
+		i.lastProgressRot = ship.CurRotation
+		return
+	}
 	moved := ship.CurPos.Distance(i.lastProgressPos) >= progressEpsilonDistance
 	turned := math.Abs(shortestAngleDiff(ship.CurRotation, i.lastProgressRot)) >= progressEpsilonRotation
 	if moved || turned {
@@ -486,6 +495,12 @@ func (i *ShipMovePath) trackProgress(ship *objWeapon.BattleShip) {
 		return
 	}
 	i.noProgressTicks++
+}
+
+// shipHeldByTraffic 判断舰船这一拍是否因舰船间的交通管控而被原地扣住。
+func shipHeldByTraffic(ship *objWeapon.BattleShip) bool {
+	now := objWeapon.SimTick()
+	return ship.InContact() || ship.FriendlyBumpPauseUntil > now || ship.FriendlyFollowCapActive
 }
 
 // shortestAngleDiff 返回两个航向之间的最短有符号夹角（度）。

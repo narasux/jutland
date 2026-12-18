@@ -46,6 +46,21 @@ func TestForTextFallsBackForCJKContent(t *testing.T) {
 	require.Same(t, OpenHuninn, ForText("巡洋艦", JetbrainsMono))
 }
 
+// TestForTextRendersMixedCJKAndCyrillicWithCJKFont 验证含汉字的俄文混排仍选 CJK 字体。
+// 场景：中文图鉴「梭子鱼级（Shch 型，俄语「Щука」意为梭子鱼）……」这类描述夹有西里尔字母，
+// 若整段切到 GolosText，汉字会缺字变成乱码；日文描述也可能夹带 ФАБ-100 这类型号。
+// 预期：含汉字的描述无论首选 Kai 还是 GolosText 都返回 Kai；含假名的日文返回 ZenKakuGothicNew；
+// 纯西里尔文本仍返回 GolosText，失败说明混排字体选择回归。
+// 覆盖：用真实的中文描述、日文混排和纯俄文三个输入，require.Same 比较返回的字体指针，
+// 覆盖汉字优先、假名优先与纯西里尔回退三条分支。
+func TestForTextRendersMixedCJKAndCyrillicWithCJKFont(t *testing.T) {
+	description := "梭子鱼级（Shch 型，俄语「Щука」意为梭子鱼）是苏联建造数量最多的潜艇"
+	require.Same(t, Kai, ForText(description, Kai))
+	require.Same(t, Kai, ForText(description, GolosText))
+	require.Same(t, ZenKakuGothicNew, ForText("ソ連の ФАБ-100 型", JetbrainsMono))
+	require.Same(t, GolosText, ForText("Щука", JetbrainsMono))
+}
+
 // TestOpenHuninnCoversTraditionalUICatalog 验证繁体字体覆盖界面常用繁体字与下拉箭头。
 // 场景：Kai/Hang 是简体字形子集，繁体界面必须使用 jf open 粉圓；缺字会让菜单出现豆腐块。
 // 预期：任務選擇、遊戲設定、艦艇、飛機、繁體中文、↓ 的每个 rune 都在 Cmap 中；失败指出缺字。

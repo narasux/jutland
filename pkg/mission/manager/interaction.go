@@ -656,9 +656,19 @@ func (m *MissionManager) updateAirfieldSelection() {
 	if pos == nil {
 		return
 	}
+	m.selectAirfieldAt(*pos)
+}
+
+// selectAirfieldAt 处理地图点击对机场选中的影响：只允许选中己方陆地机场，
+// 点击空白处或敌方机场时清空原本的机场选中，敌方机场不能打开状态面板。
+func (m *MissionManager) selectAirfieldAt(pos objPos.MapPos) {
 	m.state.Interaction.SelectedAirfieldUid = ""
 	for _, af := range m.state.Arena.Airfields {
-		if hitAirfieldRunway(af, *pos) {
+		// 敌方陆地机场只在地图上显示阵营标记，不能打开面板查看机队与生产状态。
+		if af.BelongPlayer != m.state.Player.CurPlayer {
+			continue
+		}
+		if hitAirfieldRunway(af, pos) {
 			// 机场与战舰选择互斥：选中机场时清空战舰选择
 			m.state.Interaction.SelectedShips = []string{}
 			m.state.Interaction.FocusedShipUid = ""

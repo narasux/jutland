@@ -30,6 +30,30 @@ func TestValidateLocalesKeepsStableReferenceShape(t *testing.T) {
 	require.NoError(t, ValidateLocales(locales))
 }
 
+// TestValidateLocalesRejectsNuclearFlagMismatch 验证各语言同一武装条目的核标志必须一致。
+// 场景：zh-Hans 将领事垂发标成 nuclear=true，而英文同位置漏标 false；
+// 若校验不拦，英文图鉴会静默丢掉辐射标志。
+// 预期：ValidateLocales 返回包含 nuclear flag differs 的错误；
+// 失败意味着翻译文件间的核标志可以漂移。
+// 覆盖：遍历 SupportedLanguages 构造结构相同的引用，只把 zh-Hans 第一条武装设为 Nuclear=true。
+func TestValidateLocalesRejectsNuclearFlagMismatch(t *testing.T) {
+	locales := map[i18n.Language][]Reference{}
+	for _, lang := range i18n.SupportedLanguages() {
+		locales[lang] = []Reference{{
+			Name:        "test_ship",
+			DisplayName: string(lang),
+			Type:        "Battleship",
+			Armaments:   []InfoItem{{Label: "Missiles", Value: "2x16 UGM-133A"}},
+			Links:       []Link{{Name: "History", URL: "https://example.com/test_ship"}},
+		}}
+	}
+	zh := locales[i18n.LanguageZhHans]
+	zh[0].Armaments[0].Nuclear = true
+	locales[i18n.LanguageZhHans] = zh
+	err := ValidateLocales(locales)
+	require.ErrorContains(t, err, "nuclear flag differs")
+}
+
 // TestValidateLocalesAllowsLocalizedSourceURLs 验证各语言可使用不同来源 URL。
 // 场景：每语言两条链接，把 ja/ru 的 History 链接换成 ja./ru.example.com 域名。
 // 预期：校验仍通过；失败意味着本地化来源域名被判成结构不一致。

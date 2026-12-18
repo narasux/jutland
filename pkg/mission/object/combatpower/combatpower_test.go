@@ -222,10 +222,12 @@ func TestPlaneFormationAndWeaponCapabilities(t *testing.T) {
 	}
 }
 
-// TestCarrierScalesStandardFormationByAircraftCount 验证航母按载机数缩放标准编队的航空战力。
-// 场景：飞机 FormationSize=10、AntiShip=100、AntiAir=50，航母无舰炮；载机数分别取 5、10、20。
-// 预期：AntiShip 35/70/140，AntiAir 18/35/70，Aviation 与 Total 30/60/119，DPS 3.5/7/14。
-// 覆盖：子测试断言三组火力/总战力/DPS、Hull 与投送为 0，且 plane 贡献的 Count 等于载机数。
+// TestCarrierScalesStandardFormationByAircraftCount 验证航母按载机数缩放标准编队的航空战力，
+// 并把舰载机航程计入航母投送距离。
+// 场景：飞机 FormationSize=10、AntiShip=100、AntiAir=50、运行时航程 20 格，航母无舰炮；载机数取 5、10、20。
+// 预期：AntiShip 35/70/140，AntiAir 18/35/70，Aviation 与 Total 30/60/119，DPS 3.5/7/14；
+// 投送距离换算为 20×7.2=144 km，投送分值按舰船尺度折算为 144/2×10=720，且 plane 贡献的 Count 等于载机数。
+// 覆盖：子测试断言三组火力/总战力/DPS、Hull 为 0、投送距离与投送分值，以及航空贡献明细。
 func TestCarrierScalesStandardFormationByAircraftCount(t *testing.T) {
 	plane := &objUnit.Plane{
 		Name: "plane", Range: 20,
@@ -251,6 +253,7 @@ func TestCarrierScalesStandardFormationByAircraftCount(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(strconv.FormatInt(tt.count, 10), func(t *testing.T) {
 			carrier := &objUnit.BattleShip{
+				Type:     objUnit.ShipTypeAircraftCarrier,
 				TotalHP:  1000,
 				Aircraft: objUnit.ShipAircraft{Groups: []objUnit.PlaneGroup{{Name: "plane", MaxCount: tt.count}}},
 			}
@@ -264,10 +267,9 @@ func TestCarrierScalesStandardFormationByAircraftCount(t *testing.T) {
 			if math.Abs(power.Details.AntiShipDPS-tt.wantDPS) > 1e-9 {
 				t.Fatalf("carrier anti-ship DPS = %v, want %v", power.Details.AntiShipDPS, tt.wantDPS)
 			}
-			// 投送只取舰船自身武器射程：这艘航母没有舰炮，舰载机航程不得并入舰船投送。
-			if power.Projection != 0 || power.Details.MaxProjectionDistanceKM != 0 {
+			if power.Projection != 720 || power.Details.MaxProjectionDistanceKM != 144 {
 				t.Fatalf(
-					"carrier projection = %d / %.0f km, want 0: aircraft range must not leak into ship projection",
+					"carrier projection = %d / %.0f km, want 720 / 144 km from aircraft range",
 					power.Projection, power.Details.MaxProjectionDistanceKM,
 				)
 			}
@@ -282,11 +284,11 @@ func TestCarrierScalesStandardFormationByAircraftCount(t *testing.T) {
 	}
 }
 
-// TestShipProjectionUsesWeaponRangeOnly 验证舰船投送只取自身武器射程，不并入舰载机航程。
+// TestNonCarrierProjectionUsesWeaponRangeOnly 验证非航母舰船投送只取自身武器射程，不并入舰载机航程。
 // 场景：战舰挂远程侦察机时，若把飞机航程算进投送，投送会从 9~21 格跳到 200+，费用被抬高一个量级。
 // 预期：炮射程 9 的船投送 == projectionScore(9)；射程 21 的船投送更大；挂侦察机不改变射程 9 船的投送。
 // 覆盖：构造短程/远程/带侦察机三艘船，调用 CalculateShip 比较 Projection。
-func TestShipProjectionUsesWeaponRangeOnly(t *testing.T) {
+func TestNonCarrierProjectionUsesWeaponRangeOnly(t *testing.T) {
 	bullets := testBullets("gun", 100, 0)
 	newShip := func(gunRange float64) *objUnit.BattleShip {
 		gun := &objUnit.Gun{
@@ -296,6 +298,7 @@ func TestShipProjectionUsesWeaponRangeOnly(t *testing.T) {
 			RightFiringArc: objUnit.FiringArc{Start: 0, End: 180},
 		}
 		return &objUnit.BattleShip{
+			Type:    objUnit.ShipTypeBattleShip,
 			TotalHP: 1000, MaxSpeed: 100, RotateSpeed: 10, Acceleration: 10,
 			Weapon: objUnit.ShipWeapon{MainGuns: []*objUnit.Gun{gun}},
 		}

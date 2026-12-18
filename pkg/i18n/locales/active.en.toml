@@ -458,6 +458,10 @@ other = "Nation"
 other = "Type"
 [CollectionYear]
 other = "Year"
+[CollectionYearFilter]
+other = "Year: {{.Value}}"
+[CollectionYearReset]
+other = "Reset"
 [CollectionDimensions]
 other = "Size"
 [CollectionTonnage]

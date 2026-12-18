@@ -84,14 +84,19 @@ func LocalizedTitle(chinese *text.GoTextFaceSource) *text.GoTextFaceSource {
 }
 
 // ForText 按实际文本内容选择能覆盖字形的字体。
+// CJK 与假名字体本身覆盖常用西里尔字母，因此含汉字或假名时优先用它们，避免整段切换到缺汉字的 GolosText。
 func ForText(value string, preferred *text.GoTextFaceSource) *text.GoTextFaceSource {
 	hasHan := false
+	hasKana := false
+	hasCyrillic := false
 	for _, r := range value {
 		if unicode.In(r, unicode.Cyrillic) {
-			return GolosText
+			hasCyrillic = true
+			continue
 		}
 		if unicode.In(r, unicode.Hiragana, unicode.Katakana) {
-			return ZenKakuGothicNew
+			hasKana = true
+			continue
 		}
 		if unicode.In(r, unicode.Han, unicode.Hangul, unicode.Bopomofo) {
 			hasHan = true
@@ -101,6 +106,9 @@ func ForText(value string, preferred *text.GoTextFaceSource) *text.GoTextFaceSou
 		if r >= 0xFF00 && r <= 0xFFEF {
 			hasHan = true
 		}
+	}
+	if hasKana {
+		return ZenKakuGothicNew
 	}
 	if hasHan {
 		if i18n.CurrentLanguage() == i18n.LanguageJapanese {
@@ -113,6 +121,9 @@ func ForText(value string, preferred *text.GoTextFaceSource) *text.GoTextFaceSou
 			return Hang
 		}
 		return Kai
+	}
+	if hasCyrillic {
+		return GolosText
 	}
 	return preferred
 }

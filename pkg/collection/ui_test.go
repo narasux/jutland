@@ -219,6 +219,75 @@ func TestArmamentItemsPlaceValueOnSecondLine(t *testing.T) {
 	require.LessOrEqual(t, second.Rect.Max.Y, 300, "stacked rows must stay inside the card")
 }
 
+// TestNuclearArmamentReservesMarkerWidth 验证核武武装在数值前预留辐射标志的宽度。
+// 场景：中文单行键值、英文两行堆叠两种排版下，同样长的数值在窄卡片里都会截断；
+// 核武条目在数值前绘制固定大小的标志，数值起点必须右移标志占用宽度。
+// 预期：核武条目的 textHit 左缘比普通条目大 nuclearMarkOffset(18)，右缘保持卡片内边界不变；
+// 失败意味着辐射标志会压住数值，或把数值继续向右挤出卡片。
+// 覆盖：zh-Hans 与 en 两种排版各构造核武/普通两条同文条目，调用 drawArmamentItems
+// 后比较 textHits[0].Rect 的左缘、右缘与 nuclearMarkOffset。
+func TestNuclearArmamentReservesMarkerWidth(t *testing.T) {
+	previousLanguage := i18n.CurrentLanguage()
+	t.Cleanup(func() { i18n.SetLanguage(string(previousLanguage)) })
+	const fontSize = 18.0
+	cases := []struct {
+		lang  i18n.Language
+		label string
+		value string
+	}{
+		{i18n.LanguageZhHans, "战略垂发", "2x16 UGM-133A 三叉戟 II D5"},
+		{i18n.LanguageEnglish, "Strategic VLS", "2x16 UGM-133A Trident II D5"},
+	}
+	for _, tc := range cases {
+		i18n.SetLanguage(string(tc.lang))
+		draw := func(item objRef.InfoItem) image.Rectangle {
+			ui := &CollectionUI{drawer: NewDrawer(), metrics: collectionMetrics{
+				Scale: 1, Body: fontSize,
+			}}
+			screen := ebiten.NewImage(300, 320)
+			ui.drawArmamentItems(
+				screen, []objRef.InfoItem{item}, collectionCard{W: 220, H: 300}, 58,
+			)
+			require.Len(t, ui.textHits, 1, "%s value should truncate in a narrow card", tc.lang)
+			return ui.textHits[0].Rect
+		}
+		plain := draw(objRef.InfoItem{Label: tc.label, Value: tc.value})
+		marked := draw(objRef.InfoItem{Label: tc.label, Value: tc.value, Nuclear: true})
+		require.Equal(t, plain.Max.X, marked.Max.X, "%s value must keep the same right bound", tc.lang)
+		require.Greater(t, marked.Min.X, plain.Min.X, "%s nuclear value must shift right", tc.lang)
+		require.InDelta(
+			t, nuclearMarkOffset(fontSize), float64(marked.Min.X-plain.Min.X), 1.0,
+			"%s nuclear value shift should match the marker width", tc.lang,
+		)
+	}
+}
+
+// TestNuclearArmamentsAreMarkedInReferences 验证现有核武武装条目在图鉴数据中带有核标志。
+// 场景：美利坚号战略垂发与肯塔基号（1956 案）弹道导弹是当前仅有的核武武装行；
+// 若 references 漏标 nuclear，卡片就不会显示辐射标志。
+// 预期：america 与 kentucky_bbg_1956 的对应条目 Nuclear 为 true，其余武装条目为 false；
+// 失败说明核标志数据漏配或被错误标到普通武器上。
+// 覆盖：经 GetReference 读取两条图鉴，遍历 armaments 按数值包含 UGM-133A / UGM-27A 判定。
+func TestNuclearArmamentsAreMarkedInReferences(t *testing.T) {
+	for shipName, weaponCode := range map[string]string{
+		"america":           "UGM-133A",
+		"kentucky_bbg_1956": "UGM-27A",
+	} {
+		ref := objRef.GetReference(shipName)
+		require.NotNil(t, ref, "missing reference %s", shipName)
+		marked := 0
+		for _, item := range ref.Armaments {
+			if strings.Contains(item.Value, weaponCode) {
+				require.Truef(t, item.Nuclear, "%s %q should be marked nuclear", shipName, item.Value)
+				marked++
+				continue
+			}
+			require.Falsef(t, item.Nuclear, "%s %q should not be marked nuclear", shipName, item.Value)
+		}
+		require.Equal(t, 1, marked, "%s should expose one nuclear armament row", shipName)
+	}
+}
+
 // TestFitCollectionLinesAddsEllipsisWhenRowsOverflow 验证行数超限时最后一行补省略号。
 // 场景：三行文本只允许显示两行（maxLines=2），第三行必须折叠且不能静默丢失信息。
 // 预期：truncated=true、返回 2 行、末行以「…」结尾且宽度不超过 maxWidth。
@@ -727,6 +796,31 @@ func TestPlaneRadarProjectionIsLabelledRange(t *testing.T) {
 	require.Equal(t, "航程", i18n.Text(projection.labelID(plane)))
 	require.Equal(t, "投送", i18n.Text(projection.labelID(ship)))
 	require.Equal(t, "测试机 · 航程", radarTooltipLines(projection, plane, 100)[0])
+}
+
+// TestRadarProjectionScaleCapsBallisticOutlier 验证投送轴的离群值不会把同池普通单位压到 0%。
+// 场景：构造投送值为 90、90、90、36800 的比较池，模拟小样本里混入跨数量级投送单位；
+// 小样本下 P95 恰好取到最大值，普通单位 90/36800 的相对位置四舍五入后显示为 0%。
+// 预期：投送满轴限制在中位数的 2 倍（90、90、90、36800 的中位数为 90，满轴为 180），
+// 90 的普通单位相对位置为 50%，36800 的离群值仍截断为 100%；无离群值和中位数为 0 的池不改变。
+// 覆盖：构造三组投送值调用 calculateAbilityScales，断言投影满轴，并用 min(1, 值/满轴) 检查普通单位与离群值分支。
+func TestRadarProjectionScaleCapsBallisticOutlier(t *testing.T) {
+	outlierScales := calculateAbilityScales([]objUnit.CombatPowerInfo{
+		{Projection: 90}, {Projection: 90}, {Projection: 90}, {Projection: 36800},
+	})
+	require.Equal(t, 180.0, outlierScales["projection"])
+	require.InDelta(t, 0.5, min(1, 90/outlierScales["projection"]), 1e-9)
+	require.Equal(t, 1.0, min(1, 36800/outlierScales["projection"]))
+
+	normalScales := calculateAbilityScales([]objUnit.CombatPowerInfo{
+		{Projection: 90}, {Projection: 90}, {Projection: 120}, {Projection: 150},
+	})
+	require.Equal(t, 150.0, normalScales["projection"])
+
+	zeroMedianScales := calculateAbilityScales([]objUnit.CombatPowerInfo{
+		{Projection: 0}, {Projection: 0}, {Projection: 0}, {Projection: 100},
+	})
+	require.Equal(t, 100.0, zeroMedianScales["projection"])
 }
 
 // TestSubmarineShipClassFilter 验证潜艇是独立图鉴分类，不会落进驱逐舰筛选。
