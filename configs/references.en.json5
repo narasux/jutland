@@ -1636,9 +1636,9 @@
       { label: "Bow VLS", value: "2x72 Mk41 RIM-174 SM-6" },
       { label: "Port VLS", value: "3x72 Mk41 (ESSM 288 / LRASM 72 / ASROC 72)" },
       { label: "Starboard VLS", value: "3x72 Mk41 (ESSM 288 / LRASM 72 / ASROC 72)" },
-      { label: "Strategic VLS", value: "2x16 UGM-133A Trident II D5" },
+      { label: "Strategic VLS", value: "2x16 UGM-133A Trident II D5", nuclear: true },
     ],
-    description: "CVX-100 USS America is a fictional fusion-powered trimaran supercarrier designed by bagera3005, laid down 22 June 2024 and commissioned 4 July 2030. The drawing’s 100-metre scale bar gives about 493 m overall length, a 255 m trimaran beam and a 54 m centre hull. The artist’s stated 3,092 ft and 10,000 tons do not match the scale; displacement is estimated at about 230,000 tons.",
+    description: "CVX-100 USS America is a fictional future trimaran supercarrier; the game configures it with fusion power and a 2030 commission date.",
     author: "bagera3005",
     links: [
       { name: "DeviantArt - CVX-100 USS America", url: "https://www.deviantart.com/bagera3005/art/CVX-100-USS-America-85696387" },
@@ -7438,6 +7438,7 @@
       {
         label: "Ballistic Missiles",
         value: "2x8 UGM-27A Polaris A-1",
+        nuclear: true,
       },
     ],
     description: "In spring 1956 the Long Range Objectives Group studied a guided-missile conversion of the unfinished Kentucky: Polaris ballistic missiles and the SCANFAR phased-array radar would have turned the battleship into a surface counterpart of Long Beach, at an estimated $252 million and 42 months of work. BuShips expected completion by July 1961, but Polaris moved to submarines and the money disappeared; the design stayed on paper.",
@@ -17319,7 +17320,7 @@
         value: "2x2 533mm 6th Year Type",
       },
     ],
-    description: "Ning Hai was the most modern warship of the Chinese Navy before the war, built by the Harima shipyard in Japan and completed in 1932. Derived from the Yubari design, she served as flagship of the First Squadron. In September 1937 she was sunk by Japanese aircraft on the Jiangyin blockade line; the Japanese raised her, used her as a floating barracks at Sasebo, and in 1944 converted her into the escort Ioshima, which was torpedoed by USS Shad that September. The in-game mount layout follows the source artwork, which shows fewer anti-aircraft guns than some records.",
+    description: "Ning Hai was the most modern warship of the Chinese Navy before the war, built by the Harima shipyard in Japan and completed in 1932. Derived from the Yubari design, she served as flagship of the First Squadron. In September 1937 she was sunk by Japanese aircraft on the Jiangyin blockade line; the Japanese raised her, used her as a floating barracks at Sasebo, and in 1944 converted her into the escort Ioshima, which was torpedoed by USS Shad that September.",
     author: "Gemini",
     links: [
       {

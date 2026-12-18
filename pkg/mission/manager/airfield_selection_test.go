@@ -4,8 +4,11 @@ import (
 	"math"
 	"testing"
 
+	"github.com/narasux/jutland/pkg/mission/faction"
 	objBuilding "github.com/narasux/jutland/pkg/mission/object/building"
 	objPos "github.com/narasux/jutland/pkg/mission/object/position"
+	"github.com/narasux/jutland/pkg/mission/state"
+	"github.com/stretchr/testify/require"
 )
 
 // TestHitAirfieldRunway 验证机场点击命中沿跑道轴 9.5 格、横向 1.2 格的判定边界。
@@ -45,4 +48,38 @@ func TestHitAirfieldRunway(t *testing.T) {
 			t.Errorf("%s: hit = %v, want %v (pos=%s)", c.name, got, c.hit, c.pos.String())
 		}
 	}
+}
+
+// TestSelectAirfieldAtSkipsEnemyAirfield 验证敌方陆地机场不能被点击选中查看状态。
+// 场景：地图上己方机场在 (55,63)、敌方机场在 (20,20)，玩家当前为 HumanAlpha；
+// 先点击敌方跑道中心，再点击己方跑道中心，最后点击空白海面。
+// 预期：点击敌方后 SelectedAirfieldUid 保持空；点击己方后选中己方机场并展开侧栏、
+// 清空战舰选择；点击空白后清空机场选中。失败意味着玩家能打开敌方机场面板或己方机场点不中。
+// 覆盖：构造两座机场后用 selectAirfieldAt 分别传入敌方中心、己方中心、空白点，
+// 断言 SelectedAirfieldUid / SidebarExpanded / SelectedShips；覆盖敌方跳过与点击清除分支。
+func TestSelectAirfieldAtSkipsEnemyAirfield(t *testing.T) {
+	ownPos, enemyPos := objPos.New(55, 63), objPos.New(20, 20)
+	own := objBuilding.NewAirfield(ownPos, 0, 17, 0.8, faction.HumanAlpha, 2.5, nil)
+	enemy := objBuilding.NewAirfield(enemyPos, 0, 17, 0.8, faction.ComputerAlpha, 2.5, nil)
+	ms := &state.MissionState{
+		Core:   state.MissionCoreState{MissionStatus: state.MissionRunning},
+		Player: state.MissionPlayerState{CurPlayer: faction.HumanAlpha},
+		Arena: state.MissionArenaState{Airfields: map[string]*objBuilding.Airfield{
+			own.Uid: own, enemy.Uid: enemy,
+		}},
+		Interaction: state.MissionInteractionState{SelectedShips: []string{"ship"}},
+	}
+	manager := &MissionManager{state: ms}
+
+	manager.selectAirfieldAt(enemyPos)
+	require.Empty(t, ms.Interaction.SelectedAirfieldUid, "enemy airfield must not be selectable")
+	require.False(t, ms.UI.SidebarExpanded)
+
+	manager.selectAirfieldAt(ownPos)
+	require.Equal(t, own.Uid, ms.Interaction.SelectedAirfieldUid)
+	require.True(t, ms.UI.SidebarExpanded)
+	require.Empty(t, ms.Interaction.SelectedShips)
+
+	manager.selectAirfieldAt(objPos.New(90, 150))
+	require.Empty(t, ms.Interaction.SelectedAirfieldUid)
 }

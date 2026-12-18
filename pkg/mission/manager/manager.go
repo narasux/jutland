@@ -177,8 +177,9 @@ func (m *MissionManager) ConsumeOpenSettingsRequest() bool {
 	return true
 }
 
-// SyncDisplayOptions 把设置页里的显示类开关同步到暂停中的任务状态。
-// 常显战舰状态、伤害数字与命中特效只影响绘制，关闭设置页返回战斗后应立即生效。
+// SyncDisplayOptions 把设置页里的显示类开关与战争迷雾同步到暂停中的任务状态。
+// 常显战舰状态、伤害数字与命中特效只影响绘制；迷雾会重建或释放视野图。
+// 关闭设置页返回战斗后这些设置都应立即生效。
 func (m *MissionManager) SyncDisplayOptions() {
 	if m.state == nil {
 		return

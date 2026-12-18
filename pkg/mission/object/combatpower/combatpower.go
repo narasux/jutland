@@ -271,10 +271,17 @@ func CalculateShip(
 		result.Details.AntiShipDPS += plane.CombatPower.Details.AntiShipDPS * aircraftFactor
 		result.Details.AntiAirDPS += plane.CombatPower.Details.AntiAirDPS * aircraftFactor
 		result.Details.BurstDamage += plane.CombatPower.Details.BurstDamage * aircraftFactor
-		// 舰船投送距离只取自身武器射程，不并入舰载机航程：
-		// gun.Range 是配置值/2，plane.Range 是配置值/8，两者不是同一换算尺度；
-		// 混入会把侦察机航程当成舰船投送射程（9~21 -> 200+），进而虚高舰船费用。
-		// 舰载机的投送与火力价值由飞机自身战力与上面的 Aviation 项表达。
+		// 航母/两栖舰的舰载机是主要投送手段：先把飞机运行时航程换算成公里，
+		// 再按舰船公里/格比例折回舰船投送尺度，避免把飞机尺度直接混进舰炮尺度。
+		// 非航母舰艇挂载侦察机时仍只取自身武器射程，避免侦察机航程虚高舰船费用。
+		if ship.Type.IsCarrierLike() {
+			planeDistanceKM := plane.Range * planeProjectionKilometersPerMapUnit
+			if planeDistanceKM > result.Details.MaxProjectionDistanceKM {
+				result.Details.MaxProjectionDistanceKM = planeDistanceKM
+				result.Details.MaxProjectionRange =
+					planeDistanceKM / shipProjectionKilometersPerMapUnit
+			}
+		}
 		addSortedContribution(
 			&result.Details.AntiShipContributions, plane.Name, group.MaxCount,
 			plane.CombatPower.Details.AntiShipDPS*aircraftFactor,

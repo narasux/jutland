@@ -34,6 +34,55 @@ type Drawer struct{}
 
 func NewDrawer() *Drawer { return &Drawer{} }
 
+const (
+	// nuclearMarkSizeRatio 核武标志相对正文字号的大小。
+	nuclearMarkSizeRatio = 0.95
+	// nuclearMarkGapRatio 核武标志与数值文本之间的间距比例。
+	nuclearMarkGapRatio = 0.28
+)
+
+// nuclearMarkOffset 返回核武标志连同间距占用的宽度，供数值排版让位。
+func nuclearMarkOffset(fontSize float64) float64 {
+	return fontSize * (nuclearMarkSizeRatio + nuclearMarkGapRatio)
+}
+
+// drawNuclearMark 在给定左上角绘制三叶形辐射标志；不依赖字体是否包含 ☢ 字形。
+func (d *Drawer) drawNuclearMark(screen *ebiten.Image, x, y, size float64) {
+	if size <= 0 {
+		return
+	}
+	centerX, centerY := x+size/2, y+size/2
+	outer, inner := size*0.48, size*0.21
+	markColor := color.RGBA{R: 255, G: 196, B: 64, A: 255}
+	fillOpts := colorDrawOptions(markColor)
+	path := &vector.Path{}
+	const steps = 8
+	for blade := range 3 {
+		center := -math.Pi/2 + float64(blade)*2*math.Pi/3
+		half := math.Pi / 6
+		path.Reset()
+		for step := 0; step <= steps; step++ {
+			angle := center - half + 2*half*float64(step)/steps
+			px, py := centerX+math.Cos(angle)*inner, centerY+math.Sin(angle)*inner
+			if step == 0 {
+				path.MoveTo(float32(px), float32(py))
+				continue
+			}
+			path.LineTo(float32(px), float32(py))
+		}
+		for step := steps; step >= 0; step-- {
+			angle := center - half + 2*half*float64(step)/steps
+			px, py := centerX+math.Cos(angle)*outer, centerY+math.Sin(angle)*outer
+			path.LineTo(float32(px), float32(py))
+		}
+		path.Close()
+		vector.FillPath(screen, path, &vector.FillOptions{}, fillOpts)
+	}
+	vector.FillCircle(
+		screen, float32(centerX), float32(centerY), float32(size*0.14), markColor, true,
+	)
+}
+
 func (d *Drawer) drawText(
 	screen *ebiten.Image,
 	textStr string,

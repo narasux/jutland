@@ -176,6 +176,8 @@ const (
 	MsgCollectionNationLabel     MessageID = "CollectionNationLabel"
 	MsgCollectionTypeLabel       MessageID = "CollectionTypeLabel"
 	MsgCollectionYear            MessageID = "CollectionYear"
+	MsgCollectionYearFilter      MessageID = "CollectionYearFilter"
+	MsgCollectionYearReset       MessageID = "CollectionYearReset"
 	MsgCollectionDimensions      MessageID = "CollectionDimensions"
 	MsgCollectionTonnage         MessageID = "CollectionTonnage"
 	MsgCollectionSpeed           MessageID = "CollectionSpeed"

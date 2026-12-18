@@ -461,6 +461,10 @@ other = "Страна"
 other = "Тип"
 [CollectionYear]
 other = "Год"
+[CollectionYearFilter]
+other = "Год: {{.Value}}"
+[CollectionYearReset]
+other = "Сброс"
 [CollectionDimensions]
 other = "Размеры"
 [CollectionTonnage]

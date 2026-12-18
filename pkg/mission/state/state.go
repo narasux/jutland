@@ -51,7 +51,7 @@ type MissionCoreState struct {
 	MissionMD metadata.MissionMetadata
 	// 当前游戏拍。武器装填和电脑决策读这一拍，不读墙钟。
 	SimTick int64
-	// 本局是否启用迷雾，开局从游戏设置拷贝。关闭时不建视野图。
+	// 本局是否启用迷雾，开局从游戏设置拷贝，任务内设置页保存后由 SyncDisplayOptions 重新同步。关闭时不建视野图。
 	FogOfWar bool
 	// PlayerAIControl 玩家侧是否交由电脑 AI 托管。
 	// 由 Hacker 终端秘籍翻转；MissionManager 每拍据此创建/丢弃玩家侧 AI 处理器。
@@ -226,6 +226,28 @@ func (s *MissionState) SyncDisplayOptions() {
 	s.UI.GameOpts.ForceDisplayState = displayStateFromSettings()
 	s.UI.GameOpts.DisplayDamageNumber = damageNumberFromSettings()
 	s.UI.GameOpts.DisplayHitEffects = hitEffectsFromSettings()
+	s.syncFogOfWar()
+}
+
+// syncFogOfWar 把设置里的迷雾总开关同步到运行中的任务。
+// 关闭时释放视野图；重新开启时按当前地图尺寸重建，探索进度从头开始。
+func (s *MissionState) syncFogOfWar() {
+	want := fogOfWarFromSettings()
+	if s.Core.FogOfWar == want {
+		return
+	}
+	if !want {
+		s.Core.FogOfWar = false
+		s.Player.Visions = nil
+		return
+	}
+	// 没有地图数据时保持关闭，避免开启后没有任何视野图导致全图单位都不可见。
+	mapCfg := s.Core.MissionMD.MapCfg
+	if mapCfg == nil {
+		return
+	}
+	s.Core.FogOfWar = true
+	s.allocateVisions(mapCfg.Width, mapCfg.Height)
 }
 
 // UsesFog 该玩家这一拍要不要跑迷雾。

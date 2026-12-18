@@ -458,6 +458,10 @@ other = "国籍"
 other = "舰种"
 [CollectionYear]
 other = "年份"
+[CollectionYearFilter]
+other = "年份: {{.Value}}"
+[CollectionYearReset]
+other = "重置"
 [CollectionDimensions]
 other = "长宽"
 [CollectionTonnage]

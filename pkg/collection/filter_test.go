@@ -1,10 +1,12 @@
 package collection
 
 import (
+	"image"
 	"testing"
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/narasux/jutland/pkg/i18n"
 	objUnit "github.com/narasux/jutland/pkg/mission/object/unit"
 )
 
@@ -13,9 +15,9 @@ func withTestShipCatalog(t *testing.T) {
 	t.Helper()
 	previousMap, previousNames := objUnit.ShipMap, objUnit.AllShipNames
 	objUnit.ShipMap = map[string]*objUnit.BattleShip{
-		"us-bb": {Name: "us-bb", Nation: objUnit.NationUS, Type: objUnit.ShipTypeBattleShip},
-		"us-cv": {Name: "us-cv", Nation: objUnit.NationUS, Type: objUnit.ShipTypeAircraftCarrier},
-		"jp-bb": {Name: "jp-bb", Nation: objUnit.NationJP, Type: objUnit.ShipTypeBattleShip},
+		"us-bb": {Name: "us-bb", Nation: objUnit.NationUS, Type: objUnit.ShipTypeBattleShip, Year: 1945},
+		"us-cv": {Name: "us-cv", Nation: objUnit.NationUS, Type: objUnit.ShipTypeAircraftCarrier, Year: 1944},
+		"jp-bb": {Name: "jp-bb", Nation: objUnit.NationJP, Type: objUnit.ShipTypeBattleShip, Year: 1941},
 	}
 	objUnit.AllShipNames = []string{"us-bb", "us-cv", "jp-bb"}
 	t.Cleanup(func() {
@@ -77,4 +79,98 @@ func TestMoveShipWrapsWithinFilteredList(t *testing.T) {
 	empty.curShip = "us-bb"
 	empty.moveShip(1)
 	require.Equal(t, "us-bb", empty.curShip, "empty filtered list should keep the current ship")
+}
+
+// TestFilteredListsMatchHalfOpenYearRange 验证舰船与飞机列表按 [start, end) 左闭右开年份区间过滤。
+// 场景：测试舰船年份为 1941/1944/1945，飞机年份为 1939/1945/2024；
+// 分别设置 [1944,1945)、[1944,1946)、[1945,1946) 与零值区间（全部）。
+// 预期：[1944,1945) 排除 1945 年条目；[1944,1946) 包含 1944 与 1945；[1945,1946) 只含 1945；零值返回全部。
+// 覆盖：filteredShips 使用 shipYears，filteredPlanes 使用 planeYears，表驱动断言名称顺序与开区间边界。
+func TestFilteredListsMatchHalfOpenYearRange(t *testing.T) {
+	withTestShipCatalog(t)
+	previousPlaneMap, previousPlaneNames := objUnit.PlaneMap, objUnit.AllPlaneNames
+	objUnit.PlaneMap = map[string]*objUnit.Plane{
+		"old-plane": {
+			Name: "old-plane", Nation: objUnit.NationUS,
+			Type: objUnit.PlaneTypeFighter, Year: 1939,
+		},
+		"ww2-plane": {
+			Name: "ww2-plane", Nation: objUnit.NationUS,
+			Type: objUnit.PlaneTypeFighter, Year: 1945,
+		},
+		"future-plane": {
+			Name: "future-plane", Nation: objUnit.NationUS,
+			Type: objUnit.PlaneTypeFighter, Year: 2024,
+		},
+	}
+	objUnit.AllPlaneNames = []string{"old-plane", "ww2-plane", "future-plane"}
+	t.Cleanup(func() { objUnit.PlaneMap, objUnit.AllPlaneNames = previousPlaneMap, previousPlaneNames })
+
+	cases := []struct {
+		name       string
+		years      yearRange
+		wantShips  []string
+		wantPlanes []string
+	}{
+		{"1944-1945 open end", yearRange{1944, 1945}, []string{"us-cv"}, []string{}},
+		{"1944-1946", yearRange{1944, 1946}, []string{"us-bb", "us-cv"}, []string{"ww2-plane"}},
+		{"1945 only", yearRange{1945, 1946}, []string{"us-bb"}, []string{"ww2-plane"}},
+		{"all zero range", yearRange{}, []string{"us-bb", "us-cv", "jp-bb"}, []string{
+			"old-plane", "ww2-plane", "future-plane",
+		}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			ui := &CollectionUI{
+				shipNation:  objUnit.NationAll,
+				shipClass:   shipClassAll,
+				shipYears:   tc.years,
+				planeNation: objUnit.NationAll,
+				planeType:   planeTypeAll,
+				planeYears:  tc.years,
+			}
+			ships := ui.filteredShips()
+			shipNames := make([]string, len(ships))
+			for i, ship := range ships {
+				shipNames[i] = ship.Name
+			}
+			planes := ui.filteredPlanes()
+			planeNames := make([]string, len(planes))
+			for i, plane := range planes {
+				planeNames[i] = plane.Name
+			}
+			require.Equal(t, tc.wantShips, shipNames)
+			require.Equal(t, tc.wantPlanes, planeNames)
+		})
+	}
+}
+
+// TestYearRangeClampAndSelectorGeometry 验证年份区间保持左闭右开且拖动手柄按轴向年份映射。
+// 场景：数据年份轴为 [1893, 2031)；构造区间 [1941, 1946)、越界区间 [1800, 3000) 和倒置区间 [1950, 1940)。
+// 预期：越界被裁剪到轴内，倒置区间修正为至少 1 年的 [1950, 1951) 非空区间；
+// 手柄 x 坐标与年份往返映射一致，界面文案显示自然的起止年份或“全部”。
+// 覆盖：clampYearRange、yearSelectorGeometry.xForYear/yearAtX、yearRangeIsFull 与 collectionYearRangeLabel。
+func TestYearRangeClampAndSelectorGeometry(t *testing.T) {
+	const axisMin, axisMax = 1893, 2031
+	require.Equal(t, yearRange{1941, 1946}, clampYearRange(1941, 1946, axisMin, axisMax))
+	require.Equal(t, yearRange{1893, 2031}, clampYearRange(1800, 3000, axisMin, axisMax))
+	require.Equal(t, yearRange{1950, 1951}, clampYearRange(1950, 1940, axisMin, axisMax))
+	require.True(t, yearRangeIsFull(yearRange{1893, 2031}, axisMin, axisMax))
+	require.True(t, yearRangeIsFull(yearRange{}, axisMin, axisMax))
+	require.False(t, yearRangeIsFull(yearRange{1941, 1946}, axisMin, axisMax))
+
+	previousLanguage := i18n.CurrentLanguage()
+	i18n.SetLanguage(string(i18n.LanguageZhHans))
+	t.Cleanup(func() { i18n.SetLanguage(string(previousLanguage)) })
+	require.Equal(t, "年份: 全部", collectionYearRangeLabel(yearRange{}, axisMin, axisMax))
+	require.Equal(t, "年份: 1941-1945", collectionYearRangeLabel(yearRange{1941, 1946}, axisMin, axisMax))
+	require.Equal(t, "年份: 1945", collectionYearRangeLabel(yearRange{1945, 1946}, axisMin, axisMax))
+
+	geometry := newYearSelectorGeometry(image.Rect(10, 20, 200, 54), 1)
+	require.Equal(t, geometry.trackX0, geometry.xForYear(axisMin, axisMin, axisMax))
+	require.Equal(t, geometry.trackX1, geometry.xForYear(axisMax, axisMin, axisMax))
+	for _, year := range []int{1893, 1941, 1945, 1946, 2030, 2031} {
+		x := geometry.xForYear(year, axisMin, axisMax)
+		require.Equal(t, year, geometry.yearAtX(x, axisMin, axisMax))
+	}
 }

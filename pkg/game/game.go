@@ -445,8 +445,9 @@ func (g *Game) openGameSetting(returnMode GameMode) {
 }
 
 // closeGameSetting 关闭设置页并回到打开前的模式。
-// 从任务内返回时把显示类开关同步到暂停中的任务：这些开关只影响绘制，
-// 但任务状态只在开局拷贝一次，不同步会让关闭常显战舰状态后血条继续显示。
+// 从任务内返回时把显示类开关与战争迷雾同步到暂停中的任务：
+// 任务状态只在开局拷贝一次，不同步会让关闭常显战舰状态后血条继续显示，
+// 也会让对局内关闭迷雾后视野仍停留在旧状态。
 func (g *Game) closeGameSetting() {
 	if g.settingReturnMode == GameModeMissionRunning && g.missionMgr != nil {
 		g.missionMgr.SyncDisplayOptions()
