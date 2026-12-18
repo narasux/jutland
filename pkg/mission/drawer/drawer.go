@@ -2,6 +2,7 @@ package drawer
 
 import (
 	"log"
+	"time"
 
 	"github.com/hajimehoshi/ebiten/v2"
 
@@ -18,6 +19,8 @@ type Drawer struct {
 	mission string
 	abbrMap *ebiten.Image
 	fog     FogImageCache
+	// sonarPulseStart 按住 V 首帧的开始时间，供声呐覆盖层的周期波纹计时。
+	sonarPulseStart time.Time
 	// 详情页击杀筛选结果缓存；战报打开期间日志不变，避免每帧重新过滤。
 	eventLogCache struct {
 		ms      *state.MissionState

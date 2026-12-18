@@ -106,8 +106,10 @@ other = "トン数 {{.Tonnage}} t"
 other = "敵機撃墜 {{.Count}}"
 [BattleReportWithShip]
 other = "航空機損失には随艦沈没 {{.Count}} を含む"
+[BattleReportRestart]
+other = "再開"
 [BattleReportBack]
-other = "メインメニューへ"
+other = "戻る"
 [BattleReportLiveHidden]
 other = "交戦中は不明"
 [BattleReportLiveButton]
@@ -656,8 +658,6 @@ other = "目標"
 other = "距離"
 [UnitPanelDiveState]
 other = "潜航状態"
-[UnitPanelSonar]
-other = "ソナー"
 [UnitPanelDetected]
 other = "探知済み"
 [UnitPanelNotDetected]
@@ -960,3 +960,7 @@ other = "もう一度「削除」を押すと確定します"
 other = "システムのテキストエディタを開きました。編集後に保存（⌘S / Ctrl+S）すると自動で読み込みます"
 [AIEditorFailed]
 other = "テキストエディタを開けませんでした：{{.Error}}"
+[UnitPanelNoise]
+other = "騒音"
+[SonarTierLegend]
+other = "ソナー層（目標 dB）"

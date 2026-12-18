@@ -65,9 +65,9 @@ const (
 	switchTrackPadX   = 0
 	switchTrackPadY   = 6
 
-	// gameSettingsRows 是游戏页的设置行数；新增/删除行时必须同步，
+	// gameSettingsRows 是设置页最大行数（游戏页 8 行、视听页 7 行）；新增/删除行时必须同步，
 	// 否则卡片高度仍按旧行数计算，最后一行会和页脚一起溢出。
-	gameSettingsRows = 9
+	gameSettingsRows = 8
 	maxSettingsRows  = gameSettingsRows
 )
 

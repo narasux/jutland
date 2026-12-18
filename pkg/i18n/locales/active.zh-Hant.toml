@@ -106,8 +106,10 @@ other = "噸位 {{.Tonnage}} t"
 other = "擊落敵機 {{.Count}}"
 [BattleReportWithShip]
 other = "飛機損失含隨艦沉沒 {{.Count}}"
+[BattleReportRestart]
+other = "重開"
 [BattleReportBack]
-other = "返回主介面"
+other = "返回"
 [BattleReportLiveHidden]
 other = "作戰中無法確認"
 [BattleReportLiveButton]
@@ -656,8 +658,6 @@ other = "目標"
 other = "距離"
 [UnitPanelDiveState]
 other = "潛航狀態"
-[UnitPanelSonar]
-other = "聲納"
 [UnitPanelDetected]
 other = "被探測"
 [UnitPanelNotDetected]
@@ -960,3 +960,7 @@ other = "再次點擊「刪除」確認刪除該關卡"
 other = "已開啟系統文字編輯器：編輯完成後儲存（⌘S / Ctrl+S），遊戲會自動讀取"
 [AIEditorFailed]
 other = "無法開啟文字編輯器：{{.Error}}"
+[UnitPanelNoise]
+other = "噪音"
+[SonarTierLegend]
+other = "聲吶層（目標分貝）"

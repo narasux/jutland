@@ -40,6 +40,8 @@ type SubmarineState struct {
 	SubmergedSpeedRatio float64 `json:"submergedSpeedRatio"`
 	// 入场深度状态：surface / submerged（缺省 submerged）
 	DefaultDiveState string `json:"defaultDiveState"`
+	// NoiseDB 潜艇在 6 节时的目标噪声 dB；运行时按当前航速实时换算。
+	NoiseDB float64 `json:"noiseDB"`
 
 	// 当前深度状态
 	DiveState DiveState `json:"-"`

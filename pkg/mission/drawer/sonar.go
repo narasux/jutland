@@ -1,14 +1,66 @@
 package drawer
 
 import (
+	"image/color"
 	"math"
 	"slices"
+	"time"
+
+	"github.com/narasux/jutland/pkg/utils/colorx"
 )
 
 const (
 	sonarTwoPi    = 2 * math.Pi
 	sonarAngleEps = 1e-9
+
+	// 声呐覆盖层的探测脉冲：按住 V 后立即开始，每 5 秒自内向外扫一轮。
+	// 脉冲不画额外的圆，只让现有三层轮廓轮流增亮、变粗；同一时刻只亮一层。
+	sonarPulsePeriod     = 5 * time.Second
+	sonarPulseTravel     = 3 * time.Second
+	sonarPulsePeakAlpha  = 220.0
+	sonarPulseWidthBoost = 1.4
 )
+
+// sonarPulseProgress 返回当前脉冲在 age 时的进度 0..1；处于周期静默段时返回 false。
+func sonarPulseProgress(age time.Duration) (float64, bool) {
+	if age < 0 {
+		age = 0
+	}
+	phase := age % sonarPulsePeriod
+	if phase >= sonarPulseTravel {
+		return 0, false
+	}
+	return float64(phase) / float64(sonarPulseTravel), true
+}
+
+// sonarTierPulseStrength 返回 pulseProgress 对第 tierIndex 层轮廓的增亮权重 0..1。
+// 总时长均分给所有层，当前时段只属于一层；窗口内用 sin 包络淡入淡出。
+func sonarTierPulseStrength(pulseProgress float64, tierIndex, tierCount int) float64 {
+	if pulseProgress < 0 || pulseProgress >= 1 ||
+		tierCount <= 0 || tierIndex < 0 || tierIndex >= tierCount {
+		return 0
+	}
+	phase := pulseProgress*float64(tierCount) - float64(tierIndex)
+	if phase < 0 || phase >= 1 {
+		return 0
+	}
+	return math.Sin(math.Pi * phase)
+}
+
+// sonarOverlayTier 是按住 V 时显示的一个目标噪声门限层。
+type sonarOverlayTier struct {
+	db    float64
+	color color.RGBA
+	width float32
+}
+
+// sonarOverlayTiers 按目标噪声从低到高排列：50 dB 静默目标、60 dB 基准目标、
+// 65 dB 高速/高噪目标。去掉 55 dB 中间层，保留安静/常规/高噪三个主要梯度。
+var sonarOverlayTiers = []sonarOverlayTier{
+	{db: 50, color: color.RGBA{R: 130, G: 235, B: 235, A: 52}, width: 1},
+	{db: 60, color: colorx.SonarCyan, width: 2},
+	{db: 65, color: color.RGBA{R: 170, G: 245, B: 245, A: 68}, width: 1},
+}
 
 // sonarDisk 是屏幕坐标系下的一个声呐覆盖圆。
 type sonarDisk struct {

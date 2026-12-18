@@ -763,6 +763,10 @@ func initShipMap() {
 		if err := s.ResolveDiveConfig(); err != nil {
 			log.Fatal(err)
 		}
+		// 声呐门限换算成缓存距离，并校验潜艇噪声配置。
+		if err := s.ResolveSonarConfig(); err != nil {
+			log.Fatal(err)
+		}
 		// 飞机相关状态
 		s.Aircraft.HasPlane = len(s.Aircraft.Groups) > 0
 		for i := 0; i < len(s.Aircraft.Groups); i++ {

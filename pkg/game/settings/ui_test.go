@@ -232,7 +232,7 @@ func TestDisplaySwitchesFollowConfig(t *testing.T) {
 }
 
 // TestSettingsMetricsKeepFooterOnScreen 验证设置页排版在 800×600 等矮屏下仍完整落在屏幕内。
-// 场景：游戏页 9 行、视听页 7 行，卡片按 9 行预留高度，页脚位于卡片下方；标题/标签/页脚都可能把内容顶出屏幕。
+// 场景：游戏页 8 行、视听页 7 行，卡片按 8 行预留高度，页脚位于卡片下方；标题/标签/页脚都可能把内容顶出屏幕。
 // 预期：卡片左右不越界，页脚底部不超过屏幕高度，且单行控件宽度能放进卡片内容区。
 // 覆盖：800×600、1024×768、1920×1080 三种 ScreenLayout × 7/9 行调用 newSettingsMetrics，断言几何边界。
 func TestSettingsMetricsKeepFooterOnScreen(t *testing.T) {
@@ -241,7 +241,7 @@ func TestSettingsMetricsKeepFooterOnScreen(t *testing.T) {
 		{Width: 1024, Height: 768},
 		{Width: 1920, Height: 1080},
 	} {
-		for _, rows := range []int{7, 9} {
+		for _, rows := range []int{7, 8} {
 			m := newSettingsMetrics(screen, rows)
 			if m.panelX < 0 || m.panelX+m.panelW > screen.Width {
 				t.Fatalf(

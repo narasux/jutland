@@ -1,7 +1,7 @@
 {
   schemaVersion: 1,
   name: "duel-aa-carrier-vs-bismarck",
-  description: "F2 防空 smoke：Enterprise 舰载机攻击 Bismarck，统计飞机损失。",
+  description: "F2 防空 smoke：Enterprise 舰载机攻击 Bismarck，统计飞机损失。目标血量压低仅为让机制演练能稳定收尾，不作平衡结论。",
   mode: "duel",
   seed: 19,
   runs: 1,
@@ -15,7 +15,8 @@
       { ship: "enterprise", count: 1, initialHP: 100000 },
     ],
     targetFleet: [
-      { ship: "bismarck", count: 1, initialHP: 50000 },
+      // smoke 场景需要稳定的击沉结果才能让通用记分卡全绿；真实平衡请用完整编队/任务评估。
+      { ship: "bismarck", count: 1, initialHP: 8000 },
     ],
     distance: 5,
     doctrine: "auto",

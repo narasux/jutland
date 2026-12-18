@@ -411,12 +411,13 @@ func runDuelTrial(sc *sim.Scenario, spec *sim.DuelSpec, seed int64) (trial, erro
 	if os.Getenv("DUEL_DEBUG") != "" {
 		for _, ship := range ms.Arena.Ships {
 			fmt.Printf(
-				"DBG pre %s %s target=%s maxSub=%.1f sonar=%.1f submerged=%t\n",
+				"DBG pre %s %s target=%s maxSub=%.1f sonar=%.1f noise=%.1f submerged=%t\n",
 				ship.Uid,
 				ship.Name,
 				ship.AttackTarget,
 				ship.Weapon.MaxToSubmergedRange,
-				ship.SonarRange(),
+				ship.SonarThreshold,
+				ship.SubmarineNoiseDB(),
 				ship.Submerged(),
 			)
 		}

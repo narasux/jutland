@@ -11,7 +11,7 @@ import (
 )
 
 // TestRunDuelAAF2 验证防空链路：Bismarck 的防空火力至少击落一架舰载机。
-// 场景：testdata/duel-aa.json5，Enterprise 100000HP vs Bismarck 50000HP，距离 5，12000 tick。
+// 场景：testdata/duel-aa.json5，Enterprise 100000HP vs Bismarck 8000HP，距离 5，12000 tick。
 // 预期：Fidelity=F2、aircraft_losses>0；不要求 plane_shots>0（飞机可能在投弹前被击落）。
 // 覆盖：LoadScenario -> RunDuel，按 metric 名断言 aircraft_losses。
 func TestRunDuelAAF2(t *testing.T) {
@@ -80,7 +80,7 @@ func TestRunDuelSubmarineF2(t *testing.T) {
 }
 
 // TestRunDuelASWF2 验证反潜链路：Porter 声呐点亮下潜潜艇并投放深弹。
-// 场景：testdata/duel-asw.json5，距离 1，潜艇初始 800HP；潜艇会先手鱼雷，重点不是胜负而是 asw_shots。
+// 场景：testdata/duel-asw.json5，距离 1，Porter 50000HP、潜艇初始 800HP；潜艇会先手鱼雷，重点不是胜负而是 asw_shots。
 // 预期：Fidelity=F2、asw_shots>0、sub_shots>0；失败说明声呐/深弹/水下目标选择断了。
 // 覆盖：LoadScenario -> RunDuel，按 metric 名断言 ASW 与潜艇射击都发生。
 func TestRunDuelASWF2(t *testing.T) {

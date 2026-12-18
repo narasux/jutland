@@ -206,6 +206,10 @@ func (d *Drawer) DrawBattleReport(
 
 	if final {
 		d.drawReportButton(
+			screen, report.RestartButton,
+			i18n.Text(i18n.MsgBattleReportRestart), scale, bodyFont,
+		)
+		d.drawReportButton(
 			screen, report.BackButton,
 			i18n.Text(i18n.MsgBattleReportBack), scale, bodyFont,
 		)

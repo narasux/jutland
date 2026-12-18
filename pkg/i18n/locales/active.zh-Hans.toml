@@ -106,8 +106,10 @@ other = "吨位 {{.Tonnage}} t"
 other = "击落敌机 {{.Count}}"
 [BattleReportWithShip]
 other = "飞机损失含随舰沉没 {{.Count}}"
+[BattleReportRestart]
+other = "重开"
 [BattleReportBack]
-other = "返回主界面"
+other = "返回"
 [BattleReportLiveHidden]
 other = "作战中无法确认"
 [BattleReportLiveButton]
@@ -656,8 +658,6 @@ other = "目标"
 other = "距离"
 [UnitPanelDiveState]
 other = "潜航状态"
-[UnitPanelSonar]
-other = "声呐"
 [UnitPanelDetected]
 other = "被探测"
 [UnitPanelNotDetected]
@@ -960,3 +960,7 @@ other = "再次点击「删除」确认删除该关卡"
 other = "已打开系统文本编辑器：编辑完成后保存（⌘S / Ctrl+S），游戏会自动读取"
 [AIEditorFailed]
 other = "无法打开文本编辑器：{{.Error}}"
+[UnitPanelNoise]
+other = "噪声"
+[SonarTierLegend]
+other = "声呐层（目标 dB）"

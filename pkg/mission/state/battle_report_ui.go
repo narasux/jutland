@@ -22,6 +22,7 @@ const (
 	battleReportTabGap          = 8.0
 	battleReportButtonW         = 176.0
 	battleReportButtonH         = 40.0
+	battleReportButtonGap       = 16.0
 	battleReportButtonBottomGap = 24.0
 	battleReportCardGap         = 16.0
 )
@@ -230,14 +231,15 @@ type BattleReportLayout struct {
 	// TrendCharts 趋势页四张曲线图的 2×2 布局（当前兵力模式只用前三格，第三张横跨整行）
 	TrendCharts [4]BattleReportRect
 	// TrendModes 趋势页「当前兵力 / 建造与损失」切换按钮
-	TrendModes   [2]BattleReportRect
-	EventFilters [2]BattleReportRect
-	Note         BattleReportRect
-	Footer       BattleReportRect
-	Buttons      BattleReportRect
-	BackButton   BattleReportRect
-	Hint         BattleReportRect
-	Scale        float64
+	TrendModes    [2]BattleReportRect
+	EventFilters  [2]BattleReportRect
+	Note          BattleReportRect
+	Footer        BattleReportRect
+	Buttons       BattleReportRect
+	RestartButton BattleReportRect
+	BackButton    BattleReportRect
+	Hint          BattleReportRect
+	Scale         float64
 }
 
 // PageAt 返回鼠标位置命中的战报页签。
@@ -371,10 +373,14 @@ func CalcBattleReportLayout(screenW, screenH int, withButtons bool) BattleReport
 		Scale:        scale,
 	}
 	if withButtons {
-		// 结算页只保留返回主界面按钮，作为次要操作贴在面板右下角。
+		// 结算页在面板右下角放重开 / 返回按钮，重开贴在返回左侧。
 		buttonX := battleReportPadX + innerW - battleReportButtonW
 		buttonY := battleReportDesignH - battleReportButtonBottomGap - battleReportButtonH
 		layout.Buttons = rect(battleReportPadX, buttonY, innerW, battleReportButtonH)
+		layout.RestartButton = rect(
+			buttonX-battleReportButtonGap-battleReportButtonW,
+			buttonY, battleReportButtonW, battleReportButtonH,
+		)
 		layout.BackButton = rect(
 			buttonX,
 			buttonY, battleReportButtonW, battleReportButtonH,

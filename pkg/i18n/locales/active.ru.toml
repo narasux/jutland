@@ -106,8 +106,10 @@ other = "Тоннаж {{.Tonnage}} т"
 other = "Сбито врагов: {{.Count}}"
 [BattleReportWithShip]
 other = "В т.ч. на потопленных кораблях {{.Count}}"
+[BattleReportRestart]
+other = "Заново"
 [BattleReportBack]
-other = "В главное меню"
+other = "Назад"
 [BattleReportLiveHidden]
 other = "Во время боя неизвестно"
 [BattleReportLiveButton]
@@ -659,8 +661,6 @@ other = "Цель"
 other = "Дистанция"
 [UnitPanelDiveState]
 other = "Состояние"
-[UnitPanelSonar]
-other = "Гидролокатор"
 [UnitPanelDetected]
 other = "Обнаружена"
 [UnitPanelNotDetected]
@@ -966,3 +966,7 @@ other = "Нажмите «Удалить» ещё раз для подтверж
 other = "Открыт системный текстовый редактор: сохраните изменения (Cmd+S / Ctrl+S), игра прочитает их автоматически"
 [AIEditorFailed]
 other = "Не удалось открыть текстовый редактор: {{.Error}}"
+[UnitPanelNoise]
+other = "Шум"
+[SonarTierLegend]
+other = "Уровни сонара (dB цели)"
