@@ -32,7 +32,7 @@ func requireInsideScreen(t *testing.T, rect BattleReportRect, screenW, screenH i
 // TestBattleReportLayoutFitsCommonScreens 验证四种常见分辨率下战报面板完整落在屏幕内且各区域不重叠。
 // 场景：结算页按 1280×760 设计尺寸缩放，需在 1920×1080、1280×720、1024×768、800×600 都不越界。
 // 预期：Scale>0、Panel 居中；卡片/页签/趋势图/明细与纪录栏互不重叠且 PageAt 命中自身；纵向 Cards→Sides→Note→Footer→按钮。
-// 覆盖：遍历四组尺寸，用 requireInsideRect/insideScreen/overlap 与 InDelta 断言所有子矩形与顺序，含 DetailSides / RecordSides。
+// 覆盖：遍历四组尺寸，用 requireInsideRect/insideScreen/overlap 与 InDelta 断言所有子矩形与顺序，含重开 / 返回按钮、DetailSides / RecordSides。
 func TestBattleReportLayoutFitsCommonScreens(t *testing.T) {
 	sizes := []struct{ w, h int }{
 		{1920, 1080},
@@ -62,7 +62,7 @@ func TestBattleReportLayoutFitsCommonScreens(t *testing.T) {
 			}
 			for _, rect := range []BattleReportRect{
 				report.Title, report.Subtitle, report.Badge, report.Content,
-				report.Note, report.Footer, report.BackButton,
+				report.Note, report.Footer, report.RestartButton, report.BackButton,
 				report.Sides[0], report.Sides[1],
 				report.DetailSides[0], report.DetailSides[1],
 				report.RecordSides[0], report.RecordSides[1],
@@ -85,6 +85,7 @@ func TestBattleReportLayoutFitsCommonScreens(t *testing.T) {
 			require.LessOrEqual(t, report.Sides[0].Y+report.Sides[0].H, report.Note.Y+1e-6)
 			require.LessOrEqual(t, report.Note.Y+report.Note.H, report.Footer.Y+1e-6)
 			require.LessOrEqual(t, report.Footer.Y+report.Footer.H, report.BackButton.Y+1e-6)
+			require.False(t, battleReportRectsOverlap(report.RestartButton, report.BackButton))
 			requireInsideRect(t, report.Sides[0], report.Content)
 			requireInsideRect(t, report.Sides[1], report.Content)
 			requireInsideRect(t, report.DetailSides[0], report.Content)
@@ -114,17 +115,19 @@ func TestBattleReportLayoutFitsCommonScreens(t *testing.T) {
 	}
 }
 
-// TestBattleReportLayoutButtonsOptional 验证 withButtons 分支：结算页给返回按钮，暂停统计页给提示且面板不跳变。
-// 场景：同一套 CalcBattleReportLayout 既画战斗结算，也画暂停实时统计，后者不能出现“返回主界面”按钮。
-// 预期：true 时 Back/Buttons 非空、Hint 为空；false 时三者 Empty、Hint 在 Panel 内，两者 Panel 相等。
+// TestBattleReportLayoutButtonsOptional 验证 withButtons 分支：结算页给重开和返回按钮，暂停统计页给提示且面板不跳变。
+// 场景：同一套 CalcBattleReportLayout 既画战斗结算，也画暂停实时统计，后者不能出现「重开」/「返回」按钮。
+// 预期：true 时 RestartButton/BackButton/Buttons 非空、Hint 为空；false 时四者 Empty、Hint 在 Panel 内，两者 Panel 相等。
 // 覆盖：1920×1080 下分别传 true/false，断言 Empty() 布尔值与 Panel 相等。
 func TestBattleReportLayoutButtonsOptional(t *testing.T) {
 	withButtons := CalcBattleReportLayout(1920, 1080, true)
+	require.False(t, withButtons.RestartButton.Empty())
 	require.False(t, withButtons.BackButton.Empty())
 	require.False(t, withButtons.Buttons.Empty())
 	require.True(t, withButtons.Hint.Empty())
 
 	noButtons := CalcBattleReportLayout(1920, 1080, false)
+	require.True(t, noButtons.RestartButton.Empty())
 	require.True(t, noButtons.BackButton.Empty())
 	require.True(t, noButtons.Buttons.Empty())
 	require.False(t, noButtons.Hint.Empty())
@@ -144,12 +147,12 @@ func TestBattleReportDurationText(t *testing.T) {
 	require.Equal(t, "00:00", BattleReportDurationText(-100))
 }
 
-// TestBattleReportBackButtonAnchoredBottomRight 验证结算页唯一的返回按钮贴齐面板右下角且尺寸固定。
-// 场景：结算页只剩“返回主界面”这一个次要操作，需让出底部居中位置并靠右下角，避免抢走战报主体视线。
-// 预期：按钮右边界 = 面板右边界 - battleReportPadX*Scale，下边界 = 面板下边界 - battleReportButtonBottomGap*Scale，
-// 宽高分别等于 battleReportButtonW/H * Scale；失败意味着按钮漂移或尺寸回退。
-// 覆盖：用 1920x1080 布局计算 report，逐项断言右边界、下边界与宽高。
-func TestBattleReportBackButtonAnchoredBottomRight(t *testing.T) {
+// TestBattleReportActionButtonsAnchoredBottomRight 验证结算页重开 / 返回按钮贴齐面板右下角且尺寸固定。
+// 场景：结算页右下角需要左「重开」右「返回」两个次要操作，返回贴齐内容区右边界，重开贴在其左侧并留统一间距。
+// 预期：返回按钮右边界 = 面板右边界 - battleReportPadX*Scale，下边界 = 面板下边界 - battleReportButtonBottomGap*Scale；
+// 重开按钮右边界 = 返回按钮左边界 - battleReportButtonGap*Scale，两者同宽高且不重叠；失败意味着按钮漂移或尺寸回退。
+// 覆盖：用 1920×1080 布局计算 report，逐项断言两者边界、宽高并用 overlap 断言不重叠。
+func TestBattleReportActionButtonsAnchoredBottomRight(t *testing.T) {
 	report := CalcBattleReportLayout(1920, 1080, true)
 	require.InDelta(
 		t,
@@ -165,6 +168,16 @@ func TestBattleReportBackButtonAnchoredBottomRight(t *testing.T) {
 	)
 	require.InDelta(t, battleReportButtonW*report.Scale, report.BackButton.W, 1e-6)
 	require.InDelta(t, battleReportButtonH*report.Scale, report.BackButton.H, 1e-6)
+	require.InDelta(
+		t,
+		report.BackButton.X-battleReportButtonGap*report.Scale,
+		report.RestartButton.X+report.RestartButton.W,
+		1e-6,
+	)
+	require.InDelta(t, report.BackButton.Y, report.RestartButton.Y, 1e-6)
+	require.InDelta(t, report.BackButton.W, report.RestartButton.W, 1e-6)
+	require.InDelta(t, report.BackButton.H, report.RestartButton.H, 1e-6)
+	require.False(t, battleReportRectsOverlap(report.RestartButton, report.BackButton))
 }
 
 // TestBattleReportTrendChartRectsSwitchLayout 验证趋势页两种模式使用不同的图表排布。

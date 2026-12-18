@@ -36,9 +36,9 @@ func (m *MissionManager) stampPlayerVision(player faction.Player, vision *state.
 			continue
 		}
 		radius := ship.SightRange
-		// 下潜后只剩水听器：视野缩到声呐半径（探测判定另有独立 pass）
+		// 下潜后只剩水听器：视野缩到 60 dB 基准目标的探测距离（探测判定另有独立 pass）
 		if ship.Submerged() {
-			radius = ship.SonarRange()
+			radius = ship.SonarReferenceRange()
 		}
 		vision.Stamp(ship.CurPos.RX, ship.CurPos.RY, radius)
 	}

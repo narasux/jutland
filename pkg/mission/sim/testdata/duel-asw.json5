@@ -1,7 +1,7 @@
 {
   schemaVersion: 1,
   name: "duel-asw-porter-vs-sub",
-  description: "F2 反潜 smoke：Porter 深弹 vs 下潜潜艇，验证声呐探测/深弹落点。",
+  description: "F2 反潜 smoke：Porter 深弹 vs 下潜潜艇，验证声呐探测/深弹落点。Porter 高血量只为让反潜链路走完，不作平衡结论。",
   mode: "duel",
   seed: 17,
   runs: 1,
@@ -12,7 +12,8 @@
   },
   duel: {
     shooterFleet: [
-      { ship: "porter", count: 1 },
+      // 潜艇 1 格先手鱼雷量很大；给足血量让声呐/深弹链路完成，避免 smoke 退出为战败。
+      { ship: "porter", count: 1, initialHP: 50000 },
     ],
     targetFleet: [
       { ship: "su_k_class", count: 1, initialHP: 800 },

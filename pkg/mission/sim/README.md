@@ -210,7 +210,7 @@ jutland-suite suite full-evaluation
 jutland-sim evaluation reports/suites/full-evaluation-<stamp>.json
 ```
 
-`testdata/suite-full.json5` is the reference F0/F1/F2/F3 matrix. The aggregate
+`testdata/full-evaluation.json5` is the reference F0/F1/F2/F3 matrix. The aggregate
 page shows per-run green/yellow/red counts, findings/diagnostics (split into
 bug/data/balance), shots, hit%, mission success and enemy ships sunk, plus links to
 each report. F2 smoke reds are counted separately from balance reds.

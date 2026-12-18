@@ -134,9 +134,11 @@ type BattleShip struct {
 	Width float64 `json:"width"`
 	// 视距（地图格）。0 表示按舰种默认值，初始化时再封顶到主炮射程。
 	SightRange float64 `json:"sightRange"`
-	// 声呐/水听器半径（地图格）。0 表示按舰种默认值；现代反潜舰可单独放宽。
-	// 注意这只是探测半径，不代表武器射程。
-	SonarRangeConfig float64 `json:"sonarRange"`
+	// 声呐门限（dB）：参考距离 7 格处，目标噪声至少达到该值才能被发现。
+	// 0 表示没有对潜声呐；门限随距离按 20 dB/十倍距离抬高。
+	SonarThreshold float64 `json:"sonarThreshold"`
+	// sonarRefRange 初始化时按 SonarThreshold 缓存：60 dB 基准目标的探测距离。
+	sonarRefRange float64 `json:"-"`
 	// 尾流船体；空则只在中线按舰宽生成舰艏/舰艉两点
 	WakeHulls []WakeHull `json:"wakeHulls"`
 	// 生成时算好的尾流船体，尾流每拍只读这一份
@@ -253,8 +255,8 @@ func (s *BattleShip) DetailLines() []string {
 			diveStateName(s.Submarine.DiveState), s.DiveSpeedRatio(), s.Submarine.diveTicksLeft,
 		))
 		lines = append(lines, fmt.Sprintf(
-			"  Sonar: %.0f, detected: %t",
-			s.SonarRange(), s.DetectedByAny(SimTick()),
+			"  SonarThreshold: %.1f dB, Noise: %.1f dB, detected: %t",
+			s.SonarThreshold, s.SubmarineNoiseDB(), s.DetectedByAny(SimTick()),
 		))
 	}
 	now := SimTick()

@@ -400,7 +400,7 @@ func (g *Game) handleMissionFailed() error {
 
 // handleMissionSplash 等待玩家点击后跳转到战役总结。
 func (g *Game) handleMissionSplash() error {
-	// 防御：管理器缺失时退回旧行为，避免空指针。
+	// 防御：管理器缺失时仍允许点击返回战役页面，避免空指针。
 	if g.missionMgr == nil {
 		if isMouseButtonLeftJustPressed() {
 			g.mode = GameModeMenuSelect
@@ -423,13 +423,14 @@ type missionResultAction int
 
 const (
 	missionResultActionNone missionResultAction = iota
+	missionResultActionRestart
 	missionResultActionBack
 )
 
 // handleMissionReport 处理战役总结页的操作：
-// 点击页签或按 Tab 切换总览 / 舰艇 / 飞机 / 曲线 / 详情 / 之最，点击按钮或按 Esc 返回主界面。
+// 点击页签或按 Tab 切换总览 / 舰艇 / 飞机 / 曲线 / 详情 / 之最，点击重开 / 返回或按 Esc 返回战役页面。
 func (g *Game) handleMissionReport() {
-	// 战报页允许直接 Esc 退出，不必精确点中「返回主界面」按钮。
+	// 战报页允许按 Esc 返回战役页面，不必精确点中「返回」按钮。
 	if inpututil.IsKeyJustPressed(ebiten.KeyEscape) {
 		g.leaveMissionResult()
 		return
@@ -437,8 +438,7 @@ func (g *Game) handleMissionReport() {
 	// 防御：管理器缺失时退回旧行为，避免空指针。
 	if g.missionMgr == nil {
 		if isMouseButtonLeftJustPressed() {
-			g.mode = GameModeMenuSelect
-			g.player.Close()
+			g.leaveMissionResult()
 		}
 		return
 	}
@@ -473,23 +473,29 @@ func (g *Game) handleMissionReport() {
 		return
 	}
 	switch missionResultClickAction(layout, sx, sy) {
+	case missionResultActionRestart:
+		g.startMissionLoading()
 	case missionResultActionBack:
 		g.leaveMissionResult()
 	}
 }
 
-// leaveMissionResult 返回主界面。
+// leaveMissionResult 返回战役页面。
 func (g *Game) leaveMissionResult() {
 	if g.missionMgr != nil {
 		g.missionMgr.ClearBattleStats()
 	}
-	g.mode = GameModeMenuSelect
-	g.player.Close()
+	if g.player != nil {
+		g.player.PlayLazy(audioRes.NewMenuBackground)
+	}
+	g.mode = GameModeMissionSelect
 }
 
 // missionResultClickAction 把鼠标点击位置映射为结算页操作。
 func missionResultClickAction(report state.BattleReportLayout, x, y int) missionResultAction {
 	switch {
+	case report.RestartButton.Contains(x, y):
+		return missionResultActionRestart
 	case report.BackButton.Contains(x, y):
 		return missionResultActionBack
 	default:

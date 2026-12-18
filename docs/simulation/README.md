@@ -74,7 +74,7 @@ go run ./cmd/jutland-sim init
 # 3) 把仓库自带示例场景/套件拷进 lab（按需）
 cp pkg/mission/sim/testdata/{shot-f0,penetration-127mm,duel-jiujiang,duel-aa,duel-carrier,duel-carrier-fog,duel-sub,duel-asw,duel-fleet,macro-pearl}.json5 \
    "$JUTLAND_SIM_HOME/scenarios/"
-cp pkg/mission/sim/testdata/suite-full.json5 "$JUTLAND_SIM_HOME/suites/"
+cp pkg/mission/sim/testdata/full-evaluation.json5 "$JUTLAND_SIM_HOME/suites/"
 
 # 4) 生成一份合成 demo 报告（不跑仿真，验证报告链路）
 go run ./cmd/jutland-sim demo --open
@@ -83,7 +83,7 @@ go run ./cmd/jutland-sim demo --open
 go run ./cmd/jutland-sim shot shot-f0 --runs 100 --open
 ```
 
-> `suite-f0.json5` / `suite-full.json5` 是套件，必须放 `suites/`，其余场景文件放 `scenarios/`。
+> `suite-f0.json5` / `full-evaluation.json5` 是套件，必须放 `suites/`，其余场景文件放 `scenarios/`。
 > 仓库 `testdata/` 只是参考副本，真正运行时读取的是 lab 目录下的文件。
 
 常用环境变量：

@@ -6,12 +6,15 @@ import (
 	"image/color"
 	"math"
 	"strconv"
+	"time"
 
 	"github.com/hajimehoshi/ebiten/v2"
+	"github.com/hajimehoshi/ebiten/v2/text/v2"
 	"github.com/hajimehoshi/ebiten/v2/vector"
 	"github.com/samber/lo"
 
 	"github.com/narasux/jutland/pkg/common/constants"
+	"github.com/narasux/jutland/pkg/i18n"
 	"github.com/narasux/jutland/pkg/mission/object"
 	objBullet "github.com/narasux/jutland/pkg/mission/object/bullet"
 	objExplosion "github.com/narasux/jutland/pkg/mission/object/explosion"
@@ -327,21 +330,26 @@ func drawDiveOverlayTop(
 // sonarPathOptions 返回声呐轮廓的描边参数。
 // vector.StrokePath 的零值 ColorScale 是白色，必须显式染成 SonarCyan。
 func sonarPathOptions() *vector.DrawPathOptions {
+	return sonarPathOptionsForColor(colorx.SonarCyan)
+}
+
+func sonarPathOptionsForColor(c color.RGBA) *vector.DrawPathOptions {
 	opts := &vector.DrawPathOptions{AntiAlias: true}
-	opts.ColorScale.ScaleWithColor(colorx.SonarCyan)
+	opts.ColorScale.ScaleWithColor(c)
 	return opts
 }
 
-// drawSonarRanges 绘制选中己方舰船的声呐/水听器覆盖范围（仅表现，不参与判定）。
+// drawSonarRanges 绘制选中己方舰船的声呐/水听器分层覆盖范围（仅表现，不参与判定）。
 // 默认不绘制：只有按住 V 时才临时显示，松开即隐藏。
-// 多选时只画所有探测圆的并集外轮廓，避免几十个圆圈叠成一团。
+// 每一层对应目标噪声门限；多选时按层画所有探测圆的并集外轮廓，避免圆叠成一团。
 func (d *Drawer) drawSonarRanges(screen *ebiten.Image, ms *state.MissionState) {
 	if !ms.UI.ShowSonarRanges {
+		d.sonarPulseStart = time.Time{}
 		return
 	}
 	screenW, screenH := float64(ms.View.Layout.Width), float64(ms.View.Layout.Height)
 	selected := selectedShipSet(ms.Interaction.SelectedShips)
-	disks := make([]sonarDisk, 0, len(selected))
+	selectedShips := make([]*objUnit.BattleShip, 0, len(selected))
 	for _, ship := range ms.Arena.OrderedShips() {
 		if ship.CurHP <= 0 || ship.BelongPlayer != ms.Player.CurPlayer {
 			continue
@@ -349,25 +357,51 @@ func (d *Drawer) drawSonarRanges(screen *ebiten.Image, ms *state.MissionState) {
 		if _, ok := selected[ship.Uid]; !ok {
 			continue
 		}
-		radius := ship.SonarRange()
-		if radius <= 0 {
+		if ship.SonarReferenceRange() <= 0 {
 			continue
 		}
-		x, y := ms.CameraPosToScreen(ship.CurPos)
-		radiusPx := radius * ms.MapBlockDisplaySize()
-		// 完全在屏幕外的圆不参与绘制，但仍在屏幕内的圆要保留，
-		// 否则它会漏掉对相邻圆内部弧段的遮挡，并集边界会出现缺口。
-		if x+radiusPx < 0 || x-radiusPx > screenW ||
-			y+radiusPx < 0 || y-radiusPx > screenH {
-			continue
-		}
-		disks = append(disks, sonarDisk{x: x, y: y, radius: radiusPx})
+		selectedShips = append(selectedShips, ship)
 	}
-	arcs := sonarCoverageArcs(disks)
+	if len(selectedShips) == 0 {
+		d.sonarPulseStart = time.Time{}
+		return
+	}
+	if d.sonarPulseStart.IsZero() {
+		d.sonarPulseStart = time.Now()
+	}
+	pulseProgress, pulseActive := sonarPulseProgress(time.Since(d.sonarPulseStart))
+	disks := make([]sonarDisk, 0, len(selectedShips))
+	for tierIndex, tier := range sonarOverlayTiers {
+		disks = disks[:0]
+		for _, ship := range selectedShips {
+			radius := ship.SonarDetectRange(tier.db)
+			if radius <= 0 {
+				continue
+			}
+			x, y := ms.CameraPosToScreen(ship.CurPos)
+			radiusPx := radius * ms.MapBlockDisplaySize()
+			// 完全在屏幕外的圆不参与绘制，但仍在屏幕内的圆要保留，
+			// 否则它会漏掉对相邻圆内部弧段的遮挡，并集边界会出现缺口。
+			if x+radiusPx < 0 || x-radiusPx > screenW ||
+				y+radiusPx < 0 || y-radiusPx > screenH {
+				continue
+			}
+			disks = append(disks, sonarDisk{x: x, y: y, radius: radiusPx})
+		}
+		pulseStrength := 0.0
+		if pulseActive {
+			pulseStrength = sonarTierPulseStrength(pulseProgress, tierIndex, len(sonarOverlayTiers))
+		}
+		strokeSonarArcs(screen, sonarCoverageArcs(disks), tier, pulseStrength)
+	}
+	d.drawSonarTierLegend(screen, ms)
+}
+
+// strokeSonarArcs 用指定层级的颜色/线宽描出并集边界弧。
+func strokeSonarArcs(screen *ebiten.Image, arcs []sonarArc, tier sonarOverlayTier, pulse float64) {
 	if len(arcs) == 0 {
 		return
 	}
-
 	var path vector.Path
 	for _, arc := range arcs {
 		startX := arc.x + arc.radius*math.Cos(arc.startAngle)
@@ -379,15 +413,72 @@ func (d *Drawer) drawSonarRanges(screen *ebiten.Image, ms *state.MissionState) {
 			vector.Clockwise,
 		)
 	}
+	lineColor := tier.color
+	width := tier.width
+	if pulse > 0 {
+		alpha := float64(tier.color.A) + (sonarPulsePeakAlpha-float64(tier.color.A))*pulse
+		lineColor.A = uint8(min(255, math.Round(alpha)))
+		width += float32(sonarPulseWidthBoost * pulse)
+	}
 	vector.StrokePath(
 		screen, &path,
 		&vector.StrokeOptions{
-			Width:    1,
+			Width:    width,
 			LineCap:  vector.LineCapRound,
 			LineJoin: vector.LineJoinRound,
 		},
-		sonarPathOptions(),
+		sonarPathOptionsForColor(lineColor),
 	)
+}
+
+// drawSonarTierLegend 在按住 V 时展示各目标噪声层级的颜色/线型图例。
+func (d *Drawer) drawSonarTierLegend(screen *ebiten.Image, ms *state.MissionState) {
+	if screen == nil {
+		return
+	}
+	const (
+		fontSize = 13.0
+		lineH    = 18.0
+		pad      = 8.0
+		swatchW  = 22.0
+		gap      = 6.0
+		titleH   = 18.0
+	)
+	face := font.LocalizedUI(font.Kai)
+	textFace := &text.GoTextFace{Source: face, Size: fontSize}
+	title := i18n.Text(i18n.MsgSonarTierLegend)
+	titleW, _ := text.Measure(title, textFace, 0)
+	entryW := 0.0
+	labels := make([]string, len(sonarOverlayTiers))
+	for i, tier := range sonarOverlayTiers {
+		labels[i] = fmt.Sprintf("%.0f dB", tier.db)
+		w, _ := text.Measure(labels[i], textFace, 0)
+		entryW = max(entryW, w)
+	}
+	panelW := max(titleW, swatchW+gap+entryW) + pad*2
+	panelH := pad*2 + titleH + float64(len(sonarOverlayTiers))*lineH
+	x := 12.0
+	y := float64(ms.View.Layout.Height) - panelH - 12.0
+	if y < 12 {
+		y = 12
+	}
+	vector.FillRect(
+		screen, float32(x), float32(y), float32(panelW), float32(panelH),
+		color.RGBA{R: 3, G: 12, B: 20, A: 190}, false,
+	)
+	d.drawText(screen, title, x+pad, y+pad, fontSize, face, colorx.White)
+	rowY := y + pad + titleH
+	for i, tier := range sonarOverlayTiers {
+		sy := rowY + lineH/2
+		vector.StrokeLine(
+			screen,
+			float32(x+pad), float32(sy),
+			float32(x+pad+swatchW), float32(sy),
+			tier.width, tier.color, true,
+		)
+		d.drawText(screen, labels[i], x+pad+swatchW+gap, rowY, fontSize, face, colorx.White)
+		rowY += lineH
+	}
 }
 
 // 绘制支援舰治疗范围圈（仅在选中己方医疗船或维修船时显示）

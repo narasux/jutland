@@ -3,6 +3,7 @@ package drawer
 import (
 	"math"
 	"testing"
+	"time"
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/stretchr/testify/assert"
@@ -25,7 +26,7 @@ func totalArcAngle(arcs []sonarArc) float64 {
 }
 
 // TestSonarCoverageSingleDisk 验证单个探测圆输出为一段 0–2π 完整圆弧，并保留圆心与半径。
-// 场景：只选中一艘反潜舰，其 SonarRange 形成一个圆，绘制层需要整圆轮廓。
+// 场景：只选中一艘反潜舰，其声呐覆盖形成一个圆，绘制层需要整圆轮廓。
 // 预期：arcs 长度 1，x=10、y=20、radius=30，总角度 2π；失败意味着单圆被裁剪或角度归一化出错。
 // 覆盖：sonarCoverageArcs 传入 1 个 sonarDisk{10,20,30}，用 totalArcAngle 累加 end-start 断言。
 func TestSonarCoverageSingleDisk(t *testing.T) {
@@ -139,6 +140,60 @@ func TestSonarCoverageUnionCoversSmallDisk(t *testing.T) {
 	}
 }
 
+// TestSonarPulseProgress 验证声呐脉冲按 5 秒周期重置，并在 3 秒后进入静默段。
+// 场景：按住 V 后经过负时间、0、travel/2、travel、period-1ns 和 period；覆盖脉冲刚启动、推进中、结束、周期末尾静默与下一周期重启。
+// 预期：负时间按 0 处理；0 时进度 0；travel/2 时进度 0.5；travel 与周期末尾没有脉冲；period 时进度重新为 0。
+// 覆盖：直接调用 sonarPulseProgress，断言可见性、进度值与周期取模；不涉及绘制。
+func TestSonarPulseProgress(t *testing.T) {
+	progress, ok := sonarPulseProgress(-time.Second)
+	require.True(t, ok)
+	assert.InDelta(t, 0, progress, 1e-9)
+	progress, ok = sonarPulseProgress(0)
+	require.True(t, ok)
+	assert.InDelta(t, 0, progress, 1e-9)
+	progress, ok = sonarPulseProgress(sonarPulseTravel / 2)
+	require.True(t, ok)
+	assert.InDelta(t, 0.5, progress, 1e-9)
+	_, ok = sonarPulseProgress(sonarPulseTravel)
+	require.False(t, ok)
+	_, ok = sonarPulseProgress(sonarPulsePeriod - time.Nanosecond)
+	require.False(t, ok)
+	progress, ok = sonarPulseProgress(sonarPulsePeriod)
+	require.True(t, ok)
+	assert.InDelta(t, 0, progress, 1e-9)
+}
+
+// TestSonarTierPulseStrength 验证脉冲按层依次增亮，且同一时刻只亮一层轮廓。
+// 场景：三层轮廓下 pulseProgress 取各层窗口中点 1/6、1/2、5/6，另有周期端点 0、1 和越界层索引。
+// 预期：0 和 1 时所有轮廓权重为 0；三个窗口中点分别只有第 0、1、2 层为满权重，其余层为 0；越界层索引权重为 0。
+// 覆盖：直接调用 sonarTierPulseStrength 遍历全部层索引，断言层间互斥、窗口端点与索引边界。
+func TestSonarTierPulseStrength(t *testing.T) {
+	for _, progress := range []float64{0, 1} {
+		for tierIndex := range sonarOverlayTiers {
+			assert.Zero(t, sonarTierPulseStrength(progress, tierIndex, len(sonarOverlayTiers)))
+		}
+	}
+	for _, tc := range []struct {
+		progress float64
+		active   int
+	}{
+		{progress: 1.0 / 6, active: 0},
+		{progress: 0.5, active: 1},
+		{progress: 5.0 / 6, active: 2},
+	} {
+		for tierIndex := range sonarOverlayTiers {
+			strength := sonarTierPulseStrength(tc.progress, tierIndex, len(sonarOverlayTiers))
+			if tierIndex == tc.active {
+				assert.InDelta(t, 1, strength, 1e-9)
+			} else {
+				assert.Zero(t, strength)
+			}
+		}
+	}
+	assert.Zero(t, sonarTierPulseStrength(0.1, -1, len(sonarOverlayTiers)))
+	assert.Zero(t, sonarTierPulseStrength(0.1, len(sonarOverlayTiers), len(sonarOverlayTiers)))
+}
+
 func newSonarDrawState(selectedCount int) *state.MissionState {
 	ms := &state.MissionState{
 		View: state.MissionViewState{
@@ -157,6 +212,7 @@ func newSonarDrawState(selectedCount int) *state.MissionState {
 			Uid: string(rune('a' + i)), BelongPlayer: faction.HumanAlpha,
 			CurHP: 100, TotalHP: 100, Type: objUnit.ShipTypeDestroyer,
 			CurPos: objPos.NewR(5+float64(i)*3, 5), Length: 64, Width: 8,
+			SonarThreshold: 60,
 		}
 		ms.Arena.PutShip(ship)
 		ms.Interaction.SelectedShips = append(ms.Interaction.SelectedShips, ship.Uid)

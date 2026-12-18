@@ -106,8 +106,10 @@ other = "{{.Tonnage}} t"
 other = "{{.Count}} enemy downed"
 [BattleReportWithShip]
 other = "{{.Count}} aircraft lost with ship"
+[BattleReportRestart]
+other = "Restart"
 [BattleReportBack]
-other = "Back to main menu"
+other = "Back"
 [BattleReportLiveHidden]
 other = "Unknown during battle"
 [BattleReportLiveButton]
@@ -652,8 +654,6 @@ other = "Target"
 other = "Distance"
 [UnitPanelDiveState]
 other = "Dive State"
-[UnitPanelSonar]
-other = "Sonar"
 [UnitPanelDetected]
 other = "Detected"
 [UnitPanelNotDetected]
@@ -957,3 +957,7 @@ other = "Click \"Delete\" again to confirm"
 other = "System text editor opened: save (Cmd+S / Ctrl+S) when done; the game reads it automatically"
 [AIEditorFailed]
 other = "Failed to open the text editor: {{.Error}}"
+[UnitPanelNoise]
+other = "Noise"
+[SonarTierLegend]
+other = "Sonar tiers (target dB)"

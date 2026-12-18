@@ -423,10 +423,13 @@ func (p *Panel) shipGroups(ms *state.MissionState, ship *objUnit.BattleShip) []i
 	if ship.Type == objUnit.ShipTypeSubmarine {
 		items = append(
 			items,
-			infoItem{label: i18n.Text(i18n.MsgUnitPanelDiveState), value: ship.DiveStateText()},
 			infoItem{
-				label:   i18n.Text(i18n.MsgUnitPanelSonar),
-				value:   fmt.Sprintf("%.0f", ship.SonarRange()),
+				label: i18n.Text(i18n.MsgUnitPanelDiveState),
+				value: ship.DiveStateText(),
+			},
+			infoItem{
+				label:   i18n.Text(i18n.MsgUnitPanelNoise),
+				value:   fmt.Sprintf("%.1f dB", ship.SubmarineNoiseDB()),
 				numeric: true,
 			},
 			infoItem{label: i18n.Text(i18n.MsgUnitPanelDetected), value: detectedText(ship)},

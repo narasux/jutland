@@ -15,8 +15,8 @@ import (
 	"github.com/narasux/jutland/pkg/utils/geometry"
 )
 
-// torpedoFireRangeRatio 预留 20% 最大射程作为敌舰规避缓冲，避免极限距离发射。
-const torpedoFireRangeRatio = 0.8
+// torpedoFireRangeRatio 预留 10% 最大射程作为敌舰规避缓冲，避免极限距离发射。
+const torpedoFireRangeRatio = 0.9
 
 // homingLifeRatio 制导弹药转弯会绕路，寿命按标称射程放宽，否则追不上目标就会中途过期。
 const homingLifeRatio = 1.5
