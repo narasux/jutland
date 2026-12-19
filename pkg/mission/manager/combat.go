@@ -217,10 +217,6 @@ func (m *MissionManager) damageGroundPlanesFromShipHit(bt *objBullet.Bullet, shi
 func (m *MissionManager) updateShipWeaponFire() {
 	m.rebuildCombatBuckets()
 	m.rebuildAntiTorpedoCandidates()
-	if m.missileTargetReservations == nil {
-		m.missileTargetReservations = map[string]bool{}
-	}
-	clear(m.missileTargetReservations)
 	if m.antiShipMissileReservations == nil {
 		m.antiShipMissileReservations = map[string]int{}
 	}
@@ -229,8 +225,6 @@ func (m *MissionManager) updateShipWeaponFire() {
 		m.antiSubmarineWeaponReservations = map[string]int{}
 	}
 	clear(m.antiSubmarineWeaponReservations)
-	// 已经在飞的导弹继续占用目标：不同舰的发射架装填相位不同，如果只看本拍
-	// 认领，会在下一拍重复朝同一架飞机补射，第一发击落后其余全部浪费。
 	for _, bt := range m.state.Arena.ForwardingBullets {
 		// 反潜武器入水后会从导弹转成鱼雷，仍按同一目标占用名额，直到命中或失效。
 		if bt.AntiSubmarine && bt.TargetShipUid != "" {
@@ -238,9 +232,6 @@ func (m *MissionManager) updateShipWeaponFire() {
 		}
 		if bt.Type != objBullet.TypeMissile {
 			continue
-		}
-		if bt.TargetPlaneUid != "" {
-			m.missileTargetReservations[bt.TargetPlaneUid] = true
 		}
 		if bt.TargetShipUid != "" {
 			m.antiShipMissileReservations[bt.TargetShipUid]++
@@ -288,9 +279,6 @@ func (m *MissionManager) updateShipWeaponFire() {
 // 有明确 AttackTarget 指令且该目标有效时主 / 副炮尊重该目标；防空炮始终独立
 // 搜索空袭目标，避免点名对舰时整舰防空哑火。
 func (m *MissionManager) shipFireTargets(ship *objUnit.BattleShip) objUnit.FireTargets {
-	if m.missileTargetReservations == nil {
-		m.missileTargetReservations = map[string]bool{}
-	}
 	var primary, nearest, antiSubmarine, gunTarget *objUnit.BattleShip
 	nearestDistance := math.MaxFloat64
 	antiSubDistance := math.MaxFloat64
@@ -404,8 +392,8 @@ func (m *MissionManager) shipFireTargets(ship *objUnit.BattleShip) objUnit.FireT
 			if distance < antiAircraftDistance {
 				antiAircraft, antiAircraftDistance = enemy, distance
 			}
-			// 只把本拍还没被导弹认领的飞机放进候选，多舰不会重复追同一架。
-			if len(ship.Weapon.Missiles) > 0 && !m.missileTargetReservations[enemy.Uid] {
+			// 各舰独立分配对空导弹目标：其他友舰已有导弹在飞，不阻止本舰拦截。
+			if len(ship.Weapon.Missiles) > 0 {
 				m.missileCandidates = append(m.missileCandidates, missilePlaneCandidate{
 					plane: enemy, distance: distance,
 				})
@@ -441,8 +429,8 @@ func (m *MissionManager) shipFireTargets(ship *objUnit.BattleShip) objUnit.FireT
 	if closeSurface != nil {
 		targets.CloseSurface = closeSurface
 	}
-	// 导弹逐座分配目标：按距离从近到远，本拍最多认领 "已装填发射架数量" 架。
-	// 认领过的飞机后续舰不会再分到；没有剩余目标时宁可让发射架空等，也不浪费导弹。
+	// 导弹逐座分配目标：按距离从近到远，本舰本拍最多给 "已装填发射架数量" 架
+	// 不同飞机各分一个目标。跨舰不去重：远射程导弹在飞时，近程舰仍须独立拦截。
 	if ready := ship.Weapon.AntiAircraftMissilesReadyCount(); ready > 0 && len(m.missileCandidates) > 0 {
 		sort.Slice(m.missileCandidates, func(i, j int) bool {
 			if m.missileCandidates[i].distance != m.missileCandidates[j].distance {
@@ -455,7 +443,6 @@ func (m *MissionManager) shipFireTargets(ship *objUnit.BattleShip) objUnit.FireT
 			if len(m.missileTargets) >= ready {
 				break
 			}
-			m.missileTargetReservations[candidate.plane.Uid] = true
 			m.missileTargets = append(m.missileTargets, candidate.plane)
 		}
 		targets.MissileTargets = m.missileTargets

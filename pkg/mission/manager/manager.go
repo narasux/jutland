@@ -75,9 +75,6 @@ type MissionManager struct {
 	antiTorpedoCandidates []*objBullet.Bullet
 	// antiTorpedoTarget 逐舰复用的鱼雷目标包装，避免每帧每舰堆分配。
 	antiTorpedoTarget objUnit.TorpedoTarget
-	// missileTargetReservations 本拍已被导弹发射架认领的敌机 UID；逐舰择敌时
-	// 跳过已认领目标，避免多舰多架同时追同一架飞机、击落后剩余导弹全部浪费。
-	missileTargetReservations map[string]bool
 	// missileCandidates / missileTargets 逐舰复用的导弹择敌缓存，避免每舰每拍分配。
 	missileCandidates []missilePlaneCandidate
 	missileTargets    []objUnit.Hurtable
@@ -126,7 +123,6 @@ func New(mission string, playerSide faction.Side) *MissionManager {
 		targetingDirty:                  true,
 		targetingCursors:                map[string]map[object.Type]int{},
 		takeoffTypeCursors:              map[string]int{},
-		missileTargetReservations:       map[string]bool{},
 		antiShipMissileReservations:     map[string]int{},
 		antiSubmarineWeaponReservations: map[string]int{},
 	}

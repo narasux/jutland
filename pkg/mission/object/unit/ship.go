@@ -406,7 +406,7 @@ type FireTargets struct {
 	Secondary Hurtable
 	// AntiAircraft 防空炮目标（射程内最近的敌机）
 	AntiAircraft Hurtable
-	// MissileTargets 防空导弹发射装置逐座分配的目标；每架敌机本拍最多分给一艘舰的一座发射架。
+	// MissileTargets 本舰防空导弹发射装置逐座分配的不同目标；不同舰可各自拦截同一架敌机。
 	MissileTargets []Hurtable
 	// AntiShipTargets 反舰导弹发射装置逐座分配的目标；同一敌舰同时最多被两发导弹瞄准。
 	AntiShipTargets []Hurtable
