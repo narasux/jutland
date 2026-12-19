@@ -8,6 +8,7 @@ import (
 	"github.com/narasux/jutland/pkg/config"
 	objPos "github.com/narasux/jutland/pkg/mission/object/position"
 	textureImg "github.com/narasux/jutland/pkg/resources/images/texture"
+	"github.com/narasux/jutland/pkg/utils/colorx"
 )
 
 func primeWakeEmission(ship *BattleShip) {
@@ -172,6 +173,100 @@ func TestSurfaceShipWakeSkipsWhenNearlyStopped(t *testing.T) {
 	ship.CurSpeed = 0.006
 	if trails := ship.GenTrails(); len(trails) != 2 {
 		t.Fatalf("ship above wake threshold trails=%d, want 2", len(trails))
+	}
+}
+
+// TestStationarySubmarineDiveFoam 验证静止潜艇只在下潜/上浮的发射拍生成舷侧泡沫。
+// 场景：CurSpeed=0、Type=submarine 的潜艇位于 (10,10)、航向 0、Length=67.1、Width=6.2，
+// 过渡总拍数 24；Diving 取 diveTicksLeft=24（发射拍）与 23（非发射拍），Surfacing 取 12（发射拍），
+// 另以 Surface、Submerged 和改 Type=destroyer 的 Diving 作反例。
+// 预期：两种过渡态在发射拍各返回 4 条 TrailShapeCircle 白色泡沫，OwnerUid 与艇一致，
+// 位置沿舰体在 ±0.42×Length/128 格、横向在 Width/128 的 0.5~0.85 格内且两侧都有，DiffusionRate>0；
+// 非发射拍与反例都返回 nil。失败意味着静止潜浮没有水面反馈，或每拍重复堆叠、位置脱离舰体。
+// 覆盖：表驱动 6 组状态/拍数/舰种，逐条断言数量、形状、颜色、归属、相对舰体位置与扩散。
+func TestStationarySubmarineDiveFoam(t *testing.T) {
+	newShip := func(shipType ShipType, state DiveState, ticksLeft int64) *BattleShip {
+		return &BattleShip{
+			Uid:      "sub-1",
+			Type:     shipType,
+			Length:   67.1,
+			Width:    6.2,
+			CurSpeed: 0,
+			CurPos:   objPos.NewR(10, 10),
+			Submarine: SubmarineState{
+				DiveState:      state,
+				diveTotalTicks: 24,
+				diveTicksLeft:  ticksLeft,
+			},
+		}
+	}
+	cases := []struct {
+		name     string
+		shipType ShipType
+		state    DiveState
+		left     int64
+		wantFoam bool
+	}{
+		{name: "diving emission tick", shipType: ShipTypeSubmarine, state: DiveStateDiving, left: 24, wantFoam: true},
+		{
+			name:     "surfacing emission tick",
+			shipType: ShipTypeSubmarine,
+			state:    DiveStateSurfacing,
+			left:     12,
+			wantFoam: true,
+		},
+		{name: "diving between ticks", shipType: ShipTypeSubmarine, state: DiveStateDiving, left: 23},
+		{name: "surface idle", shipType: ShipTypeSubmarine, state: DiveStateSurface, left: 16},
+		{name: "submerged idle", shipType: ShipTypeSubmarine, state: DiveStateSubmerged, left: 16},
+		{name: "non-submarine is ignored", shipType: ShipTypeDestroyer, state: DiveStateDiving, left: 24},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			ship := newShip(tc.shipType, tc.state, tc.left)
+			trails := ship.GenTrails()
+			if !tc.wantFoam {
+				if trails != nil {
+					t.Fatalf("trails=%d, want none", len(trails))
+				}
+				return
+			}
+			if len(trails) != stationaryDiveFoamBubbles {
+				t.Fatalf("foam trails=%d, want %d", len(trails), stationaryDiveFoamBubbles)
+			}
+			var sides [2]bool
+			for i, foam := range trails {
+				if foam.Shape != textureImg.TrailShapeCircle {
+					t.Fatalf("foam[%d] shape=%v, want circle", i, foam.Shape)
+				}
+				if foam.Color != colorx.White {
+					t.Fatalf("foam[%d] color=%v, want white", i, foam.Color)
+				}
+				if foam.OwnerUid != ship.Uid {
+					t.Fatalf("foam[%d] owner=%q, want %q", i, foam.OwnerUid, ship.Uid)
+				}
+				if foam.DiffusionRate <= 0 || foam.LifeReductionRate <= 0 || foam.CurLife <= 0 {
+					t.Fatalf(
+						"foam[%d] must spread and fade, got diffusion=%v life=%v rate=%v",
+						i, foam.DiffusionRate, foam.CurLife, foam.LifeReductionRate,
+					)
+				}
+				along := ship.CurPos.RY - foam.Pos.RY
+				lateral := foam.Pos.RX - ship.CurPos.RX
+				lengthCells := ship.Length / constants.MapBlockSize
+				widthCells := ship.Width / constants.MapBlockSize
+				if math.Abs(along) > lengthCells*0.42+1e-9 {
+					t.Fatalf("foam[%d] along=%v exceeds hull span", i, along)
+				}
+				if math.Abs(lateral) < widthCells*0.5-1e-9 || math.Abs(lateral) > widthCells*0.85+1e-9 {
+					t.Fatalf("foam[%d] lateral=%v outside both hull sides", i, lateral)
+				}
+				sides[0] = sides[0] || lateral > 0
+				sides[1] = sides[1] || lateral < 0
+			}
+			if !sides[0] || !sides[1] {
+				t.Fatalf("foam sides=%v, want bubbles on both sides", sides)
+			}
+		})
 	}
 }
 

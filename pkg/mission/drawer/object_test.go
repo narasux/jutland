@@ -259,6 +259,58 @@ func TestDrawDiveOverlays(t *testing.T) {
 	})
 }
 
+// TestDrawSubmarineDiveEffectsDoesNotPanic 验证潜浮波纹与冒泡水汽在过渡阶段与无效应条件下都能安全绘制。
+// 场景：200×200 屏幕、10×10 相机、默认缩放，己方潜艇在 (5,5)、Length=67、Width=6、CurSpeed=0，
+// 依次调用 StartDive/AdvanceDive 进入 Diving、StartSurface 进入 Surfacing 与静止 Surface，再放一艘驱逐舰作反例。
+// 预期：drawSubmarineDiveRipples 与 drawSubmarineDiveBubbles 对所有阶段均正常返回，
+// 覆盖单圈淡蓝水纹、气泡与水汽各随机槽位的绘制分支；
+// 只验证绘制路径不 panic，不做像素断言（测试进程不能稳定回读画面判断环的透明度与形状）。
+// 覆盖：使用 Arena.PutShip 构造可见己方潜艇并设 SimTick=137，依次切换过渡状态调用两种绘制，
+// 最后加入非潜艇再绘一帧，Cleanup 恢复 SimTick。
+func TestDrawSubmarineDiveEffectsDoesNotPanic(t *testing.T) {
+	oldTick := objUnit.SimTick()
+	objUnit.SetSimTick(137)
+	t.Cleanup(func() { objUnit.SetSimTick(oldTick) })
+	ms := &state.MissionState{
+		UI: state.MissionUIState{GameOpts: state.GameOptions{Zoom: state.DefaultZoom()}},
+		View: state.MissionViewState{
+			Camera: state.Camera{Pos: objPos.New(0, 0), Width: 10, Height: 10},
+		},
+		Player: state.MissionPlayerState{CurPlayer: faction.HumanAlpha},
+	}
+	sub := &objUnit.BattleShip{
+		Uid: "sub-ripple", Type: objUnit.ShipTypeSubmarine, CurHP: 100,
+		Length: 67, Width: 6, CurPos: objPos.New(5, 5), CurRotation: 90, CurSpeed: 0,
+		BelongPlayer: faction.HumanAlpha,
+		Submarine: objUnit.SubmarineState{
+			DiveState: objUnit.DiveStateSurface,
+			DiveTime:  1,
+		},
+	}
+	ms.Arena.PutShip(sub)
+	screen := ebiten.NewImage(200, 200)
+	assert.NotPanics(t, func() {
+		assert.True(t, sub.StartDive())
+		sub.AdvanceDive()
+		sub.AdvanceDive()
+		(&Drawer{}).drawSubmarineDiveRipples(screen, ms)
+		(&Drawer{}).drawSubmarineDiveBubbles(screen, ms)
+		assert.True(t, sub.StartSurface())
+		(&Drawer{}).drawSubmarineDiveRipples(screen, ms)
+		(&Drawer{}).drawSubmarineDiveBubbles(screen, ms)
+		sub.Submarine.DiveState = objUnit.DiveStateSurface
+		(&Drawer{}).drawSubmarineDiveRipples(screen, ms)
+		(&Drawer{}).drawSubmarineDiveBubbles(screen, ms)
+		ms.Arena.PutShip(&objUnit.BattleShip{
+			Uid: "dd-ripple", Type: objUnit.ShipTypeDestroyer, CurHP: 100,
+			CurPos: objPos.New(6, 5), BelongPlayer: faction.HumanAlpha,
+			Submarine: objUnit.SubmarineState{DiveState: objUnit.DiveStateDiving},
+		})
+		(&Drawer{}).drawSubmarineDiveRipples(screen, ms)
+		(&Drawer{}).drawSubmarineDiveBubbles(screen, ms)
+	})
+}
+
 // TestShipDrawOrderPutsSubmergedSubmarinesFirst 验证下潜潜艇排在绘制顺序最前，其余舰船保持入参顺序。
 // 场景：OrderedShips 只按 UID 排序、不区分水深层级；潜艇 UID 靠后时会画在水面舰之上，
 // 看上去像浮在水面上，这是玩家实际看到的渲染错误。

@@ -19,13 +19,13 @@ type ShipAircraft struct {
 	Disable bool
 	// 是否拥有舰载机
 	HasPlane bool
-	// 最近起飞时间（毫秒时间戳)
-	LatestTakeOffAt int64
+	// 最近起飞的游戏拍
+	LatestTakeOffTick int64
 
 	// deck 解析后的甲板模板（init 阶段填充，不参与序列化）
 	deck *CarrierDeck
-	// takeoffPointTimes 各起飞点的最近起飞时间（毫秒时间戳），与模板起飞点一一对应
-	takeoffPointTimes []int64
+	// takeoffPointTicks 各起飞点的最近起飞游戏拍，与模板起飞点一一对应
+	takeoffPointTicks []int64
 	// 各目标类型的下一编组游标，避免同类型第一个机型长期抢占出击位。
 	nextGroupCursor map[object.Type]int
 
@@ -33,25 +33,25 @@ type ShipAircraft struct {
 	landingSlots map[string]int
 }
 
-// ResolveDeck 绑定解析后的甲板模板，并初始化各起飞点的冷却时间戳。
+// ResolveDeck 绑定解析后的甲板模板，并初始化各起飞点的冷却计时。
 // 模板为 init 阶段加载的只读配置的拷贝，各舰实例互不影响；deck 为 nil 时清除绑定。
 func (sa *ShipAircraft) ResolveDeck(deck *CarrierDeck) {
 	sa.deck = deck
 	if deck == nil {
-		sa.takeoffPointTimes = nil
+		sa.takeoffPointTicks = nil
 		return
 	}
-	sa.takeoffPointTimes = make([]int64, len(deck.TakeoffPoints))
+	sa.takeoffPointTicks = make([]int64, len(deck.TakeoffPoints))
 }
 
-// ensureTakeoffPointTimes 保证起飞点冷却时间戳与模板起飞点数量一致。
-func (sa *ShipAircraft) ensureTakeoffPointTimes() {
+// ensureTakeoffPointTicks 保证起飞点冷却时间与模板起飞点数量一致。
+func (sa *ShipAircraft) ensureTakeoffPointTicks() {
 	points := 0
 	if sa.deck != nil {
 		points = len(sa.deck.TakeoffPoints)
 	}
-	if len(sa.takeoffPointTimes) != points {
-		sa.takeoffPointTimes = make([]int64, points)
+	if len(sa.takeoffPointTicks) != points {
+		sa.takeoffPointTicks = make([]int64, points)
 	}
 }
 
@@ -182,13 +182,14 @@ func (sa *ShipAircraft) TakeOffScout(base AircraftBase) *Plane {
 	if !CanOperateAircraft(base) {
 		return nil
 	}
-	sa.ensureTakeoffPointTimes()
-	timeNow := NowMillis()
+	sa.ensureTakeoffPointTicks()
+	nowTick := max(SimTick(), 1)
 	for idx, point := range sa.deck.TakeoffPoints {
 		// 这个起飞点还在冷却就换下一个，避免两架挤在同一个点。
 		cooldown := sa.takeOffCooldown(point)
 		if cooldown > 0 &&
-			sa.takeoffPointTimes[idx]+int64(cooldown*1e3/gameSpeedMultiplier()) > timeNow {
+			sa.takeoffPointTicks[idx] > 0 &&
+			sa.takeoffPointTicks[idx]+ReloadTicks(cooldown) > nowTick {
 			continue
 		}
 		// 只从类型为 scout 的编组里扣一架。
@@ -197,8 +198,8 @@ func (sa *ShipAircraft) TakeOffScout(base AircraftBase) *Plane {
 			continue
 		}
 		sa.Groups[groupIdx].CurCount--
-		sa.takeoffPointTimes[idx] = timeNow
-		sa.LatestTakeOffAt = timeNow
+		sa.takeoffPointTicks[idx] = nowTick
+		sa.LatestTakeOffTick = nowTick
 		plane := NewPlane(
 			sa.Groups[groupIdx].Name,
 			base.BasePos(), base.BaseRotation(),
@@ -358,14 +359,15 @@ func (sa *ShipAircraft) takeOff(
 	if !CanOperateAircraft(base) {
 		return nil
 	}
-	sa.ensureTakeoffPointTimes()
+	sa.ensureTakeoffPointTicks()
 
-	timeNow := NowMillis()
+	nowTick := max(SimTick(), 1)
 	for idx, point := range sa.deck.TakeoffPoints {
 		// 判断起飞冷却，冷却中该弹射器被占用
 		cooldown := sa.takeOffCooldown(point)
 		if cooldown > 0 &&
-			sa.takeoffPointTimes[idx]+int64(cooldown*1e3/gameSpeedMultiplier()) > timeNow {
+			sa.takeoffPointTicks[idx] > 0 &&
+			sa.takeoffPointTicks[idx]+ReloadTicks(cooldown) > nowTick {
 			continue
 		}
 		groupIdx := sa.matchingGroupIdx(point, targetObjType, requiredRange)
@@ -375,8 +377,8 @@ func (sa *ShipAircraft) takeOff(
 		// 非指针需要通过索引修改
 		sa.advanceGroupCursor(targetObjType, groupIdx)
 		sa.Groups[groupIdx].CurCount--
-		sa.takeoffPointTimes[idx] = timeNow
-		sa.LatestTakeOffAt = timeNow
+		sa.takeoffPointTicks[idx] = nowTick
+		sa.LatestTakeOffTick = nowTick
 		plane := NewPlane(
 			sa.Groups[groupIdx].Name,
 			base.BasePos(), base.BaseRotation(),

@@ -21,6 +21,58 @@ func newCoastMapCfg() *mapcfg.MapCfg {
 	return &mapcfg.MapCfg{Map: rows, Cells: rows.ToGridCells(), Width: 8, Height: 3}
 }
 
+// TestMoveToFinalBrakingStopsWithoutCrawl 验证终点前按剩余距离连续制动，不会先掉到固定低速再长时间爬行。
+// 场景：40×4 全浅海地图，战舰在 (5.5,1.5) 航向 90 开往 20 格外 (25.5,1.5)，
+// MaxSpeed=27/1200、Acceleration=0.06/1200（约 7.5 秒到满速），记录到满速后的减速拍数。
+// 预期：指令抵达（距离≤0.6）结束且 CurSpeed=0；从满速开始下降到抵达不超过 600 拍，
+// 旧实现先降到 acceleration×20 的固定低速，最后约 2000 拍都在爬行。
+// 覆盖：MoveTo 的最后一段制动分支与抵达分支，循环断言不 blocked、最终距离与减速拍数。
+func TestMoveToFinalBrakingStopsWithoutCrawl(t *testing.T) {
+	oldSettings := config.G
+	config.G = config.NewDefaultGameSettings()
+	t.Cleanup(func() { config.G = oldSettings })
+
+	rows := mapcfg.MapData{
+		"SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS",
+		"SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS",
+		"SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS",
+		"SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS",
+	}
+	mapCfg := &mapcfg.MapCfg{Map: rows, Cells: rows.ToGridCells(), Width: 40, Height: 4}
+	ship := &BattleShip{
+		Uid:          "braking-ship",
+		CurHP:        100,
+		CurPos:       objPos.NewR(5.5, 1.5),
+		CurRotation:  90,
+		MaxSpeed:     27.0 / ShipSpeedScale,
+		Acceleration: 0.06 / ShipSpeedScale,
+		RotateSpeed:  10,
+	}
+	target := objPos.NewR(25.5, 1.5)
+	maxCruise := ship.CruiseSpeed()
+
+	reachedCruise := false
+	brakeStart, arrivalTick := -1, -1
+	for tick := 0; tick < 4000; tick++ {
+		arrive, blocked := ship.MoveTo(mapCfg, target, true)
+		require.False(t, blocked, "开阔水面不应被拦停")
+		if ship.CurSpeed >= maxCruise-1e-12 {
+			reachedCruise = true
+		} else if reachedCruise && brakeStart < 0 {
+			brakeStart = tick
+		}
+		if arrive {
+			arrivalTick = tick
+			break
+		}
+	}
+	require.NotEqual(t, -1, brakeStart, "抵达前应经历从满速开始下降的制动段")
+	require.NotEqual(t, -1, arrivalTick, "终点应在 4000 拍内抵达")
+	require.LessOrEqual(t, arrivalTick-brakeStart, 600, "终点制动不应退化为低速长时间爬行")
+	require.LessOrEqual(t, ship.CurPos.Distance(target), 0.6+1e-9)
+	require.Zero(t, ship.CurSpeed, "抵达后应完全停船")
+}
+
 // TestMoveToBlocksEnteringLand 验证从水里朝陆地格直线开必须被拦停，位置和速度都不能变。
 // 场景：8×3 海岸地图（中间行 (3,1)/(4,1) 为海岸格 C，其余浅海 S）；舰船中心在 (2.5,1.5)
 // 即 (2,1) 水面格，航向 90（正东）、CurSpeed=MaxSpeed=0.02，目标 (4.5,1.5) 正在海岸格另一侧。

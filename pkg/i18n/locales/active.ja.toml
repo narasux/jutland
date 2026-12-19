@@ -696,6 +696,10 @@ other = "左舷"
 other = "右舷"
 [UnitPanelBothSides]
 other = "両舷"
+[UnitPanelForward]
+other = "前向"
+[UnitPanelAft]
+other = "後向"
 [UnitPanelMissileAA]
 other = "艦空"
 [UnitPanelMissileAS]

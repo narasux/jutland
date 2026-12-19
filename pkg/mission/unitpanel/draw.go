@@ -925,9 +925,13 @@ func drawMissilePipCell(screen *ebiten.Image, x, y float64, remaining, perCell i
 	}
 }
 
-// weaponSideLabel 返回舷别展示文案。
+// weaponSideLabel 返回方向/舷别展示文案。
 func weaponSideLabel(side weaponMountSide) string {
 	switch side {
+	case mountSideForward:
+		return i18n.Text(i18n.MsgUnitPanelForward)
+	case mountSideAft:
+		return i18n.Text(i18n.MsgUnitPanelAft)
 	case mountSidePort:
 		return i18n.Text(i18n.MsgUnitPanelPort)
 	case mountSideStarboard:

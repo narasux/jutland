@@ -36,8 +36,8 @@ Observer (separate package, already wired into production):
 
 Determinism hooks (production defaults unchanged; the runners set them per run):
 
-- `unit.SetNowMillis` for carrier takeoff / healing / construction; duel 和 macro runner
-  都用 `unit.SimClockMillis` 把它接到 `unit.SimTick()` 上，冷却按模拟拍推进而不是真实耗时；
+- 装填、航母起飞冷却、治疗、机场生产、增援与油井装载全部按 `unit.SimTick()` 的游戏拍推进，
+  不读墙钟；卡帧时这些计时与战斗模拟一起变慢，无头 runner 也无需再注入时钟；
 - `unit.SetPlaneUIDGenerator` for deterministic aircraft IDs;
 - `unit.SetRandSource` for seeded fire spread / criticals / AA;
 - ordered ship/plane fire and removal loops, ordered `combatIndex` buckets,

@@ -77,6 +77,8 @@ func (d *Drawer) Draw(
 		// 地图元素
 		d.drawBuildingsInCamera(screen, misState)
 		d.drawObjectTrails(screen, misState)
+		d.drawSubmarineDiveRipples(screen, misState)
+		d.drawSubmarineDiveBubbles(screen, misState)
 		d.drawExplosions(screen, misState)
 		d.drawHospitalShipHealRange(screen, misState)
 		d.drawSonarRanges(screen, misState)

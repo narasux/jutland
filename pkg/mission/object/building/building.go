@@ -15,19 +15,25 @@ type OncomingShip struct {
 	Name      string
 	FundsCost int64
 	TimeCost  int64
-	// 开始的时间戳
-	StartedAt int64
+	// 开始计时的游戏拍
+	StartedTick int64
 	// 进度
 	Progress float64
 }
 
 // Update ...
 func (s *OncomingShip) Update() (finished bool) {
-	if s.StartedAt == 0 {
-		s.StartedAt = objUnit.NowMillis()
+	nowTick := objUnit.SimTick()
+	if s.StartedTick == 0 {
+		s.StartedTick = max(nowTick, 1)
 		return false
 	}
-	s.Progress = float64(objUnit.NowMillis()-s.StartedAt) / float64(s.TimeCost) / 10
+	totalTicks := objUnit.ReloadTicks(float64(s.TimeCost))
+	if totalTicks <= 0 {
+		s.Progress = 100
+		return true
+	}
+	s.Progress = float64(nowTick-s.StartedTick) / float64(totalTicks) * 100
 	return s.Progress >= 100
 }
 
@@ -135,23 +141,28 @@ type LoadingOilShip struct {
 	FundYield int
 	// 装载耗时
 	TimeCost int64
-	// 开始的时间戳
-	StartedAt int64
+	// 开始计时的游戏拍
+	StartedTick int64
 	// 进度
 	Progress float64
 }
 
 // Update ...
 func (s *LoadingOilShip) Update() (finished bool) {
-	if s.StartedAt == 0 {
-		s.StartedAt = objUnit.NowMillis()
+	nowTick := objUnit.SimTick()
+	if s.StartedTick == 0 {
+		s.StartedTick = max(nowTick, 1)
 		return false
 	}
-	s.Progress = float64(objUnit.NowMillis()-s.StartedAt) / float64(s.TimeCost) / 10
+	totalTicks := objUnit.ReloadTicks(float64(s.TimeCost))
+	if totalTicks <= 0 {
+		totalTicks = 1
+	}
+	s.Progress = float64(nowTick-s.StartedTick) / float64(totalTicks) * 100
 
 	// 如果进度到达 100，重置并返回 true
 	if s.Progress >= 100 {
-		s.StartedAt = 0
+		s.StartedTick = 0
 		s.Progress = 0
 		return true
 	}

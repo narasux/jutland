@@ -17,8 +17,8 @@ func TestWeaponGroupsHideUnequippedAndReportMixedState(t *testing.T) {
 	first := &objUnit.BattleShip{
 		Uid: "a",
 		Weapon: objUnit.ShipWeapon{
-			MainGuns:        []*objUnit.Gun{{ReloadStartAt: 0, ReloadTime: 1}},
-			Torpedoes:       []*objUnit.TorpedoLauncher{{ReloadStartAt: 0, ReloadTime: 1}},
+			MainGuns:        []*objUnit.Gun{{ReloadStartTick: 0, ReloadTime: 1}},
+			Torpedoes:       []*objUnit.TorpedoLauncher{{ReloadStartTick: 0, ReloadTime: 1}},
 			TorpedoDisabled: true,
 		},
 		CurHP: 1,
@@ -26,7 +26,7 @@ func TestWeaponGroupsHideUnequippedAndReportMixedState(t *testing.T) {
 	second := &objUnit.BattleShip{
 		Uid: "b",
 		Weapon: objUnit.ShipWeapon{
-			MainGuns:        []*objUnit.Gun{{ReloadStartAt: 0, ReloadTime: 1}},
+			MainGuns:        []*objUnit.Gun{{ReloadStartTick: 0, ReloadTime: 1}},
 			MainGunDisabled: true,
 		},
 		CurHP: 1,
@@ -734,6 +734,156 @@ func TestTorpedoMountsExposeSideAndRounds(t *testing.T) {
 	}
 	if got, want := panel.weaponGroupHeight(group), weaponGroupHeaderH+2*weaponTorpedoRowH; got != want {
 		t.Fatalf("torpedo group height = %.1f, want %.1f", got, want)
+	}
+}
+
+// TestTorpedoMountSideFromFiringArcs 验证鱼雷管按射界区分前向/后向与左舷/右舷/双舷。
+// 场景：艏管射界 [350,360]+[0,10]、单侧艏管 [0,30]、顶点 [0,45] 艏管；艉管 [180,190]+[170,180]、
+// 单侧艉管 [180,225]；舷侧管 [210,330]、[30,150]、两侧都有，以及右射界 [0,90] 的宽舷侧管。
+// 预期：艏前 ±45° 内→前向、艉后 ±45° 内→后向，其余沿用单舷/双舷：左舷、右舷、双舷、右舷；
+// 失败意味着艏艉固定管仍被标成双舷，或前后方向与舷别分类混淆。
+// 覆盖：表驱动 10 组射界调用 torpedoMountSide，逐条比较返回值，包含空射界与绕 0°/180° 的边界。
+func TestTorpedoMountSideFromFiringArcs(t *testing.T) {
+	emptyArc := objUnit.FiringArc{}
+	cases := []struct {
+		name        string
+		left, right objUnit.FiringArc
+		want        weaponMountSide
+	}{
+		{
+			name:  "bow both arcs",
+			left:  objUnit.FiringArc{Start: 350, End: 360},
+			right: objUnit.FiringArc{Start: 0, End: 10},
+			want:  mountSideForward,
+		},
+		{
+			name:  "bow single right arc",
+			left:  emptyArc,
+			right: objUnit.FiringArc{Start: 0, End: 30},
+			want:  mountSideForward,
+		},
+		{
+			name:  "bow right boundary",
+			left:  emptyArc,
+			right: objUnit.FiringArc{Start: 0, End: 45},
+			want:  mountSideForward,
+		},
+		{
+			name:  "stern both arcs",
+			left:  objUnit.FiringArc{Start: 180, End: 190},
+			right: objUnit.FiringArc{Start: 170, End: 180},
+			want:  mountSideAft,
+		},
+		{
+			name:  "stern single left arc",
+			left:  objUnit.FiringArc{Start: 180, End: 225},
+			right: emptyArc,
+			want:  mountSideAft,
+		},
+		{
+			name:  "port trainable launcher",
+			left:  objUnit.FiringArc{Start: 210, End: 330},
+			right: emptyArc,
+			want:  mountSidePort,
+		},
+		{
+			name:  "starboard trainable launcher",
+			left:  emptyArc,
+			right: objUnit.FiringArc{Start: 30, End: 150},
+			want:  mountSideStarboard,
+		},
+		{
+			name:  "both sides trainable launcher",
+			left:  objUnit.FiringArc{Start: 210, End: 330},
+			right: objUnit.FiringArc{Start: 30, End: 150},
+			want:  mountSideBoth,
+		},
+		{
+			name:  "wide right arc stays starboard",
+			left:  emptyArc,
+			right: objUnit.FiringArc{Start: 0, End: 90},
+			want:  mountSideStarboard,
+		},
+		{
+			name:  "empty arcs stay both sides",
+			left:  emptyArc,
+			right: emptyArc,
+			want:  mountSideBoth,
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			got := torpedoMountSide(&objUnit.TorpedoLauncher{
+				LeftFiringArc:  tc.left,
+				RightFiringArc: tc.right,
+			})
+			if got != tc.want {
+				t.Fatalf("torpedoMountSide=%v, want %v", got, tc.want)
+			}
+		})
+	}
+}
+
+// TestTorpedoMountsDistinguishForwardAndAft 验证艏艉固定鱼雷管显示前向/后向，并按前向→后向、艏→艉排序。
+// 场景：构造潜艇式三座单管：艏管 pos=0.74/0.70（射界 350..360+0..10）、艉管 pos=-0.93（180..190+170..180），
+// 装配顺序故意打乱；改动前两侧射界都有角度，三管会全部标成「双舷」。
+// 预期：组内 3 行 side 依次为前向、前向、后向且 pos 为 0.74、0.70、-0.93；weaponSideLabel 输出「前向」「后向」；
+// 失败意味着艏艉管仍被标成双舷、前后未排在两侧之前或文案缺失。
+// 覆盖：appendWeaponMounts 鱼雷分支调用方向判定、weaponMountOrder 的新排序与 weaponSideLabel 两个新增分支。
+func TestTorpedoMountsDistinguishForwardAndAft(t *testing.T) {
+	oldLang := i18n.CurrentLanguage()
+	i18n.SetLanguage(string(i18n.LanguageZhHans))
+	t.Cleanup(func() { i18n.SetLanguage(string(oldLang)) })
+	if config.G == nil {
+		config.G = config.NewDefaultGameSettings()
+	}
+	ship := &objUnit.BattleShip{
+		Uid: "sub", CurHP: 1,
+		Weapon: objUnit.ShipWeapon{
+			Torpedoes: []*objUnit.TorpedoLauncher{
+				{
+					BulletName: "GER/533/1/C35", BulletCount: 1,
+					ShotInterval: 1, ReloadTime: 10,
+					PosPercent:     0.74,
+					LeftFiringArc:  objUnit.FiringArc{Start: 350, End: 360},
+					RightFiringArc: objUnit.FiringArc{Start: 0, End: 10},
+				},
+				{
+					BulletName: "GER/533/1/C35", BulletCount: 1,
+					ShotInterval: 1, ReloadTime: 10,
+					PosPercent:     -0.93,
+					LeftFiringArc:  objUnit.FiringArc{Start: 180, End: 190},
+					RightFiringArc: objUnit.FiringArc{Start: 170, End: 180},
+				},
+				{
+					BulletName: "GER/533/1/C35", BulletCount: 1,
+					ShotInterval: 1, ReloadTime: 10,
+					PosPercent:     0.70,
+					LeftFiringArc:  objUnit.FiringArc{Start: 350, End: 360},
+					RightFiringArc: objUnit.FiringArc{Start: 0, End: 10},
+				},
+			},
+		},
+	}
+	panel := New()
+	panel.buildWeaponSnapshot(panelTestState(ship), 100)
+
+	group := panel.weaponGroups[0]
+	if group.Type != objUnit.WeaponTypeTorpedo || !group.detail || group.MountCount != 3 {
+		t.Fatalf("torpedo group = %+v, want detail with 3 tubes", group)
+	}
+	mounts := panel.weaponMounts[group.MountStart : group.MountStart+group.MountCount]
+	wantSides := [3]weaponMountSide{mountSideForward, mountSideForward, mountSideAft}
+	wantPos := [3]float64{0.74, 0.70, -0.93}
+	wantLabels := [3]string{"前向", "前向", "后向"}
+	for i, mount := range mounts {
+		if mount.side != wantSides[i] || mount.pos != wantPos[i] {
+			t.Fatalf("tube[%d] side=%v pos=%v, want side=%v pos=%v",
+				i, mount.side, mount.pos, wantSides[i], wantPos[i])
+		}
+		if label := weaponSideLabel(mount.side); label != wantLabels[i] {
+			t.Fatalf("tube[%d] label=%q, want %q", i, label, wantLabels[i])
+		}
 	}
 }
 

@@ -63,8 +63,6 @@ type Gun struct {
 	Disable bool
 	// 装填开始的游戏拍。0 表示还没开过火，视为已装填。
 	ReloadStartTick int64
-	// 装填开始时间（毫秒时间戳)
-	ReloadStartAt int64
 	// 本轮点射已发射的发数；0 表示没有进行中的点射
 	BurstFired int `json:"-"`
 }

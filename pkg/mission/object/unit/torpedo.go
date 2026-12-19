@@ -73,12 +73,8 @@ type TorpedoLauncher struct {
 	// 当前鱼雷是否可用（如战损 / 禁用）
 	Disable         bool
 	ReloadStartTick int64
-	// 开始装填时间（时间戳）
-	ReloadStartAt int64
 	// 最近发射的游戏拍
 	LatestFireTick int64
-	// 最近发射时间（时间戳）
-	LatestFireAt int64
 	// 本次装填鱼雷已发射数量
 	ShotCountBeforeReload int
 	// 已经开始的装填轮次（从 1 开始），用于判断本轮走快速还是正常装填

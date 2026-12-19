@@ -288,6 +288,8 @@ const (
 	MsgUnitPanelPort             MessageID = "UnitPanelPort"
 	MsgUnitPanelStarboard        MessageID = "UnitPanelStarboard"
 	MsgUnitPanelBothSides        MessageID = "UnitPanelBothSides"
+	MsgUnitPanelForward          MessageID = "UnitPanelForward"
+	MsgUnitPanelAft              MessageID = "UnitPanelAft"
 	MsgUnitPanelMissileAA        MessageID = "UnitPanelMissileAA"
 	MsgUnitPanelMissileAS        MessageID = "UnitPanelMissileAS"
 	MsgUnitPanelMissileASW       MessageID = "UnitPanelMissileASW"

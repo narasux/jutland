@@ -42,7 +42,7 @@ func TestCombatBucketsMatchDistanceFilter(t *testing.T) {
 }
 
 // TestUnloadedShipDoesNotFire 验证唯一主炮仍在装填时整舰不会产出任何弹药。
-// 场景：友方 "shooter" 有 1 门 AntiShip 主炮，ReloadTime=100 但 ReloadStartAt 设为 1<<62
+// 场景：友方 "shooter" 有 1 门 AntiShip 主炮，ReloadTime=100 但 ReloadStartTick 设为 1<<62
 // （永远没到装填完成时刻），目标 "target" 在 2 格外的射程 20 内、满血 100。
 // 预期：updateShipWeaponFire 后 ForwardingBullets 为 0、target.CurHP 仍为 100；
 // 失败意味着装填门槛失效，战舰会无视 CD 连续开火或在装填中造成伤害。
@@ -58,10 +58,10 @@ func TestUnloadedShipDoesNotFire(t *testing.T) {
 		Weapon: objUnit.ShipWeapon{
 			HasMainGun: true,
 			MainGuns: []*objUnit.Gun{{
-				ReloadTime:    100,
-				ReloadStartAt: 1 << 62,
-				AntiShip:      true,
-				Range:         20,
+				ReloadTime:      100,
+				ReloadStartTick: 1 << 62,
+				AntiShip:        true,
+				Range:           20,
 			}},
 			MaxToShipRange: 20,
 		},

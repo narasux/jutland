@@ -90,7 +90,7 @@ func TestPlaneWeaponAnyReloadedCoversGunsAndOrdnance(t *testing.T) {
 	require.False(t, (&PlaneWeapon{}).AnyReloaded())
 
 	require.True(t, (&PlaneWeapon{
-		Guns: []*Gun{{ReloadStartAt: 0, ReloadTime: 1}},
+		Guns: []*Gun{{ReloadStartTick: 0, ReloadTime: 1}},
 	}).AnyReloaded())
 
 	require.True(t, (&PlaneWeapon{

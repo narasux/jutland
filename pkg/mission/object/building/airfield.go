@@ -22,10 +22,10 @@ const (
 
 // AirfieldProduction 单机型的生产状态。
 type AirfieldProduction struct {
-	// ElapsedMs 已累计的生产时长（毫秒），暂停期间不累计
-	ElapsedMs int64
-	// LastTickedAt 上次计时时刻（毫秒时间戳），用于增量累计
-	LastTickedAt int64
+	// ElapsedTicks 已累计的生产拍数，暂停期间不累计
+	ElapsedTicks int64
+	// LastTick 上次计时的游戏拍，用于增量累计
+	LastTick int64
 }
 
 // Airfield 陆地机场
@@ -214,27 +214,25 @@ func (a *Airfield) Update(curFunds int64, flying map[string]int64) []string {
 		return completed
 	}
 	fundsCost, timeCost := objUnit.GetPlaneCost(group.Name)
-	timeNow := objUnit.NowMillis()
+	nowTick := objUnit.SimTick()
 	producing := a.Production[group.Name]
 	// 资金不足：暂停计时，保留现有进度
 	if curFunds < fundsCost {
 		if producing != nil {
-			producing.LastTickedAt = timeNow
+			producing.LastTick = nowTick
 		}
 		return completed
 	}
 	// 尚未开工：开始计时
 	if producing == nil {
-		a.Production[group.Name] = &AirfieldProduction{LastTickedAt: timeNow}
+		a.Production[group.Name] = &AirfieldProduction{LastTick: nowTick}
 		return completed
 	}
 	// 累计生产时长（暂停期间不计时）
-	if producing.LastTickedAt > 0 {
-		producing.ElapsedMs += timeNow - producing.LastTickedAt
-	}
-	producing.LastTickedAt = timeNow
+	producing.ElapsedTicks += nowTick - producing.LastTick
+	producing.LastTick = nowTick
 	// 生产完成：清理状态并交由调用方扣款、入库
-	if producing.ElapsedMs >= timeCost*1e3 {
+	if producing.ElapsedTicks >= objUnit.ReloadTicks(float64(timeCost)) {
 		delete(a.Production, group.Name)
 		completed = append(completed, group.Name)
 	}
@@ -267,7 +265,11 @@ func (a *Airfield) ProductionProgress(name string) int {
 	if timeCost <= 0 {
 		return 0
 	}
-	return min(int(float64(producing.ElapsedMs)/float64(timeCost*1e3)*100), 100)
+	totalTicks := objUnit.ReloadTicks(float64(timeCost))
+	if totalTicks <= 0 {
+		return 0
+	}
+	return min(int(float64(producing.ElapsedTicks)/float64(totalTicks)*100), 100)
 }
 
 // CanAlertLaunch 是否允许警戒起飞（机场启用且机库有编组即可；场上出现

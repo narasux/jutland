@@ -4,8 +4,12 @@ import (
 	"fmt"
 	"math"
 
+	"github.com/narasux/jutland/pkg/common/constants"
 	"github.com/narasux/jutland/pkg/i18n"
 	"github.com/narasux/jutland/pkg/mission/faction"
+	objTrail "github.com/narasux/jutland/pkg/mission/object/trail"
+	textureImg "github.com/narasux/jutland/pkg/resources/images/texture"
+	"github.com/narasux/jutland/pkg/utils/colorx"
 )
 
 // DiveState 潜艇深度状态。水面与水下是稳定态，下潜中/上浮中是过渡态。
@@ -28,6 +32,10 @@ const (
 	// defaultDiveTimeSeconds / defaultSurfaceTimeSeconds 未配置时的切换耗时。
 	defaultDiveTimeSeconds    = 10
 	defaultSurfaceTimeSeconds = 8
+	// stationaryDiveFoamInterval 静止潜艇下潜/上浮时生成一簇舷侧泡沫的间隔拍数。
+	stationaryDiveFoamInterval = 12
+	// stationaryDiveFoamBubbles 每次生成的舷侧泡沫数（左右两舷各一半）。
+	stationaryDiveFoamBubbles = 3
 )
 
 // SubmarineState 潜艇专属的下潜配置与运行状态；非潜艇保持零值。
@@ -63,6 +71,24 @@ func (s *BattleShip) Submerged() bool {
 // DiveTransitioning 是否正在下潜/上浮；过渡期按水面规则处理。
 func (s *BattleShip) DiveTransitioning() bool {
 	return s.Submarine.DiveState == DiveStateDiving || s.Submarine.DiveState == DiveStateSurfacing
+}
+
+// StationaryDiveTransitioning 返回潜艇是否正在静止状态下潜或上浮。
+// 航速阈值沿用普通尾流起步阈值：接近停船的慢速漂移也按静止处理，接触中的舰体除外。
+func (s *BattleShip) StationaryDiveTransitioning() bool {
+	if s.Type != ShipTypeSubmarine || !s.DiveTransitioning() || s.InContact() {
+		return false
+	}
+	return s.CurSpeed <= s.CruiseSpeed()*wakeMinSpeedRatio
+}
+
+// DiveTransitionElapsedTicks 返回当前下潜/上浮过渡已进行的拍数；稳定态返回 0。
+// 用于绘制随过渡推进的水面波纹，暂停或反向切换时不会跳变。
+func (s *BattleShip) DiveTransitionElapsedTicks() int64 {
+	if s.Type != ShipTypeSubmarine || !s.DiveTransitioning() || s.Submarine.diveTotalTicks <= 0 {
+		return 0
+	}
+	return max(0, s.Submarine.diveTotalTicks-s.Submarine.diveTicksLeft)
 }
 
 // NextDiveState 返回按下「下潜/上浮」后的目标状态。
@@ -217,6 +243,52 @@ func (s *BattleShip) DiveProgress() float64 {
 	default:
 		return 0
 	}
+}
+
+// genStationaryDiveFoam 给静止状态下潜/上浮的潜艇生成舷侧泡沫。
+// 普通舰体尾流只在有航速时生成，停船切换深度时若只有舰体淡入淡出，
+// 水面没有任何反馈；这里按剩余拍数的固定节拍在左右两舷布几个向外扩散的白色气泡。
+func (s *BattleShip) genStationaryDiveFoam() []*objTrail.Trail {
+	if s.Submarine.diveTicksLeft%stationaryDiveFoamInterval != 0 {
+		return nil
+	}
+	sinVal, cosVal := math.Sincos(s.CurRotation * math.Pi / 180)
+	step := (s.Submarine.diveTotalTicks - s.Submarine.diveTicksLeft) / stationaryDiveFoamInterval
+	lengthCells := s.Length / constants.MapBlockSize
+	widthCells := s.Width / constants.MapBlockSize
+	trails := make([]*objTrail.Trail, 0, stationaryDiveFoamBubbles)
+	for i := 0; i < stationaryDiveFoamBubbles; i++ {
+		// 沿舰长方向随机取点，横向贴着两舷外侧，气泡留在舰体水线附近。
+		along := (diveFoamRand(step, uint32(i), 1)*2 - 1) * lengthCells * 0.42
+		side := 1.0
+		if i%2 == 1 {
+			side = -1
+		}
+		lateral := side * widthCells * (0.5 + 0.35*diveFoamRand(step, uint32(i), 2))
+		pos := s.CurPos.Copy()
+		pos.AddRx(sinVal*along + cosVal*lateral)
+		pos.AddRy(-cosVal*along + sinVal*lateral)
+		foam := objTrail.New(
+			pos, textureImg.TrailShapeCircle,
+			1.9+1.3*diveFoamRand(step, uint32(i), 3),
+			0.04+0.03*diveFoamRand(step, uint32(i), 4),
+			64+26*diveFoamRand(step, uint32(i), 5), 1,
+			0, 0, colorx.White,
+		)
+		foam.OwnerUid = s.Uid
+		trails = append(trails, foam)
+	}
+	return trails
+}
+
+// diveFoamRand 由过渡步数、气泡序号和用途派生的确定性伪随机数（0..1）。
+// 不使用全局随机源，避免视觉特效挪动战斗随机序列。
+func diveFoamRand(step int64, index, salt uint32) float64 {
+	value := uint32(step)*2654435761 + index*1013904223 + salt*2246822519
+	value ^= value >> 15
+	value *= 2246822519
+	value ^= value >> 13
+	return float64(value%10000) / 10000
 }
 
 // DiveStateText 深度状态的本地化名称，供单位面板使用。

@@ -699,6 +699,10 @@ other = "Лев"
 other = "Прав"
 [UnitPanelBothSides]
 other = "Оба"
+[UnitPanelForward]
+other = "Нос"
+[UnitPanelAft]
+other = "Корма"
 [UnitPanelMissileAA]
 other = "ЗРК"
 [UnitPanelMissileAS]

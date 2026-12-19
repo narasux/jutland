@@ -35,8 +35,7 @@ func (o *missileMissionObserver) OnLoss(observer.Loss) {}
 
 // TestMissileTestMissionFiresAndKillsPlanes 验证导弹测试关能完整跑通：
 // 威克岛机场起飞 D3A1/B5N2，两艘长滩用 RIM-2D / RIM-8G 拦截，导弹确实击落飞机。
-// 场景：加载 MissileTest（P1），注入 SimClockMillis 让机场起飞冷却按模拟拍推进，
-// 跑 1800 拍（30 秒）——固定墙钟会让机场永远停在第一波，这是无头模拟的常见坑。
+// 场景：加载 MissileTest（P1），跑 1800 拍（30 秒），机场起飞冷却与装填同样按模拟拍推进。
 // 预期：每拍 Update 无错误；观测到至少 1 枚导弹发射、至少 1 架飞机被导弹击落；
 // 两艘长滩至少还有 1 艘存活（首波不会瞬间全灭）。
 // 覆盖：整关 New/Update、机场警戒起飞、shipFireTargets 导弹目标分配、
@@ -45,8 +44,6 @@ func TestMissileTestMissionFiresAndKillsPlanes(t *testing.T) {
 	oldSettings := config.G
 	config.G = config.NewDefaultGameSettings()
 	t.Cleanup(func() { config.G = oldSettings })
-	restoreClock := objUnit.SetNowMillis(objUnit.SimClockMillis(0))
-	t.Cleanup(restoreClock)
 
 	m := New("MissileTest", faction.SideP1)
 	m.Resize(1280, 720)

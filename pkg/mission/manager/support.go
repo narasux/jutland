@@ -136,19 +136,20 @@ func (m *MissionManager) updateBuildings() {
 }
 
 // 更新支援舰治疗逻辑
-// 医疗船和维修船自动治疗范围内同阵营战舰（含自身），显示绿色浮动文字
-// 注意：治疗间隔不受 config.G.SpeedMultiplier 影响，使用 unit.NowMillis() 而非帧计数
-// （无头模拟可通过 SetNowMillis 注入固定/推进时钟）
+// 医疗船和维修船自动治疗范围内同阵营战舰（含自身），显示绿色浮动文字。
+// 治疗间隔按游戏拍计时，与装填、移动共用同一模拟时钟。
 func (m *MissionManager) updateHospitalShipHealing() {
-	now := objUnit.NowMillis()
+	const healIntervalSeconds = 5
+	nowTick := max(objUnit.SimTick(), 1)
+	healTicks := objUnit.ReloadTicks(healIntervalSeconds)
 	for _, ship := range m.state.Arena.OrderedShips() {
 		// 只有存活的医疗船或维修船才能治疗
 		if (ship.Type != objUnit.ShipTypeHospital && ship.Type != objUnit.ShipTypeRepair) ||
 			ship.CurHP <= 0 {
 			continue
 		}
-		// 检查距上次治疗是否 ≥ 5000ms（5 秒固定间隔）
-		if now-ship.LastHealAt < 5000 {
+		// 检查距上次治疗是否已过 5 秒（按游戏拍换算）
+		if ship.LastHealTick > 0 && nowTick-ship.LastHealTick < healTicks {
 			continue
 		}
 		// 遍历同阵营战舰目标
@@ -169,7 +170,7 @@ func (m *MissionManager) updateHospitalShipHealing() {
 			mark := objMark.NewText(target.CurPos, text, 20, colorx.Green, 50)
 			m.state.UI.GameMarks[mark.ID] = mark
 		}
-		// 治疗完成后更新时间戳
-		ship.LastHealAt = now
+		// 治疗完成后更新冷却起点
+		ship.LastHealTick = nowTick
 	}
 }
