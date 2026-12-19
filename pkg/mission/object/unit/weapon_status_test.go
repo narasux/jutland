@@ -10,15 +10,19 @@ import (
 // TestShipWeaponReloadStatusUsesNextReadyMount 验证主炮装填状态取“最快就绪的那门”，并正确报告禁用。
 // 场景：3 门主炮装填进度不同，单位面板要显示最近可开火的一门及倒计时，而不是第一门/平均值。
 // 预期：Equipped=3、Ready=1、RemainingMillis=1000、Progress=0.5、Disabled=true。
-// 覆盖：构造 3 门不同 ReloadStartAt 的主炮，调用 ReloadStatus(now=10000) 断言字段。
+// 覆盖：构造 3 门不同 ReloadStartTick 的主炮，调用 ReloadStatus(nowTick=600) 断言字段。
 func TestShipWeaponReloadStatusUsesNextReadyMount(t *testing.T) {
-	now := int64(10_000)
+	oldSettings := config.G
+	config.G = &config.GameSettings{SpeedMultiplier: 1}
+	t.Cleanup(func() { config.G = oldSettings })
+
+	now := int64(600)
 	weapon := ShipWeapon{
 		MainGunDisabled: true,
 		MainGuns: []*Gun{
-			{ReloadStartAt: 0, ReloadTime: 1},
-			{ReloadStartAt: 9_000, ReloadTime: 2},
-			{ReloadStartAt: 8_000, ReloadTime: 4},
+			{ReloadStartTick: 0, ReloadTime: 1},
+			{ReloadStartTick: 540, ReloadTime: 2},
+			{ReloadStartTick: 480, ReloadTime: 4},
 		},
 	}
 
@@ -40,23 +44,25 @@ func TestShipWeaponReloadStatusUsesNextReadyMount(t *testing.T) {
 // TestTorpedoReloadStatusAccountsForShotIntervalAndReload 验证鱼雷装填状态同时考虑发射间隔与整管装填。
 // 场景：一座发射器刚打完 4 根进入间隔，另一座在整管装填；面板应显示最近可再发射的时间。
 // 预期：Ready=0、RemainingMillis=500、Progress=0.5。
-// 覆盖：构造两座不同 LatestFireAt/ReloadTime 的发射器，调用 ReloadStatus(now=10000)。
+// 覆盖：构造两座不同 LatestFireTick/ReloadStartTick 的发射器，调用 ReloadStatus(nowTick=600)。
 func TestTorpedoReloadStatusAccountsForShotIntervalAndReload(t *testing.T) {
-	now := int64(10_000)
+	oldSettings := config.G
+	config.G = &config.GameSettings{SpeedMultiplier: 1}
+	t.Cleanup(func() { config.G = oldSettings })
+
+	now := int64(600)
 	weapon := ShipWeapon{Torpedoes: []*TorpedoLauncher{
 		{
-			ReloadStartAt: 0,
-			ReloadTime:    2,
-			LatestFireAt:  9_500,
-			ShotInterval:  1,
-			BulletCount:   4,
+			ReloadTime:     2,
+			LatestFireTick: 570,
+			ShotInterval:   1,
+			BulletCount:    4,
 		},
 		{
-			ReloadStartAt: 9_000,
-			ReloadTime:    5,
-			LatestFireAt:  0,
-			ShotInterval:  1,
-			BulletCount:   4,
+			ReloadStartTick: 540,
+			ReloadTime:      5,
+			ShotInterval:    1,
+			BulletCount:     4,
 		},
 	}}
 
@@ -72,19 +78,22 @@ func TestTorpedoReloadStatusAccountsForShotIntervalAndReload(t *testing.T) {
 // TestRocketReloadStatusUsesGroupInterval 验证火箭炮按“组间隔”而不是单发间隔计算下一次可发射时间。
 // 场景：6 发 3 组、组间隔 4 秒、已打 2 发；面板应显示下一组剩余 3 秒，而不是 0.5 秒单发间隔。
 // 预期：RemainingMillis=3000、Progress=0.25。
-// 覆盖：构造带 ShotInterval/GroupInterval 的 RocketLauncher，调用 ReloadStatus(now=10000)。
+// 覆盖：构造带 ShotInterval/GroupInterval 的 RocketLauncher，调用 ReloadStatus(nowTick=600)。
 func TestRocketReloadStatusUsesGroupInterval(t *testing.T) {
+	oldSettings := config.G
+	config.G = &config.GameSettings{SpeedMultiplier: 1}
+	t.Cleanup(func() { config.G = oldSettings })
+
 	weapon := ShipWeapon{Rockets: []*RocketLauncher{{
 		RocketCount:           6,
 		GroupCount:            3,
 		ShotInterval:          0.5,
 		GroupInterval:         4,
 		ReloadTime:            8,
-		ReloadStartAt:         0,
-		LatestFireAt:          9_000,
+		LatestFireTick:        540,
 		ShotCountBeforeReload: 2,
 	}}}
-	status := weapon.ReloadStatus(WeaponTypeRocket, 10_000)
+	status := weapon.ReloadStatus(WeaponTypeRocket, 600)
 	if status.RemainingMillis != 3_000 {
 		t.Fatalf("remaining = %d, want 3000", status.RemainingMillis)
 	}
@@ -130,10 +139,10 @@ func TestRocketMountStatusTracksSalvoAndReload(t *testing.T) {
 // TestReloadStatusAllReady 验证全部武器就绪时状态为满进度、零倒计时。
 // 场景：副炮刚装填完/从未开火，面板应显示 1/1、100%、无倒计时，而不是残余进度。
 // 预期：Ready=1、Progress=1、RemainingMillis=0。
-// 覆盖：构造单门 ReloadStartAt=0/ReloadTime=1 的副炮，调用 ReloadStatus(now=10000)。
+// 覆盖：构造单门 ReloadStartTick=0/ReloadTime=1 的副炮，调用 ReloadStatus(nowTick=600)。
 func TestReloadStatusAllReady(t *testing.T) {
-	weapon := ShipWeapon{SecondaryGuns: []*Gun{{ReloadStartAt: 0, ReloadTime: 1}}}
-	status := weapon.ReloadStatus(WeaponTypeSecondaryGun, 10_000)
+	weapon := ShipWeapon{SecondaryGuns: []*Gun{{ReloadStartTick: 0, ReloadTime: 1}}}
+	status := weapon.ReloadStatus(WeaponTypeSecondaryGun, 600)
 	if status.Ready != 1 || status.Progress != 1 || status.RemainingMillis != 0 {
 		t.Fatalf("status = %+v, want fully ready", status)
 	}
@@ -239,7 +248,7 @@ func TestAnyReloadedSkipsDisabledAndReloadingGuns(t *testing.T) {
 	if (&ShipWeapon{MainGuns: []*Gun{reloading}}).AnyReloaded() {
 		t.Fatal("reloading gun reported ready")
 	}
-	ready := &Gun{ReloadTime: 0, ReloadStartAt: 0, AntiShip: true}
+	ready := &Gun{ReloadTime: 0, ReloadStartTick: 0, AntiShip: true}
 	if (&ShipWeapon{MainGunDisabled: true, MainGuns: []*Gun{ready}}).AnyReloaded() {
 		t.Fatal("disabled group reported ready")
 	}
@@ -249,10 +258,10 @@ func TestAnyReloadedSkipsDisabledAndReloadingGuns(t *testing.T) {
 }
 
 // TestTorpedoReloadStatusKeepsUnfiredTubesReady 验证从未发射过的鱼雷管按“已就绪”处理，
-// 不按 0 号时间戳算出一段虚假装填倒计时。
+// 不按 0 号游戏拍算出一段虚假装填倒计时。
 // 场景：3 根鱼雷管，前两根从未发射（ReloadStartTick/LatestFireTick 均为 0），
 // 第三根在 tick 600 发射并进入 ReloadTime=25s 的整管装填；面板传入的是拍（tick 时钟），
-// 若把 0 号时间戳当装填起点，会得到 1 拍只走 1 毫秒的假进度。
+// 若把 0 号游戏拍当装填起点，会得到一段虚假的装填倒计时。
 // 预期：now=660 拍时 Equipped=3、Ready=2、第三根剩余 1440 拍=24,000ms、Progress=0.04；
 // now=1200 拍时剩余 15,000ms；now=2100 拍时 3 根全部就绪、Progress=1。
 // 覆盖：构造三根鱼雷管，分别以 660/1200/2100 调用 ReloadStatus(WeaponTypeTorpedo)，断言 Ready/剩余时间/进度。

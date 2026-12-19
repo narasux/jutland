@@ -27,7 +27,7 @@ import (
 const determinismBullet = "test/determinism-shell"
 
 // TestHeadlessSameSeedProducesSameEventStream 验证同一 seed 的两次无头运行产生逐事件一致的 observer 流。
-// 场景：两艘对射战列舰、固定时钟、SkipCommands、SyncTargeting；这是观察者/有序遍历/RNG 共同作用的端到端检查。
+// 场景：两艘对射战列舰、SkipCommands、SyncTargeting；这是观察者/有序遍历/RNG 共同作用的端到端检查。
 // 预期：两次 Sink/Loss/Shot/Hit 序列 DeepEqual，且 Shot/Hit 非空；失败说明还有 map 顺序或全局随机泄漏。
 // 覆盖：fresh state 各跑 600 tick（或战局结束），seed=7；比较 Recorder 四类切片与最终状态。
 func TestHeadlessSameSeedProducesSameEventStream(t *testing.T) {
@@ -103,9 +103,7 @@ func runDeterminismEvents(t *testing.T, seed int64) (*observer.Recorder, state.M
 	defer delete(objBullet.Map, determinismBullet)
 
 	restoreRand := objUnit.SetRandSource(rand.New(rand.NewSource(seed)))
-	restoreClock := objUnit.SetNowMillis(func() int64 { return 1_700_000_000_000 })
 	defer restoreRand()
-	defer restoreClock()
 	objUnit.SetSimTick(0)
 
 	ms := &state.MissionState{

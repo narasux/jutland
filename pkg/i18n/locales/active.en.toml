@@ -696,6 +696,10 @@ other = "Port"
 other = "Stbd"
 [UnitPanelBothSides]
 other = "Both"
+[UnitPanelForward]
+other = "Fwd"
+[UnitPanelAft]
+other = "Aft"
 [UnitPanelMissileAA]
 other = "AA"
 [UnitPanelMissileAS]

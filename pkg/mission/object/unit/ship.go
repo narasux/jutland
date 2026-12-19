@@ -211,8 +211,8 @@ type BattleShip struct {
 
 	// 所属阵营（玩家）
 	BelongPlayer faction.Player
-	// 上次治疗的 Unix 毫秒时间戳，用于计算固定间隔（医疗船和维修船使用）
-	LastHealAt int64
+	// 上次治疗的模拟拍，用于计算固定间隔（医疗船和维修船使用）；0 表示尚未治疗过
+	LastHealTick int64
 	// 受到伤害与最近攻击者记录（与飞机共用）
 	Damage DamageState
 	// 撞击冷却：目标 UID -> 可再次结算的游戏拍
@@ -739,6 +739,10 @@ func (s *BattleShip) GenTrails() []*objTrail.Trail {
 	// 水下不画尾流：尾流会直接泄露潜艇位置。
 	if s.Submerged() {
 		return nil
+	}
+	if s.StationaryDiveTransitioning() {
+		// 停船时普通尾流不生成；静止潜艇下潜/上浮用舷侧泡沫补足水面反馈。
+		return s.genStationaryDiveFoam()
 	}
 	if s.CurSpeed <= 0 {
 		return nil
@@ -1365,9 +1369,14 @@ func (s *BattleShip) MoveTo(mapCfg *mapcfg.MapCfg, targetPos objPos.MapPos, near
 			s.CurSpeed = max(maxSpeed, s.CurSpeed-acceleration)
 		}
 	}
-	// 到目标位置附近，逐渐减速
-	if nearGoal && s.CurPos.Near(targetPos, s.Length/constants.MapBlockSize*1.5) {
-		s.CurSpeed = max(acceleration*20, s.CurSpeed-acceleration*10)
+	// 最后一段航点按剩余距离制动：把速度压到恰好能在终点前缓缓停下的上限
+	// sqrt(2×加速度×剩余距离)，避免到点前先刹到一个固定低速再长时间爬行。
+	// 途经航点不触发；加速度为 0 的测试/特殊单位保持原速。
+	if nearGoal && acceleration > 0 {
+		brakingSpeed := math.Sqrt(2 * acceleration * s.CurPos.Distance(targetPos))
+		if s.CurSpeed > brakingSpeed {
+			s.CurSpeed = brakingSpeed
+		}
 	}
 	// 前方友军跟距限速：在进入对方船尾前就降速，而不是叠上后再做位置修正。
 	if s.FriendlyFollowCapActive && s.CurSpeed > s.FriendlyFollowCap {

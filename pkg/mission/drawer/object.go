@@ -554,6 +554,166 @@ func (d *Drawer) drawObjectTrails(screen *ebiten.Image, ms *state.MissionState) 
 	}
 }
 
+// 潜艇下潜/上浮时的水面波纹：周期与同时可见的波纹环数。
+const (
+	submarineDiveRipplePeriodTicks = 120
+	submarineDiveRippleCount       = 1
+	// 同时飘散的泡沫气泡与水汽团数量。
+	submarineDiveBubbleCount = 8
+	submarineDiveVaporCount  = 6
+)
+
+// submarineDiveEffectVisible 返回潜艇下潜/上浮特效是否应在当前画面绘制。
+func submarineDiveEffectVisible(ms *state.MissionState, ship *objUnit.BattleShip) bool {
+	return ship.Type == objUnit.ShipTypeSubmarine && ship.DiveTransitioning() && !ship.InContact() &&
+		ms.View.Camera.Contains(ship.CurPos) && ms.CanSeeShip(ms.Player.CurPlayer, ship)
+}
+
+// drawSubmarineDiveRipples 给下潜/上浮过渡中的潜艇绘制沿舰体方向拉长的水面波纹。
+// 一圈淡蓝水纹从舰体水线缓慢扩散并淡出；不依赖航速，慢速漂移也能看到。
+// 只做表现，不改动战斗状态。
+func (d *Drawer) drawSubmarineDiveRipples(screen *ebiten.Image, ms *state.MissionState) {
+	ring := textureImg.EffectRing()
+	if ring == nil {
+		return
+	}
+	// 模板峰值环位于 0.80 半径处，缩放时按峰值对应的半边长换算。
+	ringPeakHalf := float64(textureImg.EffectRingDiameter) * textureImg.EffectRingPeakRatio / 2
+	for _, ship := range ms.Arena.OrderedShips() {
+		if !submarineDiveEffectVisible(ms, ship) {
+			continue
+		}
+		x, y := ms.CameraPosToScreen(ship.CurPos)
+		zoom := ms.ZoomScale()
+		halfLength, halfWidth := ship.Length*zoom/2, ship.Width*zoom/2
+		if halfLength <= 0 || halfWidth <= 0 {
+			continue
+		}
+		phase := float64(ship.DiveTransitionElapsedTicks()%submarineDiveRipplePeriodTicks) /
+			float64(submarineDiveRipplePeriodTicks)
+		for i := 0; i < submarineDiveRippleCount; i++ {
+			t := math.Mod(phase+float64(i)/float64(submarineDiveRippleCount), 1)
+			// 刚生成的环快速淡入，随后随扩散逐渐淡出。
+			fade := math.Min(1, t/0.05) * math.Pow(1-t, 1.5)
+			if fade <= 0.01 {
+				continue
+			}
+			radiusX := halfWidth * (1 + 2.2*t)
+			radiusY := halfLength * (0.92 + 0.20*t)
+			alpha := float32(0.26 * fade)
+			drawImageCenteredScaledColored(
+				screen, ring, x, y, ship.CurRotation,
+				radiusX/ringPeakHalf, radiusY/ringPeakHalf,
+				0.78*alpha, 0.90*alpha, alpha, alpha,
+			)
+		}
+	}
+}
+
+// drawSubmarineDiveBubbles 给下潜/上浮过渡中的潜艇绘制沿两舷冒出的泡沫气泡与上升水汽。
+// 气泡与水汽的位置/周期由舰船 Uid 和序号确定性派生，按 SimTick 循环；暂停时冻结、
+// 不依赖航速，也不分配粒子对象。水汽是柔和白团，气泡是更亮的小白泡，随生命向上飘散淡出。
+func (d *Drawer) drawSubmarineDiveBubbles(screen *ebiten.Image, ms *state.MissionState) {
+	softCircle := textureImg.EffectCircle()
+	bubbleImg := textureImg.TrailImage(textureImg.TrailShapeCircle)
+	if softCircle == nil || bubbleImg == nil {
+		return
+	}
+	tick := objUnit.SimTick()
+	for _, ship := range ms.Arena.OrderedShips() {
+		if !submarineDiveEffectVisible(ms, ship) {
+			continue
+		}
+		x, y := ms.CameraPosToScreen(ship.CurPos)
+		zoom := ms.ZoomScale()
+		halfLength, halfWidth := ship.Length*zoom/2, ship.Width*zoom/2
+		if halfLength <= 0 || halfWidth <= 0 {
+			continue
+		}
+		sinVal, cosVal := math.Sincos(ship.CurRotation * degToRad)
+		seed := diveEffectSeed(ship.Uid)
+
+		// 水汽：贴着两舷缓慢升起并扩散的淡白雾团，先画在气泡下面。
+		for i := 0; i < submarineDiveVaporCount; i++ {
+			idx := uint32(i)
+			period := int64(90 + 48*diveEffectRand(seed, idx, 1))
+			age := (tick + int64(float64(period)*diveEffectRand(seed, idx, 2))) % period
+			t := float64(age) / float64(period)
+			fade := math.Sin(math.Pi * t)
+			if fade <= 0.02 {
+				continue
+			}
+			along := (diveEffectRand(seed, idx, 3)*2 - 1) * halfLength * 1.05
+			side := 1.0
+			if diveEffectRand(seed, idx, 4) < 0.5 {
+				side = -1
+			}
+			lateral := side * halfWidth * (0.7 + 1.4*diveEffectRand(seed, idx, 5))
+			px := x + sinVal*along + cosVal*lateral + (diveEffectRand(seed, idx, 6)*2-1)*5*zoom*t
+			py := y - cosVal*along + sinVal*lateral - (8+14*diveEffectRand(seed, idx, 7))*zoom*t
+			diameter := (8 + 10*diveEffectRand(seed, idx, 8)) * zoom * (0.8 + 0.6*t)
+			alpha := fade * (0.06 + 0.06*diveEffectRand(seed, idx, 9))
+			a := float32(alpha)
+			drawImageCenteredColored(
+				screen, softCircle, px, py, 0, diameter/float64(textureImg.EffectCircleDiameter),
+				0.92*a, 0.97*a, a, a,
+			)
+		}
+
+		// 泡沫气泡：更亮、更小，从水线冒出后向上漂并轻轻左右摆动。
+		for i := 0; i < submarineDiveBubbleCount; i++ {
+			idx := uint32(i)
+			period := int64(66 + 54*diveEffectRand(seed, idx, 11))
+			age := (tick + int64(float64(period)*diveEffectRand(seed, idx, 12))) % period
+			t := float64(age) / float64(period)
+			fade := math.Min(1, t/0.15) * math.Pow(1-t, 0.9)
+			if fade <= 0.03 {
+				continue
+			}
+			along := (diveEffectRand(seed, idx, 13)*2 - 1) * halfLength * 1.12
+			side := 1.0
+			if diveEffectRand(seed, idx, 14) < 0.5 {
+				side = -1
+			}
+			lateral := side * halfWidth * (0.75 + 1.7*diveEffectRand(seed, idx, 15))
+			sway := math.Sin(
+				math.Pi*2*(t+diveEffectRand(seed, idx, 16)),
+			) * (1.5 + 2.5*diveEffectRand(seed, idx, 17)) * zoom
+			px := x + sinVal*along + cosVal*lateral + sway
+			py := y - cosVal*along + sinVal*lateral - (5+15*diveEffectRand(seed, idx, 18))*zoom*t
+			diameter := (1.9 + 2.6*diveEffectRand(seed, idx, 19)) * zoom * (0.75 + 0.4*t)
+			alpha := float64(0.48) * fade
+			a := float32(alpha)
+			drawImageCenteredColored(
+				screen, bubbleImg, px, py, 0, diameter/float64(textureImg.TrailCircleDiameter),
+				0.88*a, 0.96*a, a, a,
+			)
+		}
+	}
+}
+
+// diveEffectSeed 由舰船 Uid 派生确定性的 FNV-1a 种子。
+func diveEffectSeed(uid string) uint32 {
+	seed := uint32(2166136261)
+	for i := 0; i < len(uid); i++ {
+		seed ^= uint32(uid[i])
+		seed *= 16777619
+	}
+	if seed == 0 {
+		seed = 1
+	}
+	return seed
+}
+
+// diveEffectRand 由种子、序号与用途派生 0..1 的确定性伪随机数。
+func diveEffectRand(seed, index, salt uint32) float64 {
+	value := seed + index*2654435761 + salt*2246822519
+	value ^= value >> 15
+	value *= 2246822519
+	value ^= value >> 13
+	return float64(value%10000) / 10000
+}
+
 // drawExplosions 绘制舰船之下的局部爆炸效果（水花 / 尘土 / 火箭空爆）
 func (d *Drawer) drawExplosions(screen *ebiten.Image, ms *state.MissionState) {
 	d.drawExplosionLayer(screen, ms, false)

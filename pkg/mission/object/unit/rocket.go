@@ -63,12 +63,8 @@ type RocketLauncher struct {
 	// 当前火箭炮是否可用（如战损 / 禁用）
 	Disable         bool
 	ReloadStartTick int64
-	// 装填开始时间（毫秒时间戳）
-	ReloadStartAt int64
 	// 最近发射的游戏拍
 	LatestFireTick int64
-	// 最近发射时间（毫秒时间戳）
-	LatestFireAt int64
 	// 本次装填已发射数量
 	ShotCountBeforeReload int
 }

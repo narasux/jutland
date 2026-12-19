@@ -4,7 +4,6 @@ import (
 	"math"
 	"testing"
 
-	"github.com/narasux/jutland/pkg/config"
 	"github.com/narasux/jutland/pkg/mission/faction"
 	"github.com/narasux/jutland/pkg/mission/object"
 	objPos "github.com/narasux/jutland/pkg/mission/object/position"
@@ -203,7 +202,7 @@ func TestTakeOffUsesIndependentPointCooldowns(t *testing.T) {
 	}
 
 	// 点 0 冷却结束（点 1 仍在冷却）：只有点 0 可用
-	sa.takeoffPointTimes[0] -= int64((6 + 1) * 1e3 / config.G.SpeedMultiplier)
+	sa.takeoffPointTicks[0] -= ReloadTicks(6) + 1
 	p4 := sa.TakeOff(ship, object.TypePlane)
 	if p4 == nil {
 		t.Fatal("takeoff should succeed after the first point's cooldown expires")
@@ -217,6 +216,66 @@ func TestTakeOffUsesIndependentPointCooldowns(t *testing.T) {
 	// 点 0 刚重新占用、点 1 仍在冷却：再次起飞被阻止
 	if p5 := sa.TakeOff(ship, object.TypePlane); p5 != nil {
 		t.Fatal("takeoff should be blocked while every point is cooling down")
+	}
+}
+
+// TestTakeOffCooldownAdvancesWithSimTicks 验证航母起飞冷却按游戏拍推进，不被真实时间跳过。
+// 场景：单起飞点冷却 6 秒，SimTick=100 首次起飞；同一拍、提前 1 拍与满 ReloadTicks(6) 拍各再尝试一次。
+// 预期：同拍与提前 1 拍返回 nil 且库存仍为 3；满 ReloadTicks(6) 拍后起飞成功、库存降为 2。
+// 覆盖：useDefaultSettings + registerTestPlane，SetSimTick 手动推进，断言冷却边界与库存变化。
+func TestTakeOffCooldownAdvancesWithSimTicks(t *testing.T) {
+	useDefaultSettings(t)
+	registerTestPlane(t, "test-tick-fighter", PlaneTypeFighter)
+
+	deck := &CarrierDeck{
+		Name: "tick-cooldown-test",
+		TakeoffPoints: []TakeoffPoint{
+			{Forward: 0.4, Lateral: 0, RunLength: 0.5, TakeOffTime: 6},
+		},
+		Landing: LandingConfig{Mode: LandingModeDeck, Forward: 0.5, ApproachLength: 3},
+	}
+	ship := &BattleShip{
+		Uid:         "carrier-tick-cooldown-test",
+		Length:      256,
+		Width:       64,
+		CurPos:      objPos.NewR(50, 50),
+		CurRotation: 0,
+	}
+	sa := &ShipAircraft{
+		TakeOffTime: 6,
+		Groups: []PlaneGroup{{
+			Name:       "test-tick-fighter",
+			MaxCount:   4,
+			CurCount:   4,
+			TargetType: object.TypePlane,
+		}},
+	}
+	sa.ResolveDeck(deck)
+	ship.Aircraft = *sa
+
+	oldTick := SimTick()
+	SetSimTick(100)
+	t.Cleanup(func() { SetSimTick(oldTick) })
+
+	if sa.TakeOff(ship, object.TypePlane) == nil {
+		t.Fatal("first takeoff failed")
+	}
+	if sa.TakeOff(ship, object.TypePlane) != nil {
+		t.Fatal("same tick takeoff should be blocked by cooldown")
+	}
+	SetSimTick(100 + ReloadTicks(6) - 1)
+	if sa.TakeOff(ship, object.TypePlane) != nil {
+		t.Fatal("takeoff one tick early should be blocked")
+	}
+	if sa.Groups[0].CurCount != 3 {
+		t.Fatalf("group count = %d, want 3 while cooling", sa.Groups[0].CurCount)
+	}
+	SetSimTick(100 + ReloadTicks(6))
+	if sa.TakeOff(ship, object.TypePlane) == nil {
+		t.Fatal("takeoff should succeed after cooldown ticks elapse")
+	}
+	if sa.Groups[0].CurCount != 2 {
+		t.Fatalf("group count = %d, want 2 after second takeoff", sa.Groups[0].CurCount)
 	}
 }
 
@@ -291,7 +350,7 @@ func TestTakeOffRoutesPlaneTypesToWhitelistedPoints(t *testing.T) {
 
 	// 轰炸机组清空后：鱼雷机按白名单走长点（长点被首次起飞占用，先解除冷却）
 	sa.Groups[1].CurCount = 0
-	sa.takeoffPointTimes[1] -= int64((60 + 1) * 1e3 / config.G.SpeedMultiplier)
+	sa.takeoffPointTicks[1] -= ReloadTicks(60) + 1
 	torpedo := sa.TakeOff(ship, object.TypeShip)
 	if torpedo == nil || torpedo.Name != "test-route-torpedo" {
 		t.Fatalf("torpedo bomber takeoff = %v, want test-route-torpedo", torpedo)
@@ -303,8 +362,8 @@ func TestTakeOffRoutesPlaneTypesToWhitelistedPoints(t *testing.T) {
 
 	// 恢复轰炸机库存并让长点、备用点冷却结束
 	sa.Groups[1].CurCount = 4
-	sa.takeoffPointTimes[1] -= int64((60 + 1) * 1e3 / config.G.SpeedMultiplier)
-	sa.takeoffPointTimes[2] -= int64((60 + 1) * 1e3 / config.G.SpeedMultiplier)
+	sa.takeoffPointTicks[1] -= ReloadTicks(60) + 1
+	sa.takeoffPointTicks[2] -= ReloadTicks(60) + 1
 	dive2 := sa.TakeOff(ship, object.TypeShip)
 	if dive2 == nil || dive2.Name != "test-route-dive" {
 		t.Fatalf("second dive bomber takeoff = %v, want test-route-dive", dive2)

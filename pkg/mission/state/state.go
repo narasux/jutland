@@ -49,7 +49,7 @@ type MissionCoreState struct {
 	ConfirmQuitMission bool
 	// 任务关卡元数据
 	MissionMD metadata.MissionMetadata
-	// 当前游戏拍。武器装填和电脑决策读这一拍，不读墙钟。
+	// 当前游戏拍。武器装填、起飞冷却、机场生产、治疗、增援与油井计时都读这一拍，不读墙钟。
 	SimTick int64
 	// 本局是否启用迷雾，开局从游戏设置拷贝，任务内设置页保存后由 SyncDisplayOptions 重新同步。关闭时不建视野图。
 	FogOfWar bool

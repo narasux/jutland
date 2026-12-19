@@ -50,8 +50,6 @@ type PlaneRocketLauncher struct {
 	ShotCount int
 	// 最近发射的游戏拍。0 表示还没发射。
 	LatestFireTick int64
-	// 最近发射时间（毫秒时间戳）
-	LatestFireAt int64
 }
 
 var _ AttackWeapon = (*PlaneRocketLauncher)(nil)

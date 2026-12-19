@@ -222,11 +222,11 @@
 `updateHospitalShipHealing()` 更新医疗船和维修船治疗：
 
 - 只处理存活的医疗船或维修船。
-- 治疗间隔使用 `unit.NowMillis()`，固定为 5000ms，不受游戏速度倍率影响；无头模拟可通过 `SetNowMillis` 注入模拟时钟。
+- 治疗间隔 5 秒按游戏拍换算（`unit.ReloadTicks(5)`），随全局速度倍率缩放，卡帧时与战斗模拟一起变慢。
 - 目标必须同阵营、存活、未满血、位于 `HospitalShipEffectRange` 内。
 - 治疗量为 `ship.Length * ship.Width / 6`，不会超过目标最大 HP。
 - 治疗时生成绿色浮动文字。
-- 一艘支援舰完成一轮扫描后更新 `LastHealAt`。
+- 一艘支援舰完成一轮扫描后更新 `LastHealTick`。
 
 ## 战斗阶段
 

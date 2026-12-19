@@ -104,7 +104,7 @@ const (
 	toggleMixed
 )
 
-// weaponMountSide 是炮位可射舷别，用于分舷展示。
+// weaponMountSide 是炮位/鱼雷管可射方向或舷别，用于面板标注。
 type weaponMountSide uint8
 
 const (
@@ -114,6 +114,10 @@ const (
 	mountSidePort
 	// mountSideStarboard 右舷。
 	mountSideStarboard
+	// mountSideForward 前向：射界只覆盖舰艏方向。
+	mountSideForward
+	// mountSideAft 后向：射界只覆盖舰艉方向。
+	mountSideAft
 )
 
 // missileRole 是导弹发射装置承担的任务类型，面板按用途区分展示。
@@ -266,20 +270,51 @@ func gunMountSide(g *objUnit.Gun) weaponMountSide {
 	return firingArcMountSide(g.LeftFiringArc, g.RightFiringArc)
 }
 
-// torpedoMountSide 根据左右射界判断鱼雷发射管的舷别。
+// firingArcWithinRange 判断射界区间是否完全落在 [min, max] 内；空射界（Start == End）视为满足。
+func firingArcWithinRange(arc objUnit.FiringArc, min, max float64) bool {
+	if arc.Start == arc.End {
+		return true
+	}
+	return arc.Start >= min && arc.End <= max
+}
+
+// torpedoAimHalfAngleDegrees 是艏/艉固定鱼雷管射界的半锥角。
+// 配置的舰艏管都落在艏前 ±45°（艇艏）或艉后 ±45°（艇艉），舷侧可回旋发射管覆盖两侧，不在此范围。
+const torpedoAimHalfAngleDegrees = 45.0
+
+// torpedoMountSide 根据鱼雷管左右射界判断可射方向：
+// 只覆盖艏前 ±45° 为前向，只覆盖艉后 ±45° 为后向，其余沿用左舷/右舷/双舷。
 func torpedoMountSide(lc *objUnit.TorpedoLauncher) weaponMountSide {
+	hasArc := lc.LeftFiringArc.Start != lc.LeftFiringArc.End ||
+		lc.RightFiringArc.Start != lc.RightFiringArc.End
+	if hasArc &&
+		firingArcWithinRange(lc.LeftFiringArc, 360-torpedoAimHalfAngleDegrees, 360) &&
+		firingArcWithinRange(lc.RightFiringArc, 0, torpedoAimHalfAngleDegrees) {
+		return mountSideForward
+	}
+	if hasArc &&
+		firingArcWithinRange(lc.LeftFiringArc, 180, 180+torpedoAimHalfAngleDegrees) &&
+		firingArcWithinRange(lc.RightFiringArc, 180-torpedoAimHalfAngleDegrees, 180) {
+		return mountSideAft
+	}
 	return firingArcMountSide(lc.LeftFiringArc, lc.RightFiringArc)
 }
 
-// mountSideRank 是分舷展示顺序：左舷、右舷、双舷。
+// mountSideRank 是面板展示顺序：前向、左舷、右舷、双舷、后向。
 func mountSideRank(side weaponMountSide) int {
 	switch side {
-	case mountSidePort:
+	case mountSideForward:
 		return 0
-	case mountSideStarboard:
+	case mountSidePort:
 		return 1
-	default:
+	case mountSideStarboard:
 		return 2
+	case mountSideBoth:
+		return 3
+	case mountSideAft:
+		return 4
+	default:
+		return 3
 	}
 }
 
@@ -654,7 +689,7 @@ func gunTypeLabel(name string) string {
 	return label
 }
 
-// weaponMountOrder 按舷别（左→右→双舷）再按艏→艉排序。
+// weaponMountOrder 按方向/舷别（前向→左舷→右舷→双舷→后向）再按艏→艉排序。
 func weaponMountOrder(a, b weaponMountRow) int {
 	if rank := mountSideRank(a.side) - mountSideRank(b.side); rank != 0 {
 		return rank

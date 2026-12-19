@@ -20,9 +20,9 @@ type WeaponReloadStatus struct {
 }
 
 type reloadGate struct {
-	startAt   int64
-	duration  int64
-	tickClock bool
+	// startAt / duration 均以游戏拍计，保证卡帧时装填节奏与战斗模拟一致。
+	startAt  int64
+	duration int64
 	// empty 表示该发射架没有备弹可装填，不参与就绪/倒计时统计。
 	empty bool
 }
@@ -36,11 +36,7 @@ func (g reloadGate) remainingAt(now int64) int64 {
 }
 
 func (g reloadGate) remainingMillis(now int64) int64 {
-	left := g.remainingAt(now)
-	if g.tickClock {
-		return left * 1000 / constants.MaxTPS
-	}
-	return left
+	return g.remainingAt(now) * 1000 / constants.MaxTPS
 }
 
 func (g reloadGate) progressAt(now int64) float64 {
@@ -59,46 +55,26 @@ func laterReloadGate(a, b reloadGate) reloadGate {
 
 func gunReloadGate(g *Gun) reloadGate {
 	if g.ReloadStartTick > 0 {
-		return reloadGate{startAt: g.ReloadStartTick, duration: ReloadTicks(g.ReloadTime), tickClock: true}
-	}
-	if g.ReloadStartAt > 0 {
-		return reloadGate{startAt: g.ReloadStartAt, duration: int64(g.ReloadTime * 1e3)}
+		return reloadGate{startAt: g.ReloadStartTick, duration: ReloadTicks(g.ReloadTime)}
 	}
 	return reloadGate{}
 }
 
 func torpedoReloadGate(launcher *TorpedoLauncher) reloadGate {
-	if launcher.ReloadStartTick > 0 || launcher.LatestFireTick > 0 {
-		reload := reloadGate{tickClock: true}
-		if launcher.ReloadStartTick > 0 {
-			reload = reloadGate{
-				startAt:   launcher.ReloadStartTick,
-				duration:  ReloadTicks(launcher.reloadSeconds()),
-				tickClock: true,
-			}
-		}
-		interval := reloadGate{
-			startAt:   launcher.LatestFireTick,
-			duration:  ReloadTicks(launcher.ShotInterval),
-			tickClock: true,
-		}
-		return laterReloadGate(reload, interval)
-	}
-	// 时间戳为 0 表示这根鱼雷管还没发射过：没有待装填的计时，不能当成
-	// “从 0 号时刻开始装填”，否则面板会凭空显示一段 ReloadTime 倒计时，
-	// 而且它按拍递减（1 拍 = 1/60 秒）却按毫秒显示，看起来就是每秒只走 0.06 秒。
+	// 装填起点为 0 表示这根鱼雷管还没发射过：不能当成“从 0 拍开始装填”，
+	// 否则面板会凭空显示一段 ReloadTime 倒计时。
 	reload := reloadGate{}
-	if launcher.ReloadStartAt > 0 {
+	if launcher.ReloadStartTick > 0 {
 		reload = reloadGate{
-			startAt:  launcher.ReloadStartAt,
-			duration: int64(launcher.reloadSeconds() * 1e3),
+			startAt:  launcher.ReloadStartTick,
+			duration: ReloadTicks(launcher.reloadSeconds()),
 		}
 	}
 	interval := reloadGate{}
-	if launcher.LatestFireAt > 0 {
+	if launcher.LatestFireTick > 0 {
 		interval = reloadGate{
-			startAt:  launcher.LatestFireAt,
-			duration: int64(launcher.ShotInterval * 1e3),
+			startAt:  launcher.LatestFireTick,
+			duration: ReloadTicks(launcher.ShotInterval),
 		}
 	}
 	return laterReloadGate(reload, interval)
@@ -109,15 +85,8 @@ func torpedoReloadGate(launcher *TorpedoLauncher) reloadGate {
 func rocketFullReloadGate(launcher *RocketLauncher) reloadGate {
 	if launcher.ReloadStartTick > 0 {
 		return reloadGate{
-			startAt:   launcher.ReloadStartTick,
-			duration:  ReloadTicks(launcher.ReloadTime),
-			tickClock: true,
-		}
-	}
-	if launcher.ReloadStartAt > 0 {
-		return reloadGate{
-			startAt:  launcher.ReloadStartAt,
-			duration: int64(launcher.ReloadTime * 1e3),
+			startAt:  launcher.ReloadStartTick,
+			duration: ReloadTicks(launcher.ReloadTime),
 		}
 	}
 	return reloadGate{}
@@ -126,27 +95,17 @@ func rocketFullReloadGate(launcher *RocketLauncher) reloadGate {
 // rocketIntervalGate 返回本轮齐射内相邻两发/两组之间的等待计时。
 // ShotCountBeforeReload 为 0 时没有待发的下一发，不需要间隔门。
 func rocketIntervalGate(launcher *RocketLauncher) reloadGate {
-	if launcher.ShotCountBeforeReload <= 0 {
+	if launcher.ShotCountBeforeReload <= 0 || launcher.LatestFireTick <= 0 {
 		return reloadGate{}
 	}
 	intervalSeconds := launcher.ShotInterval
 	if launcher.ShotCountBeforeReload%launcher.groupSize() == 0 {
 		intervalSeconds = launcher.GroupInterval
 	}
-	if launcher.LatestFireTick > 0 {
-		return reloadGate{
-			startAt:   launcher.LatestFireTick,
-			duration:  ReloadTicks(intervalSeconds),
-			tickClock: true,
-		}
+	return reloadGate{
+		startAt:  launcher.LatestFireTick,
+		duration: ReloadTicks(intervalSeconds),
 	}
-	if launcher.LatestFireAt > 0 {
-		return reloadGate{
-			startAt:  launcher.LatestFireAt,
-			duration: int64(intervalSeconds * 1e3),
-		}
-	}
-	return reloadGate{}
 }
 
 func rocketReloadGate(launcher *RocketLauncher) reloadGate {
@@ -160,15 +119,14 @@ func missileReloadGate(launcher *MissileLauncher) reloadGate {
 	}
 	if launcher.ReloadStartTick > 0 {
 		return reloadGate{
-			startAt:   launcher.ReloadStartTick,
-			duration:  ReloadTicks(launcher.ReloadTime),
-			tickClock: true,
+			startAt:  launcher.ReloadStartTick,
+			duration: ReloadTicks(launcher.ReloadTime),
 		}
 	}
 	return reloadGate{}
 }
 
-func aggregateReloadStatus(disabled bool, gates []reloadGate, now int64) WeaponReloadStatus {
+func aggregateReloadStatus(disabled bool, gates []reloadGate, nowTick int64) WeaponReloadStatus {
 	status := WeaponReloadStatus{
 		Equipped: len(gates),
 		Progress: 1,
@@ -185,7 +143,7 @@ func aggregateReloadStatus(disabled bool, gates []reloadGate, now int64) WeaponR
 			status.Empty = true
 			continue
 		}
-		remaining := gate.remainingMillis(now)
+		remaining := gate.remainingMillis(nowTick)
 		if remaining == 0 {
 			status.Ready++
 			continue
@@ -193,52 +151,52 @@ func aggregateReloadStatus(disabled bool, gates []reloadGate, now int64) WeaponR
 		if remaining < nextRemaining {
 			nextRemaining = remaining
 			status.RemainingMillis = remaining
-			status.Progress = gate.progressAt(now)
+			status.Progress = gate.progressAt(nowTick)
 		}
 	}
 	return status
 }
 
-// ReloadStatus 返回指定武器类型在 nowMillis 时刻的装填汇总。
+// ReloadStatus 返回指定武器类型在 nowTick 拍的装填汇总。
 // WeaponTypeAll 仅用于总开关，不对应装填进度，因此返回零装备状态。
-func (w *ShipWeapon) ReloadStatus(weaponType WeaponType, nowMillis int64) WeaponReloadStatus {
+func (w *ShipWeapon) ReloadStatus(weaponType WeaponType, nowTick int64) WeaponReloadStatus {
 	switch weaponType {
 	case WeaponTypeMainGun:
 		gates := make([]reloadGate, 0, len(w.MainGuns))
 		for _, gun := range w.MainGuns {
 			gates = append(gates, gunReloadGate(gun))
 		}
-		return aggregateReloadStatus(w.MainGunDisabled, gates, nowMillis)
+		return aggregateReloadStatus(w.MainGunDisabled, gates, nowTick)
 	case WeaponTypeSecondaryGun:
 		gates := make([]reloadGate, 0, len(w.SecondaryGuns))
 		for _, gun := range w.SecondaryGuns {
 			gates = append(gates, gunReloadGate(gun))
 		}
-		return aggregateReloadStatus(w.SecondaryGunDisabled, gates, nowMillis)
+		return aggregateReloadStatus(w.SecondaryGunDisabled, gates, nowTick)
 	case WeaponTypeAntiAircraftGun:
 		gates := make([]reloadGate, 0, len(w.AntiAircraftGuns))
 		for _, gun := range w.AntiAircraftGuns {
 			gates = append(gates, gunReloadGate(gun))
 		}
-		return aggregateReloadStatus(w.AntiAircraftGunDisabled, gates, nowMillis)
+		return aggregateReloadStatus(w.AntiAircraftGunDisabled, gates, nowTick)
 	case WeaponTypeTorpedo:
 		gates := make([]reloadGate, 0, len(w.Torpedoes))
 		for _, launcher := range w.Torpedoes {
 			gates = append(gates, torpedoReloadGate(launcher))
 		}
-		return aggregateReloadStatus(w.TorpedoDisabled, gates, nowMillis)
+		return aggregateReloadStatus(w.TorpedoDisabled, gates, nowTick)
 	case WeaponTypeRocket:
 		gates := make([]reloadGate, 0, len(w.Rockets))
 		for _, launcher := range w.Rockets {
 			gates = append(gates, rocketReloadGate(launcher))
 		}
-		return aggregateReloadStatus(w.RocketDisabled, gates, nowMillis)
+		return aggregateReloadStatus(w.RocketDisabled, gates, nowTick)
 	case WeaponTypeMissile:
 		gates := make([]reloadGate, 0, len(w.Missiles))
 		for _, launcher := range w.Missiles {
 			gates = append(gates, missileReloadGate(launcher))
 		}
-		status := aggregateReloadStatus(w.MissileDisabled, gates, nowMillis)
+		status := aggregateReloadStatus(w.MissileDisabled, gates, nowTick)
 		status.Ammo = w.MissileAmmoLeft()
 		return status
 	default:
@@ -254,17 +212,16 @@ type MountReloadStatus struct {
 }
 
 // mountReloadStatus 把装填 gate 换算成单炮位展示状态。
-func mountReloadStatus(gate reloadGate, now int64) MountReloadStatus {
-	if gate.remainingAt(now) <= 0 {
+func mountReloadStatus(gate reloadGate, nowTick int64) MountReloadStatus {
+	if gate.remainingAt(nowTick) <= 0 {
 		return MountReloadStatus{Ready: true, Progress: 1}
 	}
-	return MountReloadStatus{Progress: gate.progressAt(now)}
+	return MountReloadStatus{Progress: gate.progressAt(nowTick)}
 }
 
-// MountStatus 返回单门火炮在 now 时刻的装填状态。
-// now 与 ReloadStatus 使用同一时钟：有 ReloadStartTick 时是游戏拍，否则是毫秒时间戳。
-func (g *Gun) MountStatus(now int64) MountReloadStatus {
-	return mountReloadStatus(gunReloadGate(g), now)
+// MountStatus 返回单门火炮在 nowTick 拍的装填状态。
+func (g *Gun) MountStatus(nowTick int64) MountReloadStatus {
+	return mountReloadStatus(gunReloadGate(g), nowTick)
 }
 
 // MissileMountStatus 是单座导弹发射装置的装填与弹仓快照。
@@ -279,9 +236,9 @@ type MissileMountStatus struct {
 	Empty      bool
 }
 
-// MountStatus 返回单座导弹发射装置在 now 时刻的装填与余弹状态。
+// MountStatus 返回单座导弹发射装置在 nowTick 拍的装填与余弹状态。
 // 弹仓内两发之间按 ShotInterval 计时；整仓装填按 ReloadTime 计时。
-func (m *MissileLauncher) MountStatus(now int64) MissileMountStatus {
+func (m *MissileLauncher) MountStatus(nowTick int64) MissileMountStatus {
 	capacity := m.magazineSize()
 	status := MissileMountStatus{Capacity: capacity, Ammo: m.AmmoLeft()}
 	// 备弹打空后发射架不再装填，保持空仓，等待补给或本局结束。
@@ -292,12 +249,11 @@ func (m *MissileLauncher) MountStatus(now int64) MissileMountStatus {
 	// 整仓装填中：弹仓视为全空，进度即整仓装填进度。
 	if m.ReloadStartTick > 0 {
 		reload := reloadGate{
-			startAt:   m.ReloadStartTick,
-			duration:  ReloadTicks(m.ReloadTime),
-			tickClock: true,
+			startAt:  m.ReloadStartTick,
+			duration: ReloadTicks(m.ReloadTime),
 		}
-		if reload.remainingAt(now) > 0 {
-			status.Progress = reload.progressAt(now)
+		if reload.remainingAt(nowTick) > 0 {
+			status.Progress = reload.progressAt(nowTick)
 			return status
 		}
 	}
@@ -309,12 +265,11 @@ func (m *MissileLauncher) MountStatus(now int64) MissileMountStatus {
 	// 同一弹仓内相邻两发之间的发射间隔。
 	if m.LatestFireTick > 0 && m.ShotInterval > 0 {
 		interval := reloadGate{
-			startAt:   m.LatestFireTick,
-			duration:  ReloadTicks(m.ShotInterval),
-			tickClock: true,
+			startAt:  m.LatestFireTick,
+			duration: ReloadTicks(m.ShotInterval),
 		}
-		if interval.remainingAt(now) > 0 {
-			status.Progress = interval.progressAt(now)
+		if interval.remainingAt(nowTick) > 0 {
+			status.Progress = interval.progressAt(nowTick)
 			return status
 		}
 	}
@@ -332,18 +287,17 @@ type TorpedoMountStatus struct {
 	Capacity int
 }
 
-// MountStatus 返回单座鱼雷发射管在 now 时刻的装填与待发鱼雷数。
+// MountStatus 返回单座鱼雷发射管在 nowTick 拍的装填与待发鱼雷数。
 // 同一轮内的发射间隔与整轮装填分开计时：前者不影响剩余待发雷数量。
-func (lc *TorpedoLauncher) MountStatus(now int64) TorpedoMountStatus {
+func (lc *TorpedoLauncher) MountStatus(nowTick int64) TorpedoMountStatus {
 	status := TorpedoMountStatus{Capacity: max(0, lc.BulletCount)}
 	if lc.ReloadStartTick > 0 {
 		reload := reloadGate{
-			startAt:   lc.ReloadStartTick,
-			duration:  ReloadTicks(lc.reloadSeconds()),
-			tickClock: true,
+			startAt:  lc.ReloadStartTick,
+			duration: ReloadTicks(lc.reloadSeconds()),
 		}
-		if reload.remainingAt(now) > 0 {
-			status.Progress = reload.progressAt(now)
+		if reload.remainingAt(nowTick) > 0 {
+			status.Progress = reload.progressAt(nowTick)
 			return status
 		}
 	}
@@ -352,12 +306,11 @@ func (lc *TorpedoLauncher) MountStatus(now int64) TorpedoMountStatus {
 	}
 	if lc.LatestFireTick > 0 && lc.ShotInterval > 0 {
 		interval := reloadGate{
-			startAt:   lc.LatestFireTick,
-			duration:  ReloadTicks(lc.ShotInterval),
-			tickClock: true,
+			startAt:  lc.LatestFireTick,
+			duration: ReloadTicks(lc.ShotInterval),
 		}
-		if interval.remainingAt(now) > 0 {
-			status.Progress = interval.progressAt(now)
+		if interval.remainingAt(nowTick) > 0 {
+			status.Progress = interval.progressAt(nowTick)
 			return status
 		}
 	}
@@ -375,19 +328,19 @@ type RocketMountStatus struct {
 	Capacity int
 }
 
-// MountStatus 返回单座火箭发射器在 now 时刻的装填与本轮余弹状态。
+// MountStatus 返回单座火箭发射器在 nowTick 拍的装填与本轮余弹状态。
 // 整轮装填与齐射间隔分开计时：前者把整座视为空仓，后者不影响剩余待发弹。
-func (r *RocketLauncher) MountStatus(now int64) RocketMountStatus {
+func (r *RocketLauncher) MountStatus(nowTick int64) RocketMountStatus {
 	status := RocketMountStatus{Capacity: max(0, r.RocketCount)}
-	if reload := rocketFullReloadGate(r); reload.remainingAt(now) > 0 {
-		status.Progress = reload.progressAt(now)
+	if reload := rocketFullReloadGate(r); reload.remainingAt(nowTick) > 0 {
+		status.Progress = reload.progressAt(nowTick)
 		return status
 	}
 	if rounds := status.Capacity - r.ShotCountBeforeReload; rounds > 0 {
 		status.Rounds = rounds
 	}
-	if interval := rocketIntervalGate(r); interval.remainingAt(now) > 0 {
-		status.Progress = interval.progressAt(now)
+	if interval := rocketIntervalGate(r); interval.remainingAt(nowTick) > 0 {
+		status.Progress = interval.progressAt(nowTick)
 		return status
 	}
 	status.Ready = status.Rounds > 0

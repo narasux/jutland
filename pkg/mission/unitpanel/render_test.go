@@ -427,7 +427,7 @@ func captureCarrier() *objUnit.BattleShip {
 			{Name: "TBF-1", MaxCount: 12, CurCount: 8},
 			{Name: "SB2C-4", MaxCount: 18, CurCount: 12},
 		}},
-		Weapon: objUnit.ShipWeapon{AntiAircraftGuns: []*objUnit.Gun{{ReloadStartAt: 0, ReloadTime: 1}}},
+		Weapon: objUnit.ShipWeapon{AntiAircraftGuns: []*objUnit.Gun{{ReloadStartTick: 0, ReloadTime: 1}}},
 	}
 }
 

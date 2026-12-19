@@ -3,6 +3,8 @@ package building
 import (
 	"testing"
 
+	"github.com/stretchr/testify/require"
+
 	"github.com/narasux/jutland/pkg/common/constants"
 	"github.com/narasux/jutland/pkg/mission/faction"
 	objPos "github.com/narasux/jutland/pkg/mission/object/position"
@@ -134,7 +136,7 @@ func TestAirfieldProduction(t *testing.T) {
 // TestAirfieldProductionPaused 验证资金不足只暂停计时、不丢已累计进度。
 // 场景：F 资金 10、工时 0；先 Update(100) 开工，再 Update(0) 断资，最后 Update(100) 恢复。
 // 预期：断资帧无完工，恢复帧返回 1 个 "F"；失败意味着暂停清空进度或断资仍产出。
-// 覆盖：三次 Update 的 completed 长度依次为 0/0/1，覆盖 LastTickedAt 刷新与 ElapsedMs 累计。
+// 覆盖：三次 Update 的 completed 长度依次为 0/0/1，覆盖 LastTick 刷新与 ElapsedTicks 累计。
 func TestAirfieldProductionPaused(t *testing.T) {
 	af := newTestAirfield(t, 2)
 
@@ -148,6 +150,30 @@ func TestAirfieldProductionPaused(t *testing.T) {
 	if completed := af.Update(100, nil); len(completed) != 1 {
 		t.Fatal("production should resume after funds return")
 	}
+}
+
+// TestAirfieldProductionUsesSimTicks 验证机场生产按模拟拍推进而不是真实墙钟。
+// 场景：F 资金 10、工时 5 秒，SimTick=100 开工后不推进拍数只反复调用 Update，
+// 再依次推进到 ReloadTicks(5)-1 与 ReloadTicks(5) 拍。
+// 预期：同一拍重复 Update 不完工；提前 1 拍仍不完工；满 ReloadTicks(5) 拍返回 ["F"]。
+// 覆盖：Update 的开工/累计 ElapsedTicks/完工分支，Cleanup 恢复 SimTick。
+func TestAirfieldProductionUsesSimTicks(t *testing.T) {
+	registerTestPlane(t, 10, 5)
+	af := NewAirfield(
+		objPos.New(50, 50), 90, 6, 0.8,
+		faction.HumanAlpha, 1,
+		[]objUnit.PlaneGroup{{Name: "F", MaxCount: 2}},
+	)
+	oldTick := objUnit.SimTick()
+	objUnit.SetSimTick(100)
+	t.Cleanup(func() { objUnit.SetSimTick(oldTick) })
+
+	require.Empty(t, af.Update(100, nil), "first update only starts production")
+	require.Empty(t, af.Update(100, nil), "same tick should not advance production")
+	objUnit.SetSimTick(100 + objUnit.ReloadTicks(5) - 1)
+	require.Empty(t, af.Update(100, nil), "one tick early should not complete")
+	objUnit.SetSimTick(100 + objUnit.ReloadTicks(5))
+	require.Equal(t, []string{"F"}, af.Update(100, nil))
 }
 
 // registerTestBomber 注册第二机型测试模板（验证单工位生产切换）。

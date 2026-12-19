@@ -332,6 +332,71 @@ func TestDiveProgressOnlyForSubmarines(t *testing.T) {
 	require.Zero(t, gunship.DiveProgress())
 }
 
+// TestStationaryDiveTransitioningUsesSpeedThreshold 验证静止潜浮判定覆盖慢速漂移并排除接触/稳定态。
+// 场景：MaxSpeed=1、下潜目标航速比 0.35 时尾流起步阈值为 0.35×wakeMinSpeedRatio；
+// 分别构造 CurSpeed=0、0.01、0.02，以及接触中、Surface/Submerged、驱逐舰等反例。
+// 预期：0 与阈值内 0.01 返回 true；超过阈值 0.02、接触中、稳定态和非潜艇返回 false；
+// StartDive 后 DiveTransitionElapsedTicks 为 0，推进两拍变为 2，完成后回到 0。
+// 覆盖：表驱动速度/状态/舰种调用 StationaryDiveTransitioning，再以 StartDive/AdvanceDive 断言过渡已进行拍数。
+func TestStationaryDiveTransitioningUsesSpeedThreshold(t *testing.T) {
+	oldSettings := config.G
+	config.G = config.NewDefaultGameSettings()
+	t.Cleanup(func() { config.G = oldSettings })
+	oldTick := SimTick()
+	SetSimTick(10)
+	t.Cleanup(func() { SetSimTick(oldTick) })
+
+	newSub := func() *BattleShip {
+		return &BattleShip{
+			Type:     ShipTypeSubmarine,
+			MaxSpeed: 1,
+			Submarine: SubmarineState{
+				DiveState: DiveStateDiving,
+			},
+		}
+	}
+	cases := []struct {
+		name string
+		ship *BattleShip
+		want bool
+	}{
+		{name: "stopped", ship: newSub(), want: true},
+		{
+			name: "slow below threshold",
+			ship: func() *BattleShip { s := newSub(); s.CurSpeed = 0.01; return s }(),
+			want: true,
+		},
+		{name: "above threshold", ship: func() *BattleShip { s := newSub(); s.CurSpeed = 0.02; return s }()},
+		{name: "in contact", ship: func() *BattleShip { s := newSub(); s.MarkContact(); return s }()},
+		{
+			name: "surface stable",
+			ship: func() *BattleShip { s := newSub(); s.Submarine.DiveState = DiveStateSurface; return s }(),
+		},
+		{
+			name: "submerged stable",
+			ship: func() *BattleShip { s := newSub(); s.Submarine.DiveState = DiveStateSubmerged; return s }(),
+		},
+		{name: "destroyer", ship: func() *BattleShip { s := newSub(); s.Type = ShipTypeDestroyer; return s }()},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			require.Equal(t, tc.want, tc.ship.StationaryDiveTransitioning())
+		})
+	}
+
+	ship := newSub()
+	ship.Submarine.DiveState = DiveStateSurface
+	require.True(t, ship.StartDive())
+	require.Zero(t, ship.DiveTransitionElapsedTicks())
+	ship.AdvanceDive()
+	ship.AdvanceDive()
+	require.Equal(t, int64(2), ship.DiveTransitionElapsedTicks())
+	for ship.DiveTransitioning() {
+		ship.AdvanceDive()
+	}
+	require.Zero(t, ship.DiveTransitionElapsedTicks())
+}
+
 // TestResolveDiveConfigDefaultsToSubmerged 验证潜艇未配置下潜字段时使用默认值。
 // 场景：老配置/新潜艇只写了类型，submarine 块为空（没有深度、下潜时间、上浮时间或速度比）。
 // 预期：默认水下开局，Submarine.DiveTime/SurfaceTime/SubmergedSpeedRatio 都填充为默认常量。

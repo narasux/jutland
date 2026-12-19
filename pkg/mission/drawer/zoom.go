@@ -57,6 +57,25 @@ func drawImageCenteredColored(
 	screen.DrawImage(img, opts)
 }
 
+// drawImageCenteredScaledColored 以指定屏幕坐标为中心，按横向/纵向不同倍率缩放并旋转绘制。
+// 用于把圆形模板压成沿舰体方向拉长的椭圆水波。
+func drawImageCenteredScaledColored(
+	screen *ebiten.Image, img *ebiten.Image, centerX, centerY, rotation, scaleX, scaleY float64,
+	red, green, blue, alpha float32,
+) {
+	if img == nil {
+		return
+	}
+	w, h := img.Bounds().Dx(), img.Bounds().Dy()
+	opts := &ebiten.DrawImageOptions{Filter: ebiten.FilterLinear}
+	opts.GeoM.Translate(-float64(w)/2, -float64(h)/2)
+	opts.GeoM.Scale(scaleX, scaleY)
+	opts.GeoM.Rotate(rotation * degToRad)
+	opts.GeoM.Translate(centerX, centerY)
+	opts.ColorScale.Scale(red, green, blue, alpha)
+	screen.DrawImage(img, opts)
+}
+
 // drawImageCenteredAtMapPos 以地图坐标为中心绘制图片。
 // 它先通过任务视图换算得到屏幕坐标，再复用中心绘制逻辑
 func drawImageCenteredAtMapPos(

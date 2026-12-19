@@ -2,7 +2,6 @@ package building
 
 import (
 	"testing"
-	"time"
 
 	"github.com/stretchr/testify/require"
 
@@ -56,13 +55,16 @@ func TestReinforcePointSummonEnforcesLimitAndWhitelist(t *testing.T) {
 }
 
 // TestReinforcePointUpdateWaitsForFundsThenSpawns 验证增援点等资金、等计时完成后才出舰并出队。
-// 场景：玩家资金不足时增援进度暂停；资金到位且计时结束后，应在集结点生成战舰并从队列移除。
-// 预期：资金 99 时 Update 返回 nil 且队列不变；资金 100 且 StartedAt 已过 TimeCost 秒后返回战舰，
-// 舰名/位置/朝向/阵营正确，队列长度减 1。
-// 覆盖：Summon 后手动把 StartedAt 拨到过去，分别用 99/100 资金调用 Update。
+// 场景：玩家资金不足时增援进度暂停；资金到位后从 tick 1 开始计时，TimeCost=5 秒折合 ReloadTicks(5) 拍。
+// 预期：资金 99 时 Update 返回 nil 且队列不变；资金 100 的开工拍与提前 1 拍都返回 nil，
+// 满 ReloadTicks(5) 拍后返回战舰且舰名/位置/朝向/阵营正确，队列长度减 1。
+// 覆盖：Summon 后依次用 99/100 资金、拨动 SimTick 到边界前后调用 Update，Cleanup 恢复 SimTick。
 func TestReinforcePointUpdateWaitsForFundsThenSpawns(t *testing.T) {
 	const shipName = "test-reinforce-spawn-bb"
 	registerTestShip(t, shipName, 100, 5)
+	oldTick := objUnit.SimTick()
+	objUnit.SetSimTick(1)
+	t.Cleanup(func() { objUnit.SetSimTick(oldTick) })
 
 	rp := NewReinforcePoint(
 		objPos.New(10, 10), 45, objPos.New(12, 12),
@@ -73,8 +75,11 @@ func TestReinforcePointUpdateWaitsForFundsThenSpawns(t *testing.T) {
 	uidGen := objUnit.NewShipUidGenerator(faction.HumanAlpha)
 	require.Nil(t, rp.Update(uidGen, 99), "not enough funds should not spawn")
 	require.Len(t, rp.OncomingShips, 1)
+	require.Nil(t, rp.Update(uidGen, 100), "first funded tick should only start the timer")
 
-	rp.OncomingShips[0].StartedAt = time.Now().UnixMilli() - 6_000
+	objUnit.SetSimTick(1 + objUnit.ReloadTicks(5) - 1)
+	require.Nil(t, rp.Update(uidGen, 100), "one tick early should not spawn")
+	objUnit.SetSimTick(1 + objUnit.ReloadTicks(5))
 	ship := rp.Update(uidGen, 100)
 	require.NotNil(t, ship)
 	require.Equal(t, shipName, ship.Name)
@@ -101,13 +106,16 @@ func TestReinforcePointProgressClamps(t *testing.T) {
 
 // TestOilPlatformAddRemoveAndLoadingCycle 验证油井货轮装卸幂等，以及装载完成后的进度重置。
 // 场景：货轮进入/离开油井半径时由 updateBuildings 反复调用 AddShip/RemoveShip；
-// 装载完成后油井应重新开始计时，而不是永久停在 100%。
-// 预期：重复 AddShip 只保留一条记录；RemoveShip 删除记录；LoadingOilShip 首次 Update 设置 StartedAt，
-// 到点后返回 true 并把 StartedAt/Progress 清零。
-// 覆盖：同一货轮连续 AddShip 两次、RemoveShip 两次；再单独驱动 LoadingOilShip 的首次/完成两段。
+// 装载按 TimeCost=5 的游戏拍计时，完成后应重新开始计时而不是永久停在 100%。
+// 预期：重复 AddShip 只保留一条记录；RemoveShip 删除记录；LoadingOilShip 首次 Update 设置 StartedTick，
+// 提前 1 拍未完成，满 ReloadTicks(5) 拍后返回 true 并把 StartedTick/Progress 清零。
+// 覆盖：同一货轮连续 AddShip 两次、RemoveShip 两次；独立驱动 LoadingOilShip 的首拍/边界前/完成三段。
 func TestOilPlatformAddRemoveAndLoadingCycle(t *testing.T) {
 	op := NewOilPlatform(objPos.New(5, 5), 2, 7)
 	ship := &objUnit.BattleShip{Uid: "cargo", CurPos: objPos.New(5, 5)}
+	oldTick := objUnit.SimTick()
+	objUnit.SetSimTick(1)
+	t.Cleanup(func() { objUnit.SetSimTick(oldTick) })
 
 	op.AddShip(ship)
 	op.AddShip(ship)
@@ -122,10 +130,12 @@ func TestOilPlatformAddRemoveAndLoadingCycle(t *testing.T) {
 
 	loading := &LoadingOilShip{FundYield: 7, TimeCost: 5}
 	require.False(t, loading.Update(), "first update only starts the timer")
-	require.NotZero(t, loading.StartedAt)
+	require.Equal(t, int64(1), loading.StartedTick)
 
-	loading.StartedAt = time.Now().UnixMilli() - 6_000
+	objUnit.SetSimTick(1 + objUnit.ReloadTicks(5) - 1)
+	require.False(t, loading.Update(), "one tick early should not finish loading")
+	objUnit.SetSimTick(1 + objUnit.ReloadTicks(5))
 	require.True(t, loading.Update(), "elapsed beyond TimeCost should finish")
-	require.Zero(t, loading.StartedAt)
+	require.Zero(t, loading.StartedTick)
 	require.Zero(t, loading.Progress)
 }
