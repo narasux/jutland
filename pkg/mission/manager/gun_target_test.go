@@ -46,7 +46,6 @@ func TestShipFireTargetsPicksGunTargetInsideMainGunRange(t *testing.T) {
 		},
 	}}
 	m.rebuildCombatBuckets()
-	m.missileTargetReservations = map[string]bool{}
 
 	targets := m.shipFireTargets(ship)
 	require.Equal(t, "far", targets.Primary.ID(), "Primary 应仍是整舰射程内的高价值目标")
