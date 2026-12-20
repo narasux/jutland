@@ -202,6 +202,8 @@ other = "{{.Time}}  {{.Actor}}: {{.Count}} aircraft lost with ship"
 other = "unknown weapon"
 [BattleReportWeaponLaser]
 other = "laser"
+[BattleReportWeaponRailGun]
+other = "Railgun"
 [BattleReportWeaponRocket]
 other = "rocket"
 [BattleReportWeaponMissile]

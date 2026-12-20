@@ -172,6 +172,25 @@ func TestBattleWeaponAndDamageTextStable(t *testing.T) {
 	require.True(t, strings.Contains(battleDamageText(1234.4), "1,234"))
 }
 
+// TestBattleWeaponTextRailGunUsesName 验证 headless 战报中的小黄鸭超电磁炮不按 1024mm 弹径显示成舰炮。
+// 场景：RailGun 命中走 TypeShell 伤害管线，BattleLogEntry 的 Hit.WeaponName 记录 "RailGun"，弹径为 1024。
+// 预期：battleWeaponText 返回「超电磁炮」；没有 WeaponName 的普通 1024mm 炮弹仍返回「1024mm 舰炮」。
+// 覆盖：构造 RailGun 与普通炮弹两个 BattleLogEntry，分别断言特殊名分支和口径回退分支。
+func TestBattleWeaponTextRailGunUsesName(t *testing.T) {
+	railGun := state.BattleLogEntry{Hit: objUnit.HitInfo{
+		WeaponType: string(objBullet.TypeShell),
+		WeaponName: "RailGun",
+		Diameter:   1024,
+	}}
+	require.Equal(t, "超电磁炮", battleWeaponText(railGun))
+
+	ordinary := state.BattleLogEntry{Hit: objUnit.HitInfo{
+		WeaponType: string(objBullet.TypeShell),
+		Diameter:   1024,
+	}}
+	require.Equal(t, "1024mm 舰炮", battleWeaponText(ordinary))
+}
+
 // TestBattleWeaponTextShowsMIRVSourceMissile 验证 headless 战报的分弹头文案带出母弹型号。
 // 场景：W76 分弹头的 HitInfo 带 AmmoName=US/MSL/2030/W76、SourceAmmoName=US/MSL/2030/UGM-133A；
 // 旧逻辑只输出「W76 分弹头 导弹」，与游戏内战报一样丢失三叉戟 II D5 的来源。
