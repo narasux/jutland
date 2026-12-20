@@ -200,33 +200,52 @@ func CalculateShip(
 		if missile == nil || missile.ReloadTime <= 0 {
 			continue
 		}
-		damage := expectedDamage(missile.BulletName, bullets)
-		// 混装发射架按各型装填数加权取平均单发伤害，单发 DPS 与单型发射架同口径。
+		// 一个弹仓的导弹全部打完后才进入 ReloadTime 装填；连射阶段还要计入弹间间隔。
+		cells := missile.MagazineSize()
+		if cells <= 0 {
+			continue
+		}
+		cycle := missile.ReloadTime + float64(cells-1)*missile.ShotInterval
+		if cycle <= 0 {
+			continue
+		}
+		// 混装弹仓按弹种用途分别累计整仓伤害，避免把反潜弹或反舰弹的平均伤害算到对空轴上。
+		antiShipDamage, antiAirDamage := 0.0, 0.0
 		if len(missile.Loadout) > 0 {
-			totalDamage, cells := 0.0, 0
 			for _, ammo := range missile.Loadout {
-				totalDamage += float64(ammo.Count) * expectedDamage(ammo.BulletName, bullets)
-				cells += ammo.Count
+				damage := float64(ammo.Count) * expectedDamage(ammo.BulletName, bullets)
+				if ammo.AntiShip {
+					antiShipDamage += damage
+				}
+				if ammo.AntiAircraft {
+					antiAirDamage += damage
+				}
 			}
-			if cells <= 0 {
-				continue
+		} else {
+			damage := float64(cells) * expectedDamage(missile.BulletName, bullets)
+			if missile.AntiShip {
+				antiShipDamage = damage
 			}
-			damage = totalDamage / float64(cells)
+			if missile.AntiAircraft {
+				antiAirDamage = damage
+			}
 		}
-		dps := damage / missile.ReloadTime
-		// 混装弹仓按弹种分别取射程计效能，避免反舰弹的远射程放大防空评分。
-		if missile.AntiShip {
-			effectiveness := weaponEffectiveness(
-				0.55, 0, missile.MaxAntiShipRange(), missile.LeftFiringArc, missile.RightFiringArc, false,
-			)
-			acc.addAntiShip(missile.Name, dps*effectiveness, damage*effectiveness)
-		}
-		if missile.AntiAircraft {
-			// 制导导弹不靠弹幕覆盖，命中率按制导成功率估；一发起效，故命中率高于高炮。
+		// 对空导弹不靠弹幕覆盖，命中率按制导成功率估；一发起效，故命中率高于高炮。
+		if missile.AntiAircraft && antiAirDamage > 0 {
 			effectiveness := weaponEffectiveness(
 				0.65, 0, missile.MaxAntiAircraftRange(), missile.LeftFiringArc, missile.RightFiringArc, true,
 			)
-			acc.addAntiAir(missile.Name, dps*effectiveness, damage*effectiveness)
+			acc.addAntiAir(
+				missile.Name, antiAirDamage/cycle*effectiveness, antiAirDamage*effectiveness,
+			)
+		}
+		if missile.AntiShip && antiShipDamage > 0 {
+			effectiveness := weaponEffectiveness(
+				0.55, 0, missile.MaxAntiShipRange(), missile.LeftFiringArc, missile.RightFiringArc, false,
+			)
+			acc.addAntiShip(
+				missile.Name, antiShipDamage/cycle*effectiveness, antiShipDamage*effectiveness,
+			)
 		}
 		acc.maxProjectionRange = max(acc.maxProjectionRange, missile.Range)
 	}

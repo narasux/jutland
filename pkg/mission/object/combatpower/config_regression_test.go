@@ -122,6 +122,43 @@ func gunBulletDiameter(gunName string) int {
 	return bullet.Diameter
 }
 
+// TestModernChineseMainGunOutranksCIWS 验证现代中国驱护舰主炮的对舰贡献高于同舰全部机炮合计。
+// 场景：逐条读取南昌、昆明、兰州、广州、漯河、湘潭、黄山 CombatPower.Details.AntiShipContributions。
+// 预期：每艘舰的主炮名贡献都大于该舰口径 ≤45mm 机炮的贡献合计；失败说明主炮又被近防炮合计压过。
+// 覆盖：按 GunMap 的弹丸口径分类汇总贡献，比较主炮合计与机炮合计，约束 7 艘现代中国驱护舰。
+func TestModernChineseMainGunOutranksCIWS(t *testing.T) {
+	for _, name := range []string{
+		"nanchang", "kunming", "lanzhou", "guangzhou", "luohe", "xiangtan", "huangshan",
+	} {
+		ship := objUnit.ShipMap[name]
+		if ship == nil {
+			t.Fatalf("ship %q not found", name)
+		}
+		if len(ship.Weapon.MainGuns) == 0 {
+			t.Fatalf("ship %q has no main guns", name)
+		}
+		contributions := ship.CombatPower.Details.AntiShipContributions
+		byName := map[string]float64{}
+		autocannon := 0.0
+		for _, contribution := range contributions {
+			byName[contribution.Name] += contribution.Value
+			if isAutocannon(contribution.Name) {
+				autocannon += contribution.Value
+			}
+		}
+		mainGun := 0.0
+		for _, gun := range ship.Weapon.MainGuns {
+			mainGun += byName[gun.Name]
+		}
+		if mainGun <= autocannon {
+			t.Fatalf(
+				"ship %s main-gun anti-ship contribution %.1f must exceed CIWS total %.1f",
+				name, mainGun, autocannon,
+			)
+		}
+	}
+}
+
 // TestRamDoesNotEnterCombatPower 验证显式撞击与推导撞击都不会进入对舰/对空/爆发战力或贡献明细。
 // 场景：ships.json5 中 yamato 已显式配置 ram（Derived=false）；再复制一份 yamato，
 // 分别替换成 DefaultRamProfile 推导值（Derived=true）和零 ram，其余配置完全相同。

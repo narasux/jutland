@@ -52,6 +52,65 @@ func TestExpectedDamageAndWeaponCycles(t *testing.T) {
 	}
 }
 
+// TestMissileSalvoDPSUsesFullMagazineAndAmmoRoles 验证导弹战力按整仓齐射周期及弹种用途计算。
+// 场景：单型发射架装 24 发、40s 重装填、0.5s 弹间隔；混装发射架装 2 发防空弹与 1 发射程更远的反舰弹，1s 弹间隔、3s 重装填。
+// 预期：对空 DPS 用 24×单发伤害/(40+23×0.5) 而不是单发伤害/40；混装时防空与反舰伤害只计入各自轴，不再把两种弹的平均伤害互通。
+// 覆盖：构造单型和混装两种 MissileLauncher 调 CalculateShip，断言 Details.AntiAirDPS、AntiShipDPS、BurstDamage 与整仓周期公式在 1e-9 内一致。
+func TestMissileSalvoDPSUsesFullMagazineAndAmmoRoles(t *testing.T) {
+	bullets := map[string]*objBullet.Bullet{
+		"aa": {Name: "aa", Damage: 100},
+		"as": {Name: "as", Damage: 1000},
+	}
+	left := objUnit.FiringArc{Start: 180, End: 360}
+	right := objUnit.FiringArc{Start: 0, End: 180}
+	aaLauncher := &objUnit.MissileLauncher{
+		Name: "AA", BulletName: "aa", BulletCount: 24,
+		ShotInterval: 0.5, ReloadTime: 40, Range: 10,
+		AntiAircraft: true, LeftFiringArc: left, RightFiringArc: right,
+	}
+	aaShip := &objUnit.BattleShip{
+		TotalHP: 1000,
+		Weapon:  objUnit.ShipWeapon{Missiles: []*objUnit.MissileLauncher{aaLauncher}},
+	}
+	aaPower := CalculateShip(aaShip, nil, bullets)
+	aaEffectiveness := weaponEffectiveness(0.65, 0, 10, left, right, true)
+	aaCycle := 40 + 23*0.5
+	if got, want := aaPower.Details.AntiAirDPS, 24*100.0/aaCycle*aaEffectiveness; math.Abs(got-want) > 1e-9 {
+		t.Fatalf("single-type missile anti-air DPS = %v, want %v", got, want)
+	}
+	if got, want := aaPower.Details.BurstDamage, 24*100.0*aaEffectiveness; math.Abs(got-want) > 1e-9 {
+		t.Fatalf("single-type missile burst = %v, want %v", got, want)
+	}
+
+	mixedLauncher := &objUnit.MissileLauncher{
+		Name: "MIX", ShotInterval: 1, ReloadTime: 3, Range: 30,
+		AntiShip: true, AntiAircraft: true, LeftFiringArc: left, RightFiringArc: right,
+		Loadout: []objUnit.MissileAmmo{
+			{BulletName: "aa", Count: 2, Range: 10, AntiAircraft: true},
+			{BulletName: "as", Count: 1, Range: 30, AntiShip: true},
+		},
+	}
+	mixedShip := &objUnit.BattleShip{
+		TotalHP: 1000,
+		Weapon:  objUnit.ShipWeapon{Missiles: []*objUnit.MissileLauncher{mixedLauncher}},
+	}
+	mixedPower := CalculateShip(mixedShip, nil, bullets)
+	mixedCycle := 3.0 + 2*1.0
+	wantAir := 2 * 100.0 / mixedCycle * aaEffectiveness
+	asEffectiveness := weaponEffectiveness(0.55, 0, 30, left, right, false)
+	wantShip := 1000.0 / mixedCycle * asEffectiveness
+	if math.Abs(mixedPower.Details.AntiAirDPS-wantAir) > 1e-9 {
+		t.Fatalf("mixed missile anti-air DPS = %v, want %v", mixedPower.Details.AntiAirDPS, wantAir)
+	}
+	if math.Abs(mixedPower.Details.AntiShipDPS-wantShip) > 1e-9 {
+		t.Fatalf("mixed missile anti-ship DPS = %v, want %v", mixedPower.Details.AntiShipDPS, wantShip)
+	}
+	wantBurst := math.Max(2*100.0*aaEffectiveness, 1000.0*asEffectiveness)
+	if math.Abs(mixedPower.Details.BurstDamage-wantBurst) > 1e-9 {
+		t.Fatalf("mixed missile burst = %v, want %v", mixedPower.Details.BurstDamage, wantBurst)
+	}
+}
+
 // TestFiringArcCoverageMergesIntervals 验证左右射界按角度并集计算，重叠区不重复计数。
 // 场景：表驱动三组：180-360 与 0-180 首尾相接；100-300 与 0-200 半重叠；360-360 与 0-0 为空。
 // 预期：覆盖率分别为 1、300/360、0；失败意味着重叠角被重复累计或空射界产生非零。
