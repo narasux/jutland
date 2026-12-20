@@ -1491,6 +1491,20 @@
     ],
   },
   {
+    name: "CN/MSL/2017/HQ-16B",
+    displayName: "HQ-16B",
+    type: "兵器",
+    armaments: [],
+    description: "HQ-16B は HQ-16 を改良した中距離艦対空ミサイル。射程は約70kmで、弾頭威力は基本型より約10%高い。054A型フリゲート湘潭に搭載される。",
+    author: "",
+    links: [
+      {
+        name: "ウィキペディア - HQ-16",
+        url: "https://en.wikipedia.org/wiki/HQ-16",
+      },
+    ],
+  },
+  {
     name: "CN/MSL/2025/HHQ-9C",
     displayName: "HQ-9C",
     type: "兵器",
@@ -5483,37 +5497,80 @@
     ],
   },
   {
-    name: "chaozhou",
-    displayName: "潮州",
+    name: "luohe",
+    displayName: "漯河",
     type: "フリゲート",
     armaments: [
       {
         label: "主砲",
-        value: "1x1 76mm H/PJ-26",
+        value: "100mm H/PJ-87",
       },
       {
-        label: "対空砲",
-        value: "2x1 30mm H/PJ-17",
+        label: "近接防御火器",
+        value: "H/PJ-11 (1130)",
       },
       {
-        label: "対空ミサイル",
-        value: "1x8 HQ-10",
+        label: "VLS",
+        value: "H/AKJ-16 32セル（HQ-16×28 / CY-8×4）",
       },
       {
-        label: "対艦ミサイル",
-        value: "2x2 YJ-83",
+        label: "艦対艦ミサイル",
+        value: "2x4 YJ-83",
+      },
+      {
+        label: "近接防空ミサイル",
+        value: "1x24 HQ-10",
       },
       {
         label: "魚雷",
-        value: "2x3 324mm Yu-7",
+        value: "2x3 324mm 魚-7",
       },
     ],
-    description: "潮州（595）は 2014 年 11 月に南海艦隊へ就役した 056 型軽フリゲート。ステルス性の高い船体に 76mm 主砲、30mm 遠隔機関砲、対艦ミサイル、近距離艦対空ミサイルを搭載し、近海哨戒や漁業保護、対水上戦に従事する。",
+    description: "漯河（545番艦）は054B型ミサイルフリゲートの一番艦で、2025年1月に北海艦隊へ就役した。054A型より拡大された船体に、回転式両面AESAレーダーと新型ディーゼル機関、ステルス船体を採用し、艦隊の対潜戦と領域防空を担う。",
     author: "Gemini",
-        links: [
+    links: [
       {
-        name: "ウィキペディア - 056型コルベット",
-        url: "https://ja.wikipedia.org/wiki/056%E5%9E%8B%E3%82%B3%E3%83%AB%E3%83%99%E3%83%83%E3%83%88",
+        name: "ウィキペディア — Type 054B frigate",
+        url: "https://en.wikipedia.org/wiki/Type%20054B%20frigate",
+      },
+    ],
+  },
+  {
+    name: "xiangtan",
+    displayName: "湘潭",
+    type: "フリゲート",
+    armaments: [
+      {
+        label: "主砲",
+        value: "76mm H/PJ-26",
+      },
+      {
+        label: "近接防御火器",
+        value: "2x1 H/PJ-11 (1130)",
+      },
+      {
+        label: "VLS",
+        value: "H/AKJ-16 32セル（HQ-16B×28 / CY-8×4）",
+      },
+      {
+        label: "艦対艦ミサイル",
+        value: "2x4 YJ-83",
+      },
+      {
+        label: "魚雷",
+        value: "2x3 324mm 魚-7",
+      },
+      {
+        label: "対潜ロケット爆雷",
+        value: "2x6 240mm 87式",
+      },
+    ],
+    description: "湘潭（531番艦）は054A型ミサイルフリゲートの22番艦。黄埔造船所で建造され、2015年3月に進水、2016年2月に東海艦隊へ就役した。後期建造艦で、11管近接防御火器を搭載し、艦隊の対潜戦と中距離防空を担う。",
+    author: "Gemini",
+    links: [
+      {
+        name: "ウィキペディア — 江凱型フリゲート",
+        url: "https://ja.wikipedia.org/wiki/%E6%B1%9F%E5%87%B1%E5%9E%8B%E3%83%95%E3%83%AA%E3%82%B2%E3%83%BC%E3%83%88",
       },
     ],
   },
@@ -5556,6 +5613,42 @@
       },
     ],
   },
+  {
+    name: "chaozhou",
+    displayName: "潮州",
+    type: "フリゲート",
+    armaments: [
+      {
+        label: "主砲",
+        value: "1x1 76mm H/PJ-26",
+      },
+      {
+        label: "対空砲",
+        value: "2x1 30mm H/PJ-17",
+      },
+      {
+        label: "対空ミサイル",
+        value: "1x8 HQ-10",
+      },
+      {
+        label: "対艦ミサイル",
+        value: "2x2 YJ-83",
+      },
+      {
+        label: "魚雷",
+        value: "2x3 324mm Yu-7",
+      },
+    ],
+    description: "潮州（595）は 2014 年 11 月に南海艦隊へ就役した 056 型軽フリゲート。ステルス性の高い船体に 76mm 主砲、30mm 遠隔機関砲、対艦ミサイル、近距離艦対空ミサイルを搭載し、近海哨戒や漁業保護、対水上戦に従事する。",
+    author: "Gemini",
+        links: [
+      {
+        name: "ウィキペディア - 056型コルベット",
+        url: "https://ja.wikipedia.org/wiki/056%E5%9E%8B%E3%82%B3%E3%83%AB%E3%83%99%E3%83%83%E3%83%88",
+      },
+    ],
+  },
+
   {
     name: "nanchang",
     displayName: "南昌",
@@ -17341,6 +17434,20 @@
       {
         name: "ウィキペディア — 寧海 (巡洋艦)",
         url: "https://ja.wikipedia.org/wiki/%E5%AF%A7%E6%B5%B7_(%E5%B7%A1%E6%B4%8B%E8%89%A6)",
+      },
+    ],
+  },
+  {
+    name: "CN/100/55/1/PJ87",
+    displayName: "H/PJ-87 100mm 単装艦砲",
+    type: "兵器",
+    armaments: [],
+    description: "中国海軍の H/PJ-87 単装 100mm 艦砲。ステルス砲塔を備え、052B 型・052C 型・054B 型などに搭載される。",
+    author: "",
+    links: [
+      {
+        name: "ウィキペディア — H/PJ-87 100 mm naval gun",
+        url: "https://en.wikipedia.org/wiki/H%2FPJ-87%20100%20mm%20naval%20gun",
       },
     ],
   },

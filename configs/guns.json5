@@ -93,6 +93,19 @@
     antiShip: true,
     antiAircraft: true
   },
+  // 中国海军 H/PJ-87 型单管 100mm 舰炮（052B / 052C / 054B 主炮）
+  {
+    name: "CN/100/55/1/PJ87",
+    bulletName: "CN/GB/100/2005",
+    bulletCount: 1,
+    reloadTime: 1,
+    range: 22,
+    bulletSpread: 45,
+    bulletSpeed: 900,
+    fundsCost: 4,
+    antiShip: true,
+    antiAircraft: true
+  },
   // 中国海军 79A 式双管 100mm 自动炮
   {
     name: "CN/100/56/2/Type79A",

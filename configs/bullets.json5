@@ -34,6 +34,14 @@
     damage: 55,
     criticalRate: 0.001
   },
+  // 中国海军 H/PJ-87 型 100mm 舰炮弹（052B / 052C / 054B 主炮；约 25kg 杀爆弹）
+  {
+    name: "CN/GB/100/2005",
+    type: "shell",
+    diameter: 100,
+    damage: 60,
+    criticalRate: 0.001
+  },
   // 中国海军 H/PJ-26 型 76mm 舰炮弹
   {
     name: "CN/GB/76/2010",
@@ -208,8 +216,8 @@
     // 加速到巡航速度时抛离助推段。
     sections: [0.799, 0.201]
   },
-  // 中国海军 海红旗-16 中程舰空导弹（054A 型 32 单元垂直发射装置）
-  // 垂直热发射后转弯追踪目标；射程 50 km。
+  // 中国海军 海红旗-16 中程舰空导弹（054A 型 32 单元垂直发射装置；施基利国产改进型）
+  // 垂直热发射后转弯追踪目标；射程 50 km，战斗部伤害略高于 9M317 施基利（140）。
   {
     name: "CN/MSL/2008/HQ-16",
     type: "missile",
@@ -224,6 +232,19 @@
     // 中程舰空导弹，转弯能力较强
     guidance: { mode: "pursuit", turnRate: 300 },
     // 冷/热发射后约 0.3 秒推到巡航速度
+    launchSpeedRatio: 0.50,
+    accelerationTime: 0.30
+  },
+  // 中国海军 海红旗-16B 改进型中程舰空导弹（054A 型湘潭舰；射程约 70 km，战斗部比基本型提高 10%）
+  {
+    name: "CN/MSL/2017/HQ-16B",
+    type: "missile",
+    damage: 160,
+    criticalRate: 0,
+    antiAirHitChance: 0.78,
+    proximityRadius: 0.45,
+    blastRadius: 0.55,
+    guidance: { mode: "pursuit", turnRate: 300 },
     launchSpeedRatio: 0.50,
     accelerationTime: 0.30
   },

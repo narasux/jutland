@@ -1491,6 +1491,20 @@
     ],
   },
   {
+    name: "CN/MSL/2017/HQ-16B",
+    displayName: "HQ-16B",
+    type: "Weapon",
+    armaments: [],
+    description: "The HQ-16B is an improved medium-range naval surface-to-air missile derived from the HQ-16. It has a range of about 70 km and a warhead about 10% more powerful than the baseline round, and arms the Type 054A frigate Xiangtan.",
+    author: "",
+    links: [
+      {
+        name: "Wikipedia - HQ-16",
+        url: "https://en.wikipedia.org/wiki/HQ-16",
+      },
+    ],
+  },
+  {
     name: "CN/MSL/2025/HHQ-9C",
     displayName: "HQ-9C",
     type: "Weapon",
@@ -5483,37 +5497,80 @@
     ],
   },
   {
-    name: "chaozhou",
-    displayName: "Chaozhou",
+    name: "luohe",
+    displayName: "Luohe",
     type: "Frigate",
     armaments: [
       {
         label: "Main Battery",
-        value: "1x1 76mm H/PJ-26",
+        value: "100mm H/PJ-87",
       },
       {
-        label: "Anti-aircraft Guns",
-        value: "2x1 30mm H/PJ-17",
+        label: "Close-In Weapon System",
+        value: "H/PJ-11 (1130)",
       },
       {
-        label: "Anti-air Missiles",
-        value: "1x8 HQ-10",
+        label: "VLS",
+        value: "H/AKJ-16 32-cell (HHQ-16 x28 / CY-8 x4)",
       },
       {
-        label: "Anti-ship Missiles",
-        value: "2x2 YJ-83",
+        label: "Anti-Ship Missiles",
+        value: "2x4 YJ-83",
+      },
+      {
+        label: "Short-Range SAM",
+        value: "1x24 HHQ-10",
       },
       {
         label: "Torpedoes",
         value: "2x3 324mm Yu-7",
       },
     ],
-    description: "CNS Chaozhou (595) is a Type 056 light frigate commissioned into the South Sea Fleet in November 2014. The class uses a stealthy hull and carries a 76 mm main gun, 30 mm remote mounts, anti-ship missiles, and a short-range surface-to-air missile system for offshore patrol, fishery protection, and surface warfare.",
+    description: "Luohe (pennant 545) is the lead ship of the Type 054B guided-missile frigate class and joined the North Sea Fleet in January 2025. The class has a larger hull than the Type 054A, a rotating dual-face AESA radar, new diesel engines and a stealthier hull, with a focus on fleet anti-submarine and area air-defence missions.",
     author: "Gemini",
-        links: [
+    links: [
       {
-        name: "Wikipedia - Type 056 corvette",
-        url: "https://en.wikipedia.org/wiki/Type_056_corvette",
+        name: "Wikipedia - Type 054B frigate",
+        url: "https://en.wikipedia.org/wiki/Type%20054B%20frigate",
+      },
+    ],
+  },
+  {
+    name: "xiangtan",
+    displayName: "Xiangtan",
+    type: "Frigate",
+    armaments: [
+      {
+        label: "Main Battery",
+        value: "76mm H/PJ-26",
+      },
+      {
+        label: "Close-In Weapon System",
+        value: "2x1 H/PJ-11 (1130)",
+      },
+      {
+        label: "VLS",
+        value: "H/AKJ-16 32-cell (HHQ-16B x28 / CY-8 x4)",
+      },
+      {
+        label: "Anti-Ship Missiles",
+        value: "2x4 YJ-83",
+      },
+      {
+        label: "Torpedoes",
+        value: "2x3 324mm Yu-7",
+      },
+      {
+        label: "Anti-submarine Rocket Depth Charges",
+        value: "2x6 240mm Type 87",
+      },
+    ],
+    description: "Xiangtan (pennant 531) is the 22nd Type 054A guided-missile frigate. Built by the Huangpu Shipyard, she was launched in March 2015 and commissioned into the East Sea Fleet in February 2016. This late-batch ship carries an upgraded 11-barrel close-in weapon system and is tasked with fleet anti-submarine and medium-range air-defence missions.",
+    author: "Gemini",
+    links: [
+      {
+        name: "Wikipedia - Chinese frigate Xiangtan",
+        url: "https://en.wikipedia.org/wiki/Chinese%20frigate%20Xiangtan",
       },
     ],
   },
@@ -5556,6 +5613,42 @@
       },
     ],
   },
+  {
+    name: "chaozhou",
+    displayName: "Chaozhou",
+    type: "Frigate",
+    armaments: [
+      {
+        label: "Main Battery",
+        value: "1x1 76mm H/PJ-26",
+      },
+      {
+        label: "Anti-aircraft Guns",
+        value: "2x1 30mm H/PJ-17",
+      },
+      {
+        label: "Anti-air Missiles",
+        value: "1x8 HQ-10",
+      },
+      {
+        label: "Anti-ship Missiles",
+        value: "2x2 YJ-83",
+      },
+      {
+        label: "Torpedoes",
+        value: "2x3 324mm Yu-7",
+      },
+    ],
+    description: "CNS Chaozhou (595) is a Type 056 light frigate commissioned into the South Sea Fleet in November 2014. The class uses a stealthy hull and carries a 76 mm main gun, 30 mm remote mounts, anti-ship missiles, and a short-range surface-to-air missile system for offshore patrol, fishery protection, and surface warfare.",
+    author: "Gemini",
+        links: [
+      {
+        name: "Wikipedia - Type 056 corvette",
+        url: "https://en.wikipedia.org/wiki/Type_056_corvette",
+      },
+    ],
+  },
+
   {
     name: "nanchang",
     displayName: "Nanchang",
@@ -17341,6 +17434,20 @@
       {
         name: "Wikipedia — Ioshima-class cruiser",
         url: "https://en.wikipedia.org/wiki/Ioshima-class_cruiser",
+      },
+    ],
+  },
+  {
+    name: "CN/100/55/1/PJ87",
+    displayName: "H/PJ-87 100mm Naval Gun",
+    type: "Weapon",
+    armaments: [],
+    description: "Chinese Navy H/PJ-87 single 100 mm naval gun, fitted with a stealthy turret and used on the Type 052B, Type 052C and Type 054B ships.",
+    author: "",
+    links: [
+      {
+        name: "Wikipedia - H/PJ-87 100 mm naval gun",
+        url: "https://en.wikipedia.org/wiki/H%2FPJ-87%20100%20mm%20naval%20gun",
       },
     ],
   },

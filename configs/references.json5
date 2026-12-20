@@ -7327,37 +7327,80 @@
     ],
   },
   {
-    name: "chaozhou",
-    displayName: "潮州",
+    name: "luohe",
+    displayName: "漯河",
     type: "护卫舰",
     armaments: [
       {
         label: "主炮",
-        value: "1x1 76mm H/PJ-26",
+        value: "100mm H/PJ-87",
       },
       {
-        label: "防空炮",
-        value: "2x1 30mm H/PJ-17",
+        label: "近防炮",
+        value: "H/PJ-11（1130）",
       },
       {
-        label: "防空导弹",
-        value: "1x8 海红旗-10",
+        label: "垂发",
+        value: "H/AKJ-16 32单元（海红旗-16×28 / 长缨-8×4）",
       },
       {
         label: "反舰导弹",
-        value: "2x2 鹰击-83",
+        value: "2x4 鹰击-83",
+      },
+      {
+        label: "近程防空导弹",
+        value: "1x24 海红旗-10",
       },
       {
         label: "鱼雷",
         value: "2x3 324mm 鱼-7",
       },
     ],
-    description: "潮州舰（舷号 595）是 056 型轻护卫舰，2014 年 11 月入列南海舰队。该型采用隐身舰体，装备 76 毫米主炮、30 毫米遥控炮、反舰导弹与近程舰空导弹，主要担负近海巡逻、护渔护航与对海作战任务。",
+    description: "漯河舰（舷号 545）是 054B 型导弹护卫舰首舰，2025 年 1 月入列北海舰队。该型在 054A 基础上放大舰体，换装双面旋转有源相控阵雷达与新型柴油机，采用隐身化舰体设计，主要担负编队反潜和区域防空任务。",
     author: "Gemini",
-        links: [
+    links: [
       {
-        name: "维基百科 - 056型护卫舰",
-        url: "https://zh.wikipedia.org/wiki/056%E5%9E%8B%E6%8A%A4%E5%8D%AB%E8%88%B0",
+        name: "维基百科 - 054B型导弹护卫舰",
+        url: "https://zh.wikipedia.org/wiki/054B%E5%9E%8B%E5%AF%BC%E5%BC%B9%E6%8A%A4%E5%8D%AB%E8%88%B0",
+      },
+    ],
+  },
+  {
+    name: "xiangtan",
+    displayName: "湘潭",
+    type: "护卫舰",
+    armaments: [
+      {
+        label: "主炮",
+        value: "76mm H/PJ-26",
+      },
+      {
+        label: "近防炮",
+        value: "2x1 H/PJ-11（1130）",
+      },
+      {
+        label: "垂发",
+        value: "H/AKJ-16 32单元（海红旗-16B×28 / 长缨-8×4）",
+      },
+      {
+        label: "反舰导弹",
+        value: "2x4 鹰击-83",
+      },
+      {
+        label: "鱼雷",
+        value: "2x3 324mm 鱼-7",
+      },
+      {
+        label: "反潜火箭深弹",
+        value: "2x6 240mm 87式",
+      },
+    ],
+    description: "湘潭舰（舷号 531）是 054A 型导弹护卫舰的第 22 艘，由黄埔造船厂建造，2015 年 3 月下水，2016 年 2 月入列东海舰队。该舰属于换装 11 管近防炮的后期批次，主要担负编队反潜和中程防空任务。",
+    author: "Gemini",
+    links: [
+      {
+        name: "维基百科 - 湘潭号导弹护卫舰",
+        url: "https://zh.wikipedia.org/wiki/%E6%B9%98%E6%BD%AD%E5%8F%B7%E5%AF%BC%E5%BC%B9%E6%8A%A4%E5%8D%AB%E8%88%B0",
       },
     ],
   },
@@ -7400,6 +7443,42 @@
       },
     ],
   },
+  {
+    name: "chaozhou",
+    displayName: "潮州",
+    type: "护卫舰",
+    armaments: [
+      {
+        label: "主炮",
+        value: "1x1 76mm H/PJ-26",
+      },
+      {
+        label: "防空炮",
+        value: "2x1 30mm H/PJ-17",
+      },
+      {
+        label: "防空导弹",
+        value: "1x8 海红旗-10",
+      },
+      {
+        label: "反舰导弹",
+        value: "2x2 鹰击-83",
+      },
+      {
+        label: "鱼雷",
+        value: "2x3 324mm 鱼-7",
+      },
+    ],
+    description: "潮州舰（舷号 595）是 056 型轻护卫舰，2014 年 11 月入列南海舰队。该型采用隐身舰体，装备 76 毫米主炮、30 毫米遥控炮、反舰导弹与近程舰空导弹，主要担负近海巡逻、护渔护航与对海作战任务。",
+    author: "Gemini",
+        links: [
+      {
+        name: "维基百科 - 056型护卫舰",
+        url: "https://zh.wikipedia.org/wiki/056%E5%9E%8B%E6%8A%A4%E5%8D%AB%E8%88%B0",
+      },
+    ],
+  },
+
   {
     name: "nanchang",
     displayName: "南昌",
@@ -9545,6 +9624,20 @@
     type: "武器",
     armaments: [],
     description: "海红旗-16（HQ-16）是中国研制的中程舰空导弹，采用垂直发射，射程约 50 千米，装备 054A 型护卫舰等舰艇，用于舰队区域防空。",
+    author: "",
+    links: [
+      {
+        name: "维基百科 - 海红旗-16",
+        url: "https://en.wikipedia.org/wiki/HQ-16",
+      },
+    ],
+  },
+  {
+    name: "CN/MSL/2017/HQ-16B",
+    displayName: "海红旗-16B",
+    type: "武器",
+    armaments: [],
+    description: "海红旗-16B 是海红旗-16 的改进型中程舰空导弹，射程约 70 公里，战斗部伤害比基本型提高约 10%，装备 054A 型湘潭舰。",
     author: "",
     links: [
       {
@@ -17319,6 +17412,20 @@
       {
         name: "维基百科 - 宁海号巡洋舰",
         url: "https://zh.wikipedia.org/wiki/%E7%94%AF%E6%B5%B7%E8%99%9F%E8%BC%95%E5%B7%A1%E6%B4%8B%E8%89%A6",
+      },
+    ],
+  },
+  {
+    name: "CN/100/55/1/PJ87",
+    displayName: "中国海军 H/PJ-87 型单管 100mm 舰炮",
+    type: "武器",
+    armaments: [],
+    description: "中国海军 H/PJ-87 型单管 100 毫米舰炮，采用隐身炮塔，装备 052B 型、052C 型和 054B 型等舰艇。",
+    author: "",
+    links: [
+      {
+        name: "维基百科 - H/PJ-87型单管100毫米舰炮",
+        url: "https://zh.wikipedia.org/wiki/H%2FPJ-87%E5%9E%8B%E5%8D%95%E7%AE%A1100%E6%AF%AB%E7%B1%B3%E8%88%B0%E7%82%AE",
       },
     ],
   },

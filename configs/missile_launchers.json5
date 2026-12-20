@@ -28,6 +28,31 @@
     launchRangeRatio: 0.9,
     fundsCost: 20
   },
+  // 中国海军 H/AKJ-16 型 32 单元垂直发射系统 · 054A+（湘潭舰）
+  // 混装：4 格长缨-8 + 28 格海红旗-16B（改进型，射程 70 km）。
+  {
+    name: "CN/AJK-16/32/054A+",
+    loadout: [
+      {
+        bulletName: "CN/MSL/2006/CY-8",
+        count: 4,
+        range: 50,
+        bulletSpeed: 275,
+        antiSubmarine: true
+      },
+      {
+        bulletName: "CN/MSL/2017/HQ-16B",
+        count: 28,
+        range: 70,
+        bulletSpeed: 1372,
+        antiAircraft: true
+      }
+    ],
+    shotInterval: 1,
+    reloadTime: 7.5,
+    launchRangeRatio: 0.9,
+    fundsCost: 25
+  },
   // 中国海军 海通-1（HT-1）型舰载通用垂直发射系统 · 055 驱逐舰前部
   // 64 个 850mm 单元装海红旗-9C，一坑两弹共 128 发（8 个 8 联装模块）。
   {
