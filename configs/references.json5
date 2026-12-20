@@ -6,7 +6,7 @@
     armaments: [
       {
         label: "超电磁炮",
-        value: "1x1 1024mm",
+        value: "1024mm",
       },
       {
         label: "八管主炮",
@@ -22,7 +22,7 @@
       },
       {
         label: "镭射",
-        value: "1x1 50mm",
+        value: "50mm",
       },
       {
         label: "鱼雷",
@@ -118,11 +118,11 @@
     armaments: [
       {
         label: "主炮",
-        value: "1x1 127mm/25 Mk10",
+        value: "127mm/25 Mk10",
       },
       {
         label: "高平炮",
-        value: "1x1 76mm/50 Mk10",
+        value: "76mm/50 Mk10",
       },
       {
         label: "高炮",
@@ -1745,7 +1745,7 @@
     armaments: [
       {
         label: "舰炮",
-        value: "1x1 102mm/40 QF Mk IV",
+        value: "102mm/40 QF Mk IV",
       },
       {
         label: "高炮",
@@ -1780,7 +1780,7 @@
     armaments: [
       {
         label: "舰炮",
-        value: "1x1 102mm/40 QF Mk IV",
+        value: "102mm/40 QF Mk IV",
       },
       {
         label: "高炮",
@@ -5701,7 +5701,7 @@
       },
       {
         label: "高平炮",
-        value: "1x1 76mm/40 三年式",
+        value: "76mm/40 三年式",
       },
       {
         label: "高炮",
@@ -5918,7 +5918,7 @@
     armaments: [
       {
         label: "主炮",
-        value: "1x1 140mm/50 三年式",
+        value: "140mm/50 三年式",
       },
       {
         label: "主炮",
@@ -7058,7 +7058,7 @@
       },
       {
         label: "高炮",
-        value: "1x1 40mm/39 Mk VIII",
+        value: "40mm/39 Mk VIII",
       },
       {
         label: "鱼雷",
@@ -7310,7 +7310,7 @@
     armaments: [
       {
         label: "近防炮",
-        value: "2x11 30mm H/PJ-11",
+        value: "2x1 H/PJ-11（1130）",
       },
       {
         label: "防空导弹",
@@ -7411,11 +7411,11 @@
     armaments: [
       {
         label: "主炮",
-        value: "1x1 76mm H/PJ-26",
+        value: "76mm H/PJ-26",
       },
       {
         label: "近防炮",
-        value: "2x1 30mm 730",
+        value: "2x1 H/PJ-12（730）",
       },
       {
         label: "垂发",
@@ -7430,7 +7430,7 @@
         value: "2x3 324mm 鱼-7",
       },
       {
-        label: "反潜",
+        label: "反潜火箭深弹",
         value: "2x6 240mm 87 式",
       },
     ],
@@ -7563,7 +7563,7 @@
     armaments: [
       {
         label: "主炮",
-        value: "1x1 76mm H/PJ-26",
+        value: "76mm H/PJ-26",
       },
       {
         label: "防空炮",
@@ -7599,11 +7599,11 @@
     armaments: [
       {
         label: "主炮",
-        value: "1x1 130mm H/PJ-45",
+        value: "130mm H/PJ-45",
       },
       {
         label: "近防炮",
-        value: "1x11 30mm H/PJ-11",
+        value: "H/PJ-11（1130）",
       },
       {
         label: "防空导弹",
@@ -7649,7 +7649,7 @@
         value: "5x50 火力支援火箭炮",
       },
       {
-        label: "反潜",
+        label: "反潜火箭深弹",
         value: "2x5 250mm 65 式反潜火箭",
       },
     ],
@@ -7664,7 +7664,7 @@
     armaments: [
       {
         label: "主炮",
-        value: "1x1 40mm/60 Bofors",
+        value: "40mm/60 Bofors",
       },
       {
         label: "高炮",
@@ -7695,7 +7695,7 @@
     armaments: [
       {
         label: "主炮",
-        value: "1x1 13mm 九三式",
+        value: "13mm 九三式",
       },
       {
         label: "鱼雷",
@@ -7722,7 +7722,7 @@
     armaments: [
       {
         label: "主炮",
-        value: "1x1 37mm/57 M43",
+        value: "37mm/57 M43",
       },
       {
         label: "高炮",
@@ -7838,7 +7838,7 @@
     armaments: [
       {
         label: "高炮",
-        value: "1x1 45mm/46 21-K",
+        value: "45mm/46 21-K",
       },
       {
         label: "鱼雷",
@@ -7865,11 +7865,11 @@
     armaments: [
       {
         label: "主炮",
-        value: "1x1 100mm/51 B-24",
+        value: "100mm/51 B-24",
       },
       {
         label: "高炮",
-        value: "1x1 45mm/46 21-K",
+        value: "45mm/46 21-K",
       },
       {
         label: "鱼雷",
@@ -14887,7 +14887,7 @@
     armaments: [
       {
         label: "防空炮",
-        value: "1x1 20mm/65 布雷达",
+        value: "20mm/65 布雷达",
       },
       {
         label: "鱼雷",
@@ -16859,11 +16859,11 @@
     armaments: [
       {
         label: "主炮",
-        value: "1x1 140mm/40 十一年式",
+        value: "140mm/40 十一年式",
       },
       {
         label: "高炮",
-        value: "3x3 + 1x1 25mm 九六式",
+        value: "3x3 + 25mm 九六式",
       },
       {
         label: "鱼雷",
@@ -16894,7 +16894,7 @@
     armaments: [
       {
         label: "主炮",
-        value: "1x1 140mm/40 十一年式",
+        value: "140mm/40 十一年式",
       },
       {
         label: "高炮",
@@ -16925,11 +16925,11 @@
     armaments: [
       {
         label: "主炮",
-        value: "1x1 100mm/50 八八式",
+        value: "100mm/50 八八式",
       },
       {
         label: "高炮",
-        value: "1x1 13.2mm 九三式",
+        value: "13.2mm 九三式",
       },
       {
         label: "鱼雷",
@@ -17033,11 +17033,11 @@
     armaments: [
       {
         label: "甲板炮",
-        value: "1x1 105mm SK C/32",
+        value: "105mm SK C/32",
       },
       {
         label: "高炮",
-        value: "1x1 37mm SK C/30、1x1 20mm C/30",
+        value: "37mm SK C/30、20mm C/30",
       },
       {
         label: "鱼雷",
@@ -17060,11 +17060,11 @@
     armaments: [
       {
         label: "甲板炮",
-        value: "1x1 88mm SK C/35",
+        value: "88mm SK C/35",
       },
       {
         label: "高炮",
-        value: "1x1 20mm C/30",
+        value: "20mm C/30",
       },
       {
         label: "鱼雷",
@@ -17091,11 +17091,11 @@
     armaments: [
       {
         label: "甲板炮",
-        value: "1x1 88mm SK C/35",
+        value: "88mm SK C/35",
       },
       {
         label: "高炮",
-        value: "1x1 20mm C/30",
+        value: "20mm C/30",
       },
       {
         label: "鱼雷",
@@ -17118,11 +17118,11 @@
     armaments: [
       {
         label: "主炮",
-        value: "1x1 127mm/25 Mk 10",
+        value: "127mm/25 Mk 10",
       },
       {
         label: "高炮",
-        value: "1x1 40mm/56 博福斯、2x1 20mm/70 厄利孔",
+        value: "40mm/56 博福斯、2x1 20mm/70 厄利孔",
       },
       {
         label: "鱼雷",
@@ -17149,7 +17149,7 @@
     armaments: [
       {
         label: "主炮",
-        value: "1x1 76mm/50 Mk 22",
+        value: "76mm/50 Mk 22",
       },
       {
         label: "高炮",
@@ -17180,7 +17180,7 @@
     armaments: [
       {
         label: "主炮",
-        value: "1x1 102mm/50 Mk 9",
+        value: "102mm/50 Mk 9",
       },
       {
         label: "高炮",
@@ -17394,11 +17394,11 @@
     armaments: [
       {
         label: "主炮",
-        value: "1x1 150mm/50 席德留斯",
+        value: "150mm/50 席德留斯",
       },
       {
         label: "副炮",
-        value: "1x1 140mm/50 三年式",
+        value: "140mm/50 三年式",
       },
       {
         label: "高炮",
