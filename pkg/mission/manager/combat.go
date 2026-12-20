@@ -39,19 +39,6 @@ type missileShipCandidate struct {
 	distance float64
 }
 
-// antiShipMissileTargetCap 同一敌舰同时最多被几发反舰导弹瞄准（含在空导弹）。
-// 反舰导弹单发伤害远高于普通炮弹，没有上限时一艘带 16 发弹的舰会把全部弹药
-// 砸向同一目标，溢出伤害超过目标总血量两倍，后续目标反而无人处理。
-const antiShipMissileTargetCap = 2
-
-// antiShipMissileLastTargetCap 场上只剩一个高血量水面目标时的在飞上限。
-// 两发上限是为了防止多目标时全弹砸一艘；最后清场没有别的目标可分配，
-// 仍卡两发会让高血量目标被少量 LRASM 反复磨很久，所以放宽到四发。
-const antiShipMissileLastTargetCap = 4
-
-// antiShipMissileLastTargetHP 触发“最后高血量目标”放宽的血量阈值。
-const antiShipMissileLastTargetHP = 20000
-
 // antiSubmarineWeaponTargetCap 同一艘潜艇同时最多被几发在飞反潜武器（导弹/鱼雷）盯上。
 // 反潜导弹单发伤害远高于二战潜艇血量，且发射架在命中前会按 shotInterval 继续补射；
 // 不封顶时一艘 055 会在第一发命中前把 4~5 发反潜弹 全部砸向同一艘潜艇。
@@ -217,10 +204,6 @@ func (m *MissionManager) damageGroundPlanesFromShipHit(bt *objBullet.Bullet, shi
 func (m *MissionManager) updateShipWeaponFire() {
 	m.rebuildCombatBuckets()
 	m.rebuildAntiTorpedoCandidates()
-	if m.antiShipMissileReservations == nil {
-		m.antiShipMissileReservations = map[string]int{}
-	}
-	clear(m.antiShipMissileReservations)
 	if m.antiSubmarineWeaponReservations == nil {
 		m.antiSubmarineWeaponReservations = map[string]int{}
 	}
@@ -229,12 +212,6 @@ func (m *MissionManager) updateShipWeaponFire() {
 		// 反潜武器入水后会从导弹转成鱼雷，仍按同一目标占用名额，直到命中或失效。
 		if bt.AntiSubmarine && bt.TargetShipUid != "" {
 			m.antiSubmarineWeaponReservations[bt.TargetShipUid]++
-		}
-		if bt.Type != objBullet.TypeMissile {
-			continue
-		}
-		if bt.TargetShipUid != "" {
-			m.antiShipMissileReservations[bt.TargetShipUid]++
 		}
 	}
 	maxBulletDiameter := 0
@@ -447,13 +424,10 @@ func (m *MissionManager) shipFireTargets(ship *objUnit.BattleShip) objUnit.FireT
 		}
 		targets.MissileTargets = m.missileTargets
 	}
-	// 反舰导弹逐座分配目标：按距离从近到远先保证每艘敌舰一发，还有发射架再补第二发，
-	// 同一敌舰同时最多两发（含在空导弹）。目标占满就跳过，宁可让发射架空等，
-	// 也不把整舰弹药全砸向一艘舰。
+	// 反舰导弹逐座分配目标：按距离从近到远轮转，每座就绪发射架各拿一个目标。
+	// 不为同一目标设置在飞名额：多打出的导弹即使命中已注定被击沉的目标，也只是
+	// 伤害被剩余血量截断后浪费，不会转给别的舰，更不该挡住其他就绪发射架开火。
 	if ready := ship.Weapon.AntiShipMissilesReadyCount(); ready > 0 {
-		if m.antiShipMissileReservations == nil {
-			m.antiShipMissileReservations = map[string]int{}
-		}
 		m.antiShipCandidates = m.antiShipCandidates[:0]
 		m.combatBuckets.eachShip(
 			ship.CurPos.RX, ship.CurPos.RY, ship.Weapon.MaxToShipRange,
@@ -486,20 +460,11 @@ func (m *MissionManager) shipFireTargets(ship *objUnit.BattleShip) objUnit.FireT
 				return m.antiShipCandidates[i].ship.Uid < m.antiShipCandidates[j].ship.Uid
 			})
 			m.antiShipTargets = m.antiShipTargets[:0]
-			targetCap := antiShipMissileTargetCap
-			if len(m.antiShipCandidates) == 1 &&
-				m.antiShipCandidates[0].ship.CurHP > antiShipMissileLastTargetHP {
-				targetCap = antiShipMissileLastTargetCap
-			}
-			for round := 1; round <= targetCap; round++ {
+			for len(m.antiShipTargets) < ready {
 				for _, candidate := range m.antiShipCandidates {
 					if len(m.antiShipTargets) >= ready {
 						break
 					}
-					if m.antiShipMissileReservations[candidate.ship.Uid] >= round {
-						continue
-					}
-					m.antiShipMissileReservations[candidate.ship.Uid]++
 					m.antiShipTargets = append(m.antiShipTargets, candidate.ship)
 				}
 			}
