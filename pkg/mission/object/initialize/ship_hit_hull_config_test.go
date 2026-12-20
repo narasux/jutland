@@ -97,3 +97,44 @@ func TestAmericaHasTrimaranHitHulls(t *testing.T) {
 			ship.HitHullRadius(), singleRadius)
 	}
 }
+
+// TestMolamolaHasTwoRectangleHitHulls 验证翻车鱼由横向胸鳍与纵向身体两块命中矩形组成。
+// 场景：molamola 顶视图 483x373 的整幅单矩形会命中四角空白；现配置为全宽胸鳍带（y≈200–270）
+// 与全高纵身带（宽 230m）的并集，命中框必须与翻车鱼轮廓的十字形一致。
+// 预期：ResolvedHitHulls 恰有 2 块；中心、上下鳍、左右胸鳍点命中，四角与胸鳍外下角不命中；
+// 旧单矩形会命中的左上角空白必须为 false。失败说明分块未生效或像素到地图坐标换算有误。
+// 覆盖：按图片像素换算查询 8 个边界/内部点，并断言矩形数量；验证两块矩形的并集与空隙。
+func TestMolamolaHasTwoRectangleHitHulls(t *testing.T) {
+	ship, ok := objUnit.ShipMap["molamola"]
+	if !ok {
+		t.Fatal("molamola not found in ShipMap")
+	}
+	if got := len(ship.ResolvedHitHulls()); got != 2 {
+		t.Fatalf("molamola hit hulls = %d, want 2", got)
+	}
+	toMap := func(px, py float64) (float64, float64) {
+		return (px - ship.Width/2) / constants.MapBlockSize,
+			(py - ship.Length/2) / constants.MapBlockSize
+	}
+	cases := []struct {
+		name    string
+		px, py  float64
+		wantHit bool
+	}{
+		{"center", 241, 186, true},
+		{"top dorsal fin", 241, 20, true},
+		{"bottom anal fin", 241, 350, true},
+		{"left pectoral fin", 20, 235, true},
+		{"right pectoral fin", 465, 242, true},
+		{"top-left empty corner", 20, 30, false},
+		{"bottom-left empty corner", 20, 345, false},
+		{"pectoral outer corner", 10, 280, false},
+	}
+	for _, tc := range cases {
+		x, y := toMap(tc.px, tc.py)
+		if got := ship.HitHullContainsPoint(x, y); got != tc.wantHit {
+			t.Errorf("%s (%.0f,%.0f): HitHullContainsPoint = %v, want %v",
+				tc.name, tc.px, tc.py, got, tc.wantHit)
+		}
+	}
+}
