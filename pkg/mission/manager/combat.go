@@ -1268,6 +1268,11 @@ func (m *MissionManager) updateShotBullets() {
 			}
 			m.state.Arena.Boosters = append(m.state.Arena.Boosters, booster)
 		}
+		// 发射助推器按时间抛离后才判断末段；进入后抛掉巡航级，主弹体切到终段贴图。
+		bt.UpdateTerminalSprint(objUnit.RandFloat64)
+		if stage := bt.TakeTerminalJettisonedStage(); stage != nil {
+			m.state.Arena.Boosters = append(m.state.Arena.Boosters, stage)
+		}
 		// 三叉戟母弹飞到目标附近后释放 7 枚分弹头；母弹随后退出结算。
 		if warheads := bt.TakeReleasedWarheads(); len(warheads) > 0 {
 			releasedWarheads = append(releasedWarheads, warheads...)
@@ -1720,8 +1725,8 @@ func (m *MissionManager) guideBullet(bt *objBullet.Bullet) {
 		bt.TargetPos = bt.GuidePos
 	}
 	before := bt.Rotation
-	maxTurn := homingTurnPerTick(bt.Guidance.TurnRate)
-	bt.SteerTowards(bt.GuidePos, maxTurn)
+	maxTurn := homingTurnPerTick(bt.TerminalTurnRate())
+	bt.SteerTowardsOffset(bt.GuidePos, maxTurn, bt.TerminalWeaveOffset())
 	if bt.Fuel > 0 {
 		// 直飞消耗 1 拍燃料；转弯按本拍实际转角 / 最大转角额外消耗。
 		// 燃料耗尽后保留惯性飞行，但不再制导，避免无限追机动目标。

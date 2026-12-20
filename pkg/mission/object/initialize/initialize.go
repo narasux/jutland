@@ -110,6 +110,8 @@ func initBulletMap() {
 		validateMissileDeployedSprite(b)
 		validateMissileSections(b)
 		validateMissileAcceleration(b)
+		validateMissileBoosterBurnTime(b)
+		validateMissileTerminalSprint(b)
 		objBullet.Map[b.Name] = &b
 	}
 	// 末端鱼雷 / MIRV 分弹头引用可能指向文件里靠后定义的弹药，全部装入 Map 后再校验。
@@ -262,6 +264,98 @@ func validateMissileAcceleration(b objBullet.Bullet) {
 		log.Fatalf(
 			"bullet %q accelerationTime must be positive, got %v",
 			b.Name, b.AccelerationTime,
+		)
+	}
+}
+
+// validateMissileBoosterBurnTime 校验按时间抛离的尾部助推器。
+// 当前只支持两段弹体，避免多级导弹与按时间抛离混用时出现未定义的级序。
+func validateMissileBoosterBurnTime(b objBullet.Bullet) {
+	if b.Type != objBullet.TypeMissile {
+		if b.BoosterBurnTime != 0 {
+			log.Fatalf("bullet %q has boosterBurnTime but type is %q", b.Name, b.Type)
+		}
+		return
+	}
+	if b.BoosterBurnTime < 0 {
+		log.Fatalf("bullet %q boosterBurnTime must be >= 0, got %v", b.Name, b.BoosterBurnTime)
+	}
+	if b.BoosterBurnTime > 0 && len(b.Sections) != 2 {
+		log.Fatalf(
+			"bullet %q boosterBurnTime requires a two-part missile, got %d sections",
+			b.Name, len(b.Sections),
+		)
+	}
+}
+
+// validateMissileTerminalSprint 校验末段冲刺配置：必须依赖两段弹体和按时间
+// 抛离的发射助推器，数值范围与终段贴图都要在启动阶段检查，避免飞行中才失效。
+func validateMissileTerminalSprint(b objBullet.Bullet) {
+	cfg := b.TerminalSprint
+	if cfg == nil {
+		return
+	}
+	if b.Type != objBullet.TypeMissile {
+		log.Fatalf("bullet %q has terminalSprint but type is %q", b.Name, b.Type)
+	}
+	if b.BoosterBurnTime <= 0 || len(b.Sections) != 2 {
+		log.Fatalf("bullet %q terminalSprint requires a timed two-part booster", b.Name)
+	}
+	if b.Guidance == nil {
+		log.Fatalf("bullet %q terminalSprint requires guidance", b.Name)
+	}
+	if cfg.EntryRangeRatio <= 0 || cfg.EntryRangeRatio >= 1 {
+		log.Fatalf(
+			"bullet %q terminalSprint.entryRangeRatio must be in (0,1), got %v",
+			b.Name, cfg.EntryRangeRatio,
+		)
+	}
+	if cfg.SpeedRatio <= 1 {
+		log.Fatalf("bullet %q terminalSprint.speedRatio must be > 1, got %v", b.Name, cfg.SpeedRatio)
+	}
+	if cfg.AccelerationTime <= 0 {
+		log.Fatalf(
+			"bullet %q terminalSprint.accelerationTime must be positive, got %v",
+			b.Name, cfg.AccelerationTime,
+		)
+	}
+	if cfg.TurnRate <= 0 {
+		log.Fatalf("bullet %q terminalSprint.turnRate must be positive", b.Name)
+	}
+	if cfg.WeaveAngleMin < 0 || cfg.WeaveAngleMax < cfg.WeaveAngleMin || cfg.WeaveAngleMax >= 90 {
+		log.Fatalf(
+			"bullet %q terminalSprint weave angle range must satisfy 0 <= min <= max < 90, got [%v,%v]",
+			b.Name, cfg.WeaveAngleMin, cfg.WeaveAngleMax,
+		)
+	}
+	if cfg.WeaveTurns < 0 {
+		log.Fatalf(
+			"bullet %q terminalSprint.weaveTurns must be >= 0, got %d",
+			b.Name, cfg.WeaveTurns,
+		)
+	}
+	if cfg.WeaveEndRatio <= 0 || cfg.WeaveEndRatio > 1 {
+		log.Fatalf(
+			"bullet %q terminalSprint.weaveEndRatio must be in (0,1], got %v",
+			b.Name, cfg.WeaveEndRatio,
+		)
+	}
+	if cfg.Sprite == "" {
+		log.Fatalf("bullet %q terminalSprint.sprite is required", b.Name)
+	}
+	if bulletImg.GetMissile(cfg.Sprite) == bulletImg.NotFount {
+		log.Fatalf(
+			"bullet %q missing terminal sprite bullets/missiles/%s.png",
+			b.Name, path.Base(cfg.Sprite),
+		)
+	}
+	if cfg.JettisonSprite == "" {
+		log.Fatalf("bullet %q terminalSprint.jettisonSprite is required", b.Name)
+	}
+	if bulletImg.GetMissile(cfg.JettisonSprite) == bulletImg.NotFount {
+		log.Fatalf(
+			"bullet %q missing jettisoned cruise-stage sprite bullets/missiles/%s.png",
+			b.Name, path.Base(cfg.JettisonSprite),
 		)
 	}
 }

@@ -5632,7 +5632,7 @@
       },
       {
         label: "Aft VLS",
-        value: "H/HT-1 32-cell (HHQ-9B x20 / YJ-18 x8 / CY-8 x4)",
+        value: "H/HT-1 32-cell (HHQ-9B x20 / YJ-18A x8 / CY-8 x4)",
       },
       {
         label: "Short-Range SAM",
@@ -17593,11 +17593,11 @@
     ],
   },
   {
-    name: "CN/MSL/2015/YJ-18",
-    displayName: "YJ-18",
+    name: "CN/MSL/2015/YJ-18A",
+    displayName: "YJ-18A",
     type: "Weapon",
     armaments: [],
-    description: "The YJ-18 is a Chinese anti-ship cruise missile that uses subsonic cruising and a supersonic terminal sprint. With a range of about 540 km, it is fired from the universal VLS of the Type 052D destroyers.",
+    description: "The YJ-18A is the surface-ship VLS variant of China's YJ-18 anti-ship cruise missile. Its launch booster is jettisoned after burnout, followed by a Mach 0.8 cruise. In the last fifth of the flight the cruise stage is discarded and a terminal rocket accelerates the attack stage to about Mach 3 for a weaving final run. Range is about 540 km.",
     author: "",
     links: [
       {

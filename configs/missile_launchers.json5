@@ -72,7 +72,7 @@
     fundsCost: 70
   },
   // 中国海军 H/HT-1 型舰载通用垂直发射系统 · 052D 后部 32 单元
-  // 后部混装：海红旗-9B ×20 + 鹰击-18 ×8 + 长缨-8 ×4。
+  // 后部混装：海红旗-9B ×20 + 鹰击-18A ×8 + 长缨-8 ×4。
   {
     name: "CN/HT-1/32/052D/B",
     loadout: [
@@ -84,10 +84,10 @@
         antiAircraft: true
       },
       {
-        bulletName: "CN/MSL/2015/YJ-18",
+        bulletName: "CN/MSL/2015/YJ-18A",
         count: 8,
         range: 540,
-        bulletSpeed: 1020,
+        bulletSpeed: 300,
         antiShip: true
       },
       {
