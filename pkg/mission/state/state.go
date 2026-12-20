@@ -366,6 +366,9 @@ func newMissionState(mission string, missionMD metadata.MissionMetadata, playerS
 			md.Rotation,
 			runtimePlayer,
 		)
+		if missionMD.DisableAllWeapons {
+			ship.DisableWeapon(objUnit.WeaponTypeAll)
+		}
 		ships[ship.Uid] = ship
 	}
 	// 初始化增援点
