@@ -20,6 +20,25 @@
   },
   // 中国
   // --------- 火箭弹 ----------
+  // 中国海军 300mm RBU-1000 六管反潜火箭发射装置（现代级两舷各一座）
+  {
+    name: "CN/300/6/RBU1000",
+    bulletName: "CN/RB/300/1980/RBU1000",
+    rocketCount: 6,
+    groupCount: 1,
+    shotInterval: 0.2,
+    groupInterval: 0,
+    reloadTime: 40,
+    range: 8,
+    bulletSpread: 100,
+    bulletSpeed: 500,
+    proximityRadius: 0.25,
+    blastRadius: 0.5,
+    fundsCost: 20,
+    antiShip: false,
+    antiSubmarine: true,
+    antiAircraft: false
+  },
   // 中国海军 65 式 250mm 五管反潜火箭深弹发射装置（仿苏联 RBU-1200，1965 年定型）
   {
     name: "CN/250/5/Type65",

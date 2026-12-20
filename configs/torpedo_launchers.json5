@@ -23,6 +23,17 @@
   },
   // 中国
   // --------- 鱼雷 ----------
+  // 中国海军 533mm 双联装鱼雷发射管（现代级两舷各一座，发射 TEST-71 反潜鱼雷）
+  {
+    name: "CN/533/2/TEST71",
+    bulletName: "CN/TB/533/1980/TEST71",
+    bulletCount: 2,
+    shotInterval: 1,
+    reloadTime: 90,
+    range: 16,
+    bulletSpeed: 50,
+    fundsCost: 40
+  },
   // 中国海军 324mm 三联装鱼雷发射管（鱼-7 反潜鱼雷；056、054A、055 型两舷各一座）
   {
     name: "CN/324/3/Yu7",

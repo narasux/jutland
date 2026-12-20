@@ -26,6 +26,14 @@
     damage: 100,
     criticalRate: 0.002
   },
+  // 中国海军 AK-130 双管 130mm 舰炮弹（现代级主炮；约 33kg 杀爆弹）
+  {
+    name: "CN/GB/130/1980/AK130",
+    type: "shell",
+    diameter: 130,
+    damage: 100,
+    criticalRate: 0.002
+  },
   // 中国海军 100mm 舰炮弹
   {
     name: "CN/GB/100/1960",
@@ -99,6 +107,16 @@
     criticalRate: 0
   },
   // --------- 鱼雷 ----------
+  // 中国海军 533mm TEST-71 线导反潜鱼雷（现代级两舷双联装鱼雷发射管）
+  {
+    name: "CN/TB/533/1980/TEST71",
+    type: "torpedo",
+    diameter: 533,
+    damage: 3800,
+    criticalRate: 0.06,
+    antiSubmarine: true,
+    guidance: { mode: "pursuit", turnRate: 120 }
+  },
   // 中国海军 324mm 鱼-7 反潜鱼雷（仿美 Mk 46；056 型三联装发射管）
   {
     name: "CN/TB/324/2005/Yu7",
@@ -130,6 +148,15 @@
     guidance: { mode: "pursuit", turnRate: 210 }
   },
   // --------- 火箭弹 ----------
+  // 中国海军 300mm RBU-1000 反潜火箭深弹（现代级两舷各一座六管发射装置）
+  {
+    name: "CN/RB/300/1980/RBU1000",
+    type: "rocket",
+    diameter: 300,
+    damage: 2200,
+    criticalRate: 0,
+    antiSubmarine: true
+  },
   // 中国海军 250mm 65 式反潜火箭深弹（RBU-1200 仿制型；按火箭弹飞行，落点按深弹 AoE 结算，只伤潜艇；
   // 贴图与刺猬弹同放 depth_charges/250.png）
   {
@@ -251,6 +278,19 @@
   // 中国海军 9M317「施基利」中程舰空导弹（052B 型 3S90 单臂发射装置；射程约 50 km）
   {
     name: "CN/MSL/2004/9M317",
+    type: "missile",
+    damage: 140,
+    criticalRate: 0,
+    antiAirHitChance: 0.70,
+    proximityRadius: 0.45,
+    blastRadius: 0.55,
+    guidance: { mode: "pursuit", turnRate: 260 },
+    launchSpeedRatio: 0.50,
+    accelerationTime: 0.30
+  },
+  // 中国海军 SA-N-7「施基利」中程舰空导弹（9M38；956E 型现代级 3S90 单臂发射装置；射程约 25 km）
+  {
+    name: "CN/MSL/1981/9M38",
     type: "missile",
     damage: 140,
     criticalRate: 0,
@@ -396,6 +436,38 @@
     // 整弹飞行，没有独立助推段：飞到目标附近整弹入水，末端鱼雷保持完整、不在空中分离。
     // 入水后切换成 324mm 鱼-15。
     terminalTorpedo: "CN/TB/324/2025/Yu15"
+  },
+  // 中国海军 3M80「白蛉」超音速反舰导弹（现代级驱逐舰两座四联装发射装置）
+  // 整体式冲压发动机，半穿甲战斗部；没有可分离助推段，整弹飞向目标。
+  {
+    name: "CN/MSL/2000/3M80",
+    type: "missile",
+    damage: 6000,
+    criticalRate: 0.08,
+    blastRadius: 0.5,
+    // 约 2.3 马赫超音速巡航，末段只做小幅度航路修正
+    guidance: { mode: "pursuit", turnRate: 100 },
+    launchSpeedRatio: 0.45,
+    accelerationTime: 2
+  },
+  // 中国海军 9M311 近程舰空导弹（卡什坦弹炮合一近防系统；956EM 型现代级驱逐舰）
+  // 两级导弹：黄绿色续航弹体在前，深灰色固体助推器在后；到速即抛离助推段。
+  {
+    name: "CN/MSL/2006/9M311",
+    type: "missile",
+    damage: 120,
+    criticalRate: 0,
+    antiAirHitChance: 0.72,
+    proximityRadius: 0.3,
+    blastRadius: 0.35,
+    // 近程防空弹，末段修正能力强
+    guidance: { mode: "pursuit", turnRate: 360 },
+    launchSpeedRatio: 0.50,
+    // 实弹助推器约 2.6 秒燃尽；游戏内 8~10 km 的拦截不到 1 秒，
+    // 按近防弹节奏压到 0.25 秒，到速时抛离助推段。
+    accelerationTime: 0.25,
+    // 贴图黄绿色续航弹体与深灰助推器在弹头起 57% 处交界（弹头→弹尾）。
+    sections: [0.57, 0.43]
   },
   // --------- 镭射 ----------
   // 镭射
