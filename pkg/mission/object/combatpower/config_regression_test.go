@@ -46,12 +46,12 @@ func TestAntiShipTopContributionIsNotAutocannon(t *testing.T) {
 	}
 }
 
-// TestWaterDropAndSwordfishRamProfilesDifferInAntiAir 验证“水滴可撞机、巨大剑鱼只能撞舰”的特殊单位差异。
+// TestWaterDropAndSwordfishRamProfilesDifferInAntiAir 验证特殊撞击单位的撞机标记不会进入对舰/对空战力。
 // 场景：waterdrop（1HP、水平/垂直免伤 100%）与 swordfish（100000HP、无减伤）都配置了
 // 撞击（水滴 10000000、剑鱼 300000，均 2s 冷却、alwaysOn），但只有水滴 canHitPlanes=true。
-// 预期：两舰对舰战力均为正且水滴有效对舰 DPS 高于剑鱼；水滴对空战力为正，剑鱼 AntiAir=0；
-// 水滴生存与综合战力高于只有高 HP 的剑鱼。
-// 覆盖：ShipMap 的 ram 配置位、CombatPower 对舰/对空轴、撞击贡献 DPS 与免伤舰体生存排序。
+// 预期：两舰的 Ram 标记保留且 CanHitPlanes 不同；但 AntiShip、AntiAir、Burst 均为 0，
+// 三份贡献明细均不含 "Ram"；水滴生存值仍高于只有高 HP 的剑鱼。
+// 覆盖：ShipMap 的 ram 配置位、CombatPower 对舰/对空/Burst 轴、三份贡献明细和 Survival 排序。
 func TestWaterDropAndSwordfishRamProfilesDifferInAntiAir(t *testing.T) {
 	waterdrop, swordfish := objUnit.ShipMap["waterdrop"], objUnit.ShipMap["swordfish"]
 	if waterdrop == nil || swordfish == nil {
@@ -67,24 +67,30 @@ func TestWaterDropAndSwordfishRamProfilesDifferInAntiAir(t *testing.T) {
 		t.Fatalf("only waterdrop can ram planes: %+v / %+v", waterdrop.Ram, swordfish.Ram)
 	}
 
-	if waterdrop.CombatPower.AntiShip <= 0 || waterdrop.CombatPower.AntiAir <= 0 {
-		t.Fatalf("waterdrop must keep positive anti-ship/anti-air: %+v", waterdrop.CombatPower)
+	if waterdrop.CombatPower.AntiShip != 0 || waterdrop.CombatPower.AntiAir != 0 ||
+		waterdrop.CombatPower.Burst != 0 {
+		t.Fatalf("waterdrop ram must not enter firepower: %+v", waterdrop.CombatPower)
 	}
-	if swordfish.CombatPower.AntiShip <= 0 || swordfish.CombatPower.AntiAir != 0 {
-		t.Fatalf("swordfish must be anti-ship only: %+v", swordfish.CombatPower)
+	if swordfish.CombatPower.AntiShip != 0 || swordfish.CombatPower.AntiAir != 0 ||
+		swordfish.CombatPower.Burst != 0 {
+		t.Fatalf("swordfish ram must not enter firepower: %+v", swordfish.CombatPower)
 	}
-	if waterdrop.CombatPower.Details.AntiShipDPS <= swordfish.CombatPower.Details.AntiShipDPS {
+	for _, ship := range []*objUnit.BattleShip{waterdrop, swordfish} {
+		for _, contributions := range [][]objUnit.CombatPowerContribution{
+			ship.CombatPower.Details.AntiShipContributions,
+			ship.CombatPower.Details.AntiAirContributions,
+			ship.CombatPower.Details.BurstContributions,
+		} {
+			for _, contribution := range contributions {
+				if contribution.Name == "Ram" {
+					t.Fatalf("%s ram must not appear in combat-power contributions: %+v", ship.Name, contribution)
+				}
+			}
+		}
+	}
+	if waterdrop.CombatPower.Survival <= swordfish.CombatPower.Survival {
 		t.Fatalf(
-			"waterdrop ram must out-damage swordfish: %v vs %v",
-			waterdrop.CombatPower.Details.AntiShipDPS, swordfish.CombatPower.Details.AntiShipDPS,
-		)
-	}
-	// 生存与综合战力仍要体现舰体差距：水滴 100% 免伤，生存应高于只有高 HP 的剑鱼；
-	// 综合战力随有效生存一起上升，不能再被 1 点 HP 拉低。
-	if waterdrop.CombatPower.Survival <= swordfish.CombatPower.Survival ||
-		waterdrop.CombatPower.Total <= swordfish.CombatPower.Total {
-		t.Fatalf(
-			"invulnerable hull must outrank pure high-HP hull: waterdrop = %+v, swordfish = %+v",
+			"invulnerable hull must keep higher survival: waterdrop = %+v, swordfish = %+v",
 			waterdrop.CombatPower, swordfish.CombatPower,
 		)
 	}
@@ -116,13 +122,13 @@ func gunBulletDiameter(gunName string) int {
 	return bullet.Diameter
 }
 
-// TestExplicitRamEntersCombatPowerButDerivedDoesNot 验证显式撞击进入战力、推导撞击不进战力。
+// TestRamDoesNotEnterCombatPower 验证显式撞击与推导撞击都不会进入对舰/对空/爆发战力或贡献明细。
 // 场景：ships.json5 中 yamato 已显式配置 ram（Derived=false）；再复制一份 yamato，
-// 把 ram 换成 DefaultRamProfile 推导值（Derived=true），其余配置完全相同。
-// 预期：显式版 AntiShipContributions 含 "Ram"；推导版不含。失败说明逐舰数据没被读取，
-// 或推导值重新污染了 AI 估值与造价。
-// 覆盖：加载后的 ShipMap["yamato"] 与 CalculateShip 的贡献明细，对比两种 ram 来源。
-func TestExplicitRamEntersCombatPowerButDerivedDoesNot(t *testing.T) {
+// 分别替换成 DefaultRamProfile 推导值（Derived=true）和零 ram，其余配置完全相同。
+// 预期：三份 CombatPower 的贡献明细均不含 "Ram"，且 AntiShip、AntiAir、Burst、Total 相同；
+// 失败说明撞击重新污染了火力估值或 AI 造价。
+// 覆盖：显式、Derived=true、零 ram 三份副本，检查三份贡献列表的名称并比较四个战力字段。
+func TestRamDoesNotEnterCombatPower(t *testing.T) {
 	yamato := objUnit.ShipMap["yamato"]
 	if yamato == nil {
 		t.Fatal("yamato not found")
@@ -131,15 +137,21 @@ func TestExplicitRamEntersCombatPowerButDerivedDoesNot(t *testing.T) {
 		t.Fatalf("yamato should have explicit ram config: %+v", yamato.Ram)
 	}
 	hasRam := func(info objUnit.CombatPowerInfo) bool {
-		for _, contribution := range info.Details.AntiShipContributions {
-			if contribution.Name == "Ram" {
-				return true
+		for _, contributions := range [][]objUnit.CombatPowerContribution{
+			info.Details.AntiShipContributions,
+			info.Details.AntiAirContributions,
+			info.Details.BurstContributions,
+		} {
+			for _, contribution := range contributions {
+				if contribution.Name == "Ram" {
+					return true
+				}
 			}
 		}
 		return false
 	}
-	if !hasRam(yamato.CombatPower) {
-		t.Fatal("explicit ram must enter combat power")
+	if hasRam(yamato.CombatPower) {
+		t.Fatal("explicit ram must not enter combat power")
 	}
 
 	derived := *yamato
@@ -151,7 +163,24 @@ func TestExplicitRamEntersCombatPowerButDerivedDoesNot(t *testing.T) {
 		t.Fatal("yamato type should have a derived ram profile")
 	}
 	derived.Ram = profile
-	if hasRam(combatpower.CalculateShip(&derived, objUnit.PlaneMap, objBullet.Map)) {
+	derivedPower := combatpower.CalculateShip(&derived, objUnit.PlaneMap, objBullet.Map)
+	if hasRam(derivedPower) {
 		t.Fatalf("derived ram must not enter combat power: %+v", derived.Ram)
+	}
+	zero := *yamato
+	zero.Ram = objUnit.RamConfig{}
+	zeroPower := combatpower.CalculateShip(&zero, objUnit.PlaneMap, objBullet.Map)
+	for _, tc := range []struct {
+		name  string
+		power objUnit.CombatPowerInfo
+	}{
+		{"explicit", yamato.CombatPower},
+		{"derived", derivedPower},
+		{"zero", zeroPower},
+	} {
+		if tc.power.AntiShip != zeroPower.AntiShip || tc.power.AntiAir != zeroPower.AntiAir ||
+			tc.power.Burst != zeroPower.Burst || tc.power.Total != zeroPower.Total {
+			t.Fatalf("%s ram changed combat power: %+v, want %+v", tc.name, tc.power, zeroPower)
+		}
 	}
 }
