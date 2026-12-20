@@ -388,7 +388,7 @@ func TestWeightedTotalKeepsArmedUnitVisible(t *testing.T) {
 
 // TestCaliberEffectivenessDiscountsSmallShells 验证对舰口径效能以 127mm 为满值并单调衰减。
 // 场景：分别计算 0、127、460、25、1mm，再比较 25/76/127mm 的效能大小。
-// 预期：0/127/460 为 1；25mm=pow(25/127,0.7)≈0.3207；1mm 触底 0.10；25<76<127。
+// 预期：0/127/460 为 1；25mm=pow(25/127,2.2)≈0.028；1mm 触底 0.02；25<76<127。
 // 覆盖：五处容差/相等断言加一组单调比较，覆盖未知口径、满值、上限夹取与下限。
 func TestCaliberEffectivenessDiscountsSmallShells(t *testing.T) {
 	// 未知口径不做折算，127mm 及以上视为满值。
@@ -416,7 +416,7 @@ func TestCaliberEffectivenessDiscountsSmallShells(t *testing.T) {
 
 // TestGunEffectivenessAppliesCaliberToAntiShipOnly 验证口径惩罚只作用于对舰，不影响对空。
 // 场景：同参数炮（1 发/5s、射程 10、散布 50）分别装 25mm 与 200mm 弹，计算对舰、对空效能。
-// 预期：对舰 mg=main*caliberEffectiveness(25)≈0.4*0.3207 且 mg<main；对空两者完全相等。
+// 预期：对舰 mg=main*caliberEffectiveness(25)≈main*0.028 且 mg<main；对空两者完全相等。
 // 覆盖：两次 1e-9 断言加 mg<main 比较，锁死口径仅在 antiAir=false 分支生效。
 func TestGunEffectivenessAppliesCaliberToAntiShipOnly(t *testing.T) {
 	bullets := map[string]*objBullet.Bullet{
