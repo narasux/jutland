@@ -149,7 +149,7 @@
       },
       {
         label: "高炮",
-        value: "11x4 40mm/60 Bofors",
+        value: "11x4 40mm/60 博福斯",
       },
       {
         label: "高炮",
@@ -239,7 +239,7 @@
       },
       {
         label: "高炮",
-        value: "4x4 40mm/60 Bofors",
+        value: "4x4 40mm/60 博福斯",
       },
       {
         label: "高炮",
@@ -282,7 +282,7 @@
       },
       {
         label: "高炮",
-        value: "10x4 40mm/60 Bofors",
+        value: "10x4 40mm/60 博福斯",
       },
       {
         label: "高炮",
@@ -325,7 +325,7 @@
       },
       {
         label: "高炮",
-        value: "6x4 40mm/60 Bofors",
+        value: "6x4 40mm/60 博福斯",
       },
       {
         label: "高炮",
@@ -372,7 +372,7 @@
       },
       {
         label: "高炮",
-        value: "17x4 40mm/60 Bofors",
+        value: "17x4 40mm/60 博福斯",
       },
       {
         label: "高炮",
@@ -415,7 +415,7 @@
       },
       {
         label: "高炮",
-        value: "20x4 40mm/60 Bofors",
+        value: "20x4 40mm/60 博福斯",
       },
       {
         label: "高炮",
@@ -478,7 +478,7 @@
     armaments: [
       {
         label: "高炮",
-        value: "2x4 + 9x2 40mm/60 Bofors",
+        value: "2x4 + 9x2 40mm/60 博福斯",
       },
       {
         label: "高炮",
@@ -517,7 +517,7 @@
       },
       {
         label: "高炮",
-        value: "8x2 40mm/60 Bofors",
+        value: "8x2 40mm/60 博福斯",
       },
       {
         label: "高炮",
@@ -1293,7 +1293,7 @@
       },
       {
         label: "高炮",
-        value: "1x2 + 4x1 40mm/60 Bofors",
+        value: "1x2 + 4x1 40mm/60 博福斯",
       },
       {
         label: "高炮",
@@ -1905,7 +1905,7 @@
       },
       {
         label: "高炮",
-        value: "10x4 + 2x2 40mm/60 Bofors",
+        value: "10x4 + 2x2 40mm/60 博福斯",
       },
       {
         label: "高炮",
@@ -1944,7 +1944,7 @@
       },
       {
         label: "高炮",
-        value: "10x4 40mm/60 Bofors",
+        value: "10x4 40mm/60 博福斯",
       },
       {
         label: "高炮",
@@ -2022,7 +2022,7 @@
       },
       {
         label: "高炮",
-        value: "20x4 40mm/60 Bofors",
+        value: "20x4 40mm/60 博福斯",
       },
       {
         label: "高炮",
@@ -2124,7 +2124,7 @@
       },
       {
         label: "高炮",
-        value: "20x4 40mm/60 Bofors",
+        value: "20x4 40mm/60 博福斯",
       },
       {
         label: "高炮",
@@ -2163,7 +2163,7 @@
       },
       {
         label: "高炮",
-        value: "17x4 40mm/60 Bofors",
+        value: "17x4 40mm/60 博福斯",
       },
       {
         label: "高炮",
@@ -2202,7 +2202,7 @@
       },
       {
         label: "高炮",
-        value: "14x4 40mm/60 Bofors",
+        value: "14x4 40mm/60 博福斯",
       },
       {
         label: "高炮",
@@ -2339,7 +2339,7 @@
       },
       {
         label: "高炮",
-        value: "8x4 40mm/60 Bofors",
+        value: "8x4 40mm/60 博福斯",
       },
       {
         label: "高炮",
@@ -2444,7 +2444,7 @@
       },
       {
         label: "高炮",
-        value: "9x4 40mm/60 Bofors",
+        value: "9x4 40mm/60 博福斯",
       },
       {
         label: "高炮",
@@ -2483,11 +2483,11 @@
       },
       {
         label: "高炮",
-        value: "13x4 40mm/60 Bofors",
+        value: "13x4 40mm/60 博福斯",
       },
       {
         label: "高炮",
-        value: "4x2 40mm/60 Bofors",
+        value: "4x2 40mm/60 博福斯",
       },
       {
         label: "高炮",
@@ -3132,7 +3132,7 @@
       },
       {
         label: "防空炮",
-        value: "6x1 40mm/60 Bofors",
+        value: "6x1 40mm/60 博福斯",
       },
       {
         label: "防空炮",
@@ -3167,7 +3167,7 @@
       },
       {
         label: "防空炮",
-        value: "10x1 40mm/60 Bofors",
+        value: "10x1 40mm/60 博福斯",
       },
       {
         label: "防空炮",
@@ -3756,7 +3756,7 @@
       },
       {
         label: "防空炮",
-        value: "14x1 40mm/60 Bofors",
+        value: "14x1 40mm/60 博福斯",
       },
       {
         label: "防空炮",
@@ -3787,7 +3787,7 @@
       },
       {
         label: "防空炮",
-        value: "1x4 + 2x2 40mm/60 Bofors",
+        value: "1x4 + 2x2 40mm/60 博福斯",
       },
       {
         label: "防空炮",
@@ -4075,10 +4075,10 @@
   },
   {
     name: "FR/40/60/Bofors",
-    displayName: "40mm/60 Bofors 单装高炮",
+    displayName: "40mm/60 博福斯单装高炮",
     type: "武器",
     armaments: [],
-    description: "法国海军在 1944 年改装中采用的 40 毫米/60 倍径 Bofors 单装防空炮。",
+    description: "法国海军在 1944 年改装中采用的 40 毫米/60 倍径博福斯单装防空炮。",
     author: "",
     links: [
       {
@@ -4089,10 +4089,10 @@
   },
   {
     name: "FR/40/60/2/Bofors",
-    displayName: "40mm/60 Bofors 双联装高炮",
+    displayName: "40mm/60 博福斯双联装高炮",
     type: "武器",
     armaments: [],
-    description: "法国海军改装中采用的 40 毫米/60 倍径 Bofors 双联装防空炮。",
+    description: "法国海军改装中采用的 40 毫米/60 倍径博福斯双联装防空炮。",
     author: "",
     links: [
       {
@@ -4103,10 +4103,10 @@
   },
   {
     name: "FR/40/60/4/Bofors",
-    displayName: "40mm/60 Bofors 四联装高炮",
+    displayName: "40mm/60 博福斯四联装高炮",
     type: "武器",
     armaments: [],
-    description: "法国海军改装中采用的 40 毫米/60 倍径 Bofors 四联装防空炮。",
+    description: "法国海军改装中采用的 40 毫米/60 倍径博福斯四联装防空炮。",
     author: "",
     links: [
       {
@@ -4375,11 +4375,11 @@
       },
       {
         label: "高炮",
-        value: "8x2 40mm/60 Bofors",
+        value: "8x2 40mm/60 博福斯",
       },
       {
         label: "高炮",
-        value: "10x1 40mm/60 Bofors",
+        value: "10x1 40mm/60 博福斯",
       },
       {
         label: "鱼雷",
@@ -4823,7 +4823,7 @@
       },
       {
         label: "高炮",
-        value: "6x4 + 2x2 40mm/60 Bofors",
+        value: "6x4 + 2x2 40mm/60 博福斯",
       },
       {
         label: "高炮",
@@ -4928,11 +4928,11 @@
       },
       {
         label: "高炮",
-        value: "4x4 40mm/60 Bofors",
+        value: "4x4 40mm/60 博福斯",
       },
       {
         label: "高炮",
-        value: "6x2 40mm/60 Bofors",
+        value: "6x2 40mm/60 博福斯",
       },
       {
         label: "高炮",
@@ -4971,7 +4971,7 @@
       },
       {
         label: "高炮",
-        value: "14x4 40mm/60 Bofors",
+        value: "14x4 40mm/60 博福斯",
       },
       {
         label: "高炮",
@@ -5010,7 +5010,7 @@
       },
       {
         label: "高炮",
-        value: "14x4 40mm/60 Bofors",
+        value: "14x4 40mm/60 博福斯",
       },
       {
         label: "高炮",
@@ -5342,7 +5342,7 @@
       },
       {
         label: "高炮",
-        value: "12x4 40mm/60 Bofors",
+        value: "12x4 40mm/60 博福斯",
       },
       {
         label: "高炮",
@@ -5381,7 +5381,7 @@
       },
       {
         label: "高炮",
-        value: "11x4 + 2x2 40mm/60 Bofors",
+        value: "11x4 + 2x2 40mm/60 博福斯",
       },
       {
         label: "高炮",
@@ -6514,7 +6514,7 @@
       },
       {
         label: "高炮",
-        value: "2x4 40mm/60 Bofors",
+        value: "2x4 40mm/60 博福斯",
       },
       {
         label: "高炮",
@@ -6654,7 +6654,7 @@
       },
       {
         label: "高炮",
-        value: "5x2 40mm/60 Bofors",
+        value: "5x2 40mm/60 博福斯",
       },
       {
         label: "高炮",
@@ -7341,7 +7341,7 @@
       },
       {
         label: "垂发",
-        value: "H/AKJ-16 32单元（海红旗-16×28 / 长缨-8×4）",
+        value: "H/AKJ-16 32单元（海红旗-16A×28 / 长缨-8×4）",
       },
       {
         label: "反舰导弹",
@@ -7419,7 +7419,7 @@
       },
       {
         label: "垂发",
-        value: "海红旗-16×28 / 长缨-8×4",
+        value: "海红旗-16A×28 / 长缨-8×4",
       },
       {
         label: "反舰导弹",
@@ -7431,7 +7431,7 @@
       },
       {
         label: "反潜火箭深弹",
-        value: "2x6 240mm 87 式",
+        value: "2x6 240mm 87式",
       },
     ],
     description: "黄山舰（舷号 570）是 054A 型护卫舰，由广州黄埔造船厂建造，2008 年 5 月 13 日入列南海舰队。入列后先后执行亚丁湾护航、叙利亚化学武器海运护航和印尼亚洲航空 8501 航班搜救等任务，是 054A 型较早批次的舰艇之一，目前仍在服役。",
@@ -7497,7 +7497,7 @@
       },
       {
         label: "垂发",
-        value: "海红旗-9×48（8组六联装）",
+        value: "海红旗-9A×48（8组六联装）",
       },
       {
         label: "反舰导弹",
@@ -7540,7 +7540,7 @@
       },
       {
         label: "反潜火箭深弹",
-        value: "4x6 240mm 87式",
+        value: "2x6 240mm 87式",
       },
       {
         label: "鱼雷",
@@ -7664,7 +7664,7 @@
     armaments: [
       {
         label: "主炮",
-        value: "40mm/60 Bofors",
+        value: "40mm/60 博福斯",
       },
       {
         label: "高炮",
@@ -9732,11 +9732,11 @@
     ],
   },
   {
-    name: "CN/MSL/2008/HQ-16",
-    displayName: "海红旗-16",
+    name: "CN/MSL/2008/HHQ-16A",
+    displayName: "海红旗-16A",
     type: "武器",
     armaments: [],
-    description: "海红旗-16（HQ-16）是中国研制的中程舰空导弹，采用垂直发射，射程约 50 千米，装备 054A 型护卫舰等舰艇，用于舰队区域防空。",
+    description: "海红旗-16A 是中国研制的中程舰空导弹，采用垂直发射，装备 054A 型护卫舰等舰艇，用于舰队区域防空。",
     author: "",
     links: [
       {
@@ -9746,11 +9746,11 @@
     ],
   },
   {
-    name: "CN/MSL/2017/HQ-16B",
+    name: "CN/MSL/2017/HHQ-16B",
     displayName: "海红旗-16B",
     type: "武器",
     armaments: [],
-    description: "海红旗-16B 是海红旗-16 的改进型中程舰空导弹，射程约 70 公里，战斗部伤害比基本型提高约 10%，装备 054A 型湘潭舰。",
+    description: "海红旗-16B 是海红旗-16A 的改进型中程舰空导弹，装备 054A 型湘潭舰，用于舰队区域防空。",
     author: "",
     links: [
       {
@@ -9792,7 +9792,7 @@
     displayName: "长缨-8",
     type: "武器",
     armaments: [],
-    description: "长缨-8（游戏内命名，原型为鱼-8）是中国第一型正式列装的火箭助飞鱼雷（反潜导弹），2002 年立项、2006 年完成定型，首先装备 054A 型护卫舰，与红旗-16 共用 H/AJK-16 垂直发射装置。射程约 50 公里，空中由火箭助推，入水后释放 324mm 鱼-7 自导鱼雷搜索攻击潜艇。",
+    description: "长缨-8（游戏内命名，原型为鱼-8）是中国第一型正式列装的火箭助飞鱼雷（反潜导弹），2002 年立项、2006 年完成定型，首先装备 054A 型护卫舰，与海红旗-16A 共用 H/AJK-16 垂直发射装置。射程约 50 公里，空中由火箭助推，入水后释放 324mm 鱼-7 自导鱼雷搜索攻击潜艇。",
     author: "",
     links: [
       {
@@ -17543,11 +17543,11 @@
     ],
   },
   {
-    name: "CN/MSL/2005/HHQ-9",
-    displayName: "海红旗-9",
+    name: "CN/MSL/2005/HHQ-9A",
+    displayName: "海红旗-9A",
     type: "武器",
     armaments: [],
-    description: "海红旗-9 是中国研制的远程舰空导弹，采用冷发射垂直发射方式，射程约 200 公里，装备 052C 型驱逐舰。",
+    description: "海红旗-9A 是中国研制的远程舰空导弹，采用冷发射垂直发射方式，射程约 200 公里，装备 052C 型驱逐舰。",
     author: "",
     links: [
       {
@@ -17561,7 +17561,7 @@
     displayName: "海红旗-9B",
     type: "武器",
     armaments: [],
-    description: "海红旗-9B 是海红旗-9 的改进型远程舰空导弹，射程约 250 公里，可由 052D 型驱逐舰的通用垂直发射系统发射。",
+    description: "海红旗-9B 是海红旗-9A 的改进型远程舰空导弹，射程约 250 公里，可由 052D 型驱逐舰的通用垂直发射系统发射。",
     author: "",
     links: [
       {

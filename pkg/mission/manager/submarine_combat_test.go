@@ -147,10 +147,10 @@ func TestDestroyerWithDepthChargesHasAntiSubWeapon(t *testing.T) {
 }
 
 // TestASWRocketsPreferSubmarineOverSurfacePrimary 验证纯反潜火箭在舰船集火水面目标时仍优先反潜。
-// 场景：黄山号（054A，两舷 87 式反潜火箭）在 (10,10) 朝东，U-96 在 (12,10) 下潜，
+// 场景：黄山号（054A，两舷 87式反潜火箭）在 (10,10) 朝东，U-96 在 (12,10) 下潜，
 // 另有驱逐舰在 (13,13) 被指定为攻击目标（Primary）；IgnoreFog 让双方都可见。
-// 旧实现火箭只接收 Primary，87 式对非潜艇目标直接拒射，整场一炮不发。
-// 预期：FireAt 返回的 87 式弹药全部指向潜艇（TargetUID=sub.Uid），且至少发射 1 枚；
+// 旧实现火箭只接收 Primary，87式对非潜艇目标直接拒射，整场一炮不发。
+// 预期：FireAt 返回的 87式弹药全部指向潜艇（TargetUID=sub.Uid），且至少发射 1 枚；
 // 失败意味着反潜火箭仍被水面目标占用，或仍不能攻击水下目标。
 // 覆盖：真实 huangshan/u_96/gurkha 模板 + rebuildCombatBuckets + shipFireTargets，
 // 按 WeaponName 过滤 Type87 弹并断言目标与 CanHitSubmerged。
@@ -189,8 +189,8 @@ func TestASWRocketsPreferSubmarineOverSurfacePrimary(t *testing.T) {
 			continue
 		}
 		fired++
-		require.Equal(t, sub.Uid, bt.TargetUID, "87 式应把目标换成潜艇")
+		require.Equal(t, sub.Uid, bt.TargetUID, "87式应把目标换成潜艇")
 		require.True(t, bt.CanHitSubmerged())
 	}
-	require.Positive(t, fired, "87 式反潜火箭应对潜艇开火")
+	require.Positive(t, fired, "87式反潜火箭应对潜艇开火")
 }

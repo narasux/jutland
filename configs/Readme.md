@@ -468,7 +468,7 @@ AI 生成素材不登记素材来源链接（`author` 已写明生成模型）�
   ```json5
   loadout: [
     { bulletName: "CN/MSL/2006/CY-8", count: 4, range: 50, bulletSpeed: 275, antiSubmarine: true },
-    { bulletName: "CN/MSL/2008/HQ-16", count: 28, range: 50, bulletSpeed: 1372, antiAircraft: true }
+    { bulletName: "CN/MSL/2008/HHQ-16A", count: 28, range: 50, bulletSpeed: 1372, antiAircraft: true }
   ]
   ```
 

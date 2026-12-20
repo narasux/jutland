@@ -359,7 +359,7 @@ func TestBattleReportWeaponTextMarksMIRVSourceMissile(t *testing.T) {
 }
 
 // TestBattleReportASWRocketShowsASWRocket 验证反潜火箭深弹以 rocket 类型结算后仍显示「反潜火箭」。
-// 场景：65 式与 87 式弹都是 rocket + antiSubmarine，WeaponType 为 rocket；
+// 场景：65 式与 87式弹都是 rocket + antiSubmarine，WeaponType 为 rocket；
 // 若战报只按类型分支或只认 65 式，会把反潜火箭写成普通「火箭弹」。
 // 预期：WeaponName=CN/250/5/Type65 与 CN/240/6/Type87 返回 MsgBattleReportWeaponASWRocket；
 // 未登记或非反潜的普通火箭（JP/120/28/Type4/AA）仍返回 MsgBattleReportWeaponRocket。

@@ -1477,11 +1477,11 @@
     ],
   },
   {
-    name: "CN/MSL/2008/HQ-16",
-    displayName: "HQ-16",
+    name: "CN/MSL/2008/HHQ-16A",
+    displayName: "HHQ-16A",
     type: "Weapon",
     armaments: [],
-    description: "The HQ-16 is a Chinese medium-range surface-to-air missile fired from vertical launch cells. With a range of about 50 km, it arms the Type 054A frigates and other classes for area air defence.",
+    description: "The HHQ-16A is a Chinese medium-range naval surface-to-air missile fired from vertical launch cells. It arms the Type 054A frigates and other classes for area air defence.",
     author: "",
     links: [
       {
@@ -1491,11 +1491,11 @@
     ],
   },
   {
-    name: "CN/MSL/2017/HQ-16B",
-    displayName: "HQ-16B",
+    name: "CN/MSL/2017/HHQ-16B",
+    displayName: "HHQ-16B",
     type: "Weapon",
     armaments: [],
-    description: "The HQ-16B is an improved medium-range naval surface-to-air missile derived from the HQ-16. It has a range of about 70 km and a warhead about 10% more powerful than the baseline round, and arms the Type 054A frigate Xiangtan.",
+    description: "The HHQ-16B is an improved medium-range naval surface-to-air missile derived from the HHQ-16A. It arms the Type 054A frigate Xiangtan for area air defence.",
     author: "",
     links: [
       {
@@ -1506,10 +1506,10 @@
   },
   {
     name: "CN/MSL/2025/HHQ-9C",
-    displayName: "HQ-9C",
+    displayName: "HHQ-9C",
     type: "Weapon",
     armaments: [],
-    description: "The HQ-9C is a lighter long-range naval surface-to-air missile of the HQ-9 family, first shown at the September 2025 parade. Its smaller diameter allows two rounds in one 850 mm vertical launch cell, and its range is reported at about 300 km, increasing fleet air-defence magazine density.",
+    description: "The HHQ-9C is a lighter long-range naval surface-to-air missile of the HHQ-9 family, first shown at the September 2025 parade. Its smaller diameter allows two rounds in one 850 mm vertical launch cell, and its range is reported at about 300 km, increasing fleet air-defence magazine density.",
     author: "",
     links: [
       {
@@ -1537,7 +1537,7 @@
     displayName: "CY-8",
     type: "Weapon",
     armaments: [],
-    description: "The CY-8 (the in-game designation of the Yu-8) is the PLAN's first service anti-submarine missile, a rocket-assisted torpedo developed by the 705 Institute and type-certified in 2006. It shares the H/AJK-16 vertical launcher with the HQ-16, has a range of about 50 km, and releases a 324 mm Yu-7 homing torpedo on splashdown.",
+    description: "The CY-8 (the in-game designation of the Yu-8) is the PLAN's first service anti-submarine missile, a rocket-assisted torpedo developed by the 705 Institute and type-certified in 2006. It shares the H/AJK-16 vertical launcher with the HHQ-16A, has a range of about 50 km, and releases a 324 mm Yu-7 homing torpedo on splashdown.",
     author: "",
     links: [
       {
@@ -5511,7 +5511,7 @@
       },
       {
         label: "VLS",
-        value: "H/AKJ-16 32-cell (HHQ-16 x28 / CY-8 x4)",
+        value: "H/AKJ-16 32-cell (HHQ-16A x28 / CY-8 x4)",
       },
       {
         label: "Anti-Ship Missiles",
@@ -5589,7 +5589,7 @@
       },
       {
         label: "VLS",
-        value: "HQ-16 x28 / CY-8 x4",
+        value: "HHQ-16A x28 / CY-8 x4",
       },
       {
         label: "Anti-Ship Missiles",
@@ -5667,7 +5667,7 @@
       },
       {
         label: "VLS",
-        value: "48-cell HHQ-9 (8 x 6-cell modules)",
+        value: "48-cell HHQ-9A (8 x 6-cell modules)",
       },
       {
         label: "Anti-Ship Missiles",
@@ -5710,7 +5710,7 @@
       },
       {
         label: "Anti-submarine Rocket Depth Charges",
-        value: "4x6 240mm Type 87",
+        value: "2x6 240mm Type 87",
       },
       {
         label: "Torpedoes",
@@ -5781,11 +5781,11 @@
       },
       {
         label: "Forward VLS",
-        value: "HQ-9C x128 (dual-packed)",
+        value: "HHQ-9C x128 (dual-packed)",
       },
       {
         label: "Aft VLS",
-        value: "YJ-20 x24 / CY-15 x16 / HQ-9C x16",
+        value: "YJ-20 x24 / CY-15 x16 / HHQ-9C x16",
       },
       {
         label: "Torpedoes",
@@ -17565,11 +17565,11 @@
     ],
   },
   {
-    name: "CN/MSL/2005/HHQ-9",
-    displayName: "HHQ-9",
+    name: "CN/MSL/2005/HHQ-9A",
+    displayName: "HHQ-9A",
     type: "Weapon",
     armaments: [],
-    description: "The HHQ-9 is a Chinese long-range naval surface-to-air missile fired from a cold-launch vertical launching system. With a range of about 200 km, it arms the Type 052C destroyers.",
+    description: "The HHQ-9A is a Chinese long-range naval surface-to-air missile fired from a cold-launch vertical launching system. With a range of about 200 km, it arms the Type 052C destroyers.",
     author: "",
     links: [
       {

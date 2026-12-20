@@ -406,9 +406,9 @@
         // 舰艏 H/PJ-45 130mm 主炮
         {
           name: "CN/130/70/1/PJ45",
-          posPercent: 0.65,
-          rightFiringArc: [0, 165],
-          leftFiringArc: [195, 360]
+          posPercent: 0.62,
+          rightFiringArc: [0, 160],
+          leftFiringArc: [200, 360]
         }
       ],
       antiAircraftGuns: [
@@ -416,22 +416,22 @@
         {
           name: "CN/30/Type730",
           posPercent: 0.34,
-          rightFiringArc: [0, 160],
-          leftFiringArc: [200, 360]
+          rightFiringArc: [0, 135],
+          leftFiringArc: [225, 360]
         }
       ],
       torpedoes: [
         // 右舷 324mm 三联装鱼雷管
         {
           name: "CN/324/3/Yu7",
-          posPercent: -0.35,
+          posPercent: -0.39,
           rightFiringArc: [10, 170],
           leftFiringArc: [360, 360]
         },
         // 左舷 324mm 三联装鱼雷管
         {
           name: "CN/324/3/Yu7",
-          posPercent: -0.35,
+          posPercent: -0.39,
           rightFiringArc: [0, 0],
           leftFiringArc: [190, 350]
         }
@@ -440,7 +440,7 @@
         // 前部 32 单元 H/HT-1 垂发：海红旗-9B×24、鹰击-18×8
         {
           name: "CN/HT-1/32/052D/A",
-          posPercent: 0.47,
+          posPercent: 0.48,
           rightFiringArc: [0, 180],
           leftFiringArc: [180, 360],
           ammo: 32
@@ -456,7 +456,7 @@
         // 机库上方 24 联装海红旗-10 近程防空导弹
         {
           name: "CN/HQ-10/24",
-          posPercent: -0.60,
+          posPercent: -0.54,
           rightFiringArc: [10, 180],
           leftFiringArc: [180, 350],
           ammo: 24
@@ -495,8 +495,8 @@
         // 舰艏 H/PJ-87 100mm 主炮
         {
           name: "CN/100/55/1/PJ87",
-          posPercent: 0.65,
-          rightFiringArc: [0, 156],
+          posPercent: 0.62,
+          rightFiringArc: [0, 160],
           leftFiringArc: [200, 360]
         }
       ],
@@ -504,89 +504,89 @@
         // 舰桥前 730 近防炮
         {
           name: "CN/30/Type730",
-          posPercent: 0.33,
-          rightFiringArc: [0, 160],
-          leftFiringArc: [200, 360]
+          posPercent: 0.35,
+          rightFiringArc: [0, 135],
+          leftFiringArc: [225, 360]
         },
         // 机库上方 730 近防炮
         {
           name: "CN/30/Type730",
-          posPercent: -0.73,
-          rightFiringArc: [20, 180],
-          leftFiringArc: [180, 340]
+          posPercent: -0.69,
+          rightFiringArc: [10, 180],
+          leftFiringArc: [180, 350]
         }
       ],
       torpedoes: [
         // 右舷 324mm 三联装鱼雷管
         {
           name: "CN/324/3/Yu7",
-          posPercent: -0.35,
+          posPercent: -0.4,
           rightFiringArc: [10, 170],
           leftFiringArc: [360, 360]
         },
         // 左舷 324mm 三联装鱼雷管
         {
           name: "CN/324/3/Yu7",
-          posPercent: -0.35,
+          posPercent: -0.4,
           rightFiringArc: [0, 0],
           leftFiringArc: [190, 350]
         }
       ],
       missiles: [
-        // 前甲板 6 座六联装海红旗-9 垂发
+        // 前甲板 6 座六联装海红旗-9A 垂发（6×6 发，单座射速为后部 2 倍）
         {
-          name: "CN/HHQ-9/6",
+          name: "CN/HHQ-9A/6/052C/F",
           posPercent: 0.48,
           rightFiringArc: [0, 180],
           leftFiringArc: [180, 360],
           ammo: 6
         },
         {
-          name: "CN/HHQ-9/6",
+          name: "CN/HHQ-9A/6/052C/F",
           posPercent: 0.48,
           rightFiringArc: [0, 180],
           leftFiringArc: [180, 360],
           ammo: 6
         },
         {
-          name: "CN/HHQ-9/6",
+          name: "CN/HHQ-9A/6/052C/F",
           posPercent: 0.48,
           rightFiringArc: [0, 180],
           leftFiringArc: [180, 360],
           ammo: 6
         },
         {
-          name: "CN/HHQ-9/6",
+          name: "CN/HHQ-9A/6/052C/F",
           posPercent: 0.48,
           rightFiringArc: [0, 180],
           leftFiringArc: [180, 360],
           ammo: 6
         },
         {
-          name: "CN/HHQ-9/6",
+          name: "CN/HHQ-9A/6/052C/F",
           posPercent: 0.48,
           rightFiringArc: [0, 180],
           leftFiringArc: [180, 360],
           ammo: 6
         },
         {
-          name: "CN/HHQ-9/6",
+          name: "CN/HHQ-9A/6/052C/F",
           posPercent: 0.48,
           rightFiringArc: [0, 180],
           leftFiringArc: [180, 360],
           ammo: 6
         },
-        // 机库旁 2 座六联装海红旗-9 垂发
+        // 机库旁 2 座六联装海红旗-9A 垂发（2×6 发）
         {
-          name: "CN/HHQ-9/6",
-          posPercent: -0.58,
+          name: "CN/HHQ-9A/6/052C/A",
+          posPercent: -0.6,
           rightFiringArc: [0, 180],
           leftFiringArc: [180, 360],
           ammo: 6
         },
         {
-          name: "CN/HHQ-9/6",
-          posPercent: -0.58,
+          name: "CN/HHQ-9A/6/052C/A",
+          posPercent: -0.6,
           rightFiringArc: [0, 180],
           leftFiringArc: [180, 360],
           ammo: 6
@@ -594,7 +594,7 @@
         // 左舷四联装鹰击-62 反舰导弹发射箱
         {
           name: "CN/YJ-62/4",
-          posPercent: -0.44,
+          posPercent: -0.48,
           rightFiringArc: [0, 0],
           leftFiringArc: [265, 275],
           ammo: 4
@@ -641,8 +641,8 @@
         // 舰艏 H/PJ-87 100mm 主炮
         {
           name: "CN/100/55/1/PJ87",
-          posPercent: 0.69,
-          rightFiringArc: [0, 156],
+          posPercent: 0.63,
+          rightFiringArc: [0, 160],
           leftFiringArc: [200, 360]
         }
       ],
@@ -650,15 +650,15 @@
         // 舷侧 730 近防炮（右舷）
         {
           name: "CN/30/Type730",
-          posPercent: 0.08,
+          posPercent: 0.07,
           rightFiringArc: [0, 180],
-          leftFiringArc: [180, 200]
+          leftFiringArc: [360, 360]
         },
         // 舷侧 730 近防炮（左舷）
         {
           name: "CN/30/Type730",
-          posPercent: 0.08,
-          rightFiringArc: [160, 180],
+          posPercent: 0.07,
+          rightFiringArc: [0, 0],
           leftFiringArc: [180, 360]
         }
       ],
@@ -666,77 +666,63 @@
         // 右舷 324mm 三联装鱼雷管
         {
           name: "CN/324/3/Yu7",
-          posPercent: -0.42,
+          posPercent: -0.39,
           rightFiringArc: [10, 170],
           leftFiringArc: [360, 360]
         },
         // 左舷 324mm 三联装鱼雷管
         {
           name: "CN/324/3/Yu7",
-          posPercent: -0.42,
+          posPercent: -0.39,
           rightFiringArc: [0, 0],
           leftFiringArc: [190, 350]
         }
       ],
       rockets: [
-        // 后部后组右舷 6 管 240mm 反潜火箭
+        // 左舷 6 管 240mm 反潜深弹发射器
         {
           name: "CN/240/6/Type87",
-          posPercent: -0.76,
-          rightFiringArc: [0, 160],
-          leftFiringArc: [200, 360]
+          posPercent: 0.7,
+          rightFiringArc: [0, 135],
+          leftFiringArc: [190, 360]
         },
-        // 后部后组左舷 6 管 240mm 反潜火箭
+        // 右舷 6 管 240mm 反潜深弹发射器
         {
           name: "CN/240/6/Type87",
-          posPercent: -0.76,
-          rightFiringArc: [0, 160],
-          leftFiringArc: [200, 360]
-        },
-        // 后部前组右舷 6 管 240mm 反潜火箭
-        {
-          name: "CN/240/6/Type87",
-          posPercent: -0.52,
-          rightFiringArc: [20, 180],
-          leftFiringArc: [180, 340]
-        },
-        // 后部前组左舷 6 管 240mm 反潜火箭
-        {
-          name: "CN/240/6/Type87",
-          posPercent: -0.52,
-          rightFiringArc: [20, 180],
-          leftFiringArc: [180, 340]
+          posPercent: 0.7,
+          rightFiringArc: [0, 170],
+          leftFiringArc: [225, 360]
         }
       ],
       missiles: [
         // 前甲板 3S90 单臂发射装置（备弹 24 发）
         {
           name: "CN/3S90/24",
-          posPercent: 0.39,
-          rightFiringArc: [0, 180],
-          leftFiringArc: [180, 360],
+          posPercent: 0.46,
+          rightFiringArc: [0, 150],
+          leftFiringArc: [210, 360],
           ammo: 24
         },
         // 机库上方 3S90 单臂发射装置（备弹 24 发）
         {
           name: "CN/3S90/24",
-          posPercent: -0.44,
+          posPercent: -0.69,
           rightFiringArc: [0, 180],
-          leftFiringArc: [180, 360],
+          leftFiringArc: [180, 350],
           ammo: 24
         },
-        // 左舷四联装鹰击-83 反舰导弹发射箱
+        // 右舷四联装鹰击-83 反舰导弹发射箱
         {
           name: "CN/YJ-83/4",
-          posPercent: -0.30,
-          rightFiringArc: [0, 0],
-          leftFiringArc: [265, 275],
+          posPercent: -0.21,
+          rightFiringArc: [85, 95],
+          leftFiringArc: [360, 360],
           ammo: 4
         },
         // 右舷四联装鹰击-83 反舰导弹发射箱
         {
           name: "CN/YJ-83/4",
-          posPercent: -0.25,
+          posPercent: -0.24,
           rightFiringArc: [85, 95],
           leftFiringArc: [360, 360],
           ammo: 4
@@ -744,17 +730,17 @@
         // 左舷四联装鹰击-83 反舰导弹发射箱
         {
           name: "CN/YJ-83/4",
-          posPercent: -0.20,
+          posPercent: -0.28,
           rightFiringArc: [0, 0],
           leftFiringArc: [265, 275],
           ammo: 4
         },
-        // 右舷四联装鹰击-83 反舰导弹发射箱
+        // 左舷四联装鹰击-83 反舰导弹发射箱
         {
           name: "CN/YJ-83/4",
-          posPercent: -0.15,
-          rightFiringArc: [85, 95],
-          leftFiringArc: [360, 360],
+          posPercent: -0.32,
+          rightFiringArc: [0, 0],
+          leftFiringArc: [265, 275],
           ammo: 4
         }
       ]
@@ -792,8 +778,8 @@
         // 舰艏 H/PJ-87 100mm 主炮
         {
           name: "CN/100/55/1/PJ87",
-          posPercent: 0.65,
-          rightFiringArc: [0, 156],
+          posPercent: 0.63,
+          rightFiringArc: [0, 160],
           leftFiringArc: [200, 360]
         }
       ],
@@ -801,9 +787,9 @@
         // 舰桥前 H/PJ-11 十一管 30mm 近防炮
         {
           name: "CN/30/70/11/PJ11",
-          posPercent: 0.35,
-          rightFiringArc: [0, 160],
-          leftFiringArc: [200, 360]
+          posPercent: 0.37,
+          rightFiringArc: [0, 135],
+          leftFiringArc: [225, 360]
         }
       ],
       torpedoes: [
@@ -823,9 +809,9 @@
         }
       ],
       missiles: [
-        // 前部 32 单元 H/AKJ-16 垂发：海红旗-16×28、长缨-8×4
+        // 前部 32 单元 H/AKJ-16 垂发：海红旗-16A×28、长缨-8×4
         {
-          name: "CN/AJK-16/32",
+          name: "CN/AJK-16/32/054A",
           posPercent: 0.51,
           rightFiringArc: [0, 180],
           leftFiringArc: [180, 360],
@@ -834,7 +820,7 @@
         // 左舷四联装鹰击-83 反舰导弹发射箱
         {
           name: "CN/YJ-83/4",
-          posPercent: -0.06,
+          posPercent: -0.12,
           rightFiringArc: [0, 0],
           leftFiringArc: [265, 275],
           ammo: 4
@@ -842,7 +828,7 @@
         // 右舷四联装鹰击-83 反舰导弹发射箱
         {
           name: "CN/YJ-83/4",
-          posPercent: -0.06,
+          posPercent: -0.07,
           rightFiringArc: [85, 95],
           leftFiringArc: [360, 360],
           ammo: 4
@@ -850,7 +836,7 @@
         // 机库上方 24 联装海红旗-10 近程防空导弹
         {
           name: "CN/HQ-10/24",
-          posPercent: -0.59,
+          posPercent: -0.62,
           rightFiringArc: [10, 180],
           leftFiringArc: [180, 350],
           ammo: 24
@@ -889,39 +875,39 @@
         // 前主炮 A
         {
           name: "CN/76/59/1/PJ26",
-          posPercent: 0.61,
-          rightFiringArc: [0, 156],
-          leftFiringArc: [200, 360]
+          posPercent: 0.62,
+          rightFiringArc: [0, 150],
+          leftFiringArc: [210, 360]
         }
       ],
       antiAircraftGuns: [
         // 近防炮 A（左舷）
         {
           name: "CN/30/70/11/PJ11",
-          posPercent: -0.21,
-          rightFiringArc: [160, 180],
+          posPercent: -0.22,
+          rightFiringArc: [150, 180],
           leftFiringArc: [180, 360]
         },
         // 近防炮 B（右舷）
         {
           name: "CN/30/70/11/PJ11",
-          posPercent: -0.21,
+          posPercent: -0.22,
           rightFiringArc: [0, 180],
-          leftFiringArc: [180, 200]
+          leftFiringArc: [180, 210]
         }
       ],
       torpedoes: [
         // 鱼雷 A（左舷）
         {
           name: "CN/324/3/Yu7",
-          posPercent: -0.4,
+          posPercent: -0.38,
           rightFiringArc: [0, 0],
           leftFiringArc: [190, 350]
         },
         // 鱼雷 B（右舷）
         {
           name: "CN/324/3/Yu7",
-          posPercent: -0.4,
+          posPercent: -0.38,
           rightFiringArc: [10, 170],
           leftFiringArc: [360, 360]
         }
@@ -930,23 +916,23 @@
         // 反潜火箭 A（左舷，可回转，射界覆盖前方与两舷）
         {
           name: "CN/240/6/Type87",
-          posPercent: 0.72,
-          rightFiringArc: [0, 135],
+          posPercent: 0.71,
+          rightFiringArc: [0, 150],
           leftFiringArc: [200, 360]
         },
         // 反潜火箭 B（右舷，可回转，射界覆盖前方与两舷）
         {
           name: "CN/240/6/Type87",
-          posPercent: 0.72,
+          posPercent: 0.71,
           rightFiringArc: [0, 160],
-          leftFiringArc: [225, 360]
+          leftFiringArc: [210, 360]
         }
       ],
       missiles: [
         // 前部 32 单元垂发（4 × 8 模块，长缨-8 ×4 + 海红旗-16B ×28；按总弹仓配置）
         {
           name: "CN/AJK-16/32/054A+",
-          posPercent: 0.485,
+          posPercent: 0.47,
           rightFiringArc: [0, 180],
           leftFiringArc: [180, 360],
           ammo: 32
@@ -954,7 +940,7 @@
         // 反舰导弹 A（左舷）
         {
           name: "CN/YJ-83/4",
-          posPercent: 0.02,
+          posPercent: 0.01,
           rightFiringArc: [0, 0],
           leftFiringArc: [265, 275],
           ammo: 4
@@ -962,7 +948,7 @@
         // 反舰导弹 B（右舷）
         {
           name: "CN/YJ-83/4",
-          posPercent: -0.03,
+          posPercent: -0.04,
           rightFiringArc: [85, 95],
           leftFiringArc: [360, 360],
           ammo: 4
@@ -977,7 +963,7 @@
     type: "frigate",
     typeAbbr: "FF",
     year: 2012,
-    // 按 2012 年基本型海红旗-16 状态设定（黄山舰 2008 年服役）
+    // 按 2012 年基本型海红旗-16A 状态设定（黄山舰 2008 年服役）
     historical: "real",
     totalHP: 4053,
     horizontalDamageReduction: 0,
@@ -1004,8 +990,8 @@
         {
           name: "CN/76/59/1/PJ26",
           posPercent: 0.61,
-          rightFiringArc: [0, 156],
-          leftFiringArc: [200, 360]
+          rightFiringArc: [0, 150],
+          leftFiringArc: [210, 360]
         }
       ],
       antiAircraftGuns: [
@@ -1013,7 +999,7 @@
         {
           name: "CN/30/Type730",
           posPercent: -0.21,
-          rightFiringArc: [160, 180],
+          rightFiringArc: [150, 180],
           leftFiringArc: [180, 360]
         },
         // 近防炮 B（右舷）
@@ -1021,7 +1007,7 @@
           name: "CN/30/Type730",
           posPercent: -0.21,
           rightFiringArc: [0, 180],
-          leftFiringArc: [180, 200]
+          leftFiringArc: [180, 210]
         }
       ],
       torpedoes: [
@@ -1044,23 +1030,23 @@
         // 反潜火箭 A（左舷，可回转，射界覆盖前方与两舷）
         {
           name: "CN/240/6/Type87",
-          posPercent: 0.72,
-          rightFiringArc: [0, 135],
+          posPercent: 0.71,
+          rightFiringArc: [0, 150],
           leftFiringArc: [200, 360]
         },
         // 反潜火箭 B（右舷，可回转，射界覆盖前方与两舷）
         {
           name: "CN/240/6/Type87",
-          posPercent: 0.72,
+          posPercent: 0.71,
           rightFiringArc: [0, 160],
-          leftFiringArc: [225, 360]
+          leftFiringArc: [210, 360]
         }
       ],
       missiles: [
-        // 前部 32 单元垂发（4 × 8 模块，长缨-8 ×4 + 海红旗-16 ×28；按总弹仓配置）
+        // 前部 32 单元垂发（4 × 8 模块，长缨-8 ×4 + 海红旗-16A ×28；按总弹仓配置）
         {
-          name: "CN/AJK-16/32",
-          posPercent: 0.485,
+          name: "CN/AJK-16/32/054A",
+          posPercent: 0.47,
           rightFiringArc: [0, 180],
           leftFiringArc: [180, 360],
           ammo: 32
@@ -1068,7 +1054,7 @@
         // 反舰导弹 A（左舷）
         {
           name: "CN/YJ-83/4",
-          posPercent: 0.02,
+          posPercent: -0.03,
           rightFiringArc: [0, 0],
           leftFiringArc: [265, 275],
           ammo: 4
@@ -1076,8 +1062,8 @@
         // 反舰导弹 B（右舷）
         {
           name: "CN/YJ-83/4",
-          posPercent: -0.03,
-          rightFiringArc: [85, 95],
+          posPercent: 0.01,
+          rightFiringArc: [85, 96],
           leftFiringArc: [360, 360],
           ammo: 4
         }
