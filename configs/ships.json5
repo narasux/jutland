@@ -375,6 +375,391 @@
       ]
     }
   },
+  // 昆明
+  {
+    name: "kunming",
+    nation: "cn",
+    type: "destroyer",
+    typeAbbr: "DD",
+    year: 2014,
+    historical: "real",
+    totalHP: 7500,
+    horizontalDamageReduction: 0.12,
+    verticalDamageReduction: 0.08,
+    maxSpeed: 30,
+    acceleration: 0.14,
+    rotateSpeed: 2,
+    length: 157,
+    width: 17,
+    sonarThreshold: 54,
+    fundsCost: 250,
+    timeCost: 89,
+    ram: {
+      damage: 2385,
+      cooldown: 5,
+      selfDamageRatio: 0.2874,
+      minSpeed: 4,
+      bowArc: 60,
+    },
+    weapon: {
+      mainGuns: [
+        // 舰艏 H/PJ-45 130mm 主炮
+        {
+          name: "CN/130/70/1/PJ45",
+          posPercent: 0.65,
+          rightFiringArc: [0, 165],
+          leftFiringArc: [195, 360]
+        }
+      ],
+      antiAircraftGuns: [
+        // 舰桥前 H/PJ-12 七管 30mm 近防炮
+        {
+          name: "CN/30/Type730",
+          posPercent: 0.34,
+          rightFiringArc: [0, 160],
+          leftFiringArc: [200, 360]
+        }
+      ],
+      torpedoes: [
+        // 右舷 324mm 三联装鱼雷管
+        {
+          name: "CN/324/3/Yu7",
+          posPercent: -0.35,
+          rightFiringArc: [10, 170],
+          leftFiringArc: [360, 360]
+        },
+        // 左舷 324mm 三联装鱼雷管
+        {
+          name: "CN/324/3/Yu7",
+          posPercent: -0.35,
+          rightFiringArc: [0, 0],
+          leftFiringArc: [190, 350]
+        }
+      ],
+      missiles: [
+        // 前部 32 单元 H/HT-1 垂发：海红旗-9B×24、鹰击-18×8
+        {
+          name: "CN/HT-1/32/052D/A",
+          posPercent: 0.47,
+          rightFiringArc: [0, 180],
+          leftFiringArc: [180, 360],
+          ammo: 32
+        },
+        // 后部 32 单元 H/HT-1 垂发：海红旗-9B×24、长缨-8×8
+        {
+          name: "CN/HT-1/32/052D/B",
+          posPercent: -0.45,
+          rightFiringArc: [0, 180],
+          leftFiringArc: [180, 360],
+          ammo: 32
+        },
+        // 机库上方 24 联装海红旗-10 近程防空导弹
+        {
+          name: "CN/HQ-10/24",
+          posPercent: -0.60,
+          rightFiringArc: [10, 180],
+          leftFiringArc: [180, 350],
+          ammo: 24
+        }
+      ]
+    }
+  },
+  // 兰州
+  {
+    name: "lanzhou",
+    nation: "cn",
+    type: "destroyer",
+    typeAbbr: "DD",
+    year: 2005,
+    historical: "real",
+    totalHP: 7000,
+    horizontalDamageReduction: 0.08,
+    verticalDamageReduction: 0.05,
+    maxSpeed: 29,
+    acceleration: 0.13,
+    rotateSpeed: 1.9,
+    length: 155,
+    width: 17,
+    sonarThreshold: 54.8,
+    fundsCost: 210,
+    timeCost: 75,
+    ram: {
+      damage: 2184,
+      cooldown: 5,
+      selfDamageRatio: 0.2916,
+      minSpeed: 4,
+      bowArc: 60,
+    },
+    weapon: {
+      mainGuns: [
+        // 舰艏 H/PJ-87 100mm 主炮
+        {
+          name: "CN/100/55/1/PJ87",
+          posPercent: 0.65,
+          rightFiringArc: [0, 156],
+          leftFiringArc: [200, 360]
+        }
+      ],
+      antiAircraftGuns: [
+        // 舰桥前 730 近防炮
+        {
+          name: "CN/30/Type730",
+          posPercent: 0.33,
+          rightFiringArc: [0, 160],
+          leftFiringArc: [200, 360]
+        },
+        // 机库上方 730 近防炮
+        {
+          name: "CN/30/Type730",
+          posPercent: -0.73,
+          rightFiringArc: [20, 180],
+          leftFiringArc: [180, 340]
+        }
+      ],
+      torpedoes: [
+        // 右舷 324mm 三联装鱼雷管
+        {
+          name: "CN/324/3/Yu7",
+          posPercent: -0.35,
+          rightFiringArc: [10, 170],
+          leftFiringArc: [360, 360]
+        },
+        // 左舷 324mm 三联装鱼雷管
+        {
+          name: "CN/324/3/Yu7",
+          posPercent: -0.35,
+          rightFiringArc: [0, 0],
+          leftFiringArc: [190, 350]
+        }
+      ],
+      missiles: [
+        // 前甲板 6 座六联装海红旗-9 垂发
+        {
+          name: "CN/HHQ-9/6",
+          posPercent: 0.48,
+          rightFiringArc: [0, 180],
+          leftFiringArc: [180, 360],
+          ammo: 6
+        },
+        {
+          name: "CN/HHQ-9/6",
+          posPercent: 0.48,
+          rightFiringArc: [0, 180],
+          leftFiringArc: [180, 360],
+          ammo: 6
+        },
+        {
+          name: "CN/HHQ-9/6",
+          posPercent: 0.48,
+          rightFiringArc: [0, 180],
+          leftFiringArc: [180, 360],
+          ammo: 6
+        },
+        {
+          name: "CN/HHQ-9/6",
+          posPercent: 0.48,
+          rightFiringArc: [0, 180],
+          leftFiringArc: [180, 360],
+          ammo: 6
+        },
+        {
+          name: "CN/HHQ-9/6",
+          posPercent: 0.48,
+          rightFiringArc: [0, 180],
+          leftFiringArc: [180, 360],
+          ammo: 6
+        },
+        {
+          name: "CN/HHQ-9/6",
+          posPercent: 0.48,
+          rightFiringArc: [0, 180],
+          leftFiringArc: [180, 360],
+          ammo: 6
+        },
+        // 机库旁 2 座六联装海红旗-9 垂发
+        {
+          name: "CN/HHQ-9/6",
+          posPercent: -0.58,
+          rightFiringArc: [0, 180],
+          leftFiringArc: [180, 360],
+          ammo: 6
+        },
+        {
+          name: "CN/HHQ-9/6",
+          posPercent: -0.58,
+          rightFiringArc: [0, 180],
+          leftFiringArc: [180, 360],
+          ammo: 6
+        },
+        // 左舷四联装鹰击-62 反舰导弹发射箱
+        {
+          name: "CN/YJ-62/4",
+          posPercent: -0.44,
+          rightFiringArc: [0, 0],
+          leftFiringArc: [265, 275],
+          ammo: 4
+        },
+        // 右舷四联装鹰击-62 反舰导弹发射箱
+        {
+          name: "CN/YJ-62/4",
+          posPercent: -0.44,
+          rightFiringArc: [85, 95],
+          leftFiringArc: [360, 360],
+          ammo: 4
+        }
+      ]
+    }
+  },
+  // 广州
+  {
+    name: "guangzhou",
+    nation: "cn",
+    type: "destroyer",
+    typeAbbr: "DD",
+    year: 2004,
+    historical: "real",
+    totalHP: 7000,
+    horizontalDamageReduction: 0.06,
+    verticalDamageReduction: 0.04,
+    maxSpeed: 29,
+    acceleration: 0.12,
+    rotateSpeed: 1.9,
+    length: 155,
+    width: 17,
+    sonarThreshold: 55.5,
+    fundsCost: 180,
+    timeCost: 65,
+    ram: {
+      damage: 2163,
+      cooldown: 5,
+      selfDamageRatio: 0.2937,
+      minSpeed: 4,
+      bowArc: 60,
+    },
+    weapon: {
+      mainGuns: [
+        // 舰艏 H/PJ-87 100mm 主炮
+        {
+          name: "CN/100/55/1/PJ87",
+          posPercent: 0.69,
+          rightFiringArc: [0, 156],
+          leftFiringArc: [200, 360]
+        }
+      ],
+      antiAircraftGuns: [
+        // 舷侧 730 近防炮（右舷）
+        {
+          name: "CN/30/Type730",
+          posPercent: 0.08,
+          rightFiringArc: [0, 180],
+          leftFiringArc: [180, 200]
+        },
+        // 舷侧 730 近防炮（左舷）
+        {
+          name: "CN/30/Type730",
+          posPercent: 0.08,
+          rightFiringArc: [160, 180],
+          leftFiringArc: [180, 360]
+        }
+      ],
+      torpedoes: [
+        // 右舷 324mm 三联装鱼雷管
+        {
+          name: "CN/324/3/Yu7",
+          posPercent: -0.42,
+          rightFiringArc: [10, 170],
+          leftFiringArc: [360, 360]
+        },
+        // 左舷 324mm 三联装鱼雷管
+        {
+          name: "CN/324/3/Yu7",
+          posPercent: -0.42,
+          rightFiringArc: [0, 0],
+          leftFiringArc: [190, 350]
+        }
+      ],
+      rockets: [
+        // 后部后组右舷 6 管 240mm 反潜火箭
+        {
+          name: "CN/240/6/Type87",
+          posPercent: -0.76,
+          rightFiringArc: [0, 160],
+          leftFiringArc: [200, 360]
+        },
+        // 后部后组左舷 6 管 240mm 反潜火箭
+        {
+          name: "CN/240/6/Type87",
+          posPercent: -0.76,
+          rightFiringArc: [0, 160],
+          leftFiringArc: [200, 360]
+        },
+        // 后部前组右舷 6 管 240mm 反潜火箭
+        {
+          name: "CN/240/6/Type87",
+          posPercent: -0.52,
+          rightFiringArc: [20, 180],
+          leftFiringArc: [180, 340]
+        },
+        // 后部前组左舷 6 管 240mm 反潜火箭
+        {
+          name: "CN/240/6/Type87",
+          posPercent: -0.52,
+          rightFiringArc: [20, 180],
+          leftFiringArc: [180, 340]
+        }
+      ],
+      missiles: [
+        // 前甲板 3S90 单臂发射装置（备弹 24 发）
+        {
+          name: "CN/3S90/24",
+          posPercent: 0.39,
+          rightFiringArc: [0, 180],
+          leftFiringArc: [180, 360],
+          ammo: 24
+        },
+        // 机库上方 3S90 单臂发射装置（备弹 24 发）
+        {
+          name: "CN/3S90/24",
+          posPercent: -0.44,
+          rightFiringArc: [0, 180],
+          leftFiringArc: [180, 360],
+          ammo: 24
+        },
+        // 左舷四联装鹰击-83 反舰导弹发射箱
+        {
+          name: "CN/YJ-83/4",
+          posPercent: -0.30,
+          rightFiringArc: [0, 0],
+          leftFiringArc: [265, 275],
+          ammo: 4
+        },
+        // 右舷四联装鹰击-83 反舰导弹发射箱
+        {
+          name: "CN/YJ-83/4",
+          posPercent: -0.25,
+          rightFiringArc: [85, 95],
+          leftFiringArc: [360, 360],
+          ammo: 4
+        },
+        // 左舷四联装鹰击-83 反舰导弹发射箱
+        {
+          name: "CN/YJ-83/4",
+          posPercent: -0.20,
+          rightFiringArc: [0, 0],
+          leftFiringArc: [265, 275],
+          ammo: 4
+        },
+        // 右舷四联装鹰击-83 反舰导弹发射箱
+        {
+          name: "CN/YJ-83/4",
+          posPercent: -0.15,
+          rightFiringArc: [85, 95],
+          leftFiringArc: [360, 360],
+          ammo: 4
+        }
+      ]
+    }
+  },
   // --------- 护卫舰 ----------
   // 漯河
   {

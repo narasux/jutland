@@ -248,6 +248,69 @@
     launchSpeedRatio: 0.50,
     accelerationTime: 0.30
   },
+  // 中国海军 9M317「施基利」中程舰空导弹（052B 型 3S90 单臂发射装置；射程约 50 km）
+  {
+    name: "CN/MSL/2004/9M317",
+    type: "missile",
+    damage: 140,
+    criticalRate: 0,
+    antiAirHitChance: 0.70,
+    proximityRadius: 0.45,
+    blastRadius: 0.55,
+    guidance: { mode: "pursuit", turnRate: 260 },
+    launchSpeedRatio: 0.50,
+    accelerationTime: 0.30
+  },
+  // 中国海军 鹰击-62 远程反舰导弹（052C 型两座四联装发射装置；射程约 400 km，含助推器全长 7 m）
+  {
+    name: "CN/MSL/2004/YJ-62",
+    type: "missile",
+    // 弹体分两段：前段巡航弹体 78.6%，后段固体助推段 21.4%，到速即抛离
+    sections: [0.786, 0.214],
+    damage: 4500,
+    criticalRate: 0.08,
+    blastRadius: 0.55,
+    guidance: { mode: "pursuit", turnRate: 90 },
+    launchSpeedRatio: 0.45,
+    accelerationTime: 3
+  },
+  // 中国海军 海红旗-9 远程舰空导弹（052C 型 48 单元冷垂发；射程约 200 km）
+  {
+    name: "CN/MSL/2005/HHQ-9",
+    type: "missile",
+    damage: 190,
+    criticalRate: 0,
+    antiAirHitChance: 0.80,
+    proximityRadius: 0.5,
+    blastRadius: 0.6,
+    guidance: { mode: "pursuit", turnRate: 260 },
+    launchSpeedRatio: 0.50,
+    accelerationTime: 0.30
+  },
+  // 中国海军 海红旗-9B 远程舰空导弹（052D 型 H/HT-1 通用垂发；射程约 250 km）
+  {
+    name: "CN/MSL/2015/HHQ-9B",
+    type: "missile",
+    damage: 210,
+    criticalRate: 0,
+    antiAirHitChance: 0.85,
+    proximityRadius: 0.5,
+    blastRadius: 0.65,
+    guidance: { mode: "pursuit", turnRate: 280 },
+    launchSpeedRatio: 0.50,
+    accelerationTime: 0.30
+  },
+  // 中国海军 鹰击-18 亚超结合反舰导弹（052D 型 H/HT-1 通用垂发；射程约 540 km）
+  {
+    name: "CN/MSL/2015/YJ-18",
+    type: "missile",
+    damage: 6000,
+    criticalRate: 0.10,
+    blastRadius: 0.55,
+    guidance: { mode: "pursuit", turnRate: 120 },
+    launchSpeedRatio: 0.50,
+    accelerationTime: 1.2
+  },
   // 中国海军 海红旗-9C 远程舰空导弹（海通-1 垂发；一坑两弹，射程约 300 km）
   {
     name: "CN/MSL/2025/HHQ-9C",
