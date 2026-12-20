@@ -2,10 +2,10 @@
   // 中国
   // --------- 垂发系统 ----------
   // 中国海军 H/AJK-16 型 32 单元垂直发射系统（650mm，热发射，4 × 8 模块）
-  // 054A 的混装：4 格长缨-8 + 28 格海红旗-16，总格数仍是 32。
+  // 054A 的混装：4 格长缨-8 + 28 格海红旗-16A，总格数仍是 32。
   // loadout 顺序即发射优先级：先反潜，避免反潜弹被同拍防空目标占住通道。
   {
-    name: "CN/AJK-16/32",
+    name: "CN/AJK-16/32/054A",
     loadout: [
       {
         bulletName: "CN/MSL/2006/CY-8",
@@ -15,7 +15,7 @@
         antiSubmarine: true
       },
       {
-        bulletName: "CN/MSL/2008/HQ-16",
+        bulletName: "CN/MSL/2008/HHQ-16A",
         count: 28,
         range: 50,
         bulletSpeed: 1372,
@@ -41,7 +41,7 @@
         antiSubmarine: true
       },
       {
-        bulletName: "CN/MSL/2017/HQ-16B",
+        bulletName: "CN/MSL/2017/HHQ-16B",
         count: 28,
         range: 70,
         bulletSpeed: 1372,
@@ -103,11 +103,25 @@
     launchRangeRatio: 0.9,
     fundsCost: 60
   },
-  // 中国海军 海红旗-9 六联装垂直发射模块（052C 型）
-  // 前甲板 6 座（36 发），机库旁 2 座（12 发），共 48 发。
+  // 中国海军 海红旗-9A 六联装垂直发射模块 · 052C 前部（6 座 × 6 发）
+  // 前甲板面积大、相互干扰小，单座射速是机库旁后部模块的 2 倍。
   {
-    name: "CN/HHQ-9/6",
-    bulletName: "CN/MSL/2005/HHQ-9",
+    name: "CN/HHQ-9A/6/052C/F",
+    bulletName: "CN/MSL/2005/HHQ-9A",
+    bulletCount: 6,
+    shotInterval: 0.5,
+    reloadTime: 20,
+    range: 200,
+    bulletSpeed: 1500,
+    antiShip: false,
+    antiAircraft: true,
+    launchRangeRatio: 0.9,
+    fundsCost: 15
+  },
+  // 中国海军 海红旗-9A 六联装垂直发射模块 · 052C 后部（2 座 × 6 发）
+  {
+    name: "CN/HHQ-9A/6/052C/A",
+    bulletName: "CN/MSL/2005/HHQ-9A",
     bulletCount: 6,
     shotInterval: 1,
     reloadTime: 20,

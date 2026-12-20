@@ -40,7 +40,7 @@
     antiSubmarine: true,
     antiAircraft: false
   },
-  // 中国海军 87 式 240mm 六管反潜火箭发射装置（054A 型两舷各一座，历史备弹 36 发；游戏内按无限装填处理）
+  // 中国海军 87式 240mm 六管反潜火箭发射装置（054A 型两舷各一座，历史备弹 36 发；游戏内按无限装填处理）
   {
     name: "CN/240/6/Type87",
     bulletName: "CN/RB/240/1988/Type87",

@@ -141,7 +141,7 @@
     // 火箭深弹：由反潜火箭发射器投放，可命中下潜潜艇
     antiSubmarine: true
   },
-  // 中国海军 240mm 87 式反潜火箭深弹（054A 型两舷各一座六管发射装置）
+  // 中国海军 240mm 87式反潜火箭深弹（054A 型两舷各一座六管发射装置）
   {
     name: "CN/RB/240/1988/Type87",
     type: "rocket",
@@ -216,10 +216,10 @@
     // 加速到巡航速度时抛离助推段。
     sections: [0.799, 0.201]
   },
-  // 中国海军 海红旗-16 中程舰空导弹（054A 型 32 单元垂直发射装置；施基利国产改进型）
+  // 中国海军 海红旗-16A 中程舰空导弹（054A 型 32 单元垂直发射装置；施基利国产改进型）
   // 垂直热发射后转弯追踪目标；射程 50 km，战斗部伤害略高于 9M317 施基利（140）。
   {
-    name: "CN/MSL/2008/HQ-16",
+    name: "CN/MSL/2008/HHQ-16A",
     type: "missile",
     damage: 145,
     criticalRate: 0,
@@ -237,7 +237,7 @@
   },
   // 中国海军 海红旗-16B 改进型中程舰空导弹（054A 型湘潭舰；射程约 70 km，战斗部比基本型提高 10%）
   {
-    name: "CN/MSL/2017/HQ-16B",
+    name: "CN/MSL/2017/HHQ-16B",
     type: "missile",
     damage: 160,
     criticalRate: 0,
@@ -274,11 +274,11 @@
     launchSpeedRatio: 0.45,
     accelerationTime: 3
   },
-  // 中国海军 海红旗-9 远程舰空导弹（052C 型 48 单元冷垂发；射程约 200 km）
+  // 中国海军 海红旗-9A 远程舰空导弹（052C 型 48 单元冷垂发；射程约 200 km）
   {
-    name: "CN/MSL/2005/HHQ-9",
+    name: "CN/MSL/2005/HHQ-9A",
     type: "missile",
-    damage: 190,
+    damage: 220,
     criticalRate: 0,
     antiAirHitChance: 0.80,
     proximityRadius: 0.5,
@@ -291,7 +291,7 @@
   {
     name: "CN/MSL/2015/HHQ-9B",
     type: "missile",
-    damage: 210,
+    damage: 240,
     criticalRate: 0,
     antiAirHitChance: 0.85,
     proximityRadius: 0.5,
@@ -318,14 +318,14 @@
     // 弹体分两段：前段续航弹体占 77.6%，后段助推段占 22.4%，
     // 加速到巡航速度时抛离助推段。
     sections: [0.776, 0.224],
-    damage: 220,
+    damage: 260,
     criticalRate: 0,
     // 9B 的弹径缩小版，主动雷达末制导的效率略高
     antiAirHitChance: 0.88,
     proximityRadius: 0.5,
     blastRadius: 0.65,
     // 弹体更轻，末段转弯能力优于 9B
-    guidance: { mode: "pursuit", turnRate: 280 },
+    guidance: { mode: "pursuit", turnRate: 330 },
     launchSpeedRatio: 0.50,
     accelerationTime: 0.3
   },
@@ -349,7 +349,7 @@
     accelerationTime: 0.8
   },
   // 中国海军 长缨-8 火箭助飞鱼雷（游戏内命名，原型为鱼-8；垂发型反潜导弹，
-  // 与红旗-16 共用 054A 的 H/AJK-16 垂发）
+  // 与海红旗-16A 共用 054A 的 H/AJK-16 垂发）
   {
     name: "CN/MSL/2006/CY-8",
     type: "missile",
