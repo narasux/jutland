@@ -5,7 +5,10 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/narasux/jutland/pkg/config"
 	"github.com/narasux/jutland/pkg/mission/faction"
+	"github.com/narasux/jutland/pkg/mission/object"
+	objBullet "github.com/narasux/jutland/pkg/mission/object/bullet"
 	objPos "github.com/narasux/jutland/pkg/mission/object/position"
 	objUnit "github.com/narasux/jutland/pkg/mission/object/unit"
 	"github.com/narasux/jutland/pkg/mission/state"
@@ -33,13 +36,12 @@ func newAntiShipMissileShip(uid string, pos objPos.MapPos, mounts int) *objUnit.
 	return ship
 }
 
-// TestShipFireTargetsCapsAntiShipMissilesPerTarget 验证反舰导弹不会全部追同一艘敌舰。
+// TestShipFireTargetsSpreadsAntiShipMissilesAcrossTargets 验证反舰导弹按距离轮转分配全部就绪发射架。
 // 场景：一艘 4 座已装填反舰发射架的测试舰，两艘敌舰分别在 6 格与 10 格外，
-// 本拍没有任何在空导弹；发射架全部就绪，若不加限制会四座齐射最近的一艘。
-// 预期：AntiShipTargets 共 4 个，按距离先给两艘敌舰各一发再各补一发，
-// 两艘敌舰各出现两次；任一敌舰超过两次说明两发上限失效。
-// 覆盖：shipFireTargets 的反舰候选收集、距离排序与 antiShipMissileTargetCap 两发上限。
-func TestShipFireTargetsCapsAntiShipMissilesPerTarget(t *testing.T) {
+// 发射架全部就绪且本拍没有在飞导弹。
+// 预期：AntiShipTargets 共 4 个，按距离先给两艘敌舰各一发再各补一发，两艘敌舰各出现两次。
+// 覆盖：shipFireTargets 的反舰候选收集、距离排序和距离轮转分配。
+func TestShipFireTargetsSpreadsAntiShipMissilesAcrossTargets(t *testing.T) {
 	shooter := newAntiShipMissileShip("s1", objPos.NewR(10, 10), 4)
 	near := &objUnit.BattleShip{
 		Uid: "e1", CurHP: 3000, CurPos: objPos.NewR(10, 16), BelongPlayer: faction.ComputerAlpha,
@@ -64,12 +66,11 @@ func TestShipFireTargetsCapsAntiShipMissilesPerTarget(t *testing.T) {
 	})
 }
 
-// TestShipFireTargetsLeavesLauncherIdleWhenTargetCapped 验证目标打满两发后发射架空等而不是继续补射。
-// 场景：同一艘 4 座反舰发射架的测试舰，场上只有一艘 6 格外的敌舰。
-// 预期：AntiShipTargets 只有 2 个且都指向该敌舰，其余两座发射架本拍不分配目标；
-// 失败意味着单舰会把四发弹药全砸向同一目标，造成两倍以上的溢出伤害。
-// 覆盖：shipFireTargets 在候选被 antiShipMissileTargetCap 占满后的跳过分支。
-func TestShipFireTargetsLeavesLauncherIdleWhenTargetCapped(t *testing.T) {
+// TestShipFireTargetsUsesEveryReadyLauncherOnSingleTarget 验证单目标时所有就绪反舰发射架都能拿到目标。
+// 场景：一艘 4 座已装填反舰发射架的测试舰，场上只有一艘 6 格外 3000 HP 的敌舰。
+// 预期：AntiShipTargets 共 4 个且都指向该敌舰；不再因同一目标已有在飞弹而让发射架空等。
+// 覆盖：shipFireTargets 没有在飞名额后为每座就绪发射架都分配目标的路径。
+func TestShipFireTargetsUsesEveryReadyLauncherOnSingleTarget(t *testing.T) {
 	shooter := newAntiShipMissileShip("s1", objPos.NewR(10, 10), 4)
 	enemy := &objUnit.BattleShip{
 		Uid: "e1", CurHP: 3000, CurPos: objPos.NewR(10, 16), BelongPlayer: faction.ComputerAlpha,
@@ -82,7 +83,7 @@ func TestShipFireTargetsLeavesLauncherIdleWhenTargetCapped(t *testing.T) {
 	m.rebuildCombatBuckets()
 
 	targets := m.shipFireTargets(shooter)
-	require.Len(t, targets.AntiShipTargets, 2)
+	require.Len(t, targets.AntiShipTargets, 4)
 	for _, target := range targets.AntiShipTargets {
 		require.Equal(t, "e1", target.ID())
 	}
@@ -155,26 +156,46 @@ func TestShipFireTargetsFindsCloseSurfaceFallback(t *testing.T) {
 	require.Nil(t, targets.CloseSurface)
 }
 
-// TestShipFireTargetsAllowsMoreMissilesOnLastHighHpTarget 验证最后一个高血量目标不再卡两发上限。
-// 场景：4 座已装填反舰发射架，场上只剩一艘 30000 HP 的敌舰；旧逻辑只会分配 2 个目标，
-// 剩余两座发射架空等。
-// 预期：AntiShipTargets 共 4 个且都指向该敌舰；失败意味着最后清场仍被两发上限拖成少量 LRASM 反复磨。
-// 覆盖：shipFireTargets 的 antiShipMissileLastTargetCap 放宽分支，与低血量目标仍保持两发上限对照。
-func TestShipFireTargetsAllowsMoreMissilesOnLastHighHpTarget(t *testing.T) {
-	shooter := newAntiShipMissileShip("s1", objPos.NewR(10, 10), 4)
-	enemy := &objUnit.BattleShip{
-		Uid: "e1", CurHP: 30000, CurPos: objPos.NewR(10, 16), BelongPlayer: faction.ComputerAlpha,
-	}
-	m := &MissionManager{state: &state.MissionState{
-		Arena: state.MissionArenaState{
-			Ships: map[string]*objUnit.BattleShip{shooter.Uid: shooter, enemy.Uid: enemy},
-		},
-	}}
-	m.rebuildCombatBuckets()
+// TestAntiShipMissilesFireEveryReadyLauncherWithFleetInFlight 验证在飞导弹不会占住同目标的反舰发射名额。
+// 场景：漯河 2 座已装填反舰发射架在 (10,10)，6 格外 3000 HP 敌舰，另有其他舰 1 发瞄准该敌舰的反舰导弹在飞。
+// 预期：updateShipWeaponFire 后漯河两座发射架都各发 1 发，ForwardingBullets 从 1 变 3。
+// 覆盖：updateShipWeaponFire 不再按目标维护反舰在飞名额，以及 shipFireTargets 为所有就绪发射架分配同一目标、FireAt 全部发射的分支。
+func TestAntiShipMissilesFireEveryReadyLauncherWithFleetInFlight(t *testing.T) {
+	oldSettings := config.G
+	config.G = config.NewDefaultGameSettings()
+	t.Cleanup(func() { config.G = oldSettings })
 
-	targets := m.shipFireTargets(shooter)
-	require.Len(t, targets.AntiShipTargets, 4)
-	for _, target := range targets.AntiShipTargets {
-		require.Equal(t, "e1", target.ID())
+	shooter := newAntiShipMissileShip("luohe", objPos.NewR(10, 10), 2)
+	shooter.BelongPlayer = faction.HumanAlpha
+	for _, launcher := range shooter.Weapon.Missiles {
+		launcher.BulletSpeed = 0.075
+		launcher.LeftFiringArc = objUnit.FiringArc{Start: 0, End: 360}
+		launcher.RightFiringArc = objUnit.FiringArc{Start: 0, End: 360}
 	}
+	enemy := &objUnit.BattleShip{
+		Uid: "enemy", Name: "enemy", CurHP: 3000,
+		CurPos: objPos.NewR(10, 16), BelongPlayer: faction.ComputerAlpha,
+	}
+	other := &objBullet.Bullet{
+		Name: "CN/MSL/2004/YJ-83", Type: objBullet.TypeMissile,
+		Shooter: "other", TargetShipUid: enemy.Uid, TargetObjType: object.TypeShip,
+	}
+	ms := &state.MissionState{
+		Player: state.MissionPlayerState{CurPlayer: faction.HumanAlpha, IgnoreFog: true},
+		Arena: state.MissionArenaState{
+			Ships:             map[string]*objUnit.BattleShip{shooter.Uid: shooter, enemy.Uid: enemy},
+			ForwardingBullets: []*objBullet.Bullet{other},
+		},
+	}
+	m := &MissionManager{headless: true, state: ms}
+	m.updateShipWeaponFire()
+
+	require.Len(t, ms.Arena.ForwardingBullets, 3, "另一艘舰的在飞弹不应占用漯河的反舰导弹名额")
+	shooterBullets := 0
+	for _, bt := range ms.Arena.ForwardingBullets {
+		if bt.Shooter == shooter.Uid {
+			shooterBullets++
+		}
+	}
+	require.Equal(t, 2, shooterBullets)
 }
