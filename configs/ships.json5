@@ -376,28 +376,124 @@
     }
   },
   // --------- 护卫舰 ----------
-  // 潮州
+  // 漯河
   {
-    name: "chaozhou",
+    name: "luohe",
     nation: "cn",
     type: "frigate",
     typeAbbr: "FF",
-    year: 2014,
+    year: 2025,
     historical: "real",
-    totalHP: 1440,
+    totalHP: 6000,
+    horizontalDamageReduction: 0.06,
+    verticalDamageReduction: 0.04,
+    maxSpeed: 28,
+    acceleration: 0.105,
+    rotateSpeed: 2,
+    length: 147,
+    width: 18,
+    sonarThreshold: 54,
+    fundsCost: 150,
+    timeCost: 54,
+    ram: {
+      damage: 1606.8,
+      cooldown: 5,
+      selfDamageRatio: 0.27412,
+      minSpeed: 4,
+      bowArc: 60,
+    },
+    weapon: {
+      mainGuns: [
+        // 舰艏 H/PJ-87 100mm 主炮
+        {
+          name: "CN/100/55/1/PJ87",
+          posPercent: 0.65,
+          rightFiringArc: [0, 156],
+          leftFiringArc: [200, 360]
+        }
+      ],
+      antiAircraftGuns: [
+        // 舰桥前 H/PJ-11 十一管 30mm 近防炮
+        {
+          name: "CN/30/70/11/PJ11",
+          posPercent: 0.35,
+          rightFiringArc: [0, 160],
+          leftFiringArc: [200, 360]
+        }
+      ],
+      torpedoes: [
+        // 右舷 324mm 三联装鱼雷管
+        {
+          name: "CN/324/3/Yu7",
+          posPercent: -0.42,
+          rightFiringArc: [10, 170],
+          leftFiringArc: [360, 360]
+        },
+        // 左舷 324mm 三联装鱼雷管
+        {
+          name: "CN/324/3/Yu7",
+          posPercent: -0.42,
+          rightFiringArc: [0, 0],
+          leftFiringArc: [190, 350]
+        }
+      ],
+      missiles: [
+        // 前部 32 单元 H/AKJ-16 垂发：海红旗-16×28、长缨-8×4
+        {
+          name: "CN/AJK-16/32",
+          posPercent: 0.51,
+          rightFiringArc: [0, 180],
+          leftFiringArc: [180, 360],
+          ammo: 32
+        },
+        // 左舷四联装鹰击-83 反舰导弹发射箱
+        {
+          name: "CN/YJ-83/4",
+          posPercent: -0.06,
+          rightFiringArc: [0, 0],
+          leftFiringArc: [265, 275],
+          ammo: 4
+        },
+        // 右舷四联装鹰击-83 反舰导弹发射箱
+        {
+          name: "CN/YJ-83/4",
+          posPercent: -0.06,
+          rightFiringArc: [85, 95],
+          leftFiringArc: [360, 360],
+          ammo: 4
+        },
+        // 机库上方 24 联装海红旗-10 近程防空导弹
+        {
+          name: "CN/HQ-10/24",
+          posPercent: -0.59,
+          rightFiringArc: [10, 180],
+          leftFiringArc: [180, 350],
+          ammo: 24
+        }
+      ]
+    }
+  },
+  // 湘潭
+  {
+    name: "xiangtan",
+    nation: "cn",
+    type: "frigate",
+    typeAbbr: "FF",
+    year: 2018,
+    historical: "real",
+    totalHP: 4053,
     horizontalDamageReduction: 0,
     verticalDamageReduction: 0,
-    maxSpeed: 28,
-    acceleration: 0.117,
-    rotateSpeed: 2,
-    length: 89,
-    width: 11.1,
-    // 056 型舰壳声呐：先发现，再接近到鱼-7 射程内攻击
-    sonarThreshold: 57.82,
-    fundsCost: 100,
-    timeCost: 37,
+    maxSpeed: 27,
+    acceleration: 0.113,
+    rotateSpeed: 2.2,
+    length: 134,
+    width: 16,
+    sonarThreshold: 55.32,
+    fundsCost: 130,
+    timeCost: 47,
     ram: {
-      damage: 374.4,
+      damage: 1053.78,
       cooldown: 5,
       selfDamageRatio: 0.28,
       minSpeed: 4,
@@ -405,70 +501,86 @@
     },
     weapon: {
       mainGuns: [
-        // 前主炮 A（H/PJ-26 76mm）
+        // 前主炮 A
         {
           name: "CN/76/59/1/PJ26",
-          posPercent: 0.59,
-          rightFiringArc: [0, 135],
-          leftFiringArc: [225, 360]
+          posPercent: 0.61,
+          rightFiringArc: [0, 156],
+          leftFiringArc: [200, 360]
         }
       ],
       antiAircraftGuns: [
-        // 左舷 30mm 遥控炮
+        // 近防炮 A（左舷）
         {
-          name: "CN/30/70/1/PJ17",
-          posPercent: 0.2,
-          rightFiringArc: [0, 0],
+          name: "CN/30/70/11/PJ11",
+          posPercent: -0.21,
+          rightFiringArc: [160, 180],
           leftFiringArc: [180, 360]
         },
-        // 右舷 30mm 遥控炮
+        // 近防炮 B（右舷）
         {
-          name: "CN/30/70/1/PJ17",
-          posPercent: 0.2,
+          name: "CN/30/70/11/PJ11",
+          posPercent: -0.21,
           rightFiringArc: [0, 180],
-          leftFiringArc: [360, 360]
+          leftFiringArc: [180, 200]
         }
       ],
       torpedoes: [
-        // 左舷 324mm 三联装鱼雷管
+        // 鱼雷 A（左舷）
         {
           name: "CN/324/3/Yu7",
-          posPercent: -0.41,
+          posPercent: -0.4,
           rightFiringArc: [0, 0],
-          leftFiringArc: [200, 340]
+          leftFiringArc: [190, 350]
         },
-        // 右舷 324mm 三联装鱼雷管
+        // 鱼雷 B（右舷）
         {
           name: "CN/324/3/Yu7",
-          posPercent: -0.41,
-          rightFiringArc: [20, 160],
+          posPercent: -0.4,
+          rightFiringArc: [10, 170],
           leftFiringArc: [360, 360]
         }
       ],
-      missiles: [
-        // 左舷鹰击-83 双联装发射箱（垂直舰体向左 ±5° 出管）
+      rockets: [
+        // 反潜火箭 A（左舷，可回转，射界覆盖前方与两舷）
         {
-          name: "CN/YJ-83/2",
-          posPercent: 0.05,
+          name: "CN/240/6/Type87",
+          posPercent: 0.72,
+          rightFiringArc: [0, 135],
+          leftFiringArc: [200, 360]
+        },
+        // 反潜火箭 B（右舷，可回转，射界覆盖前方与两舷）
+        {
+          name: "CN/240/6/Type87",
+          posPercent: 0.72,
+          rightFiringArc: [0, 160],
+          leftFiringArc: [225, 360]
+        }
+      ],
+      missiles: [
+        // 前部 32 单元垂发（4 × 8 模块，长缨-8 ×4 + 海红旗-16B ×28；按总弹仓配置）
+        {
+          name: "CN/AJK-16/32/054A+",
+          posPercent: 0.485,
+          rightFiringArc: [0, 180],
+          leftFiringArc: [180, 360],
+          ammo: 32
+        },
+        // 反舰导弹 A（左舷）
+        {
+          name: "CN/YJ-83/4",
+          posPercent: 0.02,
           rightFiringArc: [0, 0],
           leftFiringArc: [265, 275],
-          ammo: 2
+          ammo: 4
         },
-        // 右舷鹰击-83 双联装发射箱（垂直舰体向右 ±5° 出管）
+        // 反舰导弹 B（右舷）
         {
-          name: "CN/YJ-83/2",
-          posPercent: 0.02,
+          name: "CN/YJ-83/4",
+          posPercent: -0.03,
           rightFiringArc: [85, 95],
           leftFiringArc: [360, 360],
-          ammo: 2
-        },
-        // 舰尾海红旗-10 八联装发射装置
-        {
-          name: "CN/HQ-10/8",
-          posPercent: -0.43,
-          rightFiringArc: [20, 180],
-          leftFiringArc: [180, 340],
-          ammo: 8
+          ammo: 4
         }
       ]
     }
@@ -583,6 +695,103 @@
           rightFiringArc: [85, 95],
           leftFiringArc: [360, 360],
           ammo: 4
+        }
+      ]
+    }
+  },
+  // 潮州
+  {
+    name: "chaozhou",
+    nation: "cn",
+    type: "frigate",
+    typeAbbr: "FF",
+    year: 2014,
+    historical: "real",
+    totalHP: 1440,
+    horizontalDamageReduction: 0,
+    verticalDamageReduction: 0,
+    maxSpeed: 28,
+    acceleration: 0.117,
+    rotateSpeed: 2,
+    length: 89,
+    width: 11.1,
+    // 056 型舰壳声呐：先发现，再接近到鱼-7 射程内攻击
+    sonarThreshold: 57.82,
+    fundsCost: 100,
+    timeCost: 37,
+    ram: {
+      damage: 374.4,
+      cooldown: 5,
+      selfDamageRatio: 0.28,
+      minSpeed: 4,
+      bowArc: 60,
+    },
+    weapon: {
+      mainGuns: [
+        // 前主炮 A（H/PJ-26 76mm）
+        {
+          name: "CN/76/59/1/PJ26",
+          posPercent: 0.59,
+          rightFiringArc: [0, 135],
+          leftFiringArc: [225, 360]
+        }
+      ],
+      antiAircraftGuns: [
+        // 左舷 30mm 遥控炮
+        {
+          name: "CN/30/70/1/PJ17",
+          posPercent: 0.2,
+          rightFiringArc: [0, 0],
+          leftFiringArc: [180, 360]
+        },
+        // 右舷 30mm 遥控炮
+        {
+          name: "CN/30/70/1/PJ17",
+          posPercent: 0.2,
+          rightFiringArc: [0, 180],
+          leftFiringArc: [360, 360]
+        }
+      ],
+      torpedoes: [
+        // 左舷 324mm 三联装鱼雷管
+        {
+          name: "CN/324/3/Yu7",
+          posPercent: -0.41,
+          rightFiringArc: [0, 0],
+          leftFiringArc: [200, 340]
+        },
+        // 右舷 324mm 三联装鱼雷管
+        {
+          name: "CN/324/3/Yu7",
+          posPercent: -0.41,
+          rightFiringArc: [20, 160],
+          leftFiringArc: [360, 360]
+        }
+      ],
+      missiles: [
+        // 左舷鹰击-83 双联装发射箱（垂直舰体向左 ±5° 出管）
+        {
+          name: "CN/YJ-83/2",
+          posPercent: 0.05,
+          rightFiringArc: [0, 0],
+          leftFiringArc: [265, 275],
+          ammo: 2
+        },
+        // 右舷鹰击-83 双联装发射箱（垂直舰体向右 ±5° 出管）
+        {
+          name: "CN/YJ-83/2",
+          posPercent: 0.02,
+          rightFiringArc: [85, 95],
+          leftFiringArc: [360, 360],
+          ammo: 2
+        },
+        // 舰尾海红旗-10 八联装发射装置
+        {
+          name: "CN/HQ-10/8",
+          posPercent: -0.43,
+          rightFiringArc: [20, 180],
+          leftFiringArc: [180, 340],
+          ammo: 8
         }
       ]
     }
