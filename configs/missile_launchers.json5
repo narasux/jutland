@@ -53,6 +53,99 @@
     launchRangeRatio: 0.9,
     fundsCost: 25
   },
+  // 中国海军 H/HT-1 型舰载通用垂直发射系统 · 052D 前部 32 单元
+  // 前部全装防空弹：海红旗-9B ×32。
+  {
+    name: "CN/HT-1/32/052D/A",
+    loadout: [
+      {
+        bulletName: "CN/MSL/2015/HHQ-9B",
+        count: 32,
+        range: 250,
+        bulletSpeed: 1700,
+        antiAircraft: true
+      }
+    ],
+    shotInterval: 1,
+    reloadTime: 15,
+    launchRangeRatio: 0.9,
+    fundsCost: 70
+  },
+  // 中国海军 H/HT-1 型舰载通用垂直发射系统 · 052D 后部 32 单元
+  // 后部混装：海红旗-9B ×20 + 鹰击-18 ×8 + 长缨-8 ×4。
+  {
+    name: "CN/HT-1/32/052D/B",
+    loadout: [
+      {
+        bulletName: "CN/MSL/2015/HHQ-9B",
+        count: 20,
+        range: 250,
+        bulletSpeed: 1700,
+        antiAircraft: true
+      },
+      {
+        bulletName: "CN/MSL/2015/YJ-18",
+        count: 8,
+        range: 540,
+        bulletSpeed: 1020,
+        antiShip: true
+      },
+      {
+        bulletName: "CN/MSL/2006/CY-8",
+        count: 4,
+        range: 50,
+        bulletSpeed: 275,
+        antiSubmarine: true
+      }
+    ],
+    shotInterval: 1,
+    reloadTime: 15,
+    launchRangeRatio: 0.9,
+    fundsCost: 60
+  },
+  // 中国海军 海红旗-9 六联装垂直发射模块（052C 型）
+  // 前甲板 6 座（36 发），机库旁 2 座（12 发），共 48 发。
+  {
+    name: "CN/HHQ-9/6",
+    bulletName: "CN/MSL/2005/HHQ-9",
+    bulletCount: 6,
+    shotInterval: 1,
+    reloadTime: 20,
+    range: 200,
+    bulletSpeed: 1500,
+    antiShip: false,
+    antiAircraft: true,
+    launchRangeRatio: 0.9,
+    fundsCost: 15
+  },
+  // 中国海军 鹰击-62 四联装反舰导弹发射箱（052C 型两座）
+  {
+    name: "CN/YJ-62/4",
+    bulletName: "CN/MSL/2004/YJ-62",
+    bulletCount: 4,
+    shotInterval: 1.5,
+    reloadTime: 60,
+    range: 400,
+    bulletSpeed: 280,
+    antiShip: true,
+    antiAircraft: false,
+    launchRangeRatio: 0.9,
+    fundsCost: 35
+  },
+  // 中国海军 3S90「施基利」单臂舰空导弹发射装置（052B 型前后各一座，备弹 24 枚）
+  {
+    name: "CN/3S90/24",
+    bulletName: "CN/MSL/2004/9M317",
+    bulletCount: 1,
+    shotInterval: 2,
+    reloadTime: 8,
+    range: 50,
+    bulletSpeed: 1230,
+    antiShip: false,
+    antiAircraft: true,
+    launchRangeRatio: 0.9,
+    fundsCost: 60
+  },
   // 中国海军 海通-1（HT-1）型舰载通用垂直发射系统 · 055 驱逐舰前部
   // 64 个 850mm 单元装海红旗-9C，一坑两弹共 128 发（8 个 8 联装模块）。
   {

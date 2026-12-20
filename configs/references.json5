@@ -7444,6 +7444,119 @@
     ],
   },
   {
+    name: "kunming",
+    displayName: "昆明",
+    type: "驱逐舰",
+    armaments: [
+      {
+        label: "主炮",
+        value: "130mm H/PJ-45",
+      },
+      {
+        label: "近防炮",
+        value: "H/PJ-12（730）",
+      },
+      {
+        label: "前垂发",
+        value: "H/HT-1 32单元（海红旗-9B×32）",
+      },
+      {
+        label: "后垂发",
+        value: "H/HT-1 32单元（海红旗-9B×20 / 鹰击-18×8 / 长缨-8×4）",
+      },
+      {
+        label: "近程防空导弹",
+        value: "1x24 海红旗-10",
+      },
+      {
+        label: "鱼雷",
+        value: "2x3 324mm 鱼-7",
+      },
+    ],
+    description: "昆明舰（舷号 172）是 052D 型导弹驱逐舰首舰，2014 年 3 月入列南海舰队。该舰首次采用国产通用垂直发射系统与新型有源相控阵雷达，可共架发射防空、反舰和反潜导弹，是中国海军第三代导弹驱逐舰的代表。",
+    author: "Gemini",
+    links: [
+      {
+        name: "维基百科 - 昆明号导弹驱逐舰",
+        url: "https://zh.wikipedia.org/wiki/%E6%98%86%E6%98%8E%E5%8F%B7%E5%AF%BC%E5%BC%B9%E9%A9%B1%E9%80%90%E8%88%B0",
+      },
+    ],
+  },
+  {
+    name: "lanzhou",
+    displayName: "兰州",
+    type: "驱逐舰",
+    armaments: [
+      {
+        label: "主炮",
+        value: "100mm H/PJ-87",
+      },
+      {
+        label: "近防炮",
+        value: "2x1 H/PJ-12（730）",
+      },
+      {
+        label: "垂发",
+        value: "海红旗-9×48（8组六联装）",
+      },
+      {
+        label: "反舰导弹",
+        value: "2x4 鹰击-62",
+      },
+      {
+        label: "鱼雷",
+        value: "2x3 324mm 鱼-7",
+      },
+    ],
+    description: "兰州舰（舷号 170）是 052C 型导弹驱逐舰首舰，2005 年入列南海舰队，是中国海军第一艘装备有源相控阵雷达和舰载垂直发射系统的驱逐舰。该级以远程区域防空为主要使命，被誉为“中华神盾”。",
+    author: "Gemini",
+    links: [
+      {
+        name: "维基百科 - 兰州号导弹驱逐舰",
+        url: "https://zh.wikipedia.org/wiki/%E5%85%B0%E5%B7%9E%E5%8F%B7%E5%AF%BC%E5%BC%B9%E9%A9%B1%E9%80%90%E8%88%B0",
+      },
+    ],
+  },
+  {
+    name: "guangzhou",
+    displayName: "广州",
+    type: "驱逐舰",
+    armaments: [
+      {
+        label: "主炮",
+        value: "100mm H/PJ-87",
+      },
+      {
+        label: "近防炮",
+        value: "2x1 H/PJ-12（730）",
+      },
+      {
+        label: "防空导弹",
+        value: "2x1 施基利（9M317，备弹48）",
+      },
+      {
+        label: "反舰导弹",
+        value: "4x4 鹰击-83",
+      },
+      {
+        label: "反潜火箭深弹",
+        value: "4x6 240mm 87式",
+      },
+      {
+        label: "鱼雷",
+        value: "2x3 324mm 鱼-7",
+      },
+    ],
+    description: "广州舰（舷号 168）是 052B 型导弹驱逐舰首舰，2004 年入列南海舰队。该舰混装俄制施基利防空导弹与国产鹰击-83反舰导弹，被称为“中华现代”，是中国海军此前第一型具备舰队区域防空能力的国产驱逐舰。",
+    author: "Gemini",
+    links: [
+      {
+        name: "维基百科 - 广州号导弹驱逐舰 (168)",
+        url: "https://zh.wikipedia.org/wiki/%E5%B9%BF%E5%B7%9E%E5%8F%B7%E5%AF%BC%E5%BC%B9%E9%A9%B1%E9%80%90%E8%88%B0%20%28168%29",
+      },
+    ],
+  },
+  {
     name: "chaozhou",
     displayName: "潮州",
     type: "护卫舰",
@@ -17426,6 +17539,76 @@
       {
         name: "维基百科 - H/PJ-87型单管100毫米舰炮",
         url: "https://zh.wikipedia.org/wiki/H%2FPJ-87%E5%9E%8B%E5%8D%95%E7%AE%A1100%E6%AF%AB%E7%B1%B3%E8%88%B0%E7%82%AE",
+      },
+    ],
+  },
+  {
+    name: "CN/MSL/2005/HHQ-9",
+    displayName: "海红旗-9",
+    type: "武器",
+    armaments: [],
+    description: "海红旗-9 是中国研制的远程舰空导弹，采用冷发射垂直发射方式，射程约 200 公里，装备 052C 型驱逐舰。",
+    author: "",
+    links: [
+      {
+        name: "维基百科 - 红旗-9",
+        url: "https://zh.wikipedia.org/wiki/%E7%BA%A2%E6%97%97-9",
+      },
+    ],
+  },
+  {
+    name: "CN/MSL/2015/HHQ-9B",
+    displayName: "海红旗-9B",
+    type: "武器",
+    armaments: [],
+    description: "海红旗-9B 是海红旗-9 的改进型远程舰空导弹，射程约 250 公里，可由 052D 型驱逐舰的通用垂直发射系统发射。",
+    author: "",
+    links: [
+      {
+        name: "维基百科 - 红旗-9",
+        url: "https://zh.wikipedia.org/wiki/%E7%BA%A2%E6%97%97-9",
+      },
+    ],
+  },
+  {
+    name: "CN/MSL/2015/YJ-18",
+    displayName: "鹰击-18",
+    type: "武器",
+    armaments: [],
+    description: "鹰击-18 是中国研制的亚超结合反舰导弹，射程约 540 公里，可从 052D 型驱逐舰的通用垂直发射系统发射。",
+    author: "",
+    links: [
+      {
+        name: "维基百科 - 鹰击18反舰导弹",
+        url: "https://zh.wikipedia.org/wiki/%E9%B9%B0%E5%87%BB18%E5%8F%8D%E8%88%B0%E5%AF%BC%E5%BC%B9",
+      },
+    ],
+  },
+  {
+    name: "CN/MSL/2004/YJ-62",
+    displayName: "鹰击-62",
+    type: "武器",
+    armaments: [],
+    description: "鹰击-62 是中国研制的远程亚音速反舰导弹，射程约 400 公里，最大速度约 0.6–0.8 马赫，装备 052C 型驱逐舰。",
+    author: "Gemini",
+    links: [
+      {
+        name: "维基百科 - 鹰击62反舰导弹",
+        url: "https://zh.wikipedia.org/wiki/%E9%B9%B0%E5%87%BB62%E5%8F%8D%E8%88%B0%E5%AF%BC%E5%BC%B9",
+      },
+    ],
+  },
+  {
+    name: "CN/MSL/2004/9M317",
+    displayName: "9M317「施基利」",
+    type: "武器",
+    armaments: [],
+    description: "9M317 是俄罗斯研制的「施基利」中程舰空导弹，射程约 50 公里，装备 052B 型驱逐舰的单臂发射装置。",
+    author: "",
+    links: [
+      {
+        name: "维基百科 - 9K37导弹",
+        url: "https://zh.wikipedia.org/wiki/9K37%E5%AF%BC%E5%BC%B9",
       },
     ],
   },

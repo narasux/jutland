@@ -7444,6 +7444,119 @@
     ],
   },
   {
+    name: "kunming",
+    displayName: "昆明",
+    type: "驅逐艦",
+    armaments: [
+      {
+        label: "主砲",
+        value: "130mm H/PJ-45",
+      },
+      {
+        label: "近防砲",
+        value: "H/PJ-12（730）",
+      },
+      {
+        label: "前垂發",
+        value: "H/HT-1 32單元（海紅旗-9B×32）",
+      },
+      {
+        label: "後垂發",
+        value: "H/HT-1 32單元（海紅旗-9B×20 / 鷹擊-18×8 / 長纓-8×4）",
+      },
+      {
+        label: "近程防空飛彈",
+        value: "1x24 海紅旗-10",
+      },
+      {
+        label: "魚雷",
+        value: "2x3 324mm 魚-7",
+      },
+    ],
+    description: "昆明艦（舷號 172）是 052D 型飛彈驅逐艦首艦，2014 年 3 月入列南海艦隊。該艦首次採用國產通用垂直發射系統與新型有源相控陣雷達，可共架發射防空、反艦和反潛飛彈，是中國海軍第三代飛彈驅逐艦的代表。",
+    author: "Gemini",
+    links: [
+      {
+        name: "維基百科 - 昆明號飛彈驅逐艦",
+        url: "https://zh.wikipedia.org/wiki/%E6%98%86%E6%98%8E%E5%8F%B7%E5%AF%BC%E5%BC%B9%E9%A9%B1%E9%80%90%E8%88%B0",
+      },
+    ],
+  },
+  {
+    name: "lanzhou",
+    displayName: "蘭州",
+    type: "驅逐艦",
+    armaments: [
+      {
+        label: "主砲",
+        value: "100mm H/PJ-87",
+      },
+      {
+        label: "近防砲",
+        value: "2x1 H/PJ-12（730）",
+      },
+      {
+        label: "垂發",
+        value: "海紅旗-9×48（8組六聯裝）",
+      },
+      {
+        label: "反艦飛彈",
+        value: "2x4 鷹擊-62",
+      },
+      {
+        label: "魚雷",
+        value: "2x3 324mm 魚-7",
+      },
+    ],
+    description: "蘭州艦（舷號 170）是 052C 型飛彈驅逐艦首艦，2005 年入列南海艦隊，是中國海軍第一艘裝備有源相控陣雷達和艦載垂直發射系統的驅逐艦。該級以遠程區域防空為主要使命，被譽為「中華神盾」。",
+    author: "Gemini",
+    links: [
+      {
+        name: "維基百科 - 蘭州號飛彈驅逐艦",
+        url: "https://zh.wikipedia.org/wiki/%E5%85%B0%E5%B7%9E%E5%8F%B7%E5%AF%BC%E5%BC%B9%E9%A9%B1%E9%80%90%E8%88%B0",
+      },
+    ],
+  },
+  {
+    name: "guangzhou",
+    displayName: "廣州",
+    type: "驅逐艦",
+    armaments: [
+      {
+        label: "主砲",
+        value: "100mm H/PJ-87",
+      },
+      {
+        label: "近防砲",
+        value: "2x1 H/PJ-12（730）",
+      },
+      {
+        label: "防空飛彈",
+        value: "2x1 施基利（9M317，備彈48）",
+      },
+      {
+        label: "反艦飛彈",
+        value: "4x4 鷹擊-83",
+      },
+      {
+        label: "反潛火箭深彈",
+        value: "4x6 240mm 87式",
+      },
+      {
+        label: "魚雷",
+        value: "2x3 324mm 魚-7",
+      },
+    ],
+    description: "廣州艦（舷號 168）是 052B 型飛彈驅逐艦首艦，2004 年入列南海艦隊。該艦混裝俄製施基利防空飛彈與國產鷹擊-83反艦飛彈，被稱為「中華現代」，是中國海軍此前第一型具備艦隊區域防空能力的國產驅逐艦。",
+    author: "Gemini",
+    links: [
+      {
+        name: "維基百科 - 廣州號飛彈驅逐艦 (168)",
+        url: "https://zh.wikipedia.org/wiki/%E5%B9%BF%E5%B7%9E%E5%8F%B7%E5%AF%BC%E5%BC%B9%E9%A9%B1%E9%80%90%E8%88%B0%20%28168%29",
+      },
+    ],
+  },
+  {
     name: "chaozhou",
     displayName: "潮州",
     type: "護衛艦",
@@ -17426,6 +17539,76 @@
       {
         name: "維基百科 - H/PJ-87型單管100毫米艦炮",
         url: "https://zh.wikipedia.org/wiki/H%2FPJ-87%E5%9E%8B%E5%8D%95%E7%AE%A1100%E6%AF%AB%E7%B1%B3%E8%88%B0%E7%82%AE",
+      },
+    ],
+  },
+  {
+    name: "CN/MSL/2005/HHQ-9",
+    displayName: "海紅旗-9",
+    type: "武器",
+    armaments: [],
+    description: "海紅旗-9 是中國研製的遠程艦空飛彈，採用冷發射垂直發射方式，射程約 200 公里，裝備 052C 型驅逐艦。",
+    author: "",
+    links: [
+      {
+        name: "維基百科 - 紅旗-9",
+        url: "https://zh.wikipedia.org/wiki/%E7%BA%A2%E6%97%97-9",
+      },
+    ],
+  },
+  {
+    name: "CN/MSL/2015/HHQ-9B",
+    displayName: "海紅旗-9B",
+    type: "武器",
+    armaments: [],
+    description: "海紅旗-9B 是海紅旗-9 的改進型遠程艦空飛彈，射程約 250 公里，可由 052D 型驅逐艦的通用垂直發射系統發射。",
+    author: "",
+    links: [
+      {
+        name: "維基百科 - 紅旗-9",
+        url: "https://zh.wikipedia.org/wiki/%E7%BA%A2%E6%97%97-9",
+      },
+    ],
+  },
+  {
+    name: "CN/MSL/2015/YJ-18",
+    displayName: "鷹擊-18",
+    type: "武器",
+    armaments: [],
+    description: "鷹擊-18 是中國研製的亞超結合反艦飛彈，射程約 540 公里，可從 052D 型驅逐艦的通用垂直發射系統發射。",
+    author: "",
+    links: [
+      {
+        name: "維基百科 - 鷹擊18反艦飛彈",
+        url: "https://zh.wikipedia.org/wiki/%E9%B9%B0%E5%87%BB18%E5%8F%8D%E8%88%B0%E5%AF%BC%E5%BC%B9",
+      },
+    ],
+  },
+  {
+    name: "CN/MSL/2004/YJ-62",
+    displayName: "鷹擊-62",
+    type: "武器",
+    armaments: [],
+    description: "鷹擊-62 是中國研製的遠程亞音速反艦飛彈，射程約 400 公里，最大速度約 0.6–0.8 馬赫，裝備 052C 型驅逐艦。",
+    author: "Gemini",
+    links: [
+      {
+        name: "維基百科 - 鷹擊62反艦飛彈",
+        url: "https://zh.wikipedia.org/wiki/%E9%B9%B0%E5%87%BB62%E5%8F%8D%E8%88%B0%E5%AF%BC%E5%BC%B9",
+      },
+    ],
+  },
+  {
+    name: "CN/MSL/2004/9M317",
+    displayName: "9M317「施基利」",
+    type: "武器",
+    armaments: [],
+    description: "9M317 是俄羅斯研製的「施基利」中程艦空飛彈，射程約 50 公里，裝備 052B 型驅逐艦的單臂發射裝置。",
+    author: "",
+    links: [
+      {
+        name: "維基百科 - 9K37飛彈",
+        url: "https://zh.wikipedia.org/wiki/9K37%E5%AF%BC%E5%BC%B9",
       },
     ],
   },

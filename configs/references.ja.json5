@@ -5614,6 +5614,119 @@
     ],
   },
   {
+    name: "kunming",
+    displayName: "昆明",
+    type: "駆逐艦",
+    armaments: [
+      {
+        label: "主砲",
+        value: "130mm H/PJ-45",
+      },
+      {
+        label: "近接防御火器",
+        value: "H/PJ-12 (730)",
+      },
+      {
+        label: "前部 VLS",
+        value: "H/HT-1 32セル（HHQ-9B×32）",
+      },
+      {
+        label: "後部 VLS",
+        value: "H/HT-1 32セル（HHQ-9B×20 / YJ-18×8 / CY-8×4）",
+      },
+      {
+        label: "近接防空ミサイル",
+        value: "1x24 HQ-10",
+      },
+      {
+        label: "魚雷",
+        value: "2x3 324mm 魚-7",
+      },
+    ],
+    description: "昆明（172番艦）は052D型ミサイル駆逐艦の一番艦で、2014年3月に南海艦隊へ就役した。中国製の共通垂直発射システムと新型AESAレーダーを初めて搭載し、艦対空・艦対艦・対潜ミサイルを同じ発射装置から運用できる。",
+    author: "Gemini",
+    links: [
+      {
+        name: "ウィキペディア — 昆明級駆逐艦",
+        url: "https://ja.wikipedia.org/wiki/%E6%98%86%E6%98%8E%E7%B4%9A%E9%A7%86%E9%80%90%E8%89%A6",
+      },
+    ],
+  },
+  {
+    name: "lanzhou",
+    displayName: "蘭州",
+    type: "駆逐艦",
+    armaments: [
+      {
+        label: "主砲",
+        value: "100mm H/PJ-87",
+      },
+      {
+        label: "近接防御火器",
+        value: "2x1 H/PJ-12 (730)",
+      },
+      {
+        label: "VLS",
+        value: "HHQ-9×48（6連装×8基）",
+      },
+      {
+        label: "艦対艦ミサイル",
+        value: "2x4 YJ-62",
+      },
+      {
+        label: "魚雷",
+        value: "2x3 324mm 魚-7",
+      },
+    ],
+    description: "蘭州（170番艦）は052C型ミサイル駆逐艦の一番艦で、2005年に南海艦隊へ就役した。AESAレーダーと垂直発射システムを組み合わせた中国初の軍艦であり、艦隊の広域防空を主な任務とする「中華イージス」の一翼を担う。",
+    author: "Gemini",
+    links: [
+      {
+        name: "ウィキペディア — 蘭州級駆逐艦",
+        url: "https://ja.wikipedia.org/wiki/%E8%98%AD%E5%B7%9E%E7%B4%9A%E9%A7%86%E9%80%90%E8%89%A6",
+      },
+    ],
+  },
+  {
+    name: "guangzhou",
+    displayName: "広州",
+    type: "駆逐艦",
+    armaments: [
+      {
+        label: "主砲",
+        value: "100mm H/PJ-87",
+      },
+      {
+        label: "近接防御火器",
+        value: "2x1 H/PJ-12 (730)",
+      },
+      {
+        label: "艦対空ミサイル",
+        value: "2x1 Shtil（9M317、計48発）",
+      },
+      {
+        label: "艦対艦ミサイル",
+        value: "4x4 YJ-83",
+      },
+      {
+        label: "対潜ロケット爆雷",
+        value: "4x6 240mm 87式",
+      },
+      {
+        label: "魚雷",
+        value: "2x3 324mm 魚-7",
+      },
+    ],
+    description: "広州（168番艦）は052B型ミサイル駆逐艦の一番艦で、2004年に南海艦隊へ就役した。ロシア製シュティル艦対空ミサイルと中国製YJ-83艦対艦ミサイルを混載し、「中華ソヴレメンヌイ」と呼ばれた。中国初の艦隊防空能力を持つ国産駆逐艦である。",
+    author: "Gemini",
+    links: [
+      {
+        name: "ウィキペディア — 広州級駆逐艦",
+        url: "https://ja.wikipedia.org/wiki/%E5%BA%83%E5%B7%9E%E7%B4%9A%E9%A7%86%E9%80%90%E8%89%A6",
+      },
+    ],
+  },
+  {
     name: "chaozhou",
     displayName: "潮州",
     type: "フリゲート",
@@ -17448,6 +17561,76 @@
       {
         name: "ウィキペディア — H/PJ-87 100 mm naval gun",
         url: "https://en.wikipedia.org/wiki/H%2FPJ-87%20100%20mm%20naval%20gun",
+      },
+    ],
+  },
+  {
+    name: "CN/MSL/2005/HHQ-9",
+    displayName: "HHQ-9",
+    type: "兵器",
+    armaments: [],
+    description: "海紅旗-9（HHQ-9）は中国の長射程艦対空ミサイル。コールドランチ式の垂直発射装置から発射され、射程は約200km。052C型駆逐艦に搭載される。",
+    author: "",
+    links: [
+      {
+        name: "ウィキペディア — HQ-9",
+        url: "https://ja.wikipedia.org/wiki/HQ-9",
+      },
+    ],
+  },
+  {
+    name: "CN/MSL/2015/HHQ-9B",
+    displayName: "HHQ-9B",
+    type: "兵器",
+    armaments: [],
+    description: "HHQ-9B は海紅旗-9 の改良型長射程艦対空ミサイル。射程は約250kmで、052D型駆逐艦の共通垂直発射装置から発射される。",
+    author: "",
+    links: [
+      {
+        name: "ウィキペディア — HQ-9",
+        url: "https://ja.wikipedia.org/wiki/HQ-9",
+      },
+    ],
+  },
+  {
+    name: "CN/MSL/2015/YJ-18",
+    displayName: "YJ-18",
+    type: "兵器",
+    armaments: [],
+    description: "鷹撃18（YJ-18）は中国の亜音速巡航・超音速終末突入方式の対艦巡航ミサイル。射程は約540kmで、052D型駆逐艦の共通垂直発射装置から発射される。",
+    author: "",
+    links: [
+      {
+        name: "ウィキペディア — YJ-18",
+        url: "https://en.wikipedia.org/wiki/YJ-18",
+      },
+    ],
+  },
+  {
+    name: "CN/MSL/2004/YJ-62",
+    displayName: "YJ-62",
+    type: "兵器",
+    armaments: [],
+    description: "鷹撃62（YJ-62）は中国の長射程亜音速対艦巡航ミサイル。射程は約400km、最大速度はマッハ0.6〜0.8で、052C型駆逐艦に搭載される。",
+    author: "Gemini",
+    links: [
+      {
+        name: "ウィキペディア — YJ-62",
+        url: "https://ja.wikipedia.org/wiki/YJ-62",
+      },
+    ],
+  },
+  {
+    name: "CN/MSL/2004/9M317",
+    displayName: "9M317「シュティル」",
+    type: "兵器",
+    armaments: [],
+    description: "9M317 はロシア製「シュティル」中距離艦対空ミサイル。射程は約50kmで、052B型駆逐艦の単装アーム式発射装置から発射される。",
+    author: "",
+    links: [
+      {
+        name: "ウィキペディア — Shtil missile",
+        url: "https://en.wikipedia.org/wiki/Shtil%27",
       },
     ],
   },

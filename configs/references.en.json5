@@ -5614,6 +5614,119 @@
     ],
   },
   {
+    name: "kunming",
+    displayName: "Kunming",
+    type: "Destroyer",
+    armaments: [
+      {
+        label: "Main Battery",
+        value: "130mm H/PJ-45",
+      },
+      {
+        label: "Close-In Weapon System",
+        value: "H/PJ-12 (730)",
+      },
+      {
+        label: "Forward VLS",
+        value: "H/HT-1 32-cell (HHQ-9B x32)",
+      },
+      {
+        label: "Aft VLS",
+        value: "H/HT-1 32-cell (HHQ-9B x20 / YJ-18 x8 / CY-8 x4)",
+      },
+      {
+        label: "Short-Range SAM",
+        value: "1x24 HHQ-10",
+      },
+      {
+        label: "Torpedoes",
+        value: "2x3 324mm Yu-7",
+      },
+    ],
+    description: "Kunming (pennant 172) is the lead ship of the Type 052D guided-missile destroyer class, commissioned into the South Sea Fleet in March 2014. She introduced a Chinese universal vertical launching system and a new AESA radar, allowing her to fire surface-to-air, anti-ship and anti-submarine missiles from a common battery.",
+    author: "Gemini",
+    links: [
+      {
+        name: "Wikipedia - Chinese destroyer Kunming",
+        url: "https://en.wikipedia.org/wiki/Chinese%20destroyer%20Kunming",
+      },
+    ],
+  },
+  {
+    name: "lanzhou",
+    displayName: "Lanzhou",
+    type: "Destroyer",
+    armaments: [
+      {
+        label: "Main Battery",
+        value: "100mm H/PJ-87",
+      },
+      {
+        label: "Close-In Weapon System",
+        value: "2x1 H/PJ-12 (730)",
+      },
+      {
+        label: "VLS",
+        value: "48-cell HHQ-9 (8 x 6-cell modules)",
+      },
+      {
+        label: "Anti-Ship Missiles",
+        value: "2x4 YJ-62",
+      },
+      {
+        label: "Torpedoes",
+        value: "2x3 324mm Yu-7",
+      },
+    ],
+    description: "Lanzhou (pennant 170) is the lead ship of the Type 052C guided-missile destroyer class and was commissioned into the South Sea Fleet in 2005. The first Chinese warship to combine an AESA radar with a vertical launching system, she was built for long-range fleet air defence and is known as one of the \"Chinese Aegis\" destroyers.",
+    author: "Gemini",
+    links: [
+      {
+        name: "Wikipedia - Chinese destroyer Lanzhou",
+        url: "https://en.wikipedia.org/wiki/Chinese%20destroyer%20Lanzhou",
+      },
+    ],
+  },
+  {
+    name: "guangzhou",
+    displayName: "Guangzhou",
+    type: "Destroyer",
+    armaments: [
+      {
+        label: "Main Battery",
+        value: "100mm H/PJ-87",
+      },
+      {
+        label: "Close-In Weapon System",
+        value: "2x1 H/PJ-12 (730)",
+      },
+      {
+        label: "Anti-Aircraft Missiles",
+        value: "2x1 Shtil (9M317, 48 rounds)",
+      },
+      {
+        label: "Anti-Ship Missiles",
+        value: "4x4 YJ-83",
+      },
+      {
+        label: "Anti-submarine Rocket Depth Charges",
+        value: "4x6 240mm Type 87",
+      },
+      {
+        label: "Torpedoes",
+        value: "2x3 324mm Yu-7",
+      },
+    ],
+    description: "Guangzhou (pennant 168) is the lead ship of the Type 052B guided-missile destroyer class, commissioned into the South Sea Fleet in 2004. She mixes Russian Shtil surface-to-air missiles with Chinese YJ-83 anti-ship missiles and was nicknamed the \"Chinese Sovremenny\" as China's first indigenous fleet air-defence destroyer.",
+    author: "Gemini",
+    links: [
+      {
+        name: "Wikipedia - Chinese destroyer Guangzhou (168)",
+        url: "https://en.wikipedia.org/wiki/Chinese%20destroyer%20Guangzhou%20%28168%29",
+      },
+    ],
+  },
+  {
     name: "chaozhou",
     displayName: "Chaozhou",
     type: "Frigate",
@@ -17448,6 +17561,76 @@
       {
         name: "Wikipedia - H/PJ-87 100 mm naval gun",
         url: "https://en.wikipedia.org/wiki/H%2FPJ-87%20100%20mm%20naval%20gun",
+      },
+    ],
+  },
+  {
+    name: "CN/MSL/2005/HHQ-9",
+    displayName: "HHQ-9",
+    type: "Weapon",
+    armaments: [],
+    description: "The HHQ-9 is a Chinese long-range naval surface-to-air missile fired from a cold-launch vertical launching system. With a range of about 200 km, it arms the Type 052C destroyers.",
+    author: "",
+    links: [
+      {
+        name: "Wikipedia - HQ-9",
+        url: "https://en.wikipedia.org/wiki/HQ-9",
+      },
+    ],
+  },
+  {
+    name: "CN/MSL/2015/HHQ-9B",
+    displayName: "HHQ-9B",
+    type: "Weapon",
+    armaments: [],
+    description: "The HHQ-9B is an improved long-range naval surface-to-air missile with a range of about 250 km. It is fired from the universal vertical launching system of the Type 052D destroyers.",
+    author: "",
+    links: [
+      {
+        name: "Wikipedia - HQ-9",
+        url: "https://en.wikipedia.org/wiki/HQ-9",
+      },
+    ],
+  },
+  {
+    name: "CN/MSL/2015/YJ-18",
+    displayName: "YJ-18",
+    type: "Weapon",
+    armaments: [],
+    description: "The YJ-18 is a Chinese anti-ship cruise missile that uses subsonic cruising and a supersonic terminal sprint. With a range of about 540 km, it is fired from the universal VLS of the Type 052D destroyers.",
+    author: "",
+    links: [
+      {
+        name: "Wikipedia - YJ-18",
+        url: "https://en.wikipedia.org/wiki/YJ-18",
+      },
+    ],
+  },
+  {
+    name: "CN/MSL/2004/YJ-62",
+    displayName: "YJ-62",
+    type: "Weapon",
+    armaments: [],
+    description: "The YJ-62 is a Chinese long-range subsonic anti-ship cruise missile with a range of about 400 km and a maximum speed of Mach 0.6–0.8, carried by the Type 052C destroyers.",
+    author: "Gemini",
+    links: [
+      {
+        name: "Wikipedia - YJ-62",
+        url: "https://en.wikipedia.org/wiki/YJ-62",
+      },
+    ],
+  },
+  {
+    name: "CN/MSL/2004/9M317",
+    displayName: "9M317 Shtil",
+    type: "Weapon",
+    armaments: [],
+    description: "The 9M317 is the Russian Shtil medium-range naval surface-to-air missile. With a range of about 50 km, it is fired from the single-arm launchers of the Type 052B destroyers.",
+    author: "",
+    links: [
+      {
+        name: "Wikipedia - Shtil missile",
+        url: "https://en.wikipedia.org/wiki/Shtil%27",
       },
     ],
   },
