@@ -746,6 +746,283 @@
       ]
     }
   },
+  // 泰州（956EM）
+  {
+    name: "taizhou",
+    nation: "cn",
+    type: "destroyer",
+    typeAbbr: "DD",
+    year: 2006,
+    historical: "real",
+    totalHP: 8480,
+    horizontalDamageReduction: 0.08,
+    verticalDamageReduction: 0.05,
+    maxSpeed: 32,
+    acceleration: 0.13,
+    rotateSpeed: 1.9,
+    length: 157,
+    width: 17,
+    sonarThreshold: 54.6,
+    fundsCost: 270,
+    timeCost: 96,
+    ram: {
+      damage: 2645.76,
+      cooldown: 5,
+      selfDamageRatio: 0.2916,
+      minSpeed: 4,
+      bowArc: 60,
+    },
+    weapon: {
+      mainGuns: [
+        // 舰艏 AK-130 双管 130mm 主炮
+        {
+          name: "CN/130/70/2/AK130",
+          pos: { percent: 0.63, lateral: 0.001727994697660132 },
+          rightFiringArc: [0, 160],
+          leftFiringArc: [200, 360]
+        }
+      ],
+      antiAircraftGuns: [
+        // 左舷卡什坦弹炮合一近防系统（30mm 炮与 9M311 导弹共用炮位和射界）
+        {
+          name: "CN/30/Kashtan",
+          pos: { percent: -0.39, lateral: -0.3502148157791954 },
+          rightFiringArc: [80, 180],
+          leftFiringArc: [180, 360]
+        },
+        // 右舷卡什坦弹炮合一近防系统（30mm 炮与 9M311 导弹共用炮位和射界）
+        {
+          name: "CN/30/Kashtan",
+          pos: { percent: -0.39, lateral: 0.3424980175403298 },
+          rightFiringArc: [0, 180],
+          leftFiringArc: [180, 280]
+        }
+      ],
+      torpedoes: [
+        // 右舷 533mm 双联装鱼雷发射管
+        {
+          name: "CN/533/2/TEST71",
+          pos: { percent: 0.01, lateral: 0.4821578629676534 },
+          rightFiringArc: [10, 170],
+          leftFiringArc: [360, 360]
+        },
+        // 左舷 533mm 双联装鱼雷发射管
+        {
+          name: "CN/533/2/TEST71",
+          pos: { percent: 0.01, lateral: -0.4451835106697755 },
+          rightFiringArc: [0, 0],
+          leftFiringArc: [190, 350]
+        }
+      ],
+      rockets: [
+        // 左舷 6 管 300mm RBU-1000 反潜火箭深弹发射装置
+        {
+          name: "CN/300/6/RBU1000",
+          pos: { percent: -0.66, lateral: -0.3111100590595448 },
+          rightFiringArc: [150, 180],
+          leftFiringArc: [180, 350]
+        },
+        // 右舷 6 管 300mm RBU-1000 反潜火箭深弹发射装置
+        {
+          name: "CN/300/6/RBU1000",
+          pos: { percent: -0.66, lateral: 0.308979654637772 },
+          rightFiringArc: [10, 180],
+          leftFiringArc: [180, 210]
+        }
+      ],
+      missiles: [
+        // 前部 3S90 单臂舰空导弹发射装置（备弹 24 发）
+        {
+          name: "CN/3S90/24/47",
+          pos: { percent: 0.43, lateral: 0.012900782331845984 },
+          rightFiringArc: [0, 160],
+          leftFiringArc: [200, 360],
+          ammo: 24
+        },
+        // 右舷四联装 3M80EBR 反舰导弹发射装置
+        {
+          name: "CN/3M80EBR/4",
+          pos: { percent: 0.25, lateral: 0.3952704182176483 },
+          rightFiringArc: [0, 5],
+          leftFiringArc: [355, 360],
+          ammo: 4
+        },
+        // 左舷四联装 3M80EBR 反舰导弹发射装置
+        {
+          name: "CN/3M80EBR/4",
+          pos: { percent: 0.25, lateral: -0.389319572498846 },
+          rightFiringArc: [0, 5],
+          leftFiringArc: [355, 360],
+          ammo: 4
+        },
+        // 后部 3S90 单臂舰空导弹发射装置（备弹 24 发）
+        {
+          name: "CN/3S90/24/47",
+          pos: { percent: -0.71, lateral: 0.007314388514753018 },
+          rightFiringArc: [45, 180],
+          leftFiringArc: [180, 315],
+          ammo: 24
+        },
+        // 左舷卡什坦 9M311 导弹（与同舷 30mm 炮共用炮位和射界，备弹 32 发）
+        {
+          name: "CN/Kashtan/8",
+          pos: { percent: -0.39, lateral: -0.3502148157791954 },
+          rightFiringArc: [80, 180],
+          leftFiringArc: [180, 360],
+          ammo: 32
+        },
+        // 右舷卡什坦 9M311 导弹（与同舷 30mm 炮共用炮位和射界，备弹 32 发）
+        {
+          name: "CN/Kashtan/8",
+          pos: { percent: -0.39, lateral: 0.3424980175403298 },
+          rightFiringArc: [0, 180],
+          leftFiringArc: [180, 280],
+          ammo: 32
+        }
+      ]
+    }
+  },
+  // 杭州（956E）
+  {
+    name: "hangzhou",
+    nation: "cn",
+    type: "destroyer",
+    typeAbbr: "DD",
+    year: 2000,
+    historical: "real",
+    totalHP: 7940,
+    horizontalDamageReduction: 0.08,
+    verticalDamageReduction: 0.05,
+    maxSpeed: 32,
+    acceleration: 0.13,
+    rotateSpeed: 1.9,
+    length: 157,
+    width: 17,
+    sonarThreshold: 54.6,
+    fundsCost: 215,
+    timeCost: 77,
+    ram: {
+      damage: 2477.28,
+      cooldown: 5,
+      selfDamageRatio: 0.2916,
+      minSpeed: 4,
+      bowArc: 60,
+    },
+    weapon: {
+      mainGuns: [
+        // 舰艏 AK-130 双管 130mm 主炮
+        {
+          name: "CN/130/70/2/AK130",
+          pos: { percent: 0.63, lateral: 0.001727994697660132 },
+          rightFiringArc: [0, 150],
+          leftFiringArc: [210, 360]
+        },
+        // 舰艉 AK-130 双管 130mm 主炮
+        {
+          name: "CN/130/70/2/AK130",
+          pos: { percent: -0.73, lateral: 0.007314388514753018 },
+          rightFiringArc: [30, 180],
+          leftFiringArc: [180, 330]
+        }
+      ],
+      antiAircraftGuns: [
+        // 前部左舷 AK-630 六管 30mm 近防炮
+        {
+          name: "CN/30/AK630",
+          pos: { percent: 0.25, lateral: -0.20496857653477887 },
+          rightFiringArc: [0, 10],
+          leftFiringArc: [190, 360]
+        },
+        // 前部右舷 AK-630 六管 30mm 近防炮
+        {
+          name: "CN/30/AK630",
+          pos: { percent: 0.25, lateral: 0.1860789906617273 },
+          rightFiringArc: [0, 170],
+          leftFiringArc: [350, 360]
+        },
+        // 后部左舷 AK-630 六管 30mm 近防炮
+        {
+          name: "CN/30/AK630",
+          pos: { percent: -0.33, lateral: -0.39490596631593894 },
+          rightFiringArc: [70, 180],
+          leftFiringArc: [180, 360]
+        },
+        // 后部右舷 AK-630 六管 30mm 近防炮
+        {
+          name: "CN/30/AK630",
+          pos: { percent: -0.33, lateral: 0.3871891680770734 },
+          rightFiringArc: [0, 180],
+          leftFiringArc: [180, 290]
+        }
+      ],
+      torpedoes: [
+        // 右舷 533mm 双联装鱼雷发射管
+        {
+          name: "CN/533/2/TEST71",
+          pos: { percent: 0, lateral: 0.4653986815163746 },
+          rightFiringArc: [10, 170],
+          leftFiringArc: [360, 360]
+        },
+        // 左舷 533mm 双联装鱼雷发射管
+        {
+          name: "CN/533/2/TEST71",
+          pos: { percent: 0, lateral: -0.48987466120651907 },
+          rightFiringArc: [0, 0],
+          leftFiringArc: [190, 350]
+        }
+      ],
+      rockets: [
+        // 左舷 6 管 300mm RBU-1000 反潜火箭深弹发射装置
+        {
+          name: "CN/300/6/RBU1000",
+          pos: { percent: -0.52, lateral: -0.3111100590595448 },
+          rightFiringArc: [150, 180],
+          leftFiringArc: [180, 350]
+        },
+        // 右舷 6 管 300mm RBU-1000 反潜火箭深弹发射装置
+        {
+          name: "CN/300/6/RBU1000",
+          pos: { percent: -0.52, lateral: 0.32015244227195794 },
+          rightFiringArc: [10, 180],
+          leftFiringArc: [180, 210]
+        }
+      ],
+      missiles: [
+        // 前部 3S90 单臂舰空导弹发射装置（备弹 22 发）
+        {
+          name: "CN/3S90/22",
+          pos: { percent: 0.44, lateral: 0.0006608674881063627 },
+          rightFiringArc: [0, 150],
+          leftFiringArc: [210, 360],
+          ammo: 22
+        },
+        // 右舷四联装 3M80「白蛉」反舰导弹发射装置
+        {
+          name: "CN/3M80/4",
+          pos: { percent: 0.25, lateral: 0.37835858032923947 },
+          rightFiringArc: [0, 5],
+          leftFiringArc: [355, 360],
+          ammo: 4
+        },
+        // 左舷四联装 3M80「白蛉」反舰导弹发射装置
+        {
+          name: "CN/3M80/4",
+          pos: { percent: 0.25, lateral: -0.3883114039452993 },
+          rightFiringArc: [0, 5],
+          leftFiringArc: [355, 360],
+          ammo: 4
+        },
+        // 后部 3S90 单臂舰空导弹发射装置（备弹 22 发）
+        {
+          name: "CN/3S90/22",
+          pos: { percent: -0.57, lateral: -0.010613691104166262 },
+          rightFiringArc: [45, 180],
+          leftFiringArc: [180, 315],
+          ammo: 22
+        }
+      ]
+    }
+  },
   // --------- 护卫舰 ----------
   // 漯河
   {

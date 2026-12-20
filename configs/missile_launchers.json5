@@ -160,6 +160,34 @@
     launchRangeRatio: 0.9,
     fundsCost: 60
   },
+  // 中国海军 SA-N-7「施基利」单臂舰空导弹发射装置 · 956E 现代级（每座备弹 22 枚，共 44 枚）
+  {
+    name: "CN/3S90/22",
+    bulletName: "CN/MSL/1981/9M38",
+    bulletCount: 1,
+    shotInterval: 2,
+    reloadTime: 8,
+    range: 25,
+    bulletSpeed: 1230,
+    antiShip: false,
+    antiAircraft: true,
+    launchRangeRatio: 0.9,
+    fundsCost: 60
+  },
+  // 中国海军 3S90「施基利」单臂舰空导弹发射装置 · 956EM 现代级（9M317，射程 47 km，每座备弹 24 枚）
+  {
+    name: "CN/3S90/24/47",
+    bulletName: "CN/MSL/2004/9M317",
+    bulletCount: 1,
+    shotInterval: 2,
+    reloadTime: 8,
+    range: 47,
+    bulletSpeed: 1230,
+    antiShip: false,
+    antiAircraft: true,
+    launchRangeRatio: 0.9,
+    fundsCost: 60
+  },
   // 中国海军 海通-1（HT-1）型舰载通用垂直发射系统 · 055 驱逐舰前部
   // 64 个 850mm 单元装海红旗-9C，一坑两弹共 128 发（8 个 8 联装模块）。
   {
@@ -248,6 +276,22 @@
     launchRangeRatio: 0.9,
     fundsCost: 45
   },
+  // 中国海军 卡什坦弹炮合一近防系统的八联装 9M311 导弹发射装置（956EM 型现代级两座）
+  {
+    name: "CN/Kashtan/8",
+    bulletName: "CN/MSL/2006/9M311",
+    bulletCount: 8,
+    shotInterval: 1.5,
+    reloadTime: 15,
+    range: 10,
+    bulletSpeed: 900,
+    antiShip: false,
+    antiAircraft: true,
+    // 近防导弹：单位面板排在所有其他导弹之后
+    pointDefense: true,
+    launchRangeRatio: 0.9,
+    fundsCost: 30
+  },
   // --------- 反舰导弹 ----------
   // 中国海军 鹰击-83 双联装发射箱（056 型舰体中部，两座前后排列）
   {
@@ -277,6 +321,34 @@
     antiAircraft: false,
     launchRangeRatio: 0.9,
     fundsCost: 30
+  },
+  // 中国海军 3M80「白蛉」四联装反舰导弹发射装置（956E / 956EM 型现代级各两座）
+  {
+    name: "CN/3M80/4",
+    bulletName: "CN/MSL/2000/3M80",
+    bulletCount: 4,
+    shotInterval: 1.5,
+    reloadTime: 120,
+    range: 120,
+    bulletSpeed: 780,
+    antiShip: true,
+    antiAircraft: false,
+    launchRangeRatio: 0.9,
+    fundsCost: 40
+  },
+  // 中国海军 3M80EBR 四联装反舰导弹发射装置（956EM 型现代级两座，射程 240 km）
+  {
+    name: "CN/3M80EBR/4",
+    bulletName: "CN/MSL/2000/3M80",
+    bulletCount: 4,
+    shotInterval: 1.5,
+    reloadTime: 120,
+    range: 240,
+    bulletSpeed: 780,
+    antiShip: true,
+    antiAircraft: false,
+    launchRangeRatio: 0.9,
+    fundsCost: 40
   },
   // 美国
   // --------- 舰空导弹 ----------

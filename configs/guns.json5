@@ -93,6 +93,19 @@
     antiShip: true,
     antiAircraft: true
   },
+  // 中国海军 AK-130 双管 130mm 舰炮（现代级两座，前主炮；956EM 仅舰艏一座）
+  {
+    name: "CN/130/70/2/AK130",
+    bulletName: "CN/GB/130/1980/AK130",
+    bulletCount: 2,
+    reloadTime: 1.6,
+    range: 23,
+    bulletSpread: 70,
+    bulletSpeed: 850,
+    fundsCost: 10,
+    antiShip: true,
+    antiAircraft: true
+  },
   // 中国海军 H/PJ-87 型单管 100mm 舰炮（052B / 052C / 054B 主炮）
   {
     name: "CN/100/55/1/PJ87",
@@ -224,6 +237,34 @@
     burstInterval: 0.0055,
     reloadTime: 0.47,
     range: 5.5,
+    bulletSpread: 6,
+    bulletSpeed: 900,
+    fundsCost: 9,
+    antiShip: true,
+    antiAircraft: true
+  },
+  // 中国海军 AK-630 六管 30mm 近防炮（956E 型现代级四座）
+  {
+    name: "CN/30/AK630",
+    bulletName: "CN/GB/30/2010",
+    burstRounds: 50,
+    burstInterval: 0.01,
+    reloadTime: 0.6,
+    range: 4,
+    bulletSpread: 6,
+    bulletSpeed: 900,
+    fundsCost: 5,
+    antiShip: true,
+    antiAircraft: true
+  },
+  // 中国海军 卡什坦弹炮合一近防系统的 2×6 管 30mm 炮（956EM 型现代级两座）
+  {
+    name: "CN/30/Kashtan",
+    bulletName: "CN/GB/30/2010",
+    burstRounds: 80,
+    burstInterval: 0.0055,
+    reloadTime: 0.47,
+    range: 4,
     bulletSpread: 6,
     bulletSpeed: 900,
     fundsCost: 9,

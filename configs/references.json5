@@ -17612,4 +17612,178 @@
       },
     ],
   },
+  {
+    name: "CN/MSL/2000/3M80",
+    displayName: "3M80「白蛉」",
+    type: "武器",
+    armaments: [],
+    description: "3M80「白蛉」（SS-N-22「日炙」）是苏联研制的超音速反舰导弹，采用整体式冲压发动机和 300 千克半穿甲战斗部，中国海军引进的现代级驱逐舰以两座四联装发射装置搭载该弹。",
+    author: "",
+    links: [
+      {
+        name: "维基百科 - P-270蚊子导弹",
+        url: "https://zh.wikipedia.org/wiki/P-270%E8%9A%8A%E5%AD%90%E5%AF%BC%E5%BC%B9",
+      },
+    ],
+  },
+  {
+    name: "CN/MSL/2006/9M311",
+    displayName: "9M311",
+    type: "武器",
+    armaments: [],
+    description: "9M311 是俄罗斯研制的近程舰空导弹，采用两级固体火箭与无线电指令制导，装备卡什坦弹炮合一近防系统；中国海军 956EM 型现代级驱逐舰搭载了该系统。",
+    author: "",
+    links: [
+      {
+        name: "维基百科 - 匕首近程防御武器系统",
+        url: "https://zh.wikipedia.org/wiki/CADS-N-1",
+      },
+    ],
+  },
+  {
+    name: "taizhou",
+    displayName: "泰州",
+    type: "驱逐舰",
+    armaments: [
+      {
+        label: "主炮",
+        value: "130mm AK-130",
+      },
+      {
+        label: "近防炮",
+        value: "2x 卡什坦（2x6 30mm）",
+      },
+      {
+        label: "防空导弹",
+        value: "2x1 施基利（9M317，备弹48）",
+      },
+      {
+        label: "近程防空导弹",
+        value: "2x 卡什坦（9M311，备弹64）",
+      },
+      {
+        label: "反舰导弹",
+        value: "2x4 3M80「白蛉」",
+      },
+      {
+        label: "反潜火箭深弹",
+        value: "2x6 300mm RBU-1000",
+      },
+      {
+        label: "鱼雷",
+        value: "2x2 533mm TEST-71",
+      },
+    ],
+    description: "泰州舰（舷号 138）是 956EM 型导弹驱逐舰，2006 年 2 月入列中国人民解放军海军，隶属东海舰队。该型取消舰艉 AK-130 主炮、加长直升机甲板，并用卡什坦弹炮合一近防系统替换 AK-630，是四艘中国现代级中较晚引进的改进型。",
+    author: "Citizen Lambda",
+    links: [
+      {
+        name: "Shipbucket - 138 Taizhou",
+        url: "https://www.shipbucket.com/drawings/1716",
+      },
+      {
+        name: "维基百科 - 现代级导弹驱逐舰",
+        url: "https://zh.wikipedia.org/wiki/%E7%8E%B0%E4%BB%A3%E7%BA%A7%E5%AF%BC%E5%BC%B9%E9%A9%B1%E9%80%90%E8%88%B0",
+      },
+    ],
+  },
+  {
+    name: "hangzhou",
+    displayName: "杭州",
+    type: "驱逐舰",
+    armaments: [
+      {
+        label: "主炮",
+        value: "2x2 130mm AK-130",
+      },
+      {
+        label: "近防炮",
+        value: "4x6 30mm AK-630",
+      },
+      {
+        label: "防空导弹",
+        value: "2x1 SA-N-7 施基利（备弹44）",
+      },
+      {
+        label: "反舰导弹",
+        value: "2x4 3M80「白蛉」",
+      },
+      {
+        label: "反潜火箭深弹",
+        value: "2x6 300mm RBU-1000",
+      },
+      {
+        label: "鱼雷",
+        value: "2x2 533mm TEST-71",
+      },
+    ],
+    description: "杭州舰（舷号 136）是 956E 型导弹驱逐舰，1999 年 12 月交付中国海军，2000 年初抵达舟山，隶属东海舰队，是中国海军引进的第一艘现代级驱逐舰。该级舰以超音速反舰导弹为主要打击手段，长期被视为东海舰队的重要反舰力量。",
+    author: "Citizen Lambda",
+    links: [
+      {
+        name: "Shipbucket - 136 Hangzhou",
+        url: "https://www.shipbucket.com/drawings/1714",
+      },
+      {
+        name: "维基百科 - 现代级导弹驱逐舰",
+        url: "https://zh.wikipedia.org/wiki/%E7%8E%B0%E4%BB%A3%E7%BA%A7%E5%AF%BC%E5%BC%B9%E9%A9%B1%E9%80%90%E8%88%B0",
+      },
+    ],
+  },
+  {
+    name: "CN/130/70/2/AK130",
+    displayName: "中国海军 AK-130 双管 130mm 舰炮",
+    type: "武器",
+    armaments: [],
+    description: "AK-130 是苏联研制的双管 130 毫米舰炮，装备现代级驱逐舰，配属 MR-184 炮控系统，可执行对海、对空和对岸火力支援任务。",
+    author: "",
+    links: [
+      {
+        name: "维基百科 - AK-130",
+        url: "https://en.wikipedia.org/wiki/AK-130",
+      },
+    ],
+  },
+  {
+    name: "CN/30/AK630",
+    displayName: "中国海军 AK-630 六管 30mm 近防炮",
+    type: "武器",
+    armaments: [],
+    description: "AK-630 是苏联研制的六管 30 毫米加特林近防炮，装备 956E 型现代级驱逐舰，用于拦截低空飞机与反舰导弹。",
+    author: "",
+    links: [
+      {
+        name: "维基百科 - AK-630",
+        url: "https://en.wikipedia.org/wiki/AK-630",
+      },
+    ],
+  },
+  {
+    name: "CN/30/Kashtan",
+    displayName: "中国海军 卡什坦 30mm 近防炮",
+    type: "武器",
+    armaments: [],
+    description: "卡什坦弹炮合一近防系统装有 2×6 管 30 毫米炮，并与 9M311 舰空导弹共架；956EM 型现代级驱逐舰用它替换 AK-630。",
+    author: "",
+    links: [
+      {
+        name: "维基百科 - 卡什坦近防系统",
+        url: "https://en.wikipedia.org/wiki/Kortik_CIWS",
+      },
+    ],
+  },
+  {
+    name: "CN/MSL/1981/9M38",
+    displayName: "9M38「施基利」",
+    type: "武器",
+    armaments: [],
+    description: "9M38 是苏联研制的「施基利」中程舰空导弹，射程约 25 公里，装备 956E 型现代级驱逐舰的 3S90 单臂发射装置。",
+    author: "",
+    links: [
+      {
+        name: "维基百科 - 9K37导弹",
+        url: "https://zh.wikipedia.org/wiki/9K37%E5%AF%BC%E5%BC%B9",
+      },
+    ],
+  },
 ]

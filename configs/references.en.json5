@@ -17634,4 +17634,178 @@
       },
     ],
   },
+  {
+    name: "CN/MSL/2000/3M80",
+    displayName: "3M80 Moskit",
+    type: "Weapon",
+    armaments: [],
+    description: "The 3M80 Moskit (SS-N-22 Sunburn) is a Soviet supersonic anti-ship missile with an integral ramjet and a 300 kg semi-armour-piercing warhead. China's Sovremenny-class destroyers carry it in two quadruple launchers.",
+    author: "",
+    links: [
+      {
+        name: "Wikipedia - P-270 Moskit",
+        url: "https://en.wikipedia.org/wiki/P-270_Moskit",
+      },
+    ],
+  },
+  {
+    name: "CN/MSL/2006/9M311",
+    displayName: "9M311",
+    type: "Weapon",
+    armaments: [],
+    description: "The 9M311 is a Russian two-stage short-range surface-to-air missile with radio command guidance, fired by the Kortik/Kashtan gun-missile close-in weapon system. China's Project 956EM Sovremenny destroyers carry the system.",
+    author: "",
+    links: [
+      {
+        name: "Wikipedia - Kortik CIWS",
+        url: "https://en.wikipedia.org/wiki/Kortik_CIWS",
+      },
+    ],
+  },
+  {
+    name: "taizhou",
+    displayName: "Taizhou",
+    type: "Destroyer",
+    armaments: [
+      {
+        label: "Main Battery",
+        value: "130mm AK-130",
+      },
+      {
+        label: "Close-In Weapon System",
+        value: "2x Kashtan (2x6 30mm)",
+      },
+      {
+        label: "Anti-Aircraft Missiles",
+        value: "2x1 Shtil (9M317, 48 rounds)",
+      },
+      {
+        label: "Short-Range Anti-Aircraft Missiles",
+        value: "2x Kashtan (9M311, 64 rounds)",
+      },
+      {
+        label: "Anti-Ship Missiles",
+        value: "2x4 3M80 Moskit",
+      },
+      {
+        label: "Anti-submarine Rocket Depth Charges",
+        value: "2x6 300mm RBU-1000",
+      },
+      {
+        label: "Torpedoes",
+        value: "2x2 533mm TEST-71",
+      },
+    ],
+    description: "Taizhou (138) is a Type 956EM guided-missile destroyer commissioned into the People's Liberation Army Navy in February 2006. The variant removed the aft AK-130 mount, enlarged the helicopter deck, and replaced the AK-630 guns with Kashtan gun-missile close-in weapon systems.",
+    author: "Citizen Lambda",
+    links: [
+      {
+        name: "Shipbucket - 138 Taizhou",
+        url: "https://www.shipbucket.com/drawings/1716",
+      },
+      {
+        name: "Wikipedia - Chinese destroyer Taizhou (138)",
+        url: "https://en.wikipedia.org/wiki/Chinese_destroyer_Taizhou_(138)",
+      },
+    ],
+  },
+  {
+    name: "hangzhou",
+    displayName: "Hangzhou",
+    type: "Destroyer",
+    armaments: [
+      {
+        label: "Main Battery",
+        value: "2x2 130mm AK-130",
+      },
+      {
+        label: "Close-In Weapon System",
+        value: "4x6 30mm AK-630",
+      },
+      {
+        label: "Anti-Aircraft Missiles",
+        value: "2x1 SA-N-7 Shtil (44 rounds)",
+      },
+      {
+        label: "Anti-Ship Missiles",
+        value: "2x4 3M80 Moskit",
+      },
+      {
+        label: "Anti-submarine Rocket Depth Charges",
+        value: "2x6 300mm RBU-1000",
+      },
+      {
+        label: "Torpedoes",
+        value: "2x2 533mm TEST-71",
+      },
+    ],
+    description: "Hangzhou (136) is a Type 956E guided-missile destroyer delivered to the People's Liberation Army Navy in December 1999 and homeported at Zhoushan. She was the first Sovremenny-class destroyer acquired by China and long served as a major anti-surface strike asset of the East Sea Fleet.",
+    author: "Citizen Lambda",
+    links: [
+      {
+        name: "Shipbucket - 136 Hangzhou",
+        url: "https://www.shipbucket.com/drawings/1714",
+      },
+      {
+        name: "Wikipedia - Chinese destroyer Hangzhou (136)",
+        url: "https://en.wikipedia.org/wiki/Chinese_destroyer_Hangzhou_(136)",
+      },
+    ],
+  },
+  {
+    name: "CN/130/70/2/AK130",
+    displayName: "AK-130 130mm Twin Naval Gun",
+    type: "Weapon",
+    armaments: [],
+    description: "The AK-130 is a Soviet twin 130 mm automatic naval gun carried by the Sovremenny-class destroyers and paired with the MR-184 fire-control system for anti-ship, anti-air and shore-bombardment fire.",
+    author: "",
+    links: [
+      {
+        name: "Wikipedia - AK-130",
+        url: "https://en.wikipedia.org/wiki/AK-130",
+      },
+    ],
+  },
+  {
+    name: "CN/30/AK630",
+    displayName: "AK-630 30mm Close-In Weapon System",
+    type: "Weapon",
+    armaments: [],
+    description: "The AK-630 is a Soviet six-barrel 30 mm rotary cannon used as a close-in weapon system aboard the Project 956E Sovremenny destroyers to engage low-flying aircraft and anti-ship missiles.",
+    author: "",
+    links: [
+      {
+        name: "Wikipedia - AK-630",
+        url: "https://en.wikipedia.org/wiki/AK-630",
+      },
+    ],
+  },
+  {
+    name: "CN/30/Kashtan",
+    displayName: "Kashtan 30mm Close-In Weapon System",
+    type: "Weapon",
+    armaments: [],
+    description: "The Kashtan gun-missile close-in weapon system mounts two six-barrel 30 mm cannon alongside 9M311 surface-to-air missiles. The Project 956EM Sovremenny destroyers replaced their AK-630 guns with Kashtan.",
+    author: "",
+    links: [
+      {
+        name: "Wikipedia - Kortik CIWS",
+        url: "https://en.wikipedia.org/wiki/Kortik_CIWS",
+      },
+    ],
+  },
+  {
+    name: "CN/MSL/1981/9M38",
+    displayName: "9M38 Shtil",
+    type: "Weapon",
+    armaments: [],
+    description: "The 9M38 is the Soviet Shtil medium-range naval surface-to-air missile, with a range of about 25 km, fired from the 3S90 single-arm launchers of China's 956E destroyers.",
+    author: "",
+    links: [
+      {
+        name: "Wikipedia - Shtil missile",
+        url: "https://en.wikipedia.org/wiki/Shtil%27",
+      },
+    ],
+  },
 ]
