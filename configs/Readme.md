@@ -164,8 +164,9 @@ PYTHONPYCACHEPREFIX=/tmp/jutland_pycache python3 -m py_compile \
     // 暴击率：造成暴击伤害的几率（击中弹药库之类）
     // 注：超级暴击率固定为暴击率的 1/10
     criticalRate: 0.002,
-    // 防空导弹对空命中率（可选）：导弹不按口径推导；仅 missile + antiAircraft 使用
-    antiAirHitChance: 0.07,
+    // 防空导弹对空命中率（可选，0–1，例如 0.85）：仅 missile + antiAircraft 使用；
+    // 留空或 0 会回退到按口径的通用防空炮命中率（导弹未设口径时为 20%）
+    antiAirHitChance: 0.85,
     // 反潜弹药（可选）：true 时鱼雷与 rocket 类型的火箭深弹可命中下潜潜艇；
     // 深水炸弹本身恒可反潜。65 式反潜火箭必须同时写 type: "rocket" 与本字段
     antiSubmarine: false,
@@ -645,7 +646,7 @@ AI 生成素材不登记素材来源链接（`author` 已写明生成模型）�
     // frigate          0.26            0.28      5
     // 实际伤害 = totalHP × 系数 × (1 + 0.5 × 装甲)，自伤比 = 基数 × (1 - 0.35 × 装甲)，
     // 装甲取水平/垂直减伤的最大值（上限 0.9）。航母 / 货轮 / 维修船 / 医疗船 / 潜艇 /
-    // 鱼雷艇不推导默认撞击。推导出的默认撞击不进入静态战力与费用，显式配置会进入。
+    // 鱼雷艇不推导默认撞击。撞击只在实战接触中结算，不进入静态战力、贡献明细与费用。
     // 可选：俯视逐帧动画；静止时使用 idleTopFrame
     animation: {
       topFrames: ["swordfish_01", "swordfish_02", "swordfish_03"],
@@ -1096,6 +1097,8 @@ AI 生成素材不登记素材来源链接（`author` 已写明生成模型）�
     mapName: "default",
     // 最大战舰数量（目前不生效）
     maxShipCount: 5,
+    // 是否在开局禁用全部初始舰船的武器分组（缺省 false）；仍可在单位面板中逐组启用
+    disableAllWeapons: false,
     // 关卡描述；中文界面使用
     description: "默认关卡",
     // 英文关卡描述；英文界面使用
