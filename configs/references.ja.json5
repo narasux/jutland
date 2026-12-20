@@ -1787,7 +1787,7 @@
     armaments: [
       {
         label: "レールガン",
-        value: "1x1 1024mm",
+        value: "1024mm",
       },
       {
         label: "八連装主砲",
@@ -1803,7 +1803,7 @@
       },
       {
         label: "レーザー",
-        value: "1x1 50mm",
+        value: "50mm",
       },
       {
         label: "魚雷",
@@ -1941,7 +1941,7 @@
     armaments: [
       {
         label: "甲板砲",
-        value: "1x1 102mm/40 QF Mk IV",
+        value: "102mm/40 QF Mk IV",
       },
       {
         label: "対空砲",
@@ -1976,7 +1976,7 @@
     armaments: [
       {
         label: "甲板砲",
-        value: "1x1 102mm/40 QF Mk IV",
+        value: "102mm/40 QF Mk IV",
       },
       {
         label: "対空砲",
@@ -5480,7 +5480,7 @@
     armaments: [
       {
         label: "対空砲",
-        value: "2x11 30mm H/PJ-11",
+        value: "2x1 H/PJ-11 (1130)",
       },
       {
         label: "対空ミサイル",
@@ -5581,11 +5581,11 @@
     armaments: [
       {
         label: "主砲",
-        value: "1x1 76mm H/PJ-26",
+        value: "76mm H/PJ-26",
       },
       {
         label: "近接防御火器",
-        value: "2x1 30mm Type 730",
+        value: "2x1 H/PJ-12 (730)",
       },
       {
         label: "VLS",
@@ -5600,7 +5600,7 @@
         value: "2x3 324mm 魚-7",
       },
       {
-        label: "対潜兵器",
+        label: "対潜ロケット爆雷",
         value: "2x6 240mm 87式",
       },
     ],
@@ -5733,7 +5733,7 @@
     armaments: [
       {
         label: "主砲",
-        value: "1x1 76mm H/PJ-26",
+        value: "76mm H/PJ-26",
       },
       {
         label: "対空砲",
@@ -5769,11 +5769,11 @@
     armaments: [
       {
         label: "主砲",
-        value: "1x1 130mm H/PJ-45",
+        value: "130mm H/PJ-45",
       },
       {
         label: "近接防御火器",
-        value: "1x11 30mm H/PJ-11",
+        value: "H/PJ-11 (1130)",
       },
       {
         label: "艦対空ミサイル",
@@ -5819,7 +5819,7 @@
         value: "5x50 fire-support rockets",
       },
       {
-        label: "対潜兵器",
+        label: "対潜ロケット爆雷",
         value: "2x5 250mm Type 65 ASW rockets",
       },
     ],
@@ -7164,11 +7164,11 @@
     armaments: [
       {
         label: "主砲",
-        value: "1x1 127mm/25 Mk10",
+        value: "127mm/25 Mk10",
       },
       {
         label: "両用砲",
-        value: "1x1 76mm/50 Mk10",
+        value: "76mm/50 Mk10",
       },
       {
         label: "対空砲",
@@ -8256,7 +8256,7 @@
     armaments: [
       {
         label: "高角砲",
-        value: "1x1 45mm/46 21-K",
+        value: "45mm/46 21-K",
       },
       {
         label: "魚雷",
@@ -8283,11 +8283,11 @@
     armaments: [
       {
         label: "主砲",
-        value: "1x1 100mm/51 B-24",
+        value: "100mm/51 B-24",
       },
       {
         label: "高角砲",
-        value: "1x1 45mm/46 21-K",
+        value: "45mm/46 21-K",
       },
       {
         label: "魚雷",
@@ -8602,7 +8602,7 @@
     armaments: [
       {
         label: "主砲",
-        value: "1x1 40mm/60 Bofors",
+        value: "40mm/60 Bofors",
       },
       {
         label: "対空砲",
@@ -8747,7 +8747,7 @@
       },
       {
         label: "対空砲",
-        value: "1x1 40mm/39 Mk VIII",
+        value: "40mm/39 Mk VIII",
       },
       {
         label: "魚雷",
@@ -9052,7 +9052,7 @@
     armaments: [
       {
         label: "主砲",
-        value: "1x1 37mm/57 M43",
+        value: "37mm/57 M43",
       },
       {
         label: "対空砲",
@@ -10593,7 +10593,7 @@
     armaments: [
       {
         label: "主砲",
-        value: "1x1 13mm 九三式",
+        value: "13mm 九三式",
       },
       {
         label: "魚雷",
@@ -10827,7 +10827,7 @@
       },
       {
         label: "両用砲",
-        value: "1x1 76mm/40 三年式",
+        value: "76mm/40 三年式",
       },
       {
         label: "対空砲",
@@ -13457,7 +13457,7 @@
     armaments: [
       {
         label: "主砲",
-        value: "1x1 140mm/50 三年式",
+        value: "140mm/50 三年式",
       },
       {
         label: "主砲",
@@ -14909,7 +14909,7 @@
     armaments: [
       {
         label: "対空機銃",
-        value: "1x1 20mm/65 ブレダ",
+        value: "20mm/65 ブレダ",
       },
       {
         label: "魚雷",
@@ -16881,11 +16881,11 @@
     armaments: [
       {
         label: "主砲",
-        value: "1x1 140mm/40 十一年式",
+        value: "140mm/40 十一年式",
       },
       {
         label: "対空砲",
-        value: "3x3 + 1x1 25mm 九六式",
+        value: "3x3 + 25mm 九六式",
       },
       {
         label: "魚雷",
@@ -16916,7 +16916,7 @@
     armaments: [
       {
         label: "主砲",
-        value: "1x1 140mm/40 十一年式",
+        value: "140mm/40 十一年式",
       },
       {
         label: "対空砲",
@@ -16947,11 +16947,11 @@
     armaments: [
       {
         label: "主砲",
-        value: "1x1 100mm/50 八八式",
+        value: "100mm/50 八八式",
       },
       {
         label: "対空砲",
-        value: "1x1 13.2mm 九三式",
+        value: "13.2mm 九三式",
       },
       {
         label: "魚雷",
@@ -17055,11 +17055,11 @@
     armaments: [
       {
         label: "甲板砲",
-        value: "1x1 105mm SK C/32",
+        value: "105mm SK C/32",
       },
       {
         label: "対空砲",
-        value: "1x1 37mm SK C/30、1x1 20mm C/30",
+        value: "37mm SK C/30、20mm C/30",
       },
       {
         label: "魚雷",
@@ -17082,11 +17082,11 @@
     armaments: [
       {
         label: "甲板砲",
-        value: "1x1 88mm SK C/35",
+        value: "88mm SK C/35",
       },
       {
         label: "対空砲",
-        value: "1x1 20mm C/30",
+        value: "20mm C/30",
       },
       {
         label: "魚雷",
@@ -17113,11 +17113,11 @@
     armaments: [
       {
         label: "甲板砲",
-        value: "1x1 88mm SK C/35",
+        value: "88mm SK C/35",
       },
       {
         label: "対空砲",
-        value: "1x1 20mm C/30",
+        value: "20mm C/30",
       },
       {
         label: "魚雷",
@@ -17140,11 +17140,11 @@
     armaments: [
       {
         label: "主砲",
-        value: "1x1 127mm/25 Mk 10",
+        value: "127mm/25 Mk 10",
       },
       {
         label: "対空砲",
-        value: "1x1 40mm/56 ボフォース、2x1 20mm/70 エリコン",
+        value: "40mm/56 ボフォース、2x1 20mm/70 エリコン",
       },
       {
         label: "魚雷",
@@ -17171,7 +17171,7 @@
     armaments: [
       {
         label: "主砲",
-        value: "1x1 76mm/50 Mk 22",
+        value: "76mm/50 Mk 22",
       },
       {
         label: "対空砲",
@@ -17202,7 +17202,7 @@
     armaments: [
       {
         label: "主砲",
-        value: "1x1 102mm/50 Mk 9",
+        value: "102mm/50 Mk 9",
       },
       {
         label: "対空砲",
@@ -17416,11 +17416,11 @@
     armaments: [
       {
         label: "主砲",
-        value: "1x1 150mm/50 シデリウス",
+        value: "150mm/50 シデリウス",
       },
       {
         label: "副砲",
-        value: "1x1 140mm/50 三年式",
+        value: "140mm/50 三年式",
       },
       {
         label: "対空砲",
