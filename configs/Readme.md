@@ -210,6 +210,35 @@ PYTHONPYCACHEPREFIX=/tmp/jutland_pycache python3 -m py_compile \
     // 两级：sections: [0.5, 0.5]
     // 三级（弹头 + 两级助推）：sections: [0.4, 0.25, 0.35]
     // 四级（弹头 + 三级助推）：sections: [0.10, 0.16, 0.24, 0.50]
+    // boosterBurnTime（可选，仅两段导弹）：尾部助推器按时间抛离，单位秒。
+    // 到点即分离，不看是否已经加速到巡航速度，也不按飞行距离；省略或 0 时仍按上面的距离表分离。
+    // 时间按 60 拍/秒的模拟时间计，和起飞加速一样随全局速度倍率换算。
+    // boosterBurnTime: 1.2,
+    // terminalSprint（可选，仅带 boosterBurnTime 的两段导弹）：按发射时锁定的航程比例
+    // 进入末段。达到阈值后抛掉巡航级，切换成独立终段贴图、加速并跟踪目标。
+    // entryRangeRatio 是剩余距离占发射时 FireDistance 的比例，必须在 (0,1)；
+    // speedRatio 相对发射架配置的巡航速度且必须 >1；accelerationTime 单位为秒。
+    // turnRate 是末段转向角速度（度/秒）；weaveAngleMin/weaveAngleMax 是每次转弯的
+    // 航向偏角范围，weaveTurns 是左右交替的转弯次数（半个 S 波算一次），首摆方向随机。
+    // 每个转弯各抽一次 [min,max] 的偏角；航向以目标方向为基线偏移，起点与收直点
+    // 都回到 0，按末段飞过的距离计算进度。随机数沿用战斗 RNG，无头模拟同 seed 可复现。
+    // weaveEndRatio 是收直时的末段进度（0,1]；例如 0.8 表示前八成做 S，后两成直攻，
+    // 必须留出修正段，否则高速弹可能带着横向偏差擦过窄舰体后持续绕圈。
+    // 进入后只进不退；目标在发射时已在阈值内，也要等助推器按时间抛离后才进入。
+    // terminalSprint: {
+    //   entryRangeRatio: 0.2,
+    //   speedRatio: 3.6,
+    //   accelerationTime: 0.8,
+    //   turnRate: 180,
+    //   weaveAngleMin: 18,
+    //   weaveAngleMax: 32,
+    //   weaveTurns: 4,
+    //   weaveEndRatio: 0.8,
+    //   sprite: "YJ-18A-terminal",
+    //   jettisonSprite: "YJ-18A-cruise-stage",
+    // },
+    // sprite 是抛掉巡航级后主弹体继续飞行的终段贴图；jettisonSprite 是掉下来的
+    // 无弹头巡航级贴图，两张都必须存在，避免分离件继续沿用带弹头的整弹裁切。
     // 末端鱼雷（可选，仅反潜导弹）：整弹飞行（没有 sections）或抛掉助推段后的前段继续按导弹
     // 飞向目标，飞到目标附近（约 2 格）才入水，切换成这里引用的鱼雷。
     // 引用必须是 bullets.json5 中 type=torpedo、antiSubmarine=true 的弹药；

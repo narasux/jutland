@@ -8,6 +8,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/narasux/jutland/pkg/common/constants"
 	"github.com/narasux/jutland/pkg/config"
 	"github.com/narasux/jutland/pkg/mission/faction"
 	"github.com/narasux/jutland/pkg/mission/object"
@@ -852,4 +853,334 @@ func TestEffectiveArmorPlungeFallsBackToPlunge(t *testing.T) {
 			require.Equal(t, tc.want, bt.EffectiveArmorPlunge())
 		})
 	}
+}
+
+// TestBoosterBurnTimeDropsOnSchedule 验证按时间抛离的发射助推器不被距离或是否到速影响。
+// 场景：两段导弹 BoosterBurnTime=1s、Sections=[0.86,0.14]，Speed=0.05 低于 MaxSpeed=0.2，
+// 分别在 1x 与 2x 全局倍率下每拍 Forward 并尝试取回抛离件。
+// 预期：1x 在第 60 拍之前为 nil、第 60 拍抛出整段尾部 0.86~1.0，2x 在第 30 拍抛出；
+// 两者速度都未到 0.2 仍按时间分离，抛出的 Booster 保留 0.05 速度且只抛一次。
+// 覆盖：ForwardAge 计时、BoosterBurnTime 的倍率换算与 TakeJettisonedBooster 的时间分支。
+func TestBoosterBurnTimeDropsOnSchedule(t *testing.T) {
+	oldSettings := config.G
+	config.G = config.NewDefaultGameSettings()
+	t.Cleanup(func() { config.G = oldSettings })
+
+	cases := []struct {
+		name       string
+		multiplier float64
+		dropTick   int
+	}{
+		{"standard", config.SpeedStandardMultiplier, 60},
+		{"double speed", config.SpeedFastMultiplier, 30},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			config.G.SpeedMultiplier = tc.multiplier
+			bt := &Bullet{
+				Name:            "US/MSL/1961/ASROC",
+				Type:            TypeMissile,
+				Sections:        []float64{0.86, 0.14},
+				BoosterBurnTime: 1,
+				Speed:           0.05,
+				MaxSpeed:        0.2,
+				Life:            200,
+			}
+
+			var booster *Booster
+			for tick := 1; tick <= tc.dropTick; tick++ {
+				bt.Forward()
+				booster = bt.TakeJettisonedBooster()
+				if tick < tc.dropTick {
+					require.Nil(t, booster, "dropped early at tick %d", tick)
+				}
+			}
+			require.NotNil(t, booster)
+			assert.InDelta(t, 0.86, booster.FrontRatio, 1e-9)
+			assert.Equal(t, 1.0, booster.BackRatio)
+			assert.Equal(t, 0.05, booster.Speed)
+			assert.True(t, bt.BoosterJettisoned())
+			assert.Nil(t, bt.TakeJettisonedBooster())
+		})
+	}
+}
+
+// TestTerminalSprintUsesLaunchRangeShareAndLatches 验证末段入口按发射时距离的比例计算且只触发一次。
+// 场景：FireDistance=100、入口比例 0.2、两段弹体已到 60 拍；目标先距 20.01 再进入 20，
+// 进入后把目标拉到 80 格，同时初始状态在助推器未抛时也把目标放在 20 格内。
+// 预期：助推器未抛或距离 20.01 时都不进入；20.0 时进入且 MaxSpeed 从 0.2 乘到 0.6、
+// 剩余加速按 0.5 秒配置计算；之后目标拉到 80 格仍保持末段，不再次乘速。
+// 覆盖：UpdateTerminalSprint 的 BoosterJettisoned/FireDistance 比例门槛、加速换算与单向锁存。
+func TestTerminalSprintUsesLaunchRangeShareAndLatches(t *testing.T) {
+	oldSettings := config.G
+	config.G = config.NewDefaultGameSettings()
+	t.Cleanup(func() { config.G = oldSettings })
+
+	cfg := &TerminalSprintConfig{
+		EntryRangeRatio:  0.2,
+		SpeedRatio:       3,
+		AccelerationTime: 0.5,
+		TurnRate:         180,
+		WeaveAngleMin:    25,
+		WeaveAngleMax:    25,
+		WeaveTurns:       4,
+		WeaveEndRatio:    0.8,
+		Sprite:           "YJ-18A-terminal",
+		JettisonSprite:   "YJ-18A-cruise-stage",
+	}
+	bt := &Bullet{
+		Name:             "CN/MSL/2015/YJ-18A",
+		Type:             TypeMissile,
+		Guidance:         &Guidance{Mode: GuidanceModePursuit, TurnRate: 120},
+		Sections:         []float64{0.86, 0.14},
+		BoosterBurnTime:  1,
+		TerminalSprint:   cfg,
+		CurPos:           objPos.NewR(0, 0),
+		GuidePos:         objPos.NewR(0, 20),
+		FireDistance:     100,
+		Speed:            0.15,
+		MaxSpeed:         0.2,
+		Life:             200,
+		ForwardAge:       0,
+		jettisonedStages: 0,
+	}
+	rng := func() float64 { return 0.75 }
+
+	assert.False(t, bt.UpdateTerminalSprint(rng), "must wait until the timed booster drops")
+	bt.ForwardAge = 60
+	require.NotNil(t, bt.TakeJettisonedBooster())
+	bt.GuidePos = objPos.NewR(0, 20.01)
+	assert.False(t, bt.UpdateTerminalSprint(rng))
+
+	bt.GuidePos = objPos.NewR(0, 20)
+	assert.True(t, bt.UpdateTerminalSprint(rng))
+	assert.True(t, bt.TerminalSprintActive())
+	require.Len(t, bt.terminalTurnAngles, 4)
+	assert.InDelta(t, 0.6, bt.MaxSpeed, 1e-12)
+	wantAccel := (0.6 - 0.15) / (0.5 * float64(constants.MaxTPS))
+	assert.InDelta(t, wantAccel, bt.accel, 1e-12)
+
+	bt.GuidePos = objPos.NewR(0, 80)
+	assert.False(t, bt.UpdateTerminalSprint(rng))
+	assert.InDelta(t, 0.6, bt.MaxSpeed, 1e-12)
+	assert.True(t, bt.TerminalSprintActive())
+}
+
+// TestTerminalSprintWeaveUsesPerTurnAngles 验证每次左右转弯使用独立幅度并在一拍波边界归零。
+// 场景：末段入段距离 100、四次转弯、WeaveEndRatio=1，预设带方向偏角 [30,-25,20,-30]，
+// 依次把 terminalTraveled 设为 0、12.5、25、37.5、50、62.5、75、87.5、100、120。
+// 预期：波峰依次为 30、-25、20、-30，转弯边界和收直后均为 0；超过入段距离仍为 0。
+// 覆盖：TerminalWeaveOffset 的逐次幅度索引、正负交替、进度换算与超界保护。
+func TestTerminalSprintWeaveUsesPerTurnAngles(t *testing.T) {
+	cfg := &TerminalSprintConfig{WeaveTurns: 4, WeaveEndRatio: 1}
+	bt := &Bullet{
+		TerminalSprint:        cfg,
+		terminalEntered:       true,
+		terminalEntryDistance: 100,
+		terminalTurnAngles:    []float64{30, -25, 20, -30},
+	}
+	cases := []struct {
+		traveled float64
+		want     float64
+	}{
+		{0, 0},
+		{12.5, 30},
+		{25, 0},
+		{37.5, -25},
+		{50, 0},
+		{62.5, 20},
+		{75, 0},
+		{87.5, -30},
+		{100, 0},
+		{120, 0},
+	}
+	for _, tc := range cases {
+		bt.terminalTraveled = tc.traveled
+		assert.InDelta(t, tc.want, bt.TerminalWeaveOffset(), 1e-9, "traveled=%v", tc.traveled)
+	}
+}
+
+// TestTerminalSprintWeaveConvergesOnTarget 验证末段 S 偏角配合有限转向最终仍能收敛到目标。
+// 场景：YJ-18A 从 (0,0) 朝南飞向 (0,20)，在余程 20 格处进入末段，四次转弯都用上限偏角 32°、
+// 末段 180°/s，逐拍用 TerminalWeaveOffset 叠加到目标方位后 Forward，最多 300 拍。
+// 预期：命中前横向位置同时到过航线两侧（最小 x<-0.5、最大 x>0.2），且在 300 拍内距目标 <0.25 格；
+// 失败意味着机动只向一侧漂移、越摆越远或临近目标仍无法收回。
+// 覆盖：UpdateTerminalSprint→TerminalWeaveOffset→SteerTowardsOffset→Forward 的完整几何链路。
+func TestTerminalSprintWeaveConvergesOnTarget(t *testing.T) {
+	bt := &Bullet{
+		Name:            "CN/MSL/2015/YJ-18A",
+		Type:            TypeMissile,
+		Guidance:        &Guidance{Mode: GuidanceModePursuit, TurnRate: 120},
+		Sections:        []float64{0.862, 0.138},
+		BoosterBurnTime: 1,
+		TerminalSprint: &TerminalSprintConfig{
+			EntryRangeRatio:  0.2,
+			SpeedRatio:       3.6,
+			AccelerationTime: 0.8,
+			TurnRate:         180,
+			WeaveAngleMin:    32,
+			WeaveAngleMax:    32,
+			WeaveTurns:       4,
+			WeaveEndRatio:    0.8,
+			Sprite:           "YJ-18A-terminal",
+			JettisonSprite:   "YJ-18A-cruise-stage",
+		},
+		CurPos:           objPos.NewR(0, 0),
+		GuidePos:         objPos.NewR(0, 20),
+		Rotation:         180,
+		Speed:            0.075,
+		MaxSpeed:         0.075,
+		FireDistance:     100,
+		Life:             500,
+		jettisonedStages: 1,
+	}
+	require.True(t, bt.UpdateTerminalSprint(func() float64 { return 0.9 }))
+
+	minX, maxX, ticks := 0.0, 0.0, 0
+	for ; ticks < 300 && bt.CurPos.Distance(bt.GuidePos) >= 0.25; ticks++ {
+		turnPerTick := bt.TerminalTurnRate() * speedMultiplier() / float64(constants.MaxTPS)
+		bt.SteerTowardsOffset(bt.GuidePos, turnPerTick, bt.TerminalWeaveOffset())
+		bt.Forward()
+		minX = min(minX, bt.CurPos.RX)
+		maxX = max(maxX, bt.CurPos.RX)
+	}
+	require.Less(t, ticks, 300, "weaving missile did not converge, pos=%v", bt.CurPos.String())
+	assert.Less(t, minX, -0.5)
+	assert.Greater(t, maxX, 0.2)
+	assert.Less(t, bt.CurPos.Distance(bt.GuidePos), 0.25)
+}
+
+// TestUpdateTerminalSprintRandomizesDirectionAndTurnAngles 验证首摆方向和每次转弯偏角逐发随机。
+// 场景：两次同位置、同目标、偏角范围 [20,30]、四次转弯的 YJ-18A 进入末段；首枚随机序列
+// [0.8,0.0,0.5,0.999,0.25] 首摆向右，第二枚只把首个方向抽到 0.2 来首摆向左，其余四抽相同。
+// 预期：首枚偏角为 [+20,-25,+29.99,-22.5]，第二枚为 [-20,+25,-29.99,+22.5]；即方向翻面、
+// 每个转弯角度独立取值且都在配置范围内，不再出现所有导弹同角同向。
+// 覆盖：UpdateTerminalSprint 的方向随机、逐转弯抽值和左右交替，消耗可注入的确定性随机源。
+func TestUpdateTerminalSprintRandomizesDirectionAndTurnAngles(t *testing.T) {
+	cfg := &TerminalSprintConfig{
+		EntryRangeRatio:  0.2,
+		SpeedRatio:       3.6,
+		AccelerationTime: 0.8,
+		TurnRate:         180,
+		WeaveAngleMin:    20,
+		WeaveAngleMax:    30,
+		WeaveTurns:       4,
+		WeaveEndRatio:    0.8,
+		Sprite:           "YJ-18A-terminal",
+		JettisonSprite:   "YJ-18A-cruise-stage",
+	}
+	newBullet := func() *Bullet {
+		return &Bullet{
+			Name:             "CN/MSL/2015/YJ-18A",
+			Type:             TypeMissile,
+			Guidance:         &Guidance{Mode: GuidanceModePursuit, TurnRate: 120},
+			Sections:         []float64{0.862, 0.138},
+			BoosterBurnTime:  1,
+			TerminalSprint:   cfg,
+			CurPos:           objPos.NewR(0, 0),
+			GuidePos:         objPos.NewR(0, 20),
+			FireDistance:     100,
+			Speed:            0.075,
+			MaxSpeed:         0.075,
+			Life:             500,
+			jettisonedStages: 1,
+		}
+	}
+	sequence := func(values ...float64) func() float64 {
+		next := 0
+		return func() float64 {
+			if next >= len(values) {
+				return 0
+			}
+			value := values[next]
+			next++
+			return value
+		}
+	}
+
+	right := newBullet()
+	require.True(t, right.UpdateTerminalSprint(sequence(0.8, 0.0, 0.5, 0.999, 0.25)))
+	left := newBullet()
+	require.True(t, left.UpdateTerminalSprint(sequence(0.2, 0.0, 0.5, 0.999, 0.25)))
+
+	rightAngles := []float64{20, -25, 29.99, -22.5}
+	leftAngles := []float64{-20, 25, -29.99, 22.5}
+	require.Len(t, right.terminalTurnAngles, len(rightAngles))
+	require.Len(t, left.terminalTurnAngles, len(leftAngles))
+	for i := range rightAngles {
+		assert.InDelta(t, rightAngles[i], right.terminalTurnAngles[i], 1e-9)
+		assert.InDelta(t, leftAngles[i], left.terminalTurnAngles[i], 1e-9)
+	}
+}
+
+// TestTerminalSprintSwitchesSpriteAndDropsCruiseStage 验证进入末段后主弹体用终段贴图，巡航级只抛一次。
+// 场景：两段 YJ-18A 弹体已抛掉尾部助推器、terminalEntered=true、终段贴图为 YJ-18A-terminal，
+// 抛离巡航级单独使用无弹头的 YJ-18A-cruise-stage 贴图；
+// 先保持末段关闭取巡航裁剪图，再打开末段取主弹贴图并连续两次尝试取回巡航分离件。
+// 预期：巡航图是完整弹体裁掉 0.14 助推后的高度，终段图尺寸等于资源 YJ-18A-terminal；
+// 第一次抛出的阶段 Front=0、Back=0.86、使用 YJ-18A-cruise-stage 而不是带弹头的巡航裁剪，
+// 且速度沿用弹速，第二次为 nil。
+// 覆盖：MissileBodyImg 的终段换图分支、TakeTerminalJettisonedStage 的无弹头分离贴图与去重。
+func TestTerminalSprintSwitchesSpriteAndDropsCruiseStage(t *testing.T) {
+	cfg := &TerminalSprintConfig{
+		WeaveEndRatio:  1,
+		Sprite:         "YJ-18A-terminal",
+		JettisonSprite: "YJ-18A-cruise-stage",
+	}
+	bt := &Bullet{
+		Name:                    "CN/MSL/2015/YJ-18A",
+		Type:                    TypeMissile,
+		Sections:                []float64{0.86, 0.14},
+		BoosterBurnTime:         1,
+		TerminalSprint:          cfg,
+		Speed:                   0.2,
+		jettisonedStages:        1,
+		terminalEntered:         false,
+		terminalStageJettisoned: false,
+	}
+	cruise := bt.MissileBodyImg()
+	assert.Equal(t, cruise.Bounds().Dy(), int(math.Round(float64(GetImgOf(bt).Bounds().Dy())*0.86)))
+
+	bt.terminalEntered = true
+	terminal := bt.MissileBodyImg()
+	assert.Equal(t, bulletImg.GetMissile("YJ-18A-terminal").Bounds(), terminal.Bounds())
+	assert.NotSame(t, cruise, terminal)
+
+	stage := bt.TakeTerminalJettisonedStage()
+	require.NotNil(t, stage)
+	assert.Equal(t, 0.0, stage.FrontRatio)
+	assert.InDelta(t, 0.86, stage.BackRatio, 1e-9)
+	assert.Equal(t, 0.2, stage.Speed)
+	assert.Equal(t, "YJ-18A-cruise-stage", stage.SpriteName)
+	assert.Same(t, bulletImg.GetMissile("YJ-18A-cruise-stage"), stage.Img())
+	assert.NotSame(t, cruise, stage.Img())
+	assert.Nil(t, bt.TakeTerminalJettisonedStage())
+}
+
+// TestTerminalJettisonedStageCoastsForward 验证抛掉的巡航级保留巡航惯性向前滑翔，而不是原地落水。
+// 场景：巡航级以 0.075 格/拍、朝东旋转 90° 从整弹抛离，随后独立更新 20 拍；旧实现沿用小
+// 助推器的 20 拍寿命和 0.90 衰减，20 拍已经落水且只前进约 0.66 格。
+// 预期：20 拍后仍存活（Life>0）、相对分离点沿原航向前进超过 1 格，之后才减速落水。
+// 覆盖：TakeTerminalJettisonedStage 设置独立巡航级寿命/衰减、Booster.Update 使用该衰减推进。
+func TestTerminalJettisonedStageCoastsForward(t *testing.T) {
+	bt := &Bullet{
+		Name:            "CN/MSL/2015/YJ-18A",
+		Type:            TypeMissile,
+		Sections:        []float64{0.862, 0.138},
+		TerminalSprint:  &TerminalSprintConfig{JettisonSprite: "YJ-18A-cruise-stage"},
+		CurPos:          objPos.NewR(10, 10),
+		Rotation:        90,
+		Speed:           0.075,
+		terminalEntered: true,
+	}
+	stage := bt.TakeTerminalJettisonedStage()
+	require.NotNil(t, stage)
+	start := stage.Pos
+	for i := 0; i < 20; i++ {
+		stage.Update()
+	}
+
+	assert.Greater(t, stage.Life, 0)
+	assert.Greater(t, stage.Pos.Distance(start), 1.0)
+	assert.Greater(t, stage.Pos.RX, start.RX)
 }

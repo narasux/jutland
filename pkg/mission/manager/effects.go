@@ -131,7 +131,7 @@ const (
 	boosterSplashLife  = 45
 )
 
-// updateBoosters 推进被抛离的助推段；落水时补一圈水花并移除。
+// updateBoosters 推进被抛离的助推段与巡航级；落水时补一圈水花并移除。
 func (m *MissionManager) updateBoosters() {
 	if len(m.state.Arena.Boosters) == 0 {
 		return

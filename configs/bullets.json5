@@ -300,16 +300,38 @@
     launchSpeedRatio: 0.50,
     accelerationTime: 0.30
   },
-  // 中国海军 鹰击-18 亚超结合反舰导弹（052D 型 H/HT-1 通用垂发；射程约 540 km）
+  // 中国海军 鹰击-18A 亚超结合反舰导弹（052D 型 H/HT-1 通用垂发；射程约 540 km）
+  // 发射助推器按时间抛离；飞完前 80% 航程后抛巡航级、末段火箭冲刺并做 S 机动。
   {
-    name: "CN/MSL/2015/YJ-18",
+    name: "CN/MSL/2015/YJ-18A",
     type: "missile",
-    damage: 6000,
+    damage: 5000,
     criticalRate: 0.10,
     blastRadius: 0.55,
     guidance: { mode: "pursuit", turnRate: 120 },
     launchSpeedRatio: 0.50,
-    accelerationTime: 1.2
+    accelerationTime: 1.2,
+    // 发射助推器燃尽即抛离；不按到速或飞行距离判断。
+    boosterBurnTime: 1.2,
+    // 两段弹体：前段巡航弹 86.2%，后段发射助推器 13.8%。
+    sections: [0.862, 0.138],
+    terminalSprint: {
+      // 到初始制导点的剩余距离占发射时距离 20% 时，进入最后五分之一航程。
+      entryRangeRatio: 0.2,
+      // 末段最高速度约为巡航的 3.6 倍，加速到约 3 马赫。
+      speedRatio: 3.6,
+      accelerationTime: 0.8,
+      turnRate: 180,
+      // 四次左右交替转弯（两个完整 S），每次独立随机偏转 18~32 度，首摆方向也随机。
+      weaveAngleMin: 18,
+      weaveAngleMax: 32,
+      weaveTurns: 4,
+      // 末段前 80% 做 S 机动，随后收直追踪，给末段高速转弯留出修正余量。
+      weaveEndRatio: 0.8,
+      sprite: "YJ-18A-terminal",
+      // 抛掉的巡航级没有弹头（战斗段已带走），分离件单独用无弹头贴图。
+      jettisonSprite: "YJ-18A-cruise-stage"
+    }
   },
   // 中国海军 海红旗-9C 远程舰空导弹（海通-1 垂发；一坑两弹，射程约 300 km）
   {

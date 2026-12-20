@@ -25,13 +25,19 @@ const (
 	boosterDrag = 0.90
 	// boosterFallTicks 抛离后到落水的拍数（约 0.33 秒），加快坠海节奏。
 	boosterFallTicks = 20
+	// terminalStageFallTicks / terminalStageDrag 抛离的巡航级比燃尽的助推器更重，
+	// 保留巡航惯性向前滑翔约 1.5 秒再落水；按拍衰减，倍速下仍与弹速同比例缩放。
+	terminalStageFallTicks = 90
+	terminalStageDrag      = 0.97
 )
 
-// Booster 被抛离的导弹助推段：保留离架速度，沿弹道方向轻微偏转、减速，然后落水。
-// 只做表现，不参与命中与伤害结算；燃料已耗尽，因此不产生尾迹。
+// Booster 被抛离的导弹级（助推段或巡航级）：保留分离时的速度，沿弹道方向轻微偏转、
+// 减速，然后落水。只做表现，不参与命中与伤害结算，也不再产生尾迹。
 type Booster struct {
 	// MissileName 所属导弹弹药名，用于按型号取整弹贴图
 	MissileName string
+	// SpriteName 非空时直接用该完整贴图画分离件，不再从所属导弹整弹贴图裁切
+	SpriteName string
 	// Pos 当前位置（助推段中心）
 	Pos objPos.MapPos
 	// Rotation 当前朝向（度）
@@ -40,6 +46,8 @@ type Booster struct {
 	Speed float64
 	// Life 剩余拍数；减到 0 表示落水
 	Life int
+	// Drag 每拍速度衰减系数；0 表示沿用默认助推段衰减 boosterDrag
+	Drag float64
 	// FrontRatio 被抛离段在整弹贴图上的起点（弹头→弹尾比例）
 	FrontRatio float64
 	// BackRatio 被抛离段在整弹贴图上的终点（弹头→弹尾比例）；0 表示到弹尾
@@ -55,7 +63,11 @@ func (b *Bullet) TakeJettisonedBooster() *Booster {
 		return nil
 	}
 	index := b.jettisonedStages
-	if index >= len(b.JettisonDistances) || b.traveled < b.JettisonDistances[index] {
+	if b.BoosterBurnTime > 0 {
+		if index != 0 || !b.boosterBurnElapsed() {
+			return nil
+		}
+	} else if index >= len(b.JettisonDistances) || b.traveled < b.JettisonDistances[index] {
 		return nil
 	}
 	// 当前要抛掉的是剩余弹体的最后一段；cropStart/cropEnd 是它在整弹贴图上的位置。
@@ -66,7 +78,29 @@ func (b *Bullet) TakeJettisonedBooster() *Booster {
 	}
 	cropEnd = cropStart + b.Sections[tail]
 	b.jettisonedStages++
+	return b.jettisonedBooster(cropStart, cropEnd, index)
+}
 
+// TakeTerminalJettisonedStage 在进入末段后返回刚抛离的整个巡航级，供绘制独立落体。
+// 巡航级贴图仍从整弹原图裁出（含已抛掉了尾部助推器的剩余部分），主弹体则切到终段贴图。
+func (b *Bullet) TakeTerminalJettisonedStage() *Booster {
+	if !b.terminalEntered || b.TerminalSprint == nil || b.terminalStageJettisoned || len(b.Sections) < 2 {
+		return nil
+	}
+	b.terminalStageJettisoned = true
+	cropStart, cropEnd := 0.0, 0.0
+	for i := 0; i < len(b.Sections)-1; i++ {
+		cropEnd += b.Sections[i]
+	}
+	stage := b.jettisonedBooster(cropStart, cropEnd, len(b.Sections))
+	stage.SpriteName = b.TerminalSprint.JettisonSprite
+	stage.Life = terminalStageFallTicks
+	stage.Drag = terminalStageDrag
+	return stage
+}
+
+// jettisonedBooster 按整弹贴图上的区间构造一个不再制导、不再造成伤害的分离件。
+func (b *Bullet) jettisonedBooster(cropStart, cropEnd float64, index int) *Booster {
 	// 抛离段中心相对整弹中心向后偏移，避免助推段凭空向前跳。
 	// 贴图已按 1/4 缩放，除以 MapBlockSize 才是地图格。
 	spriteH := float64(GetImgOf(b).Bounds().Dy()) / constants.MapBlockSize
@@ -101,13 +135,24 @@ func (b *Booster) Update() {
 	rad := b.Rotation * math.Pi / 180
 	b.Pos.AddRx(math.Sin(rad) * b.Speed)
 	b.Pos.SubRy(math.Cos(rad) * b.Speed)
-	b.Speed *= boosterDrag
+	drag := b.Drag
+	if drag <= 0 || drag >= 1 {
+		drag = boosterDrag
+	}
+	b.Speed *= drag
 	b.Life--
 }
 
 // Img 返回助推段贴图：按 FrontRatio / BackRatio 裁出被抛离的那一段。
 func (b *Booster) Img() *ebiten.Image {
-	img := bulletImg.GetMissile(b.MissileName)
+	imgName := b.MissileName
+	if b.SpriteName != "" {
+		imgName = b.SpriteName
+	}
+	img := bulletImg.GetMissile(imgName)
+	if b.SpriteName != "" {
+		return img
+	}
 	bounds := img.Bounds()
 	start := bounds.Min.Y + int(math.Round(float64(bounds.Dy())*b.FrontRatio))
 	endRatio := b.BackRatio

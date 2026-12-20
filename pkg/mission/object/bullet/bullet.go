@@ -57,6 +57,30 @@ type Guidance struct {
 	TurnRate float64 `json:"turnRate"`
 }
 
+// TerminalSprintConfig 末段冲刺配置：按发射时锁定的航程比例进入，
+// 抛离巡航级后加速并按飞行距离进行蛇形机动。
+type TerminalSprintConfig struct {
+	// EntryRangeRatio 剩余距离占发射时 FireDistance 的比例上限，范围 (0,1)
+	EntryRangeRatio float64 `json:"entryRangeRatio"`
+	// SpeedRatio 末段最高速度相对巡航最高速度的倍率，必须大于 1
+	SpeedRatio float64 `json:"speedRatio"`
+	// AccelerationTime 从进入末段时的速度加速到末段最高速度的时间（秒）
+	AccelerationTime float64 `json:"accelerationTime"`
+	// TurnRate 末段转向角速度（度/秒，60 拍基准；运行时按全局速度倍率换算）
+	TurnRate float64 `json:"turnRate"`
+	// WeaveAngleMin / WeaveAngleMax 每次转弯的航向偏角范围（度）；每个转向独立随机取值
+	WeaveAngleMin float64 `json:"weaveAngleMin"`
+	WeaveAngleMax float64 `json:"weaveAngleMax"`
+	// WeaveTurns 左右交替的转弯次数（半个 S 波算一次）；必须为非负整数
+	WeaveTurns int `json:"weaveTurns"`
+	// WeaveEndRatio S 机动在末段进度达到该比例后收直，最后留出追踪修正余量；范围 (0,1]
+	WeaveEndRatio float64 `json:"weaveEndRatio"`
+	// Sprite 抛掉巡航级后的终段弹体贴图名（bullets/missiles/<name>.png）
+	Sprite string `json:"sprite"`
+	// JettisonSprite 抛离的无弹头巡航级贴图名；与整弹素材分开，避免掉落的巡航级仍画着弹头
+	JettisonSprite string `json:"jettisonSprite"`
+}
+
 type CriticalType int
 
 const (
@@ -129,6 +153,10 @@ type Bullet struct {
 	LaunchSpeedRatio float64 `json:"launchSpeedRatio"`
 	// AccelerationTime 从离架速度加速到巡航速度所需时间（秒）；导弹必填且为正
 	AccelerationTime float64 `json:"accelerationTime"`
+	// BoosterBurnTime 尾部助推器按时间抛离的燃烧时间（秒）；0 表示沿用按飞行距离分离
+	BoosterBurnTime float64 `json:"boosterBurnTime"`
+	// TerminalSprint 末段冲刺配置；nil 表示全程按巡航速度飞行
+	TerminalSprint *TerminalSprintConfig `json:"terminalSprint"`
 	// accel 每拍速度增量（格/拍²）；0 表示匀速
 	accel float64
 	// 弹道落角参数 0~1：0 平射（危险界不限制、打水平装甲带），1 垂直落下（跨射带最窄、打垂直装甲带）
@@ -218,6 +246,16 @@ type Bullet struct {
 	JettisonDistances []float64 `json:"-"`
 	// jettisonedStages 已抛离的助推级数
 	jettisonedStages int
+	// terminalEntered 是否已经按航程比例进入末段冲刺；进入后只进不退
+	terminalEntered bool
+	// terminalStageJettisoned 巡航级是否已经作为独立落体抛离
+	terminalStageJettisoned bool
+	// terminalEntryDistance 进入末段时到制导点的距离，用作蛇形机动的进度基准
+	terminalEntryDistance float64
+	// terminalTraveled 进入末段后飞过的距离（地图格）
+	terminalTraveled float64
+	// terminalTurnAngles 每半个 S 波的带方向航向偏角，进入末段时逐次随机抽取
+	terminalTurnAngles []float64
 	// terminalTorpedoEntered 末端鱼雷是否已经入水，保证转换与水花只发生一次
 	terminalTorpedoEntered bool
 }
@@ -289,10 +327,16 @@ func (b *Bullet) TorpedoDetonationFactor() float64 {
 // SteerTowards 把弹头朝目标方向转一个受限制的角度（纯追踪）。
 // maxTurn 是这一拍允许的最大转角（度），<=0 表示直接对准。
 func (b *Bullet) SteerTowards(target objPos.MapPos, maxTurn float64) {
+	b.SteerTowardsOffset(target, maxTurn, 0)
+}
+
+// SteerTowardsOffset 朝目标方位加一个航向偏角转向；偏角只用于末段蛇形机动，
+// 仍受最大转角限制，避免为了摆出 S 形而瞬间折返。
+func (b *Bullet) SteerTowardsOffset(target objPos.MapPos, maxTurn, offset float64) {
 	if b.Guidance == nil {
 		return
 	}
-	b.Rotation = turnTowards(b.Rotation, b.CurPos.Angle(target), maxTurn)
+	b.Rotation = turnTowards(b.Rotation, b.CurPos.Angle(target)+offset, maxTurn)
 }
 
 // turnTowards 沿最短方向把 current 转向 target，单次最多转 maxDelta 度。
@@ -363,6 +407,9 @@ func (b *Bullet) Forward() {
 	if len(b.Sections) >= 2 {
 		b.traveled += b.Speed
 	}
+	if b.terminalEntered {
+		b.terminalTraveled += b.Speed
+	}
 
 	// 修改生命 & 前进周期数
 	b.Life--
@@ -392,15 +439,24 @@ func (b *Bullet) separatedStages() int {
 	return count
 }
 
-// BoosterJettisoned 所有助推级是否都已到分离距离。
+// BoosterJettisoned 所有发射助推级是否都已抛离（按距离或按时间）。
 // 对两段弹而言就是尾部助推段已分离；对三级导弹则要等第三级也分离。
 func (b *Bullet) BoosterJettisoned() bool {
-	return len(b.Sections) >= 2 && b.separatedStages() >= len(b.Sections)-1
+	return len(b.Sections) >= 2 && b.jettisonedStageCount() >= len(b.Sections)-1
 }
 
 // JettisonedStages 返回已经抛离的助推级数。
 func (b *Bullet) JettisonedStages() int {
 	return b.jettisonedStages
+}
+
+// jettisonedStageCount 返回当前已抛离的级数：按时间分离的导弹以实际抛离事件为准，
+// 其余导弹仍按飞行距离推导，保持原有绘制/入水判定在管理端生成分离件之前就能生效。
+func (b *Bullet) jettisonedStageCount() int {
+	if b.BoosterBurnTime > 0 {
+		return b.jettisonedStages
+	}
+	return b.separatedStages()
 }
 
 // AssignJettisonDistances 按起飞加速段和剩余航程分配各级抛离距离。
@@ -410,6 +466,9 @@ func (b *Bullet) AssignJettisonDistances() {
 	stages := len(b.Sections) - 1
 	b.JettisonDistances = b.JettisonDistances[:0]
 	if stages <= 0 {
+		return
+	}
+	if b.BoosterBurnTime > 0 {
 		return
 	}
 	first := b.BoostDistance()
@@ -442,13 +501,116 @@ func (b *Bullet) AssignJettisonDistances() {
 	}
 }
 
+// boosterBurnElapsed 返回按时间抛离的尾部助推器是否已经燃尽。
+func (b *Bullet) boosterBurnElapsed() bool {
+	if b.BoosterBurnTime <= 0 {
+		return false
+	}
+	burnTicks := b.BoosterBurnTime * float64(constants.MaxTPS) / speedMultiplier()
+	return float64(b.ForwardAge)+1e-9 >= burnTicks
+}
+
+// speedMultiplier 返回全局速度倍率；与起飞加速共用同一口径，保证倍速改变时
+// 助推器燃烧段和末段机动经过的地图距离不变。
+func speedMultiplier() float64 {
+	if config.G != nil && config.G.SpeedMultiplier > 0 {
+		return config.G.SpeedMultiplier
+	}
+	return 1
+}
+
+// UpdateTerminalSprint 在距离进入“发射时航程 × 比例”以内时启动末段冲刺。
+// 必须等尾部助推器按时间抛离后才判断；进入状态后只置位一次，不会因目标再次拉开而退回巡航。
+// random 提供 [0,1) 战斗随机数；进入时抽取首摆方向和每次转弯的独立偏角。
+func (b *Bullet) UpdateTerminalSprint(random func() float64) bool {
+	cfg := b.TerminalSprint
+	if cfg == nil || b.terminalEntered || !b.BoosterJettisoned() || b.FireDistance <= 0 {
+		return false
+	}
+	remaining := b.CurPos.Distance(b.GuidePos)
+	if remaining > b.FireDistance*cfg.EntryRangeRatio {
+		return false
+	}
+	b.terminalEntered = true
+	b.terminalEntryDistance = remaining
+	b.terminalTraveled = 0
+	b.terminalStageJettisoned = false
+	b.terminalTurnAngles = b.terminalTurnAngles[:0]
+	if cfg.WeaveTurns > 0 && cfg.WeaveAngleMax > 0 {
+		if random == nil {
+			random = func() float64 { return 0.5 }
+		}
+		direction := -1.0
+		if random() >= 0.5 {
+			direction = 1
+		}
+		spread := cfg.WeaveAngleMax - cfg.WeaveAngleMin
+		for i := 0; i < cfg.WeaveTurns; i++ {
+			amplitude := cfg.WeaveAngleMin + random()*spread
+			b.terminalTurnAngles = append(b.terminalTurnAngles, direction*amplitude)
+			direction = -direction
+		}
+	}
+
+	newMaxSpeed := b.MaxSpeed * cfg.SpeedRatio
+	b.MaxSpeed = newMaxSpeed
+	if cfg.AccelerationTime > 0 && b.Speed < newMaxSpeed {
+		b.accel = (newMaxSpeed - b.Speed) * speedMultiplier() /
+			(cfg.AccelerationTime * float64(constants.MaxTPS))
+	} else {
+		b.Speed = newMaxSpeed
+		b.accel = 0
+	}
+	return true
+}
+
+// TerminalSprintActive 返回是否已经进入末段冲刺。
+func (b *Bullet) TerminalSprintActive() bool {
+	return b.TerminalSprint != nil && b.terminalEntered
+}
+
+// TerminalWeaveOffset 返回当前末段航向偏角。进度按进入末段后飞过的距离占
+// 入段时剩余距离的比例计算；偏角在起点与收直点都回到 0，weaveEndRatio 之后
+// 保持 0，留出末段高速转向的修正余量。
+func (b *Bullet) TerminalWeaveOffset() float64 {
+	cfg := b.TerminalSprint
+	if cfg == nil || !b.terminalEntered || len(b.terminalTurnAngles) == 0 || cfg.WeaveEndRatio <= 0 {
+		return 0
+	}
+	if b.terminalEntryDistance <= 0 || b.terminalTraveled >= b.terminalEntryDistance {
+		return 0
+	}
+	progress := max(0, min(1, b.terminalTraveled/b.terminalEntryDistance))
+	waveProgress := progress / cfg.WeaveEndRatio
+	if waveProgress >= 1 {
+		return 0
+	}
+	turnProgress := waveProgress * float64(len(b.terminalTurnAngles))
+	turn := int(turnProgress)
+	if turn >= len(b.terminalTurnAngles) {
+		return 0
+	}
+	return b.terminalTurnAngles[turn] * math.Sin(math.Pi*(turnProgress-float64(turn)))
+}
+
+// TerminalTurnRate 返回当前阶段使用的最大转向角速度配置值（度/秒）。
+func (b *Bullet) TerminalTurnRate() float64 {
+	if b.TerminalSprintActive() {
+		return b.TerminalSprint.TurnRate
+	}
+	if b.Guidance == nil {
+		return 0
+	}
+	return b.Guidance.TurnRate
+}
+
 // MissileBodyRatio 返回当前弹体占整张贴图的比例；未分段或尚未抛离时为 1。
 // 每抛一级，就从弹尾裁掉一段；剩余弹体 = 弹头 + 尚未抛离的级。
 func (b *Bullet) MissileBodyRatio() float64 {
 	if b.DeployedSprite != "" && b.BoosterJettisoned() {
 		return 1
 	}
-	separated := b.separatedStages()
+	separated := b.jettisonedStageCount()
 	if len(b.Sections) < 2 || separated <= 0 {
 		return 1
 	}
@@ -468,6 +630,9 @@ func (b *Bullet) MissileBodyRatio() float64 {
 
 // MissileBodyImg 返回当前应绘制的导弹贴图；尾部助推段抛离后裁掉弹尾，只保留前段。
 func (b *Bullet) MissileBodyImg() *ebiten.Image {
+	if b.TerminalSprintActive() && b.TerminalSprint.Sprite != "" {
+		return bulletImg.GetMissile(b.TerminalSprint.Sprite)
+	}
 	if b.DeployedSprite != "" && b.BoosterJettisoned() {
 		return bulletImg.GetMissile(b.DeployedSprite)
 	}
@@ -817,10 +982,7 @@ func New(
 	// 起飞速度段：离架先按比例低速飞行，再在设定秒数内加速到发射架给出的巡航速度。
 	// 全局速度倍率放大弹速时，加速度按倍率平方换算，1x/2x 下的空间轨迹保持一致。
 	if b.LaunchSpeedRatio > 0 && b.LaunchSpeedRatio < 1 && b.AccelerationTime > 0 {
-		multiplier := 1.0
-		if config.G != nil && config.G.SpeedMultiplier > 0 {
-			multiplier = config.G.SpeedMultiplier
-		}
+		multiplier := speedMultiplier()
 		b.Speed = speed * b.LaunchSpeedRatio
 		b.accel = speed * (1 - b.LaunchSpeedRatio) * multiplier /
 			(b.AccelerationTime * float64(constants.MaxTPS))
