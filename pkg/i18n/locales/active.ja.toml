@@ -202,6 +202,8 @@ other = "{{.Time}}  {{.Actor}} 随艦損失 航空機 {{.Count}} 機"
 other = "不明兵器"
 [BattleReportWeaponLaser]
 other = "レーザー"
+[BattleReportWeaponRailGun]
+other = "レールガン"
 [BattleReportWeaponRocket]
 other = "ロケット弾"
 [BattleReportWeaponMissile]

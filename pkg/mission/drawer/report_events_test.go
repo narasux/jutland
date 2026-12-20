@@ -285,6 +285,39 @@ func TestBattleReportDistinguishesDepthChargeVariants(t *testing.T) {
 	}
 }
 
+// TestBattleReportWeaponTextRailGunUsesName 验证小黄鸭的超电磁炮在战报中显示为武器名，而不是按 1024mm 弹径显示成舰炮。
+// 场景：RailGun 使用 1024mm 炮弹走 TypeShell 管线，Hit.WeaponName 记录的是 "RailGun"；普通舰炮则没有该名称。
+// 预期：RailGun 命中返回各语言的「超电磁炮 / 超電磁炮 / Railgun / レールガン / Рельсотрон」，无 WeaponName 的 1024mm 炮弹仍回退「1024mm 舰炮」。
+// 覆盖：依次切五种语言构造 RailGun 的 TypeShell 命中，断言展示名；中文下再断言普通炮弹口径回退，Cleanup 复位原语言。
+func TestBattleReportWeaponTextRailGunUsesName(t *testing.T) {
+	previousLanguage := i18n.CurrentLanguage()
+	t.Cleanup(func() { i18n.SetLanguage(string(previousLanguage)) })
+
+	railGun := state.BattleLogEntry{Hit: objUnit.HitInfo{
+		WeaponType: string(objBullet.TypeShell),
+		WeaponName: "RailGun",
+		Diameter:   1024,
+	}}
+	wantByLanguage := map[i18n.Language]string{
+		i18n.LanguageZhHans:   "超电磁炮",
+		i18n.LanguageZhHant:   "超電磁炮",
+		i18n.LanguageEnglish:  "Railgun",
+		i18n.LanguageJapanese: "レールガン",
+		i18n.LanguageRussian:  "Рельсотрон",
+	}
+	for language, want := range wantByLanguage {
+		i18n.SetLanguage(string(language))
+		require.Equal(t, want, battleReportWeaponText(railGun))
+	}
+
+	i18n.SetLanguage(string(i18n.LanguageZhHans))
+	ordinary := state.BattleLogEntry{Hit: objUnit.HitInfo{
+		WeaponType: string(objBullet.TypeShell),
+		Diameter:   1024,
+	}}
+	require.Equal(t, "1024mm 舰炮", battleReportWeaponText(ordinary))
+}
+
 // TestBattleReportWeaponTextMarksMIRVSourceMissile 验证 MIRV 分弹头的战报武器文案带出母弹名。
 // 场景：三叉戟 II D5 释放的 W76 分弹头命中，HitInfo 记 AmmoName=弹头、SourceAmmoName=母弹；
 // 旧文案只按弹头显示名拼成「W76 分弹头 导弹」，看不出它来自哪枚导弹。

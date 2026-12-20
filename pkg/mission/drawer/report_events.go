@@ -674,6 +674,10 @@ func battleReportWeaponText(entry state.BattleLogEntry) string {
 	caliber := battleReportCaliberText(entry)
 	switch weaponType {
 	case string(objBullet.TypeShell):
+		// 小黄鸭的超电磁炮虽然走 shell 伤害管线，但 1024mm 只是弹丸口径，不是炮种名。
+		if entry.Hit.WeaponName == "RailGun" {
+			return i18n.Text(i18n.MsgBattleReportWeaponRailGun)
+		}
 		switch {
 		case entry.ActorIsPlane:
 			if caliber != "" {
