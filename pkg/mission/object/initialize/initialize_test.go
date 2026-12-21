@@ -464,9 +464,9 @@ func TestChaozhouAntiShipMissilesLaunchBroadside(t *testing.T) {
 }
 
 // TestMissileDisplayNamesComeFromReferences 验证导弹展示名直接读 references 图鉴并跟随当前语言。
-// 场景：ASROC 的中文必须显示“阿斯洛克”而不是型号 ID；RIM-8G 显示“黄铜骑士”；弹药配置不维护展示名。
+// 场景：ASROC 的中文必须显示“阿斯洛克”而不是型号 ID；RIM-8G 显示“黄铜骑士”；英文界面的苏/俄制导弹使用北约代号，弹药配置不维护展示名。
 // 预期：切到 zh-Hans / en / ja 后 DisplayName 返回图鉴对应语言文案；图鉴里没有的名称返回空串，不再回退型号名。
-// 覆盖：表驱动三种语言与一个 bullets.json5 不存在的名称，SetLanguage 后断言返回值，Cleanup 复位 zh-Hans。
+// 覆盖：表驱动三种语言、五个英文北约代号映射（含 3M80/3M80EBR 的型号后缀）与一个 bullets.json5 不存在的名称，SetLanguage 后断言返回值，Cleanup 复位 zh-Hans。
 func TestMissileDisplayNamesComeFromReferences(t *testing.T) {
 	t.Cleanup(func() { i18n.SetLanguage(string(i18n.LanguageZhHans)) })
 
@@ -480,6 +480,11 @@ func TestMissileDisplayNamesComeFromReferences(t *testing.T) {
 		{"US/MSL/1961/ASROC", i18n.LanguageJapanese, "アスロック"},
 		{"US/MSL/1959/RIM-8G", i18n.LanguageZhHans, "黄铜骑士"},
 		{"US/MSL/1962/RIM-2D", i18n.LanguageZhHans, "小猎犬"},
+		{"CN/MSL/1981/9M38", i18n.LanguageEnglish, "SA-N-7 Gadfly"},
+		{"CN/MSL/2004/9M317", i18n.LanguageEnglish, "SA-N-12 Grizzly"},
+		{"CN/MSL/2000/3M80", i18n.LanguageEnglish, "SS-N-22 Sunburn (3M80)"},
+		{"CN/MSL/2000/3M80EBR", i18n.LanguageEnglish, "SS-N-22 Sunburn (3M80EBR)"},
+		{"CN/MSL/2006/9M311", i18n.LanguageEnglish, "SA-N-11 Grison"},
 		{"US/NOT/CONFIGURED", i18n.LanguageZhHans, ""},
 	}
 	for _, tc := range cases {

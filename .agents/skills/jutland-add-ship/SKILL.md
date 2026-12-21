@@ -12,6 +12,7 @@ description: Add or update a Jutland ship from user-confirmed transparent source
 - 保持 `name`、PNG 文件名和所有配置引用一致；优先复用现有舰船、武器、飞机和发射器模式，不为一次性需求扩展数据模型。默认只做构建验证，改 Go 行为时才跑相关测试。
 - 导弹挂载的备弹 `ammo` 必须显式填写，且必须是发射架联装数（`bulletCount`）的整数倍；不允许省略、负数或无限备弹。鱼雷快慢装填与日本 61cm 管数据见「5 → 鱼雷与导弹挂载规则」。
 - 所有导弹必须在 `configs/bullets.json5` 配置起飞速度段：`launchSpeedRatio` 在 (0,1)、`accelerationTime` > 0，哪怕加速时间极短也不能省略；分体导弹的助推段固定在同一时刻（到速）抛离，不存在 `jettisonAt` 兼容字段。
+- 导弹界面显示名只来自 `configs/references.<locale>.json5` 的 `displayName`，`configs/bullets.json5` 不配置显示名。英文使用目标语言的通行名称；苏/俄制导弹有 NATO reporting name 时使用该代号，并在显示名或描述中用型号区分共用代号的改型（如 `SS-N-22 Sunburn (3M80EBR)`）。
 - 图鉴 `configs/references*.json5` 只写现实参数，不写游戏内射程、伤害、射速等平衡值；这类对照记录在 `references/ciws-balance.md`、`references/trident-mirv.md` 等 skill 参考笔记里。
 - 用户（开发者）在标记页导出的 JSON 是挂点与射界的唯一权威数据：`posPercent`、`side`、`type`、数量、左右射界角度全部按原值写入配置，不得自行补齐、归一化、夹紧或按目测/历史资料改写。导出结果缺项、`expected` 与 `actual` 不符，或看起来与资料矛盾时，先停下来向用户确认，不要猜。
 - 自己的推断（俯视图目测、历史资料、同型舰布局、预期数量）与用户标注有明显出入时，**必须把差异摆出来让用户确认**：列出字段、用户标注值、你的推测值和依据。确认前以用户标注为准，不得静默改成自己的推测，也不得两边折中。
@@ -188,6 +189,7 @@ go build ./pkg/...
 ### 7. 更新图鉴与 TestAll
 
 - 在所有正式语言的 references 文件中添加同名条目：简短历史或背景、作者以及资料链接；规格、游戏中实际武装和飞机配置由结构化字段承载。
+- 新增或修改导弹挂载时，英文 `displayName` 有通行 NATO reporting name 就使用代号，并在 `description` 或武装摘要中保留型号/GRAU 记号，避免 3M80 与 3M80EBR 这类改型在界面上无法区分；不要修改 `bullets.json5` 的稳定 `name`。
 - `description` 不得重复 `totalHP`、`length`、`width`、`maxSpeed`、`armaments`、`aircraft` 或“本作配置/装备”等字段；只保留历史身份、背景、特殊状态和必要的素材假设，各语言保持同一信息层级。
 - 每个舰船图鉴的 `links` 统一只保留两项且顺序固定：第一项是用户提供或原作者发布的素材来源；第二项是目标语言维基百科中与该舰、舰级或型号最直接相关的条目。目标语言没有对应条目时，第二项回退到英文维基百科。
 - 用 Wikipedia API、搜索结果或实际打开页面确认维基链接存在或可重定向，不得凭标题猜测 URL。四种语言允许因本地化维基条目不同而使用不同的第二项 URL，但第一项素材来源必须保持一致。
