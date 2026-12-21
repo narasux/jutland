@@ -17617,8 +17617,8 @@
     displayName: "3M80「白蛉」",
     type: "武器",
     armaments: [],
-    description: "3M80「白蛉」（SS-N-22「日炙」）是蘇聯研製的超音速反艦飛彈，採用整體式沖壓發動機和 300 千克半穿甲戰鬥部，中國海軍引進的現代級驅逐艦以兩座四聯裝發射裝置搭載該彈。",
-    author: "",
+    description: "3M80「白蛉」（SS-N-22「日炙」）是蘇聯研製的超音速反艦飛彈，採用整體式沖壓發動機和 300 千克半穿甲戰鬥部，早期型射程約 120 公里，改進型 3M80EBR 約 240 公里。中國海軍的 956E 型現代級搭載 3M80，956EM 型搭載 3M80EBR。",
+    author: "Allocer",
     links: [
       {
         name: "維基百科 - P-270蚊子飛彈",
@@ -17663,7 +17663,7 @@
       },
       {
         label: "反艦飛彈",
-        value: "2x4 3M80「白蛉」",
+        value: "2x4 3M80EBR「白蛉」",
       },
       {
         label: "反潛火箭深彈",
@@ -17675,12 +17675,8 @@
       },
     ],
     description: "泰州艦（舷號 138）是 956EM 型飛彈驅逐艦，2006 年 2 月入列中國人民解放軍海軍，隸屬東海艦隊。該型取消艦艉 AK-130 主炮、加長直升機甲板，並以卡什坦彈砲合一近防系統替換 AK-630，是四艘中國現代級中較晚引進的改進型。",
-    author: "Citizen Lambda",
+    author: "Gemini",
     links: [
-      {
-        name: "Shipbucket - 138 Taizhou",
-        url: "https://www.shipbucket.com/drawings/1716",
-      },
       {
         name: "維基百科 - 現代級導彈驅逐艦",
         url: "https://zh.wikipedia.org/wiki/%E7%8E%B0%E4%BB%A3%E7%BA%A7%E5%AF%BC%E5%BC%B9%E9%A9%B1%E9%80%90%E8%88%B0",
@@ -17718,12 +17714,8 @@
       },
     ],
     description: "杭州艦（舷號 136）是 956E 型飛彈驅逐艦，1999 年 12 月交付中國海軍，2000 年初抵達舟山，隸屬東海艦隊，是中國海軍引進的第一艘現代級驅逐艦。該級艦以超音速反艦飛彈為主要打擊手段，長期被視為東海艦隊的重要反艦力量。",
-    author: "Citizen Lambda",
+    author: "Gemini",
     links: [
-      {
-        name: "Shipbucket - 136 Hangzhou",
-        url: "https://www.shipbucket.com/drawings/1714",
-      },
       {
         name: "維基百科 - 現代級導彈驅逐艦",
         url: "https://zh.wikipedia.org/wiki/%E7%8E%B0%E4%BB%A3%E7%BA%A7%E5%AF%BC%E5%BC%B9%E9%A9%B1%E9%80%90%E8%88%B0",

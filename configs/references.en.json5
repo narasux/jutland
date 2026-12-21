@@ -17639,8 +17639,8 @@
     displayName: "3M80 Moskit",
     type: "Weapon",
     armaments: [],
-    description: "The 3M80 Moskit (SS-N-22 Sunburn) is a Soviet supersonic anti-ship missile with an integral ramjet and a 300 kg semi-armour-piercing warhead. China's Sovremenny-class destroyers carry it in two quadruple launchers.",
-    author: "",
+    description: "The 3M80 Moskit (SS-N-22 Sunburn) is a Soviet supersonic anti-ship missile with an integral ramjet and a 300 kg semi-armour-piercing warhead; the original version had a range of about 120 km, while the improved 3M80EBR reached about 240 km. China's Project 956E Sovremenny destroyers carry the 3M80 and the Project 956EM ships carry the 3M80EBR.",
+    author: "Allocer",
     links: [
       {
         name: "Wikipedia - P-270 Moskit",
@@ -17685,7 +17685,7 @@
       },
       {
         label: "Anti-Ship Missiles",
-        value: "2x4 3M80 Moskit",
+        value: "2x4 3M80EBR Moskit",
       },
       {
         label: "Anti-submarine Rocket Depth Charges",
@@ -17697,12 +17697,8 @@
       },
     ],
     description: "Taizhou (138) is a Type 956EM guided-missile destroyer commissioned into the People's Liberation Army Navy in February 2006. The variant removed the aft AK-130 mount, enlarged the helicopter deck, and replaced the AK-630 guns with Kashtan gun-missile close-in weapon systems.",
-    author: "Citizen Lambda",
+    author: "Gemini",
     links: [
-      {
-        name: "Shipbucket - 138 Taizhou",
-        url: "https://www.shipbucket.com/drawings/1716",
-      },
       {
         name: "Wikipedia - Chinese destroyer Taizhou (138)",
         url: "https://en.wikipedia.org/wiki/Chinese_destroyer_Taizhou_(138)",
@@ -17740,12 +17736,8 @@
       },
     ],
     description: "Hangzhou (136) is a Type 956E guided-missile destroyer delivered to the People's Liberation Army Navy in December 1999 and homeported at Zhoushan. She was the first Sovremenny-class destroyer acquired by China and long served as a major anti-surface strike asset of the East Sea Fleet.",
-    author: "Citizen Lambda",
+    author: "Gemini",
     links: [
-      {
-        name: "Shipbucket - 136 Hangzhou",
-        url: "https://www.shipbucket.com/drawings/1714",
-      },
       {
         name: "Wikipedia - Chinese destroyer Hangzhou (136)",
         url: "https://en.wikipedia.org/wiki/Chinese_destroyer_Hangzhou_(136)",
