@@ -17639,8 +17639,8 @@
     displayName: "3M80「モスキート」",
     type: "兵器",
     armaments: [],
-    description: "3M80「モスキート」（SS-N-22「サンバーン」）は、インテグラル・ロケット・ラムジェットを採用したソ連製の超音速対艦ミサイルで、300kg の半徹甲弾頭を搭載する。中国海軍のソヴレメンヌイ級駆逐艦は、4連装発射筒2基に計8発を搭載する。",
-    author: "",
+    description: "3M80「モスキート」（SS-N-22「サンバーン」）は、インテグラル・ロケット・ラムジェットを採用したソ連製の超音速対艦ミサイルで、300kg の半徹甲弾頭を搭載する。初期型の射程は約 120km、改良型 3M80EBR は約 240km。中国海軍の 956E 型ソヴレメンヌイ級駆逐艦は 3M80、956EM 型は 3M80EBR を搭載する。",
+    author: "Allocer",
     links: [
       {
         name: "ウィキペディア — P-270 (ミサイル)",
@@ -17685,7 +17685,7 @@
       },
       {
         label: "艦対艦ミサイル",
-        value: "2x4 3M80 モスキート",
+        value: "2x4 3M80EBR モスキート",
       },
       {
         label: "対潜ロケット爆雷",
@@ -17697,12 +17697,8 @@
       },
     ],
     description: "泰州（138）は 956EM 型ミサイル駆逐艦で、2006 年 2 月に中国人民解放軍海軍へ就役した東海艦隊所属艦。艦尾の AK-130 主砲を撤去してヘリ甲板を拡大し、AK-630 をカシュタン複合近接防御システムへ換装した改良型にあたる。",
-    author: "Citizen Lambda",
+    author: "Gemini",
     links: [
-      {
-        name: "Shipbucket — 138 Taizhou",
-        url: "https://www.shipbucket.com/drawings/1716",
-      },
       {
         name: "ウィキペディア — ソヴレメンヌイ級駆逐艦",
         url: "https://ja.wikipedia.org/wiki/%E3%82%BD%E3%83%B4%E3%83%AC%E3%83%A1%E3%83%B3%E3%83%8C%E3%82%A4%E7%B4%9A%E9%A7%86%E9%80%90%E8%89%A6",
@@ -17740,12 +17736,8 @@
       },
     ],
     description: "杭州（136）は 956E 型ミサイル駆逐艦で、1999 年 12 月に中国海軍へ引き渡され、2000 年初頭に舟山へ配備された東海艦隊所属艦。中国が導入した最初のソヴレメンヌイ級で、超音速艦対艦ミサイルを主軸に長く東海艦隊の対艦打撃力の中核を担った。",
-    author: "Citizen Lambda",
+    author: "Gemini",
     links: [
-      {
-        name: "Shipbucket — 136 Hangzhou",
-        url: "https://www.shipbucket.com/drawings/1714",
-      },
       {
         name: "ウィキペディア — ソヴレメンヌイ級駆逐艦",
         url: "https://ja.wikipedia.org/wiki/%E3%82%BD%E3%83%B4%E3%83%AC%E3%83%A1%E3%83%B3%E3%83%8C%E3%82%A4%E7%B4%9A%E9%A7%86%E9%80%90%E8%89%A6",

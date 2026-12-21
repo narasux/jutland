@@ -17617,8 +17617,8 @@
     displayName: "3M80「白蛉」",
     type: "武器",
     armaments: [],
-    description: "3M80「白蛉」（SS-N-22「日炙」）是苏联研制的超音速反舰导弹，采用整体式冲压发动机和 300 千克半穿甲战斗部，中国海军引进的现代级驱逐舰以两座四联装发射装置搭载该弹。",
-    author: "",
+    description: "3M80「白蛉」（SS-N-22「日炙」）是苏联研制的超音速反舰导弹，采用整体式冲压发动机和 300 千克半穿甲战斗部，早期型射程约 120 公里，改进型 3M80EBR 约 240 公里。中国海军的 956E 型现代级搭载 3M80，956EM 型搭载 3M80EBR。",
+    author: "Allocer",
     links: [
       {
         name: "维基百科 - P-270蚊子导弹",
@@ -17663,7 +17663,7 @@
       },
       {
         label: "反舰导弹",
-        value: "2x4 3M80「白蛉」",
+        value: "2x4 3M80EBR「白蛉」",
       },
       {
         label: "反潜火箭深弹",
@@ -17675,12 +17675,8 @@
       },
     ],
     description: "泰州舰（舷号 138）是 956EM 型导弹驱逐舰，2006 年 2 月入列中国人民解放军海军，隶属东海舰队。该型取消舰艉 AK-130 主炮、加长直升机甲板，并用卡什坦弹炮合一近防系统替换 AK-630，是四艘中国现代级中较晚引进的改进型。",
-    author: "Citizen Lambda",
+    author: "Gemini",
     links: [
-      {
-        name: "Shipbucket - 138 Taizhou",
-        url: "https://www.shipbucket.com/drawings/1716",
-      },
       {
         name: "维基百科 - 现代级导弹驱逐舰",
         url: "https://zh.wikipedia.org/wiki/%E7%8E%B0%E4%BB%A3%E7%BA%A7%E5%AF%BC%E5%BC%B9%E9%A9%B1%E9%80%90%E8%88%B0",
@@ -17718,12 +17714,8 @@
       },
     ],
     description: "杭州舰（舷号 136）是 956E 型导弹驱逐舰，1999 年 12 月交付中国海军，2000 年初抵达舟山，隶属东海舰队，是中国海军引进的第一艘现代级驱逐舰。该级舰以超音速反舰导弹为主要打击手段，长期被视为东海舰队的重要反舰力量。",
-    author: "Citizen Lambda",
+    author: "Gemini",
     links: [
-      {
-        name: "Shipbucket - 136 Hangzhou",
-        url: "https://www.shipbucket.com/drawings/1714",
-      },
       {
         name: "维基百科 - 现代级导弹驱逐舰",
         url: "https://zh.wikipedia.org/wiki/%E7%8E%B0%E4%BB%A3%E7%BA%A7%E5%AF%BC%E5%BC%B9%E9%A9%B1%E9%80%90%E8%88%B0",
