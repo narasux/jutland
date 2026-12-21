@@ -339,7 +339,7 @@
   // 中国海军 3M80EBR 四联装反舰导弹发射装置（956EM 型现代级两座，射程 240 km）
   {
     name: "CN/3M80EBR/4",
-    bulletName: "CN/MSL/2000/3M80",
+    bulletName: "CN/MSL/2000/3M80EBR",
     bulletCount: 4,
     shotInterval: 1.5,
     reloadTime: 120,
