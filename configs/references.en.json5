@@ -5702,7 +5702,7 @@
       },
       {
         label: "Anti-Aircraft Missiles",
-        value: "2x1 Shtil (9M317, 48 rounds)",
+        value: "2x1 SA-N-12 Grizzly (9M317, 48 rounds)",
       },
       {
         label: "Anti-Ship Missiles",
@@ -5717,7 +5717,7 @@
         value: "2x3 324mm Yu-7",
       },
     ],
-    description: "Guangzhou (pennant 168) is the lead ship of the Type 052B guided-missile destroyer class, commissioned into the South Sea Fleet in 2004. She mixes Russian Shtil surface-to-air missiles with Chinese YJ-83 anti-ship missiles and was nicknamed the \"Chinese Sovremenny\" as China's first indigenous fleet air-defence destroyer.",
+    description: "Guangzhou (pennant 168) is the lead ship of the Type 052B guided-missile destroyer class, commissioned into the South Sea Fleet in 2004. She mixes Russian SA-N-12 Grizzly surface-to-air missiles with Chinese YJ-83 anti-ship missiles and was nicknamed the \"Chinese Sovremenny\" as China's first indigenous fleet air-defence destroyer.",
     author: "Gemini",
     links: [
       {
@@ -17622,24 +17622,24 @@
   },
   {
     name: "CN/MSL/2004/9M317",
-    displayName: "9M317 Shtil",
+    displayName: "SA-N-12 Grizzly",
     type: "Weapon",
     armaments: [],
-    description: "The 9M317 is the Russian Shtil medium-range naval surface-to-air missile. With a range of about 50 km, it is fired from the single-arm launchers of the Type 052B destroyers.",
+    description: "The 9M317 (NATO reporting name SA-N-12 Grizzly) is the Russian Shtil medium-range naval surface-to-air missile. With a range of about 50 km, it is fired from the single-arm launchers of the Type 052B destroyers.",
     author: "",
     links: [
       {
-        name: "Wikipedia - Shtil missile",
-        url: "https://en.wikipedia.org/wiki/Shtil%27",
+        name: "Wikipedia - Buk missile system",
+        url: "https://en.wikipedia.org/wiki/Buk_missile_system",
       },
     ],
   },
   {
     name: "CN/MSL/2000/3M80",
-    displayName: "3M80 Moskit",
+    displayName: "SS-N-22 Sunburn (3M80)",
     type: "Weapon",
     armaments: [],
-    description: "The 3M80 Moskit (SS-N-22 Sunburn) is a Soviet supersonic anti-ship missile with an integral ramjet and a 300 kg semi-armour-piercing warhead, with a range of about 120 km. China's Project 956E Sovremenny destroyers carry it in two quadruple launchers.",
+    description: "The 3M80 Moskit (NATO reporting name SS-N-22 Sunburn) is a Soviet supersonic anti-ship missile with an integral ramjet and a 300 kg semi-armour-piercing warhead, with a range of about 120 km. China's Project 956E Sovremenny destroyers carry it in two quadruple launchers.",
     author: "Allocer",
     links: [
       {
@@ -17650,10 +17650,10 @@
   },
   {
     name: "CN/MSL/2000/3M80EBR",
-    displayName: "3M80EBR Moskit",
+    displayName: "SS-N-22 Sunburn (3M80EBR)",
     type: "Weapon",
     armaments: [],
-    description: "The 3M80EBR Moskit is an improved variant of the 3M80 supersonic anti-ship missile, with its range increased to about 240 km. China's Project 956EM Sovremenny destroyers carry it in two quadruple launchers.",
+    description: "The 3M80EBR Moskit (NATO reporting name SS-N-22 Sunburn) is an improved variant of the 3M80 supersonic anti-ship missile, with its range increased to about 240 km. China's Project 956EM Sovremenny destroyers carry it in two quadruple launchers.",
     author: "Allocer",
     links: [
       {
@@ -17664,10 +17664,10 @@
   },
   {
     name: "CN/MSL/2006/9M311",
-    displayName: "9M311",
+    displayName: "SA-N-11 Grison",
     type: "Weapon",
     armaments: [],
-    description: "The 9M311 is a Russian two-stage short-range surface-to-air missile with radio command guidance, fired by the Kortik/Kashtan gun-missile close-in weapon system. China's Project 956EM Sovremenny destroyers carry the system.",
+    description: "The 9M311 (NATO reporting name SA-N-11 Grison) is a Russian two-stage short-range surface-to-air missile with radio command guidance, fired by the Kortik/Kashtan gun-missile close-in weapon system. China's Project 956EM Sovremenny destroyers carry the system.",
     author: "",
     links: [
       {
@@ -17691,15 +17691,15 @@
       },
       {
         label: "Anti-Aircraft Missiles",
-        value: "2x1 Shtil (9M317, 48 rounds)",
+        value: "2x1 SA-N-12 Grizzly (9M317, 48 rounds)",
       },
       {
         label: "Short-Range Anti-Aircraft Missiles",
-        value: "2x Kashtan (9M311, 64 rounds)",
+        value: "2x Kashtan (SA-N-11 Grison, 64 rounds)",
       },
       {
         label: "Anti-Ship Missiles",
-        value: "2x4 3M80EBR Moskit",
+        value: "2x4 SS-N-22 Sunburn (3M80EBR)",
       },
       {
         label: "Anti-submarine Rocket Depth Charges",
@@ -17734,11 +17734,11 @@
       },
       {
         label: "Anti-Aircraft Missiles",
-        value: "2x1 SA-N-7 Shtil (44 rounds)",
+        value: "2x1 SA-N-7 Gadfly (44 rounds)",
       },
       {
         label: "Anti-Ship Missiles",
-        value: "2x4 3M80 Moskit",
+        value: "2x4 SS-N-22 Sunburn (3M80)",
       },
       {
         label: "Anti-submarine Rocket Depth Charges",
@@ -17791,7 +17791,7 @@
     displayName: "Kashtan 30mm Close-In Weapon System",
     type: "Weapon",
     armaments: [],
-    description: "The Kashtan gun-missile close-in weapon system mounts two six-barrel 30 mm cannon alongside 9M311 surface-to-air missiles. The Project 956EM Sovremenny destroyers replaced their AK-630 guns with Kashtan.",
+    description: "The Kashtan gun-missile close-in weapon system mounts two six-barrel 30 mm cannon alongside 9M311 (NATO reporting name SA-N-11 Grison) surface-to-air missiles. The Project 956EM Sovremenny destroyers replaced their AK-630 guns with Kashtan.",
     author: "",
     links: [
       {
@@ -17802,15 +17802,15 @@
   },
   {
     name: "CN/MSL/1981/9M38",
-    displayName: "9M38 Shtil",
+    displayName: "SA-N-7 Gadfly",
     type: "Weapon",
     armaments: [],
-    description: "The 9M38 is the Soviet Shtil medium-range naval surface-to-air missile, with a range of about 25 km, fired from the 3S90 single-arm launchers of China's 956E destroyers.",
+    description: "The 9M38 (NATO reporting name SA-N-7 Gadfly) is the Soviet Shtil medium-range naval surface-to-air missile, with a range of about 25 km, fired from the 3S90 single-arm launchers of China's 956E destroyers.",
     author: "",
     links: [
       {
-        name: "Wikipedia - Shtil missile",
-        url: "https://en.wikipedia.org/wiki/Shtil%27",
+        name: "Wikipedia - Buk missile system",
+        url: "https://en.wikipedia.org/wiki/Buk_missile_system",
       },
     ],
   },

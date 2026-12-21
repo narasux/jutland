@@ -38,6 +38,7 @@ description: Localize and maintain Jutland encyclopedia reference data across co
 3. 翻译完整展示面。
    - 翻译 `displayName`、`type`、武装 `label`、武装 `value` 中的名称、`description` 和链接标题。
    - 名称采用目标语言中的权威通行名称与型号；英文可保留必要变音符号，例如 `Yūbari`、`Shōkaku`。
+   - 苏/俄制武器装备有 NATO reporting name 时，英文 `displayName` 使用该代号；共用代号的改型用型号后缀区分（如 `SS-N-22 Sunburn (3M80EBR)`），`description` 与武装摘要保留原始型号。
    - 英文武装采用稳定术语，如 `Main Battery`、`Dual-purpose Guns`、`Anti-aircraft Guns`、`Torpedoes`。
    - 英文描述依据来源重写为 2–4 句、45–70 词，覆盖身份、设计特点和主要结局，不扩写成超出卡片容量的长文。
    - 13 个飞机或通用类型若基准描述为空，保持为空；不要为了字段非空编造历史内容。
