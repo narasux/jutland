@@ -472,6 +472,19 @@
     launchSpeedRatio: 0.45,
     accelerationTime: 2
   },
+  // 中国海军 3M80EBR「白蛉」超音速反舰导弹（3M80 增程改进型；956EM 型现代级两座四联装发射装置）
+  // 战斗部与制导沿用原版，单发威力提高 5%，射程由配套发射架写入 240 km。
+  {
+    name: "CN/MSL/2000/3M80EBR",
+    type: "missile",
+    damage: 6300,
+    criticalRate: 0.08,
+    blastRadius: 0.5,
+    // 超音速巡航，末段只做小幅度航路修正
+    guidance: { mode: "pursuit", turnRate: 100 },
+    launchSpeedRatio: 0.45,
+    accelerationTime: 2
+  },
   // 中国海军 9M311 近程舰空导弹（卡什坦弹炮合一近防系统；956EM 型现代级驱逐舰）
   // 两级导弹：黄绿色续航弹体在前，深灰色固体助推器在后；到速即抛离助推段。
   {

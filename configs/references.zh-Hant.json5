@@ -17617,7 +17617,21 @@
     displayName: "3M80「白蛉」",
     type: "武器",
     armaments: [],
-    description: "3M80「白蛉」（SS-N-22「日炙」）是蘇聯研製的超音速反艦飛彈，採用整體式沖壓發動機和 300 千克半穿甲戰鬥部，早期型射程約 120 公里，改進型 3M80EBR 約 240 公里。中國海軍的 956E 型現代級搭載 3M80，956EM 型搭載 3M80EBR。",
+    description: "3M80「白蛉」（SS-N-22「日炙」）是蘇聯研製的超音速反艦飛彈，採用整體式沖壓發動機和 300 千克半穿甲戰鬥部，射程約 120 公里。中國海軍的 956E 型現代級驅逐艦以兩座四聯裝發射裝置搭載該彈。",
+    author: "Allocer",
+    links: [
+      {
+        name: "維基百科 - P-270蚊子飛彈",
+        url: "https://zh.wikipedia.org/wiki/P-270%E8%9A%8A%E5%AD%90%E5%AF%BC%E5%BC%B9",
+      },
+    ],
+  },
+  {
+    name: "CN/MSL/2000/3M80EBR",
+    displayName: "3M80EBR「白蛉」",
+    type: "武器",
+    armaments: [],
+    description: "3M80EBR「白蛉」是 3M80 的改進型超音速反艦飛彈，射程增至約 240 公里。中國海軍的 956EM 型現代級驅逐艦以兩座四聯裝發射裝置搭載該彈。",
     author: "Allocer",
     links: [
       {
