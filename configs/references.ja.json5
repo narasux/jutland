@@ -1435,6 +1435,20 @@
     ],
   },
   {
+    name: "CN/MSL/1989/HQ-7",
+    displayName: "HQ-7",
+    type: "兵器",
+    armaments: [],
+    description: "HQ-7（海紅旗-7）は、フランスのクロタールをもとに中国が開発した短距離艦対空ミサイルで、無線指令誘導を採用する。低空の航空機や対艦ミサイルの迎撃に用いられ、051B型駆逐艦などに搭載された。",
+    author: "",
+    links: [
+      {
+        name: "ウィキペディア - HQ-7 (ミサイル)",
+        url: "https://ja.wikipedia.org/wiki/HQ-7",
+      },
+    ],
+  },
+  {
     name: "CN/MSL/2013/HQ-10",
     displayName: "HQ-10",
     type: "兵器",
@@ -17755,6 +17769,41 @@
       {
         name: "ウィキペディア — ソヴレメンヌイ級駆逐艦",
         url: "https://ja.wikipedia.org/wiki/%E3%82%BD%E3%83%B4%E3%83%AC%E3%83%A1%E3%83%B3%E3%83%8C%E3%82%A4%E7%B4%9A%E9%A7%86%E9%80%90%E8%89%A6",
+      },
+    ],
+  },
+  {
+    name: "shenzhen",
+    displayName: "深圳",
+    type: "駆逐艦",
+    armaments: [
+      {
+        label: "主砲",
+        value: "1x2 100mm 79A式",
+      },
+      {
+        label: "対空砲",
+        value: "4x2 37mm 76A式",
+      },
+      {
+        label: "艦対空ミサイル",
+        value: "1x8 HQ-7（弾薬16発）",
+      },
+      {
+        label: "艦対艦ミサイル",
+        value: "4x4 YJ-83",
+      },
+      {
+        label: "魚雷",
+        value: "2x3 324mm 魚-7",
+      },
+    ],
+    description: "深圳（167）は051B型ミサイル駆逐艦の唯一の艦で、1999年に南海艦隊へ就役し、艦隊旗艦も務めた。中国海軍の大型・ステルス水上戦闘艦を模索した実験的な存在で、ヘリコプター2機を収容する格納庫を備える。2010年代後半に大規模な近代化改装を受けた。",
+    author: "",
+    links: [
+      {
+        name: "ウィキペディア - 深圳 (駆逐艦)",
+        url: "https://ja.wikipedia.org/wiki/%E6%B7%B1%E5%9C%B3_(%E9%A7%86%E9%80%90%E8%89%A6)",
       },
     ],
   },

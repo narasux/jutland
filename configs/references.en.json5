@@ -1435,6 +1435,20 @@
     ],
   },
   {
+    name: "CN/MSL/1989/HQ-7",
+    displayName: "HQ-7",
+    type: "Weapon",
+    armaments: [],
+    description: "The HQ-7 is a Chinese short-range surface-to-air missile developed from the French Crotale and guided by radio commands. It armed the Type 051B destroyer and other PLA Navy ships, intercepting low-flying aircraft and anti-ship missiles at short range. The naval version used an eight-cell launcher and a dedicated tracking radar.",
+    author: "",
+    links: [
+      {
+        name: "Wikipedia - HQ-7",
+        url: "https://en.wikipedia.org/wiki/HQ-7",
+      },
+    ],
+  },
+  {
     name: "CN/MSL/2013/HQ-10",
     displayName: "HQ-10",
     type: "Weapon",
@@ -17755,6 +17769,41 @@
       {
         name: "Wikipedia - Chinese destroyer Hangzhou (136)",
         url: "https://en.wikipedia.org/wiki/Chinese_destroyer_Hangzhou_(136)",
+      },
+    ],
+  },
+  {
+    name: "shenzhen",
+    displayName: "Shenzhen",
+    type: "Destroyer",
+    armaments: [
+      {
+        label: "Main Battery",
+        value: "1x2 100mm Type 79A",
+      },
+      {
+        label: "Anti-aircraft Guns",
+        value: "4x2 37mm Type 76A",
+      },
+      {
+        label: "Anti-Aircraft Missiles",
+        value: "1x8 HQ-7 (16 rounds)",
+      },
+      {
+        label: "Anti-Ship Missiles",
+        value: "4x4 YJ-83",
+      },
+      {
+        label: "Torpedoes",
+        value: "2x3 324mm Yu-7",
+      },
+    ],
+    description: "Shenzhen (167) is the sole Type 051B guided-missile destroyer. Commissioned into the South Sea Fleet in 1999, she was once called China's 'first ship of the divine land' and served as a fleet flagship. The ship was an experimental step toward larger, stealthier Chinese surface combatants and had a two-helicopter hangar. She completed a major modernization in the late 2010s.",
+    author: "",
+    links: [
+      {
+        name: "Wikipedia - Chinese destroyer Shenzhen",
+        url: "https://en.wikipedia.org/wiki/Chinese_destroyer_Shenzhen",
       },
     ],
   },

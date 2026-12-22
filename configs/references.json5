@@ -9690,6 +9690,20 @@
     ],
   },
   {
+    name: "CN/MSL/1989/HQ-7",
+    displayName: "海红旗-7",
+    type: "武器",
+    armaments: [],
+    description: "海红旗-7是在法国「响尾蛇」舰空导弹基础上研制的近程舰空导弹，采用无线电指令制导，可拦截低空飞机与反舰导弹，装备 051B 型驱逐舰等舰艇。",
+    author: "",
+    links: [
+      {
+        name: "维基百科 - 红旗-7近程防空导弹",
+        url: "https://zh.wikipedia.org/wiki/%E6%B5%B7%E7%BA%A2%E6%97%97-7",
+      },
+    ],
+  },
+  {
     name: "CN/MSL/2013/HQ-10",
     displayName: "海红旗-10",
     type: "武器",
@@ -17733,6 +17747,41 @@
       {
         name: "维基百科 - 现代级导弹驱逐舰",
         url: "https://zh.wikipedia.org/wiki/%E7%8E%B0%E4%BB%A3%E7%BA%A7%E5%AF%BC%E5%BC%B9%E9%A9%B1%E9%80%90%E8%88%B0",
+      },
+    ],
+  },
+  {
+    name: "shenzhen",
+    displayName: "深圳",
+    type: "驱逐舰",
+    armaments: [
+      {
+        label: "主炮",
+        value: "1x2 100mm 79A式",
+      },
+      {
+        label: "防空炮",
+        value: "4x2 37mm 76A式",
+      },
+      {
+        label: "舰空导弹",
+        value: "1x8 海红旗-7（备弹16）",
+      },
+      {
+        label: "反舰导弹",
+        value: "4x4 鹰击-83",
+      },
+      {
+        label: "鱼雷",
+        value: "2x3 324mm 鱼-7",
+      },
+    ],
+    description: "深圳舰（舷号 167）是 051B 型导弹驱逐舰的唯一一艘，1999 年加入南海舰队，曾被誉为「中华第一舰」并长期担任舰队旗舰。它在 1990 年代中国海军大型水面舰艇探索中承担验证任务，设有可搭载两架直升机的双机库；2010 年代中后期完成现代化改装。",
+    author: "",
+    links: [
+      {
+        name: "维基百科 - 051B型导弹驱逐舰",
+        url: "https://zh.wikipedia.org/wiki/051B%E5%9E%8B%E5%AF%BC%E5%BC%B9%E9%A9%B1%E9%80%90%E8%88%B0",
       },
     ],
   },

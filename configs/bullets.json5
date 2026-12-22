@@ -187,6 +187,20 @@
     criticalRate: 0.0005
   },
   // --------- 导弹 ----------
+  // 中国海军 海红旗-7 近程舰空导弹（051B 型八联装发射装置）
+  // 无线电指令制导，最大射程约 12km。
+  {
+    name: "CN/MSL/1989/HQ-7",
+    type: "missile",
+    damage: 130,
+    criticalRate: 0,
+    antiAirHitChance: 0.75,
+    proximityRadius: 0.35,
+    blastRadius: 0.4,
+    guidance: { mode: "pursuit", turnRate: 320 },
+    launchSpeedRatio: 0.55,
+    accelerationTime: 0.4
+  },
   // 中国海军 海红旗-10 近程舰空导弹（FL-3000N；056 型八联装发射装置）
   // 红外成像制导，拦截距离约 10km，只打飞机
   {
