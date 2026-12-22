@@ -3021,6 +3021,7 @@
           "guangzhou",
           "taizhou",
           "hangzhou",
+          "shenzhen",
         ],
       },
       {
@@ -3212,7 +3213,7 @@
         belongPlayer: "P1"
       },
       // 驱逐舰纵队（x=38），从上到下按年代由新到旧：
-      // 南昌（2020）→ 昆明（2014）→ 泰州（2006）→ 兰州（2005）→ 广州（2004）→ 杭州（2000）
+      // 南昌（2020）→ 昆明（2014）→ 泰州（2006）→ 兰州（2005）→ 广州（2004）→ 杭州（2000）→ 深圳（1999）
       {
         name: "nanchang",
         pos: [38, 36],
@@ -3246,6 +3247,12 @@
       {
         name: "hangzhou",
         pos: [38, 41],
+        rotation: 90,
+        belongPlayer: "P1"
+      },
+      {
+        name: "shenzhen",
+        pos: [38, 42],
         rotation: 90,
         belongPlayer: "P1"
       },
@@ -6983,7 +6990,7 @@
     ],
   },
 
-  // 中国海军武器测试：P1 为全部 14 艘中国海军作战舰艇，P2 为一艘翻车鱼靶舰。
+  // 中国海军武器测试：P1 为全部 15 艘中国海军作战舰艇，P2 为一艘翻车鱼靶舰。
   // 驱逐舰列（x=30）与护卫舰列（x=34）纵向排列，均按年代从新到旧自上而下；
   // 其他三舰（海南、宁海、逸仙）单列在 x=27。全部朝东；靶舰位于 [40,32]。
   // 这是固定靶场而非历史布阵：最近敌我舰距约 6 格，所有驱逐舰与护卫舰的主炮都可直接够到靶舰。
@@ -7007,22 +7014,23 @@
     mapName: "darwin",
     maxShipCount: 30,
     disableAllWeapons: true,
-    description: "中国海军武器测试场：P1 为全部 14 艘中国海军作战舰艇（不含医院船），P2 是一艘不还手的翻车鱼靶舰。进场时全部武器分组默认禁用，避免其他武器抢先命中；选中舰艇后打开单位面板，逐组开启主炮、近防炮、鱼雷、火箭或导弹，逐一观察单件武器的命中与伤害。翻车鱼血量极高、无减伤也没有武器，可连续承受试验。近防炮和反潜火箭射程较短，可先驶近靶舰再开火。无增援、无油井。",
-    descriptionEn: "Chinese Navy Weapons Test Range: P1 fields all 14 Chinese Navy surface warships (hospital ship excluded), while P2 is a single unarmed ocean sunfish target. Every weapon group starts disabled so no other mount can steal the show. Select a ship, open its unit panel, and enable gun, close-in weapon, torpedo, rocket or missile groups one at a time to watch each weapon's hits and damage. The sunfish has very high HP, no damage reduction and no armament, so it can take repeated trials. Close-in guns and anti-submarine rockets have short range; move a ship closer before firing. No reinforcements or oil platforms.",
-    descriptionRu: "Полигон вооружения ВМС Китая: за P1 все 14 боевых надводных кораблей ВМС Китая (без госпитального судна), за P2 — одна безоружная рыба-луна. Все группы вооружения по умолчанию отключены, чтобы ни одна установка не стреляла раньше времени. Выберите корабль, откройте его панель и включайте группы по одной — орудия, зенитные автоматы, торпеды, реактивные установки или ракеты — наблюдая попадания и урон каждого оружия. У рыбы-луны очень много ОЗ, нет защиты и вооружения, поэтому она выдерживает повторные испытания. Зенитные автоматы и противолодочные реактивные установки имеют малую дальность — подведите корабль ближе перед стрельбой. Подкреплений и нефтяных платформ нет.",
-    descriptionJa: "中国海軍 武器試験場：P1 は中国海軍の水上戦闘艦 14 隻すべて（病院船を除く）、P2 は無武装のマンボウ 1 隻。開始時は全武器グループが無効で、他の装備が先に射撃しない。艦を選んでユニットパネルを開き、主砲・CIWS・魚雷・ロケット・ミサイルのグループを1つずつ有効にし、各武器の命中とダメージを観察する。マンボウは極端に多くのHPを持ち、ダメージ軽減も武装もないため繰り返し試験できる。CIWS と対潜ロケットは射程が短いので、艦を近づけてから射撃すること。増援と油田はなし。",
-    descriptionZhHant: "中國海軍武器測試場：P1 為全部 14 艘中國海軍作戰艦艇（不含醫院船），P2 是一艘不還手的翻車魚靶艦。進場時全部武器分組預設停用，避免其他武器搶先命中；選中艦艇後開啟單位面板，逐組啟用主砲、近迫防禦砲、魚雷、火箭或飛彈，逐一觀察單件武器的命中與傷害。翻車魚血量極高、沒有減傷也沒有武器，可連續承受試驗。近迫防禦砲與反潛火箭射程較短，可先駛近靶艦再開火。無增援、無油井。",
+    description: "中国海军武器测试场：P1 为全部 15 艘中国海军作战舰艇（不含医院船），P2 是一艘不还手的翻车鱼靶舰。进场时全部武器分组默认禁用，避免其他武器抢先命中；选中舰艇后打开单位面板，逐组开启主炮、近防炮、鱼雷、火箭或导弹，逐一观察单件武器的命中与伤害。翻车鱼血量极高、无减伤也没有武器，可连续承受试验。近防炮和反潜火箭射程较短，可先驶近靶舰再开火。无增援、无油井。",
+    descriptionEn: "Chinese Navy Weapons Test Range: P1 fields all 15 Chinese Navy surface warships (hospital ship excluded), while P2 is a single unarmed ocean sunfish target. Every weapon group starts disabled so no other mount can steal the show. Select a ship, open its unit panel, and enable gun, close-in weapon, torpedo, rocket or missile groups one at a time to watch each weapon's hits and damage. The sunfish has very high HP, no damage reduction and no armament, so it can take repeated trials. Close-in guns and anti-submarine rockets have short range; move a ship closer before firing. No reinforcements or oil platforms.",
+    descriptionRu: "Полигон вооружения ВМС Китая: за P1 все 15 боевых надводных кораблей ВМС Китая (без госпитального судна), за P2 — одна безоружная рыба-луна. Все группы вооружения по умолчанию отключены, чтобы ни одна установка не стреляла раньше времени. Выберите корабль, откройте его панель и включайте группы по одной — орудия, зенитные автоматы, торпеды, реактивные установки или ракеты — наблюдая попадания и урон каждого оружия. У рыбы-луны очень много ОЗ, нет защиты и вооружения, поэтому она выдерживает повторные испытания. Зенитные автоматы и противолодочные реактивные установки имеют малую дальность — подведите корабль ближе перед стрельбой. Подкреплений и нефтяных платформ нет.",
+    descriptionJa: "中国海軍 武器試験場：P1 は中国海軍の水上戦闘艦 15 隻すべて（病院船を除く）、P2 は無武装のマンボウ 1 隻。開始時は全武器グループが無効で、他の装備が先に射撃しない。艦を選んでユニットパネルを開き、主砲・CIWS・魚雷・ロケット・ミサイルのグループを1つずつ有効にし、各武器の命中とダメージを観察する。マンボウは極端に多くのHPを持ち、ダメージ軽減も武装もないため繰り返し試験できる。CIWS と対潜ロケットは射程が短いので、艦を近づけてから射撃すること。増援と油田はなし。",
+    descriptionZhHant: "中國海軍武器測試場：P1 為全部 15 艘中國海軍作戰艦艇（不含醫院船），P2 是一艘不還手的翻車魚靶艦。進場時全部武器分組預設停用，避免其他武器搶先命中；選中艦艇後開啟單位面板，逐組啟用主砲、近迫防禦砲、魚雷、火箭或飛彈，逐一觀察單件武器的命中與傷害。翻車魚血量極高、沒有減傷也沒有武器，可連續承受試驗。近迫防禦砲與反潛火箭射程較短，可先駛近靶艦再開火。無增援、無油井。",
     initReinforcePoints: [],
     initOilPlatforms: [],
     initAirfields: [],
     initShips: [
-      // 驱逐舰列：南昌（2020）→ 昆明（2014）→ 泰州（2006）→ 兰州（2005）→ 广州（2004）→ 杭州（2000）
+      // 驱逐舰列：南昌（2020）→ 昆明（2014）→ 泰州（2006）→ 兰州（2005）→ 广州（2004）→ 杭州（2000）→ 深圳（1999）
       { name: "nanchang", pos: [30, 27], rotation: 90, belongPlayer: "P1" },
       { name: "kunming", pos: [30, 29], rotation: 90, belongPlayer: "P1" },
       { name: "taizhou", pos: [30, 31], rotation: 90, belongPlayer: "P1" },
       { name: "lanzhou", pos: [30, 33], rotation: 90, belongPlayer: "P1" },
       { name: "guangzhou", pos: [30, 35], rotation: 90, belongPlayer: "P1" },
       { name: "hangzhou", pos: [30, 37], rotation: 90, belongPlayer: "P1" },
+      { name: "shenzhen", pos: [30, 39], rotation: 90, belongPlayer: "P1" },
       // 护卫舰列：漯河（2025）→ 湘潭（2018）→ 潮州（2014）→ 黄山（2012）→ 九江（1975）
       { name: "luohe", pos: [34, 27], rotation: 90, belongPlayer: "P1" },
       { name: "xiangtan", pos: [34, 29], rotation: 90, belongPlayer: "P1" },

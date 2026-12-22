@@ -243,6 +243,21 @@
     fundsCost: 94
   },
   // --------- 舰空导弹 ----------
+  // 中国海军 海红旗-7 八联装近程舰空导弹发射装置（051B 型舰艏，备弹 16 发）
+  {
+    name: "CN/HQ-7/8",
+    bulletName: "CN/MSL/1989/HQ-7",
+    bulletCount: 8,
+    shotInterval: 1,
+    reloadTime: 20,
+    range: 12,
+    bulletSpeed: 780,
+    antiShip: false,
+    antiAircraft: true,
+    pointDefense: true,
+    launchRangeRatio: 0.9,
+    fundsCost: 30
+  },
   // 中国海军 海红旗-10 八联装发射装置（056 型后部上层建筑，全向回转）
   {
     name: "CN/HQ-10/8",
