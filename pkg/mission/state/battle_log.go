@@ -23,6 +23,8 @@ const (
 	BattleLogPlaneLost BattleLogAction = "planeLost"
 	// BattleLogPlaneWithShip 舰载机随母舰沉没。
 	BattleLogPlaneWithShip BattleLogAction = "planeWithShip"
+	// BattleLogMissileShotDown 来袭导弹被防空火力拦截击落。
+	BattleLogMissileShotDown BattleLogAction = "missileShotDown"
 )
 
 // BattleReportEventRows 战况页每屏可显示的行数，也是滚轮一次翻页的范围基准。
@@ -51,6 +53,8 @@ type BattleLogEntry struct {
 	TargetName    string
 	TargetType    string
 	TargetIsPlane bool
+	// TargetIsMissile 目标是不是来袭导弹（名称按弹药图鉴解析，不是舰船）
+	TargetIsMissile bool
 
 	Action  BattleLogAction
 	Count   int
@@ -63,7 +67,8 @@ type BattleLogEntry struct {
 
 // IsKill 是否为击沉或击落。
 func (e BattleLogEntry) IsKill() bool {
-	return e.Action == BattleLogShipSunk || e.Action == BattleLogPlaneShotDown
+	return e.Action == BattleLogShipSunk || e.Action == BattleLogPlaneShotDown ||
+		e.Action == BattleLogMissileShotDown
 }
 
 // FilterBattleLog 按详情页筛选返回可见战况；全部时直接返回原切片。
@@ -113,6 +118,7 @@ func (s *BattleStats) RecordBattleLog(entry BattleLogEntry) {
 				last.ActorType == entry.ActorType && last.ActorIsPlane == entry.ActorIsPlane &&
 				last.TargetPlayer == entry.TargetPlayer && last.TargetName == entry.TargetName &&
 				last.TargetType == entry.TargetType && last.TargetIsPlane == entry.TargetIsPlane &&
+				last.TargetIsMissile == entry.TargetIsMissile &&
 				last.Hit.WeaponType == entry.Hit.WeaponType &&
 				last.Hit.Diameter == entry.Hit.Diameter &&
 				last.Hit.Caliber == entry.Hit.Caliber &&

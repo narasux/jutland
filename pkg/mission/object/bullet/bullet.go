@@ -130,10 +130,14 @@ type Bullet struct {
 	Diameter int `json:"diameter"`
 	// PenetrationMM 运行时穿深，默认由口径折算；穿甲开关关闭时不参与伤害。
 	PenetrationMM float64 `json:"-"`
-	// 防空导弹对空命中率；导弹不按口径推导，0 表示走通用口径逻辑
+	// 防空导弹对空／反导命中率；导弹不按口径推导，0 表示走通用口径逻辑
 	AntiAirHitChance float64 `json:"antiAirHitChance"`
 	// 伤害数值
 	Damage float64 `json:"damage"`
+	// HP 反舰导弹生命值；仅 TypeMissile 生效，0 表示非反舰导弹（被任何防空火力命中即毁）
+	HP float64 `json:"hp"`
+	// Stealth 低可探测系数：被发现的距离 = 探测单位视距 × StealthFactor，省略为 1
+	Stealth float64 `json:"stealth"`
 	// 暴击概率（理论上口径越大越容易被暴击，但是暴击率不应该太高）
 	CriticalRate float64 `json:"criticalRate"`
 	// 生命（前进太多要消亡）
@@ -229,8 +233,16 @@ type Bullet struct {
 	TargetShipUid string `json:"-"`
 	// 制导目标飞机 uid（仅舰载防空导弹）
 	TargetPlaneUid string `json:"-"`
+	// TargetMissile 反导武器锁定的来袭导弹；只有 TargetObjType == TypeMissile 的弹药使用
+	TargetMissile *Bullet `json:"-"`
 	// 反鱼雷弹药锁定的鱼雷；只有 TargetObjType == TypeTorpedo 的炮弹会用到
 	TargetTorpedo *Bullet `json:"-"`
+	// CurHP 导弹当前拦截生命值
+	CurHP float64 `json:"-"`
+	// Damaged 导弹是否被近防炮打伤但仍存活（用于冒烟尾迹）
+	Damaged bool `json:"-"`
+	// InterceptDamageTaken 导弹累计承受的拦截伤害
+	InterceptDamageTaken float64 `json:"-"`
 	// AntiTorpedoChance 反鱼雷炮弹的单发引爆概率，发射时由发射舰火控写入；
 	// 0 表示未标注（手写测试弹），结算时回落到管理端默认值
 	AntiTorpedoChance float64 `json:"-"`
@@ -354,7 +366,8 @@ func turnTowards(current, target, maxDelta float64) float64 {
 
 // HasAirburst 对空近炸破片：火箭弹及编程引信炮弹共用结算。
 func (b *Bullet) HasAirburst() bool {
-	return b.BlastRadius > 0 && b.TargetObjType == object.TypePlane
+	return b.BlastRadius > 0 &&
+		(b.TargetObjType == object.TypePlane || b.TargetObjType == object.TypeMissile)
 }
 
 // PlungeForRange 由射程百分比换算弹道落角参数。
@@ -787,6 +800,7 @@ func (b *Bullet) TakeReleasedWarheads() []*Bullet {
 		w.BelongPlayer = b.BelongPlayer
 		w.TargetShipUid = ""
 		w.TargetPlaneUid = ""
+		w.TargetMissile = nil
 		w.TargetTorpedo = nil
 		w.MIRVSource = b.Name
 		w.FireDistance = b.FireDistance
@@ -795,6 +809,7 @@ func (b *Bullet) TakeReleasedWarheads() []*Bullet {
 		w.Sections = nil
 		w.Guidance = nil
 		w.TerminalTorpedo = ""
+		w.initInterceptHP()
 		w.Fuel = 0
 		w.accel = 0
 		w.Plunge = 1
@@ -896,16 +911,34 @@ func (b *Bullet) genMissileTrails() []*trail.Trail {
 	if b.ForwardAge <= 1 {
 		return nil
 	}
+	sampleDistance := missileTrailSampleDistance
+	if b.Damaged {
+		// 受伤导弹拉更密的黑烟，玩家能看出它已经被近防炮咬住但还没坠毁。
+		sampleDistance = 0.12
+	}
 	b.trailCarry += b.Speed
-	if b.trailCarry < missileTrailSampleDistance {
+	if b.trailCarry < sampleDistance {
 		return nil
 	}
-	b.trailCarry -= missileTrailSampleDistance
+	b.trailCarry -= sampleDistance
 
-	b.missileTrailFlame = !b.missileTrailFlame
 	sinVal := math.Sin(b.Rotation * math.Pi / 180)
 	cosVal := math.Cos(b.Rotation * math.Pi / 180)
 	pos := b.CurPos.Copy()
+	if b.Damaged {
+		pos.SubRx(sinVal * b.Speed * 1.1)
+		pos.AddRy(cosVal * b.Speed * 1.1)
+		return []*trail.Trail{
+			trail.New(
+				pos, textureImg.TrailShapeCircle,
+				6.8, 0.16,
+				125, 3.2,
+				0, 0, colorx.DarkSilver,
+			),
+		}
+	}
+
+	b.missileTrailFlame = !b.missileTrailFlame
 	if b.missileTrailFlame {
 		pos.SubRx(sinVal * b.Speed * 0.9)
 		pos.AddRy(cosVal * b.Speed * 0.9)
@@ -1005,6 +1038,7 @@ func New(
 			(b.AccelerationTime * float64(constants.MaxTPS))
 	}
 	b.Life = life
+	b.initInterceptHP()
 
 	b.Shooter = shooterUid
 	b.ShooterObjType = shooterObjType

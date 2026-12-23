@@ -67,7 +67,7 @@ func TestShipAttackPlaneReturnsFireAtAirborneEnemy(t *testing.T) {
 }
 
 // TestShipAttackPlaneKeepsSilentOutOfRange 验证敌机在自卫对空射程外时不开火。
-// 场景：B-17G 在 (10,10)，F6F-3 在正后方 4 格 (10,14)，速度归零，超过对空机枪 1.25 格射程。
+// 场景：B-17G 在 (10,10)，无武装的 F6F-3 在正后方 MaxToPlaneRange+1 格处，速度归零；无武装避免测试飞机反过来攻击轰炸机。
 // 预期：ForwardingBullets 为 0。
 // 覆盖：updatePlaneDefensiveFire 的 MaxToPlaneRange 距离过滤。
 func TestShipAttackPlaneKeepsSilentOutOfRange(t *testing.T) {
@@ -76,8 +76,11 @@ func TestShipAttackPlaneKeepsSilentOutOfRange(t *testing.T) {
 	t.Cleanup(func() { config.G = oldSettings })
 
 	bomber := objUnit.NewPlane("B-17G", objPos.NewR(10, 10), 0, "", faction.HumanAlpha)
-	enemy := objUnit.NewPlane("F6F-3", objPos.NewR(10, 14), 0, "", faction.ComputerAlpha)
+	enemy := objUnit.NewPlane(
+		"F6F-3", objPos.NewR(10, 10+bomber.Weapon.MaxToPlaneRange+1), 0, "", faction.ComputerAlpha,
+	)
 	enemy.CurSpeed = 0
+	enemy.Weapon = objUnit.PlaneWeapon{}
 
 	missionState := &state.MissionState{
 		Arena: state.MissionArenaState{

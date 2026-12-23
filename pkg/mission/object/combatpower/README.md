@@ -269,10 +269,20 @@ Projection = round(MaxProjectionRange × 10)
 
 `Projection` 是雷达图使用的相对能力值，不是距离单位。图鉴 tooltip 使用 `MaxProjectionDistanceKM` 显示实际公里数。
 
-舰船武器配置按现实公里数填写，初始化时统一执行 `Range /= 2`，因此展示时需要反向换算：
+舰船武器配置按现实公里数填写，初始化时统一通过 `unit.RangeKMToCells` 的非线性幂函数折算为地图格数：
 
 ```text
-舰船最大投送距离（km） = 运行时武器距离 × 2
+cells = 5 × (km / 3)^0.7
+km    = 3 × (cells / 5)^(1 / 0.7)
+```
+
+配置了 `pointDefense: true` 的近防炮（730、1130、AK-630、卡什坦、密集阵）在初始化时再乘
+`PointDefenseRangeFactor = 2/3`，即游戏内射程缩短 1/3；配置里的现实公里数保持不变。
+
+因此展示时必须用 `unit.RangeCellsToKM` 反向换算，不能用固定倍率：
+
+```text
+舰船最大投送距离（km） = unit.RangeCellsToKM(运行时武器距离)
 ```
 
 飞机配置的航程在初始化时执行 `Range /= 4`，展示与战力换算使用 `PlaneRangeDisplayScale = 4 × 1.8 = 7.2`：
@@ -284,15 +294,15 @@ Projection = round(MaxProjectionRange × 10)
 例如衣阿华主炮配置射程为 `38`：
 
 ```text
-运行时距离 = 38 / 2 = 19
-投送能力值 = 19 × 10 = 190
-图鉴展示距离 = 19 × 2 = 38 km
+运行时距离 = RangeKMToCells(38) ≈ 29.57 格
+投送能力值 = round(29.57 × 10) ≈ 296
+图鉴展示距离 = RangeCellsToKM(29.57) = 38 km
 ```
 
 航母/两栖舰分别计算舰体武器和舰载机的公里距离，取其中较大值作为最大投送距离：
 舰载机公里距离 = 运行时飞机航程 × `7.2`；
-再按舰船公里/格比例把该距离折回 `MaxProjectionRange`（公里距离 ÷ `2`），使 `Projection` 仍与舰船雷达轴同尺度。
-不能把飞机运行时航程直接当舰炮格数，也不能把舰载机航程按舰炮系数 `2` 误算。
+再按同一条非线性曲线把该公里距离折回 `MaxProjectionRange`（`RangeKMToCells(公里距离)`），使 `Projection` 仍与舰船雷达轴同尺度。
+不能把飞机运行时航程直接当舰炮格数，也不能再用固定 `÷2` 倍率把舰载机航程换算成舰炮格数。
 非航母舰艇挂载侦察机等飞机时，舰船投送仍只取自身武器射程，避免侦察机航程虚高舰船费用。
 
 ## 爆发能力

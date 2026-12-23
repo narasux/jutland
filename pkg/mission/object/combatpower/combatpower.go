@@ -23,8 +23,8 @@ const (
 	aviationFactor = 0.7
 	// 飞机图鉴统一按 10 架标准编队评估，减少单机小数在过早取整时的信息损失。
 	planeFormationSize = 10
-	// 舰炮配置以现实公里数填写，初始化时除以 2 转成运行时距离。
-	shipProjectionKilometersPerMapUnit = 2.0
+	// 舰炮配置以现实公里数填写，初始化时按非线性曲线折算成运行时距离；
+	// 展示公里数必须走 unit.RangeCellsToKM 还原，不能再用固定倍率。
 	// 飞机内部航程乘这个系数还原成投送距离 km，与 unit.PlaneRangeDisplayScale 同步。
 	planeProjectionKilometersPerMapUnit = objUnit.PlaneRangeDisplayScale
 	// 对舰口径效能以 127mm 为满值基准：这个口径以上才谈得上稳定破坏舰体结构。
@@ -251,7 +251,7 @@ func CalculateShip(
 	}
 
 	hull := buildPowerInfo(shipEHP(ship), shipMobility(ship), acc.maxProjectionRange, 1, acc)
-	hull.Details.MaxProjectionDistanceKM = acc.maxProjectionRange * shipProjectionKilometersPerMapUnit
+	hull.Details.MaxProjectionDistanceKM = objUnit.RangeCellsToKM(acc.maxProjectionRange)
 	hull.Details.AntiSubDPS = antiSubDPS
 	result := hull
 	result.Hull = hull.Total
@@ -276,14 +276,13 @@ func CalculateShip(
 		result.Details.AntiAirDPS += plane.CombatPower.Details.AntiAirDPS * aircraftFactor
 		result.Details.BurstDamage += plane.CombatPower.Details.BurstDamage * aircraftFactor
 		// 航母/两栖舰的舰载机是主要投送手段：先把飞机运行时航程换算成公里，
-		// 再按舰船公里/格比例折回舰船投送尺度，避免把飞机尺度直接混进舰炮尺度。
+		// 再用同一条非线性曲线折回舰船投送尺度，避免把飞机尺度直接混进舰炮尺度。
 		// 非航母舰艇挂载侦察机时仍只取自身武器射程，避免侦察机航程虚高舰船费用。
 		if ship.Type.IsCarrierLike() {
 			planeDistanceKM := plane.Range * planeProjectionKilometersPerMapUnit
 			if planeDistanceKM > result.Details.MaxProjectionDistanceKM {
 				result.Details.MaxProjectionDistanceKM = planeDistanceKM
-				result.Details.MaxProjectionRange =
-					planeDistanceKM / shipProjectionKilometersPerMapUnit
+				result.Details.MaxProjectionRange = objUnit.RangeKMToCells(planeDistanceKM)
 			}
 		}
 		addSortedContribution(

@@ -275,7 +275,10 @@
   先比评分、再比舰种价值、最后比舰体大小与剩余血量，即「射程内最大、血量比例最低」。
 - 副炮打射程内最近的敌舰。
 - 防空炮独立搜索射程内最近的敌机；即使舰船被点名对舰，防空炮也不会哑火。
+  舰载防空炮对飞机的实际开火距离为 `Range × AntiAircraftRangeFactor(0.4)`，对舰、反导和展示射程不变；近防炮与飞机航炮不受此系数影响。
 - 防空导弹由每艘舰独立分配给射程内最近的敌机：本舰每座已装填的发射架各拿一个不同目标，不因其他友舰已有导弹在飞而跳过（否则近防导弹会被远射程导弹饿死）。
+- 威胁导弹最优先：`rebuildAntiMissileCandidates()` 每拍收集所有在飞导弹并计算在飞拦截期望伤害；`buildAntiMissileTargets()` 只保留已发现、且目标 UID 指向本阵营舰船/飞机的敌方导弹（保护本舰与附近友舰），按预计命中时间排序，跳过已被在飞火力覆盖的导弹后交给 `FireTargets.AntiMissiles`。
+- 所有 `AntiAircraft=true` 的主炮 / 副炮 / 防空炮 / 防空火箭和已装填防空弹的发射架都先通过 `BattleShip.fireAntiMissile()` 尝试反导；单目标时全舰集火，多目标时每成功开火一次轮转到下一枚。已开火武器进入装填，后续对舰/对空流程不会再重复使用。
 - 如果舰船已有有效 `AttackTarget`（射程内且可见），主 / 副炮只打该点名目标，不走上面的评分与最近规则。
 - `BattleShip.FireAt()` 按类别派发；`Fire(enemy)` 仍保留为 `Attacker` 接口要求的单目标版本。
   高平两用炮有跨类别回退：没有舰目标时主炮 / 副炮转打敌机，没有敌机时防空炮转打舰船，
@@ -346,6 +349,7 @@
 
 `updatePlaneWeaponFire()` 遍历在场飞机：
 
+- 飞机先通过 `firePlaneAntiMissile()` 检查本阵营已发现的威胁导弹，命中优先于对舰投放/对空自卫；成功开火后本拍跳过其余攻击。
 - 空战飞机收集 `MaxToPlaneRange` 内敌机。
 - 对舰飞机收集 `MaxToShipRange` 内敌舰。
 - 若 `CurAttackTarget` 仍在对应武器的最大射程内，优先对它开火；否则才从其他候选随机选择。
@@ -357,6 +361,13 @@
 ### 弹药推进和命中
 
 `updateShotBullets()` 先让所有 `ForwardingBullets` 调用 `Forward()`，再逐颗判断是否继续飞行或结算伤害。
+
+反导预结算在普通命中前执行：
+
+- `resolveMissileInterceptions()` 先结算所有 `TargetObjType == TypeMissile` 的拦截弹：把拦截弹与目标导弹的位移换算到目标坐标系，直射炮弹按“相对运动线段 × 0.24×0.08 格旋转矩形”求交并每发掷一次 `aaHitChance`；防空导弹 / 防空火箭按相对线段到最近距离判定近炸，再掷 `AntiAirHitChance`。
+- 直射命中按炮弹 `Damage` 扣导弹 `CurHP`（未配 hp 的非反舰弹任意命中即毁）；防空导弹命中即毁。未击落的导弹置 `Damaged=true`，后续拉更密的黑烟。
+- 导弹被击毁时立即置 `HitObjType=TypeMissile`，同一拍不会再结算对舰伤害、核爆或 MIRV 释放；预结算还会在 `Arena.Explosions` 里生成击落空爆，并把 `BattleLogMissileShotDown` 战报归因到开火单位与武器。
+- 导弹被发现需要本阵营舰船 / 在空飞机 / 机场的视距覆盖；`Stealth` 小于 1 的低可探测导弹（LRASM 为 0.5）按视距 × Stealth 缩短发现距离。
 
 命中计算分几类：
 

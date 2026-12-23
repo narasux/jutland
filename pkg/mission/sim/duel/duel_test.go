@@ -11,7 +11,7 @@ import (
 )
 
 // TestRunDuelAAF2 验证防空链路：Bismarck 的防空火力至少击落一架舰载机。
-// 场景：testdata/duel-aa.json5，Enterprise 100000HP vs Bismarck 8000HP，距离 5，12000 tick。
+// 场景：testdata/duel-aa.json5，Enterprise 100000HP vs Bismarck 30000HP，距离 5，12000 tick。
 // 预期：Fidelity=F2、aircraft_losses>0；不要求 plane_shots>0（飞机可能在投弹前被击落）。
 // 覆盖：LoadScenario -> RunDuel，按 metric 名断言 aircraft_losses。
 func TestRunDuelAAF2(t *testing.T) {

@@ -386,7 +386,10 @@ func initGunMap() {
 		if g.BulletCount <= 0 {
 			g.BulletCount = 1
 		}
-		g.Range /= 2
+		g.Range = objUnit.RangeKMToCells(g.Range)
+		if g.PointDefense {
+			g.Range *= objUnit.PointDefenseRangeFactor
+		}
 		g.BulletSpeed /= 4000
 		// 反鱼雷能力由「对空 + 小口径」推导，不新增配置字段。
 		if b, ok := objBullet.Map[g.BulletName]; ok {
@@ -412,7 +415,7 @@ func initTorpedoLauncherMap() {
 	}
 
 	for _, lc := range torpedoLaunchers {
-		lc.Range /= 2
+		lc.Range = objUnit.RangeKMToCells(lc.Range)
 		lc.BulletSpeed /= 600
 		if lc.FastReloadTime < 0 || lc.FastReloadRounds < 0 {
 			log.Fatalf("torpedo launcher %s has negative fast reload config", lc.Name)
@@ -445,7 +448,7 @@ func initRocketLauncherMap() {
 	}
 
 	for _, lc := range rocketLaunchers {
-		lc.Range /= 2
+		lc.Range = objUnit.RangeKMToCells(lc.Range)
 		lc.BulletSpeed /= 4000
 		objUnit.RocketLauncherMap[lc.Name] = &lc
 	}
@@ -467,6 +470,9 @@ func initMissileLauncherMap() {
 	}
 
 	for _, lc := range missileLaunchers {
+		if lc.Range > 0 {
+			lc.Range = objUnit.RangeKMToCells(lc.Range)
+		}
 		if len(lc.Loadout) > 0 {
 			for i := range lc.Loadout {
 				ammo := &lc.Loadout[i]
@@ -486,7 +492,7 @@ func initMissileLauncherMap() {
 				if ammo.Range <= 0 || ammo.BulletSpeed <= 0 {
 					log.Fatalf("missile launcher %s ammo %q needs range and bulletSpeed", lc.Name, ammo.BulletName)
 				}
-				ammo.Range /= 2
+				ammo.Range = objUnit.RangeKMToCells(ammo.Range)
 				ammo.BulletSpeed /= 4000
 				lc.Range = max(lc.Range, ammo.Range)
 				lc.BulletSpeed = max(lc.BulletSpeed, ammo.BulletSpeed)
@@ -495,7 +501,6 @@ func initMissileLauncherMap() {
 				lc.AntiSubmarine = lc.AntiSubmarine || ammo.AntiSubmarine
 			}
 		} else {
-			lc.Range /= 2
 			lc.BulletSpeed /= 4000
 		}
 		if lc.CellCount > 0 {
@@ -529,7 +534,7 @@ func initPlaneRocketLauncherMap() {
 	}
 
 	for _, lc := range rocketLaunchers {
-		lc.Range /= 2
+		lc.Range = objUnit.RangeKMToCells(lc.Range)
 		lc.BulletSpeed /= 4000
 		objUnit.PlaneRocketLauncherMap[lc.Name] = &lc
 	}

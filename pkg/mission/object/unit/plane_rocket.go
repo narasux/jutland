@@ -55,7 +55,7 @@ var _ AttackWeapon = (*PlaneRocketLauncher)(nil)
 
 // IsAvailableAntiType 是否能反制该类型
 func (r *PlaneRocketLauncher) IsAvailableAntiType(objType object.Type) bool {
-	if r.AntiAircraft && objType == object.TypePlane {
+	if r.AntiAircraft && (objType == object.TypePlane || objType == object.TypeMissile) {
 		return true
 	}
 	if r.AntiShip && objType == object.TypeShip {
@@ -128,6 +128,7 @@ func (r *PlaneRocketLauncher) Fire(shooter Attacker, enemy Hurtable) (bullets []
 	)
 	bt.WeaponName = r.Name
 	bt.TargetUID = enemy.ID()
+	assignMissileTarget(bt, enemy)
 	bt.FireDistance = distance
 	bt.FireRangeRatio = rangePercent
 	bt.ProximityRadius = r.ProximityRadius

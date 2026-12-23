@@ -268,6 +268,9 @@ func latestEvents(events []sim.BattleReportEvent, limit int) ([]sim.BattleReport
 func battleReportEvent(entry state.BattleLogEntry, own faction.Player) sim.BattleReportEvent {
 	actor := battleCombatantText(entry.ActorName, entry.ActorType, entry.ActorIsPlane)
 	target := battleCombatantText(entry.TargetName, entry.TargetType, entry.TargetIsPlane)
+	if entry.TargetIsMissile {
+		target = battleMissileText(entry.TargetName)
+	}
 	event := sim.BattleReportEvent{
 		Tick:        entry.Tick,
 		Time:        state.BattleReportDurationText(entry.Tick),
@@ -339,6 +342,15 @@ func battleEventSummary(entry state.BattleLogEntry, event sim.BattleReportEvent)
 	return text
 }
 
+// battleMissileText 生成被拦截导弹的显示名，例如「鹰击-18A 导弹」。
+func battleMissileText(name string) string {
+	display := objBullet.DisplayName(name)
+	if display == "" {
+		display = name
+	}
+	return display + " 导弹"
+}
+
 func battleCombatantText(name, kind string, isPlane bool) string {
 	if name == "" {
 		return ""
@@ -366,7 +378,7 @@ func battleActionText(entry state.BattleLogEntry) string {
 			return "沉没"
 		}
 		return "击沉"
-	case state.BattleLogPlaneShotDown:
+	case state.BattleLogPlaneShotDown, state.BattleLogMissileShotDown:
 		return "击落"
 	case state.BattleLogPlaneLost:
 		return "损失"
@@ -396,7 +408,7 @@ func battleWeaponText(entry state.BattleLogEntry) string {
 				}
 				return caliber + "mm 机炮"
 			}
-		case entry.TargetIsPlane:
+		case entry.TargetIsPlane, entry.TargetIsMissile:
 			if caliber != "" {
 				return caliber + "mm 防空炮"
 			}

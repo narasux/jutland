@@ -26,14 +26,14 @@ const (
 	boosterDrag = 0.90
 	// boosterFallTicks 抛离后到落水的拍数（约 0.33 秒），加快坠海节奏。
 	boosterFallTicks = 20
-	// terminalStageFallTicks / terminalStageDrag 抛离的巡航级比燃尽的助推器更重，
-	// 保留巡航惯性向前滑翔约 1.5 秒再落水；按基准拍衰减，速度档不改变这段表现。
-	terminalStageFallTicks = 90
-	terminalStageDrag      = 0.97
+	// terminalStageFallTicks / terminalStageDrag 抛离的巡航级按脱离瞬间的航向和速度
+	// 直直坠海，不再减速：约 0.5 秒后落水，避免减速到近乎 0 后原地停顿的观感。
+	terminalStageFallTicks = 30
+	terminalStageDrag      = 1.0
 )
 
-// Booster 被抛离的导弹级（助推段或巡航级）：保留分离时的速度，沿弹道方向轻微偏转、
-// 减速，然后落水。只做表现，不参与命中与伤害结算，也不再产生尾迹。
+// Booster 被抛离的导弹级（助推段或巡航级）：保留分离时的速度，沿弹道方向
+// 偏转或直坠，然后落水。只做表现，不参与命中与伤害结算，也不再产生尾迹。
 type Booster struct {
 	// MissileName 所属导弹弹药名，用于按型号取整弹贴图
 	MissileName string
@@ -47,7 +47,7 @@ type Booster struct {
 	Speed float64
 	// Life 剩余拍数；减到 0 表示落水
 	Life int
-	// Drag 每拍速度衰减系数；0 表示沿用默认助推段衰减 boosterDrag
+	// Drag 每拍速度衰减系数；0 表示沿用默认助推段衰减 boosterDrag，1 表示不减速
 	Drag float64
 	// FrontRatio 被抛离段在整弹贴图上的起点（弹头→弹尾比例）
 	FrontRatio float64
@@ -99,6 +99,8 @@ func (b *Bullet) TakeTerminalJettisonedStage() *Booster {
 	}
 	stage := b.jettisonedBooster(cropStart, cropEnd, len(b.Sections))
 	stage.SpriteName = b.TerminalSprint.JettisonSprite
+	// 巡航级脱离后不拐弯、不减速，保持分离瞬间的航向直直坠海。
+	stage.Rotation = b.Rotation
 	stage.Life = terminalStageFallTicks
 	stage.Drag = terminalStageDrag
 	return stage
@@ -159,13 +161,13 @@ func (b *Booster) RenderTransform(alpha float64) (objPos.MapPos, float64) {
 		geometry.InterpolateAngle(b.renderPrevRotation, b.Rotation, alpha)
 }
 
-// Update 推进助推段：沿抛出方向前进并减速；Life 减到 0 即落水。
+// Update 推进助推段：沿抛出方向前进并按 Drag 减速（Drag=1 匀速）；Life 减到 0 即落水。
 func (b *Booster) Update() {
 	rad := b.Rotation * math.Pi / 180
 	b.Pos.AddRx(math.Sin(rad) * b.Speed)
 	b.Pos.SubRy(math.Cos(rad) * b.Speed)
 	drag := b.Drag
-	if drag <= 0 || drag >= 1 {
+	if drag <= 0 || drag > 1 {
 		drag = boosterDrag
 	}
 	b.Speed *= drag

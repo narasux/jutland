@@ -18,7 +18,7 @@ type MissileAmmo struct {
 	BulletName string `json:"bulletName"`
 	// 装填数量（该型在弹仓内的待发弹数；混装时也是该型的总备弹）
 	Count int `json:"count"`
-	// 该型导弹射程（配置值 ÷2 = 地图格数）
+	// 该型导弹射程（配置值为现实公里，初始化时按非线性曲线折算为地图格数）
 	Range float64 `json:"range"`
 	// 该型导弹巡航速度（配置值 ÷4000 = 格/拍）
 	BulletSpeed float64 `json:"bulletSpeed"`
@@ -120,7 +120,7 @@ const (
 
 // ammoMatchesType 该型弹药是否可攻击该目标类型。
 func ammoMatchesType(ammo *MissileAmmo, objType object.Type) bool {
-	if ammo.AntiAircraft && objType == object.TypePlane {
+	if ammo.AntiAircraft && (objType == object.TypePlane || objType == object.TypeMissile) {
 		return true
 	}
 	return (ammo.AntiShip || ammo.AntiSubmarine) && objType == object.TypeShip
@@ -267,7 +267,7 @@ func (m *MissileLauncher) IsAvailableAntiType(objType object.Type) bool {
 		}
 		return false
 	}
-	if m.AntiAircraft && objType == object.TypePlane {
+	if m.AntiAircraft && (objType == object.TypePlane || objType == object.TypeMissile) {
 		return true
 	}
 	return (m.AntiShip || m.AntiSubmarine) && objType == object.TypeShip
@@ -686,6 +686,7 @@ func (m *MissileLauncher) launch(
 	if len(bt.Sections) >= 2 {
 		bt.AssignJettisonDistances()
 	}
+	assignMissileTarget(bt, enemy)
 	if bt.IsGuided() {
 		switch enemy.ObjType() {
 		case object.TypePlane:
