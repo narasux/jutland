@@ -189,7 +189,7 @@ func TestDualPurposeMainGunWithAirPriorityFiresAtPlane(t *testing.T) {
 }
 
 // TestDualPurposeMainGunAirPriorityRespectsRange 验证飞机在主炮对空射程外时主炮仍对舰。
-// 场景：主炮射程 5、配置 priority="air"，敌机在 20 格（仍在本舰防空炮射程内），驱逐舰在 3 格。
+// 场景：主炮射程 5、配置 priority="air"，敌机在 10 格（在本舰防空炮 30×0.4=12 格有效射程内），驱逐舰在 3 格。
 // 预期：主炮与副炮的 2 发 200mm 都瞄准驱逐舰，飞机只吃防空炮的 1 发 40mm；
 // 失败意味着对空优先没有按主炮自己的射程收口，远距离飞机会让主炮停火。
 // 覆盖：mainGunAirPriorityRange 的距离门限与 FireAt 候选回退到 GunTarget 的分支。
@@ -201,7 +201,7 @@ func TestDualPurposeMainGunAirPriorityRespectsRange(t *testing.T) {
 	near := fireLayerEnemyShip("near", objUnit.ShipTypeDestroyer, 53, 2000, 2000)
 	enemyPlane := &objUnit.Plane{
 		Uid: "enemy-plane", BelongPlayer: faction.ComputerAlpha,
-		CurPos: objPos.NewR(70, 50), TotalHP: 100, CurHP: 100,
+		CurPos: objPos.NewR(60, 50), TotalHP: 100, CurHP: 100,
 	}
 
 	bullets := runShipFire(t, shooter, map[string]*objUnit.BattleShip{

@@ -94,6 +94,16 @@ type MissionManager struct {
 	antiTorpedoCandidates []*objBullet.Bullet
 	// antiTorpedoTarget 逐舰复用的鱼雷目标包装，避免每帧每舰堆分配。
 	antiTorpedoTarget objUnit.TorpedoTarget
+	// antiMissileCandidates 本拍仍在航行的敌方导弹，逐舰/逐机择敌时复用。
+	antiMissileCandidates []*objBullet.Bullet
+	// antiMissileScratch / antiMissileSelected 逐次构建反导目标列表的复用缓冲区。
+	antiMissileScratch  []antiMissileThreat
+	antiMissileSelected []antiMissileThreat
+	// antiMissileTargetPool / antiMissileHurtable 复用导弹目标包装，避免热路径堆分配。
+	antiMissileTargetPool []objUnit.MissileTarget
+	antiMissileHurtable   []objUnit.Hurtable
+	// missileIncomingDamage 每枚来袭导弹已经吃到的在飞拦截期望伤害，用于降频转火。
+	missileIncomingDamage map[*objBullet.Bullet]float64
 	// missileCandidates / missileTargets 逐舰复用的导弹择敌缓存，避免每舰每拍分配。
 	missileCandidates []missilePlaneCandidate
 	missileTargets    []objUnit.Hurtable

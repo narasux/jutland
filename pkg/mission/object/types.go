@@ -32,4 +32,6 @@ const (
 	TypeLand
 	// TypeTorpedo 航行中的鱼雷（机炮可拦截的目标）
 	TypeTorpedo
+	// TypeMissile 航行中的导弹（防空武器可拦截的目标）
+	TypeMissile
 )

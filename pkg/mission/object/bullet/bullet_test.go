@@ -1158,12 +1158,11 @@ func TestTerminalSprintSwitchesSpriteAndDropsCruiseStage(t *testing.T) {
 	assert.Nil(t, bt.TakeTerminalJettisonedStage())
 }
 
-// TestTerminalJettisonedStageCoastsForward 验证抛掉的巡航级保留巡航惯性向前滑翔，而不是原地落水。
-// 场景：巡航级以 0.075 格/拍、朝东旋转 90° 从整弹抛离，随后独立更新 20 拍；旧实现沿用小
-// 助推器的 20 拍寿命和 0.90 衰减，20 拍已经落水且只前进约 0.66 格。
-// 预期：20 拍后仍存活（Life>0）、相对分离点沿原航向前进超过 1 格，之后才减速落水。
-// 覆盖：TakeTerminalJettisonedStage 设置独立巡航级寿命/衰减、Booster.Update 使用该衰减推进。
-func TestTerminalJettisonedStageCoastsForward(t *testing.T) {
+// TestTerminalJettisonedStageFallsStraightWithoutDecelerating 验证抛掉的巡航级直直匀速坠海。
+// 场景：巡航级以 0.075 格/拍、朝东旋转 90° 从整弹抛离，连续更新 20 拍后仍未到落水时长，再更新 10 拍到 Life=0。
+// 预期：分离后朝向保持 90°（不带随机偏转）、Speed 每拍保持 0.075 不衰减；20 拍后仍存活且沿正东前进超过 1 格、占比 30 拍总距离的 2/3；第 30 拍 Life 归零。
+// 覆盖：TakeTerminalJettisonedStage 的直航/不减速/30 拍设置与 Booster.Update 对 Drag=1 的匀速分支。
+func TestTerminalJettisonedStageFallsStraightWithoutDecelerating(t *testing.T) {
 	bt := &Bullet{
 		Name:            "CN/MSL/2015/YJ-18A",
 		Type:            TypeMissile,
@@ -1176,6 +1175,9 @@ func TestTerminalJettisonedStageCoastsForward(t *testing.T) {
 	}
 	stage := bt.TakeTerminalJettisonedStage()
 	require.NotNil(t, stage)
+	assert.Equal(t, 90.0, stage.Rotation)
+	assert.InDelta(t, 0.075, stage.Speed, 1e-9)
+	assert.Equal(t, terminalStageFallTicks, stage.Life)
 	start := stage.Pos
 	for i := 0; i < 20; i++ {
 		stage.Update()
@@ -1184,4 +1186,11 @@ func TestTerminalJettisonedStageCoastsForward(t *testing.T) {
 	assert.Greater(t, stage.Life, 0)
 	assert.Greater(t, stage.Pos.Distance(start), 1.0)
 	assert.Greater(t, stage.Pos.RX, start.RX)
+	assert.InDelta(t, 0.075, stage.Speed, 1e-9, "cruise stage must not decelerate")
+	assert.InDelta(t, 90.0, stage.Rotation, 1e-9, "cruise stage must fall straight along its heading")
+	assert.InDelta(t, 0.0, stage.Pos.RY-start.RY, 1e-9)
+	for i := 0; i < 10; i++ {
+		stage.Update()
+	}
+	assert.Equal(t, 0, stage.Life)
 }

@@ -444,6 +444,9 @@ func battleReportEventSegmentsWithSelf(
 	}
 
 	target := battleReportCombatantText(entry.TargetName, entry.TargetType, entry.TargetIsPlane)
+	if entry.TargetIsMissile {
+		target = battleReportMissileText(entry.TargetName)
+	}
 
 	action := ""
 	switch entry.Action {
@@ -455,7 +458,7 @@ func battleReportEventSegmentsWithSelf(
 		} else {
 			action = i18n.Text(i18n.MsgBattleReportActionSunk)
 		}
-	case state.BattleLogPlaneShotDown:
+	case state.BattleLogPlaneShotDown, state.BattleLogMissileShotDown:
 		action = i18n.Text(i18n.MsgBattleReportActionShotDown)
 	case state.BattleLogPlaneLost:
 		action = i18n.Text(i18n.MsgBattleReportActionLost)
@@ -532,7 +535,8 @@ func battleReportEventSegmentsWithSelf(
 
 	actionColor := baseColor
 	if (entry.Action == state.BattleLogShipSunk && entry.ActorName != "") ||
-		entry.Action == state.BattleLogPlaneShotDown {
+		entry.Action == state.BattleLogPlaneShotDown ||
+		entry.Action == state.BattleLogMissileShotDown {
 		actionColor = battleReportKillClr
 	}
 	segments := make([]battleReportEventSegment, 0, 7)
@@ -595,6 +599,15 @@ func (d *Drawer) drawBattleReportEventSegments(
 		d.drawText(screen, segment.Text, x, y, fontSize, measuredFont, segment.Color)
 		x += layoutUtils.CalcTextWidth(segment.Text, fontSize, measuredFont)
 	}
+}
+
+// battleReportMissileText 生成被拦截导弹的显示名，例如「鹰击-18A 导弹」。
+func battleReportMissileText(name string) string {
+	display := objBullet.DisplayName(name)
+	if display == "" {
+		display = name
+	}
+	return display + " " + strings.TrimSpace(i18n.Text(i18n.MsgBattleReportWeaponMissile))
 }
 
 // battleReportCombatantText 生成「驱逐舰 雪风 / 战斗机 FM-2」这样的类型 + 名称。
@@ -689,7 +702,7 @@ func battleReportWeaponText(entry state.BattleLogEntry) string {
 					"Diameter": caliber,
 				})
 			}
-		case entry.TargetIsPlane:
+		case entry.TargetIsPlane, entry.TargetIsMissile:
 			if caliber != "" {
 				return i18n.Format(i18n.MsgBattleReportWeaponAAGun, map[string]any{
 					"Diameter": caliber,

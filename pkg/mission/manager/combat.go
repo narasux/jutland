@@ -80,7 +80,9 @@ const (
 // 几艘 Atlanta 的 5"/38 会变成必中弹幕，Fritz X 测试场这类密集编队会被瞬间清空。
 const (
 	// vtShellFragmentChance 爆心附近破片命中机体的基础概率。
-	vtShellFragmentChance = 0.55
+	// 0.10 控制多舰 VT 弹幕的群体杀伤：珍珠港 F3 仿真中 5"/38 的 127mm 防空炮
+	// 原命中率会独自清空来袭机群，压到 0.10 后近防炮与航空 CAP 才有发挥空间。
+	vtShellFragmentChance = 0.10
 	// vtBlastCoreRatio 破片满概率核心区占爆炸半径的比例。
 	vtBlastCoreRatio = 0.3
 	// vtBlastEdgeFactor 爆炸边缘保留的概率比例。
@@ -203,6 +205,7 @@ func (m *MissionManager) damageGroundPlanesFromShipHit(bt *objBullet.Bullet, shi
 func (m *MissionManager) updateShipWeaponFire() {
 	m.rebuildCombatBuckets()
 	m.rebuildAntiTorpedoCandidates()
+	m.rebuildAntiMissileCandidates()
 	if m.antiSubmarineWeaponReservations == nil {
 		m.antiSubmarineWeaponReservations = map[string]int{}
 	}
@@ -477,6 +480,11 @@ func (m *MissionManager) shipFireTargets(ship *objUnit.BattleShip) objUnit.FireT
 			m.antiTorpedoTarget.Bullet = torpedo
 			targets.AntiTorpedo = &m.antiTorpedoTarget
 		}
+	}
+	if ship.Weapon.MaxToPlaneRange > 0 {
+		targets.AntiMissiles = m.buildAntiMissileTargets(
+			ship.CurPos, ship.BelongPlayer, ship.Weapon.MaxToPlaneRange,
+		)
 	}
 	return targets
 }
@@ -868,10 +876,27 @@ func (m *MissionManager) updateAirfieldAlertLaunch() {
 // 更新战机武器开火相关状态
 func (m *MissionManager) updatePlaneWeaponFire() {
 	m.rebuildCombatBuckets()
+	m.rebuildAntiMissileCandidates()
 	bombReleased, rocketLaunched, torpedoLaunched := false, false, false
 
 	for _, plane := range m.state.Arena.OrderedPlanes() {
 		if !plane.IsCruising() {
+			continue
+		}
+		// 来袭导弹威胁优先：飞机上的防空机炮/火箭先尝试反导，成功开火后
+		// 本拍不再执行对舰投放或对空自卫射击。
+		if bullets := m.firePlaneAntiMissile(plane); len(bullets) > 0 {
+			markBulletShooter(bullets, plane.Name, string(plane.Type))
+			m.observeShots(bullets)
+			if m.state.View.Camera.Contains(plane.CurPos) {
+				for _, bt := range bullets {
+					if bt.Type == objBullet.TypeRocket {
+						rocketLaunched = true
+						break
+					}
+				}
+			}
+			m.state.Arena.ForwardingBullets = append(m.state.Arena.ForwardingBullets, bullets...)
 			continue
 		}
 		// 对舰机型飞行途中的自卫防空火力（与主目标攻击互不影响）
@@ -1301,6 +1326,8 @@ func (m *MissionManager) updateShotBullets() {
 		m.state.Arena.ForwardingBullets = append(m.state.Arena.ForwardingBullets, releasedWarheads...)
 	}
 	m.rebuildCombatBuckets()
+	// 先结算本拍所有反导命中，避免同一拍内本来会撞上舰体的导弹先造成伤害。
+	m.resolveMissileInterceptions()
 
 	// 结算伤害
 	resolveDamage := func(bt *objBullet.Bullet) bool {
@@ -1449,6 +1476,14 @@ func (m *MissionManager) updateShotBullets() {
 	rocketShouldExplode := func(bt *objBullet.Bullet) bool {
 		// 制导弹药的瞄准点是发射瞬间的提前量，追踪后已无意义；只按寿命与
 		// 与飞机的实际距离引爆，避免在旧瞄准点提前空爆。
+		// 反导近炸已在 resolveMissileInterceptions 中先判定；未命中的拦截弹
+		// 只在寿命耗尽时自然消失，不能拿飞机近炸条件来触发。
+		if bt.TargetObjType == object.TypeMissile {
+			if bt.TargetMissile != nil && bt.TargetMissile.HitObjType != object.TypeNone {
+				return true
+			}
+			return bt.Life <= 0
+		}
 		if bt.Life <= 0 || (!bt.IsGuided() && bt.CurPos.Near(bt.TargetPos, bt.ProximityRadius)) {
 			return true
 		}
@@ -1472,6 +1507,12 @@ func (m *MissionManager) updateShotBullets() {
 	// resolveRocketDamage 处理火箭及对空编程炮弹的近炸破片范围伤害。
 	resolveRocketDamage := func(bt *objBullet.Bullet) {
 		bt.HitKind = "airburst"
+		if bt.TargetObjType == object.TypeMissile {
+			// 针对导弹的拦截弹已在预结算中判定过命中；这里只剩寿命耗尽，
+			// 不应再拿破片去波及附近飞机。
+			bt.HitObjType = object.TypeWater
+			return
+		}
 		baseDamage := bt.Damage
 		m.combatBuckets.eachPlane(bt.CurPos.RX, bt.CurPos.RY, bt.BlastRadius, func(plane *objUnit.Plane) bool {
 			if bt.Shooter == plane.Uid {
@@ -1528,15 +1569,15 @@ func (m *MissionManager) updateShotBullets() {
 		if bt.MIRVSpent() {
 			continue
 		}
+		// 已被其他弹药摧毁的目标（如被机炮拦下的鱼雷或反导击落的导弹）
+		// 直接进入到达列表，不能继续推进，也不能触发 MIRV 释放或核爆。
+		if bt.HitObjType != object.TypeNone {
+			arrivedBullets = append(arrivedBullets, bt)
+			continue
+		}
 		// 尚未释放的 MIRV 母弹只负责飞到释放点，不按普通导弹直击。
 		if bt.MIRV != nil {
 			forwardingBullets = append(forwardingBullets, bt)
-			continue
-		}
-		// 已被其他弹药摧毁的目标（如被机炮拦下的鱼雷）直接进入到达列表，
-		// 不能继续推进，也不能重复结算。
-		if bt.HitObjType != object.TypeNone {
-			arrivedBullets = append(arrivedBullets, bt)
 			continue
 		}
 		// 核导弹：进入杀伤半径后按最近点 / 引信引爆，不走直击几何。
@@ -1713,10 +1754,18 @@ func (m *MissionManager) spawnTorpedoEntrySplash(bt *objBullet.Bullet) {
 // 目标被击沉 / 移除后保留最后一次已知位置，弹药继续朝该点飞行直到寿命结束。
 func (m *MissionManager) guideBullet(bt *objBullet.Bullet) {
 	// 无制导参数或没有记录目标（如尚未接入的机载制导）时保持直线飞行。
-	if !bt.IsGuided() || (bt.TargetShipUid == "" && bt.TargetPlaneUid == "") {
+	if !bt.IsGuided() ||
+		(bt.TargetShipUid == "" && bt.TargetPlaneUid == "" && bt.TargetMissile == nil) {
 		return
 	}
 	switch {
+	case bt.TargetMissile != nil:
+		target := bt.TargetMissile
+		// 目标还活着且仍被发现时持续更新追踪点；被击落后飞向最后已知点。
+		if target.HitObjType == object.TypeNone && target.Life > 0 &&
+			m.missileDetected(bt.BelongPlayer, target) {
+			bt.GuidePos = target.CurPos
+		}
 	case bt.TargetShipUid != "":
 		if target, ok := m.state.Arena.Ships[bt.TargetShipUid]; ok && target != nil {
 			// 失去探测后只飞最后已知点，不再读真实位置（否则会从航迹泄露潜艇位置）

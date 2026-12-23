@@ -432,6 +432,9 @@ type FireTargets struct {
 	Secondary Hurtable
 	// AntiAircraft 防空炮目标（射程内最近的敌机）
 	AntiAircraft Hurtable
+	// AntiMissiles 来袭导弹按预计命中时间排序后的拦截目标列表；
+	// 单目标时全舰防空武器集火，多目标时逐次开火自动轮转分摊。
+	AntiMissiles []Hurtable
 	// MissileTargets 本舰防空导弹发射装置逐座分配的不同目标；不同舰可各自拦截同一架敌机。
 	MissileTargets []Hurtable
 	// AntiShipTargets 反舰导弹发射装置逐座分配的目标；同一敌舰同时最多被两发导弹瞄准。
@@ -519,6 +522,12 @@ func (s *BattleShip) FireAt(targets FireTargets) (shotBullets []*objBullet.Bulle
 			return enemy.Submerged()
 		}
 		return false
+	}
+
+	// 威胁导弹最优先：所有带对空能力的武器先尝试反导，成功开火的武器
+	// 会进入装填，后续对舰/对空/反鱼雷流程自然无法再次使用它。
+	if !gunsBlocked && len(targets.AntiMissiles) > 0 {
+		shotBullets = append(shotBullets, s.fireAntiMissile(targets.AntiMissiles)...)
 	}
 
 	// 反鱼雷优先：能拦鱼雷的小口径炮先消耗本拍装填，再轮到舰船 / 飞机。

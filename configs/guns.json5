@@ -227,7 +227,9 @@
     bulletSpeed: 900,
     fundsCost: 5,
     antiShip: true,
-    antiAircraft: true
+    antiAircraft: true,
+    // 近防炮：反导/防空/对舰射程在非线性换算后再乘 2/3 的平衡系数
+    pointDefense: true
   },
   // 中国海军 H/PJ-11 型十一管 30mm 近防炮（1130 型）
   {
@@ -241,7 +243,9 @@
     bulletSpeed: 900,
     fundsCost: 9,
     antiShip: true,
-    antiAircraft: true
+    antiAircraft: true,
+    // 近防炮：反导/防空/对舰射程在非线性换算后再乘 2/3 的平衡系数
+    pointDefense: true
   },
   // 中国海军 AK-630 六管 30mm 近防炮（956E 型现代级四座）
   {
@@ -255,7 +259,9 @@
     bulletSpeed: 900,
     fundsCost: 5,
     antiShip: true,
-    antiAircraft: true
+    antiAircraft: true,
+    // 近防炮：反导/防空/对舰射程在非线性换算后再乘 2/3 的平衡系数
+    pointDefense: true
   },
   // 中国海军 卡什坦弹炮合一近防系统的 2×6 管 30mm 炮（956EM 型现代级两座）
   {
@@ -269,7 +275,9 @@
     bulletSpeed: 900,
     fundsCost: 9,
     antiShip: true,
-    antiAircraft: true
+    antiAircraft: true,
+    // 近防炮：反导/防空/对舰射程在非线性换算后再乘 2/3 的平衡系数
+    pointDefense: true
   },
   // 中国海军 马克沁 7.7mm 高射机枪（逸仙号六座）
   {
@@ -1558,7 +1566,9 @@
     bulletSpeed: 1110,
     fundsCost: 9,
     antiShip: true,
-    antiAircraft: true
+    antiAircraft: true,
+    // 近防炮：反导/防空/对舰射程在非线性换算后再乘 2/3 的平衡系数
+    pointDefense: true
   },
   // 美国海军 20mm/70 厄利孔 Mk 24 双联装高炮
   {

@@ -38,6 +38,9 @@ type Gun struct {
 	AntiShip bool `json:"antiShip"`
 	// 能否防空
 	AntiAircraft bool `json:"antiAircraft"`
+	// 近防炮（CIWS）：初始化时在非线性射程换算后再乘 pointDefenseRangeFactor，
+	// 对空/对舰/反导射程统一缩短 1/3；历史现实射程仍按 range 公里数填写。
+	PointDefense bool `json:"pointDefense"`
 	// 目标优先级：空 / 海 / 潜 / 陆，留空表示按默认顺序（先舰后机）。
 	// 目前用于主炮：例如 76mm 双用途炮配 "air"，有飞机进入自身对空射程时先打飞机。
 	Priority string `json:"priority"`
@@ -93,7 +96,7 @@ var _ AttackWeapon = (*Gun)(nil)
 
 // IsAvailableAntiType 是否能反制该类型
 func (g *Gun) IsAvailableAntiType(objType object.Type) bool {
-	if g.AntiAircraft && objType == object.TypePlane {
+	if g.AntiAircraft && (objType == object.TypePlane || objType == object.TypeMissile) {
 		return true
 	}
 	if g.AntiShip && objType == object.TypeShip {
@@ -176,7 +179,13 @@ func (g *Gun) Fire(shooter Attacker, enemy Hurtable) (bullets []*objBullet.Bulle
 	)
 	targetPos := objPos.NewR(targetRx, targetRY)
 
-	if !g.InShotRange(sState.CurRotation, sState.CurPos, curPos, targetPos) {
+	maxRange := g.Range
+	if enemy.ObjType() == object.TypePlane && g.AntiAircraft && !g.PointDefense &&
+		shooter.ObjType() == object.TypeShip {
+		maxRange *= AntiAircraftRangeFactor
+	}
+	if curPos.Distance(targetPos) > maxRange ||
+		!inFiringArc(sState.CurRotation, sState.CurPos, targetPos, g.LeftFiringArc, g.RightFiringArc) {
 		return
 	}
 	now := SimTick()
@@ -201,7 +210,7 @@ func (g *Gun) Fire(shooter Attacker, enemy Hurtable) (bullets []*objBullet.Bulle
 	// 火炮炮弹生命值与目标距离相关，15 对于 0.4 速度的炮弹来说，相当于 6 格地图，在大多数火炮散布范围之内
 	life := int(distance/bulletSpeed) + 15
 	// 炮弹散布的半径，散布应该随着距离减小而减小
-	rangePercent := distance / g.Range
+	rangePercent := distance / maxRange
 	radius := float64(g.BulletSpread) / constants.MapBlockSize * rangePercent
 	// 弹道落角随射程连续变陡：近距离平射（危险界不限制），远距离吊射（只保留跨射带），
 	// 不再按口径 / 射程阈值切换直射与曲射。
@@ -240,6 +249,7 @@ func (g *Gun) Fire(shooter Attacker, enemy Hurtable) (bullets []*objBullet.Bulle
 			)
 			bt.WeaponName = g.Name
 			bt.TargetUID = enemy.ID()
+			assignMissileTarget(bt, enemy)
 			bt.FireDistance = distance
 			bt.FireRangeRatio = rangePercent
 			g.applyAirburst(bt, enemy.ObjType())
@@ -260,9 +270,10 @@ func (g *Gun) Fire(shooter Attacker, enemy Hurtable) (bullets []*objBullet.Bulle
 	return bullets
 }
 
-// applyAirburst 对空编程弹药挂上近炸与破片半径，对海仍走直射。
+// applyAirburst 对空/反导编程弹药挂上近炸与破片半径，对海仍走直射。
 func (g *Gun) applyAirburst(bt *objBullet.Bullet, target object.Type) {
-	if target != object.TypePlane || g.ProximityRadius <= 0 || g.BlastRadius <= 0 {
+	if (target != object.TypePlane && target != object.TypeMissile) ||
+		g.ProximityRadius <= 0 || g.BlastRadius <= 0 {
 		return
 	}
 	bt.ProximityRadius = g.ProximityRadius

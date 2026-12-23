@@ -285,7 +285,7 @@ func TestPlaneFormationAndWeaponCapabilities(t *testing.T) {
 // 并把舰载机航程计入航母投送距离。
 // 场景：飞机 FormationSize=10、AntiShip=100、AntiAir=50、运行时航程 20 格，航母无舰炮；载机数取 5、10、20。
 // 预期：AntiShip 35/70/140，AntiAir 18/35/70，Aviation 与 Total 30/60/119，DPS 3.5/7/14；
-// 投送距离换算为 20×7.2=144 km，投送分值按舰船尺度折算为 144/2×10=720，且 plane 贡献的 Count 等于载机数。
+// 投送距离换算为 20×7.2=144 km，投送分值按非线性射程曲线把 144 km 折回地图格后乘 10，且 plane 贡献的 Count 等于载机数。
 // 覆盖：子测试断言三组火力/总战力/DPS、Hull 为 0、投送距离与投送分值，以及航空贡献明细。
 func TestCarrierScalesStandardFormationByAircraftCount(t *testing.T) {
 	plane := &objUnit.Plane{
@@ -326,10 +326,11 @@ func TestCarrierScalesStandardFormationByAircraftCount(t *testing.T) {
 			if math.Abs(power.Details.AntiShipDPS-tt.wantDPS) > 1e-9 {
 				t.Fatalf("carrier anti-ship DPS = %v, want %v", power.Details.AntiShipDPS, tt.wantDPS)
 			}
-			if power.Projection != 720 || power.Details.MaxProjectionDistanceKM != 144 {
+			wantProjection := projectionScore(objUnit.RangeKMToCells(144))
+			if power.Projection != wantProjection || power.Details.MaxProjectionDistanceKM != 144 {
 				t.Fatalf(
-					"carrier projection = %d / %.0f km, want 720 / 144 km from aircraft range",
-					power.Projection, power.Details.MaxProjectionDistanceKM,
+					"carrier projection = %d / %.0f km, want %d / 144 km from aircraft range",
+					power.Projection, power.Details.MaxProjectionDistanceKM, wantProjection,
 				)
 			}
 			if power.Burst <= 0 || len(power.Details.BurstContributions) != 1 {
@@ -392,7 +393,7 @@ func TestNonCarrierProjectionUsesWeaponRangeOnly(t *testing.T) {
 	if got, want := scoutPower.Details.MaxProjectionRange, 9.0; got != want {
 		t.Fatalf("ship MaxProjectionRange = %v, want %v", got, want)
 	}
-	wantKM := 9 * shipProjectionKilometersPerMapUnit
+	wantKM := objUnit.RangeCellsToKM(9)
 	if got := scoutPower.Details.MaxProjectionDistanceKM; got != wantKM {
 		t.Fatalf("ship projection distance = %v km, want %v km", got, wantKM)
 	}

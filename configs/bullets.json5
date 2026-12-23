@@ -227,6 +227,8 @@
   {
     name: "CN/MSL/2004/YJ-83",
     type: "missile",
+    // 轻型反舰弹：1130 约一轮点射可击落
+    hp: 40,
     damage: 3200,
     criticalRate: 0.06,
     // 近失时的小范围爆炸伤害（地图格）
@@ -245,6 +247,8 @@
   {
     name: "CN/MSL/1988/YJ-8",
     type: "missile",
+    // 轻型反舰弹：1130 约一轮点射可击落
+    hp: 30,
     damage: 2800,
     criticalRate: 0.04,
     // 近失时的小范围爆炸伤害（地图格）
@@ -319,6 +323,8 @@
   {
     name: "CN/MSL/2004/YJ-62",
     type: "missile",
+    // 中型反舰弹：需要持续点射或补刀
+    hp: 80,
     // 弹体分两段：前段巡航弹体 78.6%，后段固体助推段 21.4%，到速即抛离
     sections: [0.786, 0.214],
     damage: 4500,
@@ -359,6 +365,8 @@
   {
     name: "CN/MSL/2015/YJ-18A",
     type: "missile",
+    // 中型反舰弹：末段高速突防，近防炮需持续命中
+    hp: 100,
     damage: 5000,
     criticalRate: 0.10,
     blastRadius: 0.55,
@@ -409,6 +417,8 @@
   {
     name: "CN/MSL/2025/YJ-20",
     type: "missile",
+    // 重型高超音速反舰弹：近防炮需要数轮点射
+    hp: 240,
     // 弹体分两段：前段滑翔弹体占 52.9%，后段助推段占 47.1%，
     // 加速到巡航速度时抛离助推段。
     sections: [0.529, 0.471],
@@ -478,6 +488,8 @@
   {
     name: "CN/MSL/2000/3M80",
     type: "missile",
+    // 重型超音速反舰弹：可扛住多轮近防炮
+    hp: 160,
     damage: 6000,
     criticalRate: 0.08,
     blastRadius: 0.5,
@@ -491,6 +503,8 @@
   {
     name: "CN/MSL/2000/3M80EBR",
     type: "missile",
+    // 重型超音速反舰弹：比 3M80 更耐打
+    hp: 180,
     damage: 6300,
     criticalRate: 0.08,
     blastRadius: 0.5,
@@ -1155,6 +1169,10 @@
   {
     name: "US/MSL/2018/AGM-158C",
     type: "missile",
+    // 中型反舰弹；低可探测，发现距离减半
+    hp: 80,
+    // 低可探测：被发现距离为常规导弹的 0.5 倍
+    stealth: 0.5,
     // 弹体 + 助推段；分离后切换到展开弹翼的 deployedSprite。
     sections: [0.741, 0.259],
     deployedSprite: "AGM-158C_deployed",
@@ -1231,6 +1249,8 @@
   {
     name: "US/MSL/1960/UGM-27A",
     type: "missile",
+    // 重型战略导弹：体量大但突防主要靠核战斗部
+    hp: 240,
     // 核战斗部：3 格内按爆心距衰减，对舰船与飞机都结算；伤害远大于战列舰主炮弹药
     damage: 20000,
     criticalRate: 0,
@@ -1258,6 +1278,8 @@
   {
     name: "US/MSL/2030/UGM-133A",
     type: "missile",
+    // 重型战略导弹：需要多轮近防炮才能击落
+    hp: 240,
     damage: 22000,
     criticalRate: 0,
     nuclear: true,
@@ -1281,6 +1303,8 @@
   {
     name: "US/MSL/2030/W76",
     type: "missile",
+    // 重型分弹头：可在释放后被防空火力拦截
+    hp: 240,
     // 比北极星单弹头高一档；7 枚分弹头分散落点，不按 7 倍北极星堆总伤害。
     damage: 22000,
     criticalRate: 0,

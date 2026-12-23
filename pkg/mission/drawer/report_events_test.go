@@ -518,3 +518,38 @@ func TestBattleReportFritzXBombShowsName(t *testing.T) {
 		})
 	}
 }
+
+// TestBattleReportMissileShotDownRow 验证近防炮击落导弹的战报行显示武器口径、击落动作与导弹名。
+// 场景：055 用 30mm 防空炮弹击落一枚鹰击-18A，日志 Action=BattleLogMissileShotDown、TargetIsMissile=true；提前注册该弹药的图鉴显示名。
+// 预期：整行文本同时包含「30mm 防空炮」「击落」与「鹰击-18A 导弹」，且不再把导弹目标当成舰船类型拼行。
+// 覆盖：battleReportEventSegments 的 MissileShotDown 动作和导弹目标分支、battleReportWeaponText 对 TargetIsMissile 的防空炮文案分支。
+func TestBattleReportMissileShotDownRow(t *testing.T) {
+	previousLanguage := i18n.CurrentLanguage()
+	i18n.SetLanguage(string(i18n.LanguageZhHans))
+	t.Cleanup(func() { i18n.SetLanguage(string(previousLanguage)) })
+
+	const ammo = "test/CN/MSL/2014/YJ-18A"
+	old := objRef.GetReference(ammo)
+	objRef.SetReference(i18n.LanguageZhHans, ammo, &objRef.Reference{DisplayName: "鹰击-18A"})
+	t.Cleanup(func() { objRef.SetReference(i18n.LanguageZhHans, ammo, old) })
+
+	entry := state.BattleLogEntry{
+		Tick:            60,
+		ActorPlayer:     faction.HumanAlpha,
+		ActorName:       "055",
+		ActorType:       "destroyer",
+		TargetPlayer:    faction.ComputerAlpha,
+		TargetName:      ammo,
+		TargetType:      "missile",
+		TargetIsMissile: true,
+		Action:          state.BattleLogMissileShotDown,
+		Count:           1,
+		Hit: objUnit.HitInfo{
+			WeaponType: string(objBullet.TypeShell), Diameter: 30, WeaponName: "CN/30/70/11/PJ11",
+		},
+	}
+	text := battleReportSegmentsText(battleReportEventSegments(entry))
+	require.Contains(t, text, "30mm 防空炮")
+	require.Contains(t, text, "击落")
+	require.Contains(t, text, "鹰击-18A 导弹")
+}
