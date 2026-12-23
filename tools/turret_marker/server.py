@@ -193,6 +193,9 @@ HTML = r"""<!doctype html>
       padding: 2px 7px;
       color: var(--danger);
     }
+    .marker-row button.center { color: var(--accent); }
+    .marker-row button:disabled { color: var(--muted); cursor: default; }
+    .marker-actions { display: flex; gap: 4px; }
     .arc-grid {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -266,7 +269,7 @@ HTML = r"""<!doctype html>
     <aside class="side">
       <section class="panel">
         <h2>标记列表</h2>
-        <p class="hint">选择类型后点击图片；同一类型的近距离重复点击会吸附到已有 posPercent。每行同时显示 pos.lateral（0 中线、±0.5 舷边）。</p>
+        <p class="hint">选择类型后点击图片；同类型近距离点击会吸附到已有 posPercent，中轴与左右对称挂点会同步归零或镜像 lateral。每行显示 pos.lateral（0 中线、±0.5 舷边），并可将标记设为中轴。</p>
         <ol id="markerList"></ol>
       </section>
 
@@ -420,27 +423,39 @@ HTML = r"""<!doctype html>
       return state.markers.filter(marker => marker.type === name).length;
     }
 
+    function transverseCoord(x, y) {
+      return meta.axis === "y" ? x : y;
+    }
+
+    function withTransverse(x, y, value) {
+      return meta.axis === "y" ? [value, y] : [x, value];
+    }
+
+    function beamBounds() {
+      const start = Number(meta.beamStart ?? 0);
+      const end = Number(meta.beamEnd ?? (meta.axis === "y" ? meta.width : meta.height));
+      return {
+        center: (start + end) / 2,
+        half: Math.max(1, (end - start) / 2),
+        lowSideIsPort: meta.axis === "y" ? meta.bow === "top" : meta.bow === "right"
+      };
+    }
+
     function sideFor(x, y) {
-      const transverse = meta.axis === "y" ? x : y;
-      const span = meta.axis === "y" ? meta.width : meta.height;
-      const center = span / 2;
-      const tolerance = Math.max(2, span * 0.025);
-      if (Math.abs(transverse - center) <= tolerance) return "center";
-      const lowSideIsPort = meta.axis === "y" ? meta.bow === "top" : meta.bow === "right";
-      return (transverse < center) === lowSideIsPort ? "port" : "starboard";
+      const transverse = transverseCoord(x, y);
+      const bounds = beamBounds();
+      const tolerance = Math.max(2, bounds.half * 0.05);
+      if (Math.abs(transverse - bounds.center) <= tolerance) return "center";
+      return (transverse < bounds.center) === bounds.lowSideIsPort ? "port" : "starboard";
     }
 
     // lateralFor 把点击位置换算成 pos.lateral：舰体全宽比例，0 中线、±0.5 舷边。
     // 分母用 Alpha 边界算出的可见舰体全宽，和游戏的 BattleShip.HullBeam 口径一致。
     function lateralFor(x, y) {
-      const transverse = meta.axis === "y" ? x : y;
-      const spanStart = Number(meta.beamStart ?? 0);
-      const spanEnd = Number(meta.beamEnd ?? (meta.axis === "y" ? meta.width : meta.height));
-      const center = (spanStart + spanEnd) / 2;
-      const half = Math.max(1, (spanEnd - spanStart) / 2);
-      const ratio = Math.abs((transverse - center) / half);
-      const lowSideIsPort = meta.axis === "y" ? meta.bow === "top" : meta.bow === "right";
-      const isPort = (transverse < center) === lowSideIsPort;
+      const transverse = transverseCoord(x, y);
+      const bounds = beamBounds();
+      const ratio = Math.abs((transverse - bounds.center) / bounds.half);
+      const isPort = (transverse < bounds.center) === bounds.lowSideIsPort;
       const lateral = (isPort ? -0.5 : 0.5) * ratio;
       return Math.abs(lateral) < 0.0005 ? 0 : lateral;
     }
@@ -519,7 +534,7 @@ HTML = r"""<!doctype html>
       }
     }
 
-    // 预载旧项目 JSON：按当前图片尺寸把 posPercent / side 换算成像素坐标，
+    // 预载旧项目 JSON：按当前图片尺寸把 posPercent / side / lateral 换算成像素坐标，
     // 让用户在已有标注上继续修改；本机已有保存记录时不覆盖。
     function applyPreload() {
       if (!Array.isArray(meta.preload) || meta.preload.length === 0) return;
@@ -527,12 +542,19 @@ HTML = r"""<!doctype html>
       const horizontal = meta.axis === "x";
       const center = (state.start + state.end) / 2;
       const half = Math.max(1, (state.end - state.start) / 2);
+      const beam = beamBounds();
       state.markers = meta.preload.map((item, index) => {
         const pos = Math.max(-1, Math.min(1, Number(item.posPercent) || 0));
         const side = item.side === "port" || item.side === "starboard" ? item.side : "center";
-        const offset = side === "port" ? -0.22 : side === "starboard" ? 0.22 : 0;
-        const x = horizontal ? center + pos * half : meta.width / 2 + offset * meta.width;
-        const y = horizontal ? meta.height / 2 + offset * meta.height : center + pos * half;
+        const fallbackLateral = side === "port" ? -0.22 : side === "starboard" ? 0.22 : 0;
+        const parsedLateral = Number(item.lateral);
+        const lateral = Number.isFinite(parsedLateral)
+          ? Math.max(-0.5, Math.min(0.5, parsedLateral))
+          : fallbackLateral;
+        const transverse = beam.center + lateral * 2 * beam.half;
+        const longitudinal = center + pos * half;
+        const x = horizontal ? longitudinal : transverse;
+        const y = horizontal ? transverse : longitudinal;
         return {
           id: item.id || `preload-${index}`,
           type: item.type,
@@ -541,6 +563,7 @@ HTML = r"""<!doctype html>
           raw: pos,
           pos,
           side,
+          lateral: lateralFor(x, y),
           snapped: Boolean(item.snapped),
           arcs: item.arcs,
         };
@@ -645,36 +668,91 @@ HTML = r"""<!doctype html>
       return { rightStart, rightEnd, leftStart, leftEnd };
     }
 
+    // normalizeSymmetry 把中轴标记归零，并把同一类型、同一纵向位置的左右挂点精确镜像。
+    // 正常添加时已经会吸附；这里兜底旧本地数据、预载项目和切换吸附开关后的标记。
+    function normalizeSymmetry() {
+      const bounds = beamBounds();
+      for (const marker of state.markers) {
+        marker.side = marker.side ?? sideFor(marker.x, marker.y);
+        if (marker.side === "center") {
+          [marker.x, marker.y] = withTransverse(marker.x, marker.y, bounds.center);
+        }
+      }
+      if (snap.checked) {
+        const groups = new Map();
+        for (const marker of state.markers) {
+          if (marker.side === "center") continue;
+          const key = `${marker.type}|${fmt(marker.pos)}`;
+          if (!groups.has(key)) groups.set(key, []);
+          groups.get(key).push(marker);
+        }
+        const portSign = bounds.lowSideIsPort ? -1 : 1;
+        for (const group of groups.values()) {
+          const port = group.filter(marker => marker.side === "port");
+          const starboard = group.filter(marker => marker.side === "starboard");
+          if (port.length === 0 || port.length !== starboard.length) continue;
+          const distanceFromCenter = marker =>
+            Math.abs(transverseCoord(marker.x, marker.y) - bounds.center);
+          port.sort((a, b) => distanceFromCenter(a) - distanceFromCenter(b));
+          starboard.sort((a, b) => distanceFromCenter(a) - distanceFromCenter(b));
+          for (let i = 0; i < port.length; i += 1) {
+            const distance = (distanceFromCenter(port[i]) + distanceFromCenter(starboard[i])) / 2;
+            [port[i].x, port[i].y] = withTransverse(
+              port[i].x, port[i].y, bounds.center + portSign * distance,
+            );
+            [starboard[i].x, starboard[i].y] = withTransverse(
+              starboard[i].x, starboard[i].y, bounds.center - portSign * distance,
+            );
+            port[i].side = sideFor(port[i].x, port[i].y);
+            starboard[i].side = sideFor(starboard[i].x, starboard[i].y);
+          }
+        }
+      }
+      for (const marker of state.markers) {
+        marker.lateral = lateralFor(marker.x, marker.y);
+      }
+    }
+
     function addMarker(x, y) {
       const raw = calcPos(longitudinalCoord(x, y));
       const nearest = nearestSameType(raw);
       const side = sideFor(x, y);
       const opposite = nearestOppositeSameType(raw, side);
-      const pos = nearest ? nearest.pos : Number(raw.toFixed(Number(precision.value)));
+      const reference = opposite ?? nearest;
+      const pos = reference ? reference.pos : Number(raw.toFixed(Number(precision.value)));
       let arcs = recommendArc(state.type, pos, side);
-      if (nearest) {
-        const arcSource = opposite ?? nearest;
-        arcs = arcSource.side !== side && arcSource.side !== "center" && side !== "center"
-          ? mirrorArcs(arcSource.arcs)
-          : { ...arcSource.arcs };
+      if (opposite) {
+        arcs = mirrorArcs(opposite.arcs);
+      } else if (nearest && nearest.side === side) {
+        arcs = { ...nearest.arcs };
+      }
+      let markerX = x;
+      let markerY = y;
+      if (side === "center") {
+        [markerX, markerY] = withTransverse(x, y, beamBounds().center);
+      } else if (opposite) {
+        const mirrored = 2 * beamBounds().center - transverseCoord(opposite.x, opposite.y);
+        [markerX, markerY] = withTransverse(x, y, mirrored);
       }
       const marker = {
         id: crypto.randomUUID(),
         type: state.type,
-        x,
-        y,
+        x: markerX,
+        y: markerY,
         raw,
         pos,
-        side,
-        lateral: lateralFor(x, y),
-        snapped: Boolean(nearest),
+        side: sideFor(markerX, markerY),
+        lateral: lateralFor(markerX, markerY),
+        snapped: Boolean(reference),
         arcs
       };
       state.markers.push(marker);
       state.selected = marker.id;
-      status.textContent = nearest
-        ? `已吸附到已有 ${state.type} 标记，posPercent=${fmt(pos)}，lateral=${lateralText(x, y)}${opposite ? "，射界已按对侧镜像" : ""}`
-        : `已添加 ${state.type}，posPercent=${fmt(pos)}，lateral=${lateralText(x, y)}`;
+      normalizeSymmetry();
+      const snapNote = side === "center" ? "，已严格居中" : opposite ? "，已按对侧镜像" : "";
+      status.textContent = reference
+        ? `已吸附到已有 ${state.type} 标记，posPercent=${fmt(pos)}，lateral=${lateralText(marker.x, marker.y)}${snapNote}`
+        : `已添加 ${state.type}，posPercent=${fmt(pos)}，lateral=${lateralText(marker.x, marker.y)}${snapNote}`;
       render();
       saveState();
     }
@@ -760,6 +838,26 @@ HTML = r"""<!doctype html>
         label.textContent = `${index + 1}. ${marker.type} [${marker.side ?? sideFor(marker.x, marker.y)}]: pos=${fmt(marker.pos)} lateral=${lateralText(marker.x, marker.y)}${marker.snapped ? " *" : ""}`;
         label.style.cursor = "pointer";
         label.addEventListener("click", () => selectMarker(marker.id));
+        const actions = document.createElement("span");
+        actions.className = "marker-actions";
+        const centerButton = document.createElement("button");
+        centerButton.type = "button";
+        centerButton.className = "center";
+        centerButton.textContent = marker.side === "center" ? "已居中" : "设为中轴";
+        centerButton.disabled = marker.side === "center";
+        centerButton.title = "把该挂点吸附到舰体中轴，lateral=0";
+        centerButton.addEventListener("click", event => {
+          event.stopPropagation();
+          const [x, y] = withTransverse(marker.x, marker.y, beamBounds().center);
+          marker.x = x;
+          marker.y = y;
+          marker.side = "center";
+          state.selected = marker.id;
+          normalizeSymmetry();
+          status.textContent = `已设为中轴：posPercent=${fmt(marker.pos)}，lateral=0`;
+          render();
+          saveState();
+        });
         const remove = document.createElement("button");
         remove.textContent = "删除";
         remove.addEventListener("click", event => {
@@ -769,7 +867,8 @@ HTML = r"""<!doctype html>
           render();
           saveState();
         });
-        row.append(label, remove);
+        actions.append(centerButton, remove);
+        row.append(label, actions);
         item.appendChild(row);
         markerList.appendChild(item);
       });
@@ -968,8 +1067,15 @@ HTML = r"""<!doctype html>
 
     precision.addEventListener("change", render);
     snapTolerance.addEventListener("change", render);
+    snap.addEventListener("change", () => {
+      normalizeSymmetry();
+      saveState();
+      render();
+    });
     restoreState();
     applyPreload();
+    normalizeSymmetry();
+    saveState();
     status.textContent = meta.edgeWarning
       ? `警告：${meta.edgeWarning}；自动边界：${state.start} -> ${state.end}；舰艏方向：${meta.bow}`
       : `自动边界：${state.start} -> ${state.end}；舰艏方向：${meta.bow}`;
