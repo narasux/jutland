@@ -793,7 +793,7 @@
         // 右舷卡什坦弹炮合一近防系统（30mm 炮与 9M311 导弹共用炮位和射界）
         {
           name: "CN/30/Kashtan",
-          pos: { percent: -0.39, lateral: 0.34 },
+          pos: { percent: -0.39, lateral: 0.35 },
           rightFiringArc: [0, 180],
           leftFiringArc: [180, 280]
         }
@@ -802,14 +802,14 @@
         // 右舷 533mm 双联装鱼雷发射管
         {
           name: "CN/533/2/TEST71",
-          pos: { percent: 0.01, lateral: 0.48 },
+          pos: { percent: 0.01, lateral: 0.47 },
           rightFiringArc: [10, 170],
           leftFiringArc: [360, 360]
         },
         // 左舷 533mm 双联装鱼雷发射管
         {
           name: "CN/533/2/TEST71",
-          pos: { percent: 0.01, lateral: -0.45 },
+          pos: { percent: 0.01, lateral: -0.47 },
           rightFiringArc: [0, 0],
           leftFiringArc: [190, 350]
         }
@@ -834,7 +834,7 @@
         // 前部 3S90 单臂舰空导弹发射装置（备弹 24 发）
         {
           name: "CN/3S90/24/47",
-          pos: { percent: 0.43, lateral: 0.01 },
+          pos: { percent: 0.43, lateral: 0 },
           rightFiringArc: [0, 160],
           leftFiringArc: [200, 360],
           ammo: 24
@@ -842,7 +842,7 @@
         // 右舷四联装 3M80EBR 反舰导弹发射装置
         {
           name: "CN/3M80EBR/4",
-          pos: { percent: 0.25, lateral: 0.4 },
+          pos: { percent: 0.25, lateral: 0.40 },
           rightFiringArc: [0, 5],
           leftFiringArc: [355, 360],
           ammo: 4
@@ -850,7 +850,7 @@
         // 左舷四联装 3M80EBR 反舰导弹发射装置
         {
           name: "CN/3M80EBR/4",
-          pos: { percent: 0.25, lateral: -0.39 },
+          pos: { percent: 0.25, lateral: -0.40 },
           rightFiringArc: [0, 5],
           leftFiringArc: [355, 360],
           ammo: 4
@@ -858,7 +858,7 @@
         // 后部 3S90 单臂舰空导弹发射装置（备弹 24 发）
         {
           name: "CN/3S90/24/47",
-          pos: { percent: -0.71, lateral: 0.01 },
+          pos: { percent: -0.71, lateral: 0 },
           rightFiringArc: [45, 180],
           leftFiringArc: [180, 315],
           ammo: 24
@@ -874,7 +874,7 @@
         // 右舷卡什坦 9M311 导弹（与同舷 30mm 炮共用炮位和射界，备弹 32 发）
         {
           name: "CN/Kashtan/8",
-          pos: { percent: -0.39, lateral: 0.34 },
+          pos: { percent: -0.39, lateral: 0.35 },
           rightFiringArc: [0, 180],
           leftFiringArc: [180, 280],
           ammo: 32
@@ -920,7 +920,7 @@
         // 舰艉 AK-130 双管 130mm 主炮
         {
           name: "CN/130/70/2/AK130",
-          pos: { percent: -0.73, lateral: 0.01 },
+          pos: { percent: -0.73, lateral: 0 },
           rightFiringArc: [30, 180],
           leftFiringArc: [180, 330]
         }
@@ -929,14 +929,14 @@
         // 前部左舷 AK-630 六管 30mm 近防炮
         {
           name: "CN/30/AK630",
-          pos: { percent: 0.25, lateral: -0.2 },
+          pos: { percent: 0.25, lateral: -0.20 },
           rightFiringArc: [0, 10],
           leftFiringArc: [190, 360]
         },
         // 前部右舷 AK-630 六管 30mm 近防炮
         {
           name: "CN/30/AK630",
-          pos: { percent: 0.25, lateral: 0.19 },
+          pos: { percent: 0.25, lateral: 0.20 },
           rightFiringArc: [0, 170],
           leftFiringArc: [350, 360]
         },
@@ -959,14 +959,14 @@
         // 右舷 533mm 双联装鱼雷发射管
         {
           name: "CN/533/2/TEST71",
-          pos: { percent: 0, lateral: 0.47 },
+          pos: { percent: 0, lateral: 0.48 },
           rightFiringArc: [10, 170],
           leftFiringArc: [360, 360]
         },
         // 左舷 533mm 双联装鱼雷发射管
         {
           name: "CN/533/2/TEST71",
-          pos: { percent: 0, lateral: -0.49 },
+          pos: { percent: 0, lateral: -0.48 },
           rightFiringArc: [0, 0],
           leftFiringArc: [190, 350]
         }
@@ -975,7 +975,7 @@
         // 左舷 6 管 300mm RBU-1000 反潜火箭深弹发射装置
         {
           name: "CN/300/6/RBU1000",
-          pos: { percent: -0.52, lateral: -0.31 },
+          pos: { percent: -0.52, lateral: -0.32 },
           rightFiringArc: [150, 180],
           leftFiringArc: [180, 350]
         },
@@ -999,7 +999,7 @@
         // 右舷四联装 3M80「白蛉」反舰导弹发射装置
         {
           name: "CN/3M80/4",
-          pos: { percent: 0.25, lateral: 0.38 },
+          pos: { percent: 0.25, lateral: 0.39 },
           rightFiringArc: [0, 5],
           leftFiringArc: [355, 360],
           ammo: 4
@@ -1015,7 +1015,7 @@
         // 后部 3S90 单臂舰空导弹发射装置（备弹 22 发）
         {
           name: "CN/3S90/22",
-          pos: { percent: -0.57, lateral: -0.01 },
+          pos: { percent: -0.57, lateral: 0 },
           rightFiringArc: [45, 180],
           leftFiringArc: [180, 315],
           ammo: 22
@@ -1063,28 +1063,28 @@
         // 机库顶部左舷前 76A 式双联装 37mm 炮
         {
           name: "CN/37/63/2/Type76A",
-          pos: { percent: -0.42, lateral: -0.31 },
+          pos: { percent: -0.42, lateral: -0.34 },
           rightFiringArc: [50, 180],
           leftFiringArc: [180, 360]
         },
         // 机库顶部右舷前 76A 式双联装 37mm 炮
         {
           name: "CN/37/63/2/Type76A",
-          pos: { percent: -0.42, lateral: 0.375 },
+          pos: { percent: -0.42, lateral: 0.34 },
           rightFiringArc: [0, 180],
           leftFiringArc: [180, 310]
         },
         // 机库顶部右舷后 76A 式双联装 37mm 炮
         {
           name: "CN/37/63/2/Type76A",
-          pos: { percent: -0.59, lateral: 0.371 },
+          pos: { percent: -0.59, lateral: 0.34 },
           rightFiringArc: [0, 180],
           leftFiringArc: [180, 330]
         },
         // 机库顶部左舷后 76A 式双联装 37mm 炮
         {
           name: "CN/37/63/2/Type76A",
-          pos: { percent: -0.59, lateral: -0.315 },
+          pos: { percent: -0.59, lateral: -0.34 },
           rightFiringArc: [30, 180],
           leftFiringArc: [180, 360]
         }
@@ -1093,14 +1093,14 @@
         // 前烟囱后方右舷 324mm 三联装鱼雷发射管
         {
           name: "CN/324/3/Yu7",
-          pos: { percent: 0.13, lateral: 0.445 },
+          pos: { percent: 0.13, lateral: 0.44 },
           rightFiringArc: [10, 170],
           leftFiringArc: [360, 360]
         },
         // 前烟囱后方左舷 324mm 三联装鱼雷发射管
         {
           name: "CN/324/3/Yu7",
-          pos: { percent: 0.13, lateral: -0.427 },
+          pos: { percent: 0.13, lateral: -0.44 },
           rightFiringArc: [0, 0],
           leftFiringArc: [190, 350]
         }
@@ -5004,20 +5004,20 @@
         },
         {
           name: "US/76/62/SR",
-          pos: { percent: -0.41, lateral: -0.079 },
+          pos: { percent: -0.41, lateral: -0.08 },
           rightFiringArc: [0, 110],
           leftFiringArc: [200, 360]
         },
         // 舰体后部两舷各一门 76/62 Super Rapid
         {
           name: "US/76/62/SR",
-          pos: { percent: -0.85, lateral: 0.042 },
+          pos: { percent: -0.85, lateral: 0.04 },
           rightFiringArc: [0, 180],
           leftFiringArc: [180, 315]
         },
         {
           name: "US/76/62/SR",
-          pos: { percent: -0.85, lateral: -0.043 },
+          pos: { percent: -0.85, lateral: -0.04 },
           rightFiringArc: [45, 180],
           leftFiringArc: [180, 360]
         }
@@ -5026,7 +5026,7 @@
         // 舰体前部两舷各一座密集阵
         {
           name: "US/20/99/MK15B1B",
-          pos: { percent: 0.64, lateral: 0.079 },
+          pos: { percent: 0.64, lateral: 0.08 },
           rightFiringArc: [0, 160],
           leftFiringArc: [280, 360]
         },
@@ -5069,20 +5069,20 @@
       missiles: [
         // 舰艏 2 区：SM-6 144 发
         { name: "US/Mk41/72/SM-6", pos: { percent: -0.40, lateral: 0 }, rightFiringArc: [0, 360], leftFiringArc: [0, 360], ammo: 72 },
-        { name: "US/Mk41/72/SM-6", pos: { percent: -0.44, lateral: 0.001 }, rightFiringArc: [0, 360], leftFiringArc: [0, 360], ammo: 72 },
+        { name: "US/Mk41/72/SM-6", pos: { percent: -0.44, lateral: 0 }, rightFiringArc: [0, 360], leftFiringArc: [0, 360], ammo: 72 },
         // 左舷 3 区：ESSM 72 坑、LRASM 72 坑、ASROC 72 坑
-        { name: "US/Mk41/72/ESSM", pos: { percent: -0.75, lateral: -0.081 }, rightFiringArc: [0, 360], leftFiringArc: [0, 360], ammo: 288 },
+        { name: "US/Mk41/72/ESSM", pos: { percent: -0.75, lateral: -0.08 }, rightFiringArc: [0, 360], leftFiringArc: [0, 360], ammo: 288 },
         { name: "US/Mk41/72/LRASM", pos: { percent: -0.79, lateral: -0.081 }, rightFiringArc: [0, 360], leftFiringArc: [0, 360], ammo: 72 },
         { name: "US/Mk41/72/ASROC", pos: { percent: -0.82, lateral: -0.08 }, rightFiringArc: [0, 360], leftFiringArc: [0, 360], ammo: 72 },
         // 右舷 3 区：与左舷完全对称
         { name: "US/Mk41/72/ESSM", pos: { percent: -0.75, lateral: 0.08 }, rightFiringArc: [0, 360], leftFiringArc: [0, 360], ammo: 288 },
         { name: "US/Mk41/72/LRASM", pos: { percent: -0.79, lateral: 0.081 }, rightFiringArc: [0, 360], leftFiringArc: [0, 360], ammo: 72 },
-        { name: "US/Mk41/72/ASROC", pos: { percent: -0.82, lateral: 0.081 }, rightFiringArc: [0, 360], leftFiringArc: [0, 360], ammo: 72 },
-        { name: "US/Trident/16/UGM-133A", pos: { percent: -0.77, lateral: -0.141 }, rightFiringArc: [0, 360], leftFiringArc: [0, 360], ammo: 16 },
+        { name: "US/Mk41/72/ASROC", pos: { percent: -0.82, lateral: 0.08 }, rightFiringArc: [0, 360], leftFiringArc: [0, 360], ammo: 72 },
+        { name: "US/Trident/16/UGM-133A", pos: { percent: -0.77, lateral: -0.14 }, rightFiringArc: [0, 360], leftFiringArc: [0, 360], ammo: 16 },
         { name: "US/Trident/16/UGM-133A", pos: { percent: -0.77, lateral: 0.14 }, rightFiringArc: [0, 360], leftFiringArc: [0, 360], ammo: 16 },
         // 两座 Mk 49 RAM：桅杆两侧，全向回转
         { name: "US/RAM/21/RIM-116", pos: { percent: -0.71, lateral: -0.04 }, rightFiringArc: [0, 360], leftFiringArc: [0, 360], ammo: 21 },
-        { name: "US/RAM/21/RIM-116", pos: { percent: -0.71, lateral: 0.042 }, rightFiringArc: [0, 360], leftFiringArc: [0, 360], ammo: 21 }
+        { name: "US/RAM/21/RIM-116", pos: { percent: -0.71, lateral: 0.04 }, rightFiringArc: [0, 360], leftFiringArc: [0, 360], ammo: 21 }
       ]
     }
   },
