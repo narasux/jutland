@@ -1054,7 +1054,7 @@
         // 舰艏 79A 式双管 100mm 主炮
         {
           name: "CN/100/56/2/Type79A",
-          pos: { percent: 0.65, lateral: 0.016 },
+          pos: { percent: 0.65, lateral: 0 },
           rightFiringArc: [0, 160],
           leftFiringArc: [200, 360]
         }
@@ -1109,7 +1109,7 @@
         // 舰艏 8 联装海红旗-7 近程舰空导弹发射装置（备弹 16 发）
         {
           name: "CN/HQ-7/8",
-          pos: { percent: 0.54, lateral: 0.035 },
+          pos: { percent: 0.54, lateral: 0 },
           rightFiringArc: [0, 150],
           leftFiringArc: [210, 360],
           ammo: 16
@@ -1118,14 +1118,14 @@
         // 前两座朝左舷
         {
           name: "CN/YJ-83/4",
-          pos: { percent: 0.04, lateral: 0.025 },
+          pos: { percent: 0.04, lateral: 0 },
           rightFiringArc: [0, 0],
           leftFiringArc: [265, 275],
           ammo: 4
         },
         {
           name: "CN/YJ-83/4",
-          pos: { percent: 0, lateral: 0.03 },
+          pos: { percent: 0, lateral: 0 },
           rightFiringArc: [0, 0],
           leftFiringArc: [265, 275],
           ammo: 4
@@ -1133,14 +1133,14 @@
         // 后两座朝右舷
         {
           name: "CN/YJ-83/4",
-          pos: { percent: -0.04, lateral: 0.026 },
+          pos: { percent: -0.04, lateral: 0 },
           rightFiringArc: [85, 95],
           leftFiringArc: [360, 360],
           ammo: 4
         },
         {
           name: "CN/YJ-83/4",
-          pos: { percent: -0.08, lateral: 0.044 },
+          pos: { percent: -0.08, lateral: 0 },
           rightFiringArc: [85, 95],
           leftFiringArc: [360, 360],
           ammo: 4
