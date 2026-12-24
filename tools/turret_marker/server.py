@@ -20,7 +20,7 @@ HTML = r"""<!doctype html>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Jutland posPercent Marker</title>
+  <title>Jutland 炮位标记</title>
   <style>
     :root {
       color-scheme: dark;
@@ -46,17 +46,14 @@ HTML = r"""<!doctype html>
     }
     h1 { margin: 0 0 4px; font-size: 18px; }
     .subtitle { color: var(--muted); }
-    .toolbar {
+    #shipPickerRow {
       display: flex;
       flex-wrap: wrap;
-      gap: 8px;
       align-items: center;
-      padding: 12px 18px;
-      border-bottom: 1px solid var(--line);
-      background: #151922;
+      gap: 8px;
+      margin-top: 8px;
     }
-    .toolbar label { color: var(--muted); }
-    button, select, input {
+    button, select, input:not([type="range"]):not([type="checkbox"]) {
       border: 1px solid var(--line);
       border-radius: 5px;
       background: #222834;
@@ -66,12 +63,18 @@ HTML = r"""<!doctype html>
     }
     button { cursor: pointer; }
     button:hover { border-color: var(--accent); }
+    button:disabled { cursor: default; opacity: .45; }
     button.primary { background: #1d4f78; border-color: #2c76ad; }
     button.active { background: #285f8d; border-color: var(--accent); }
     .type-buttons { display: inline-flex; flex-wrap: wrap; gap: 6px; }
-    .type-count { color: var(--muted); margin-left: 5px; }
-    .type.active .type-count { color: var(--text); }
-    input[type="number"] { width: 74px; }
+    .type { display: inline-flex; align-items: center; gap: 5px; }
+    .type-dot {
+      flex: none;
+      width: 8px;
+      height: 8px;
+      border: 1px solid rgba(255, 255, 255, .3);
+      border-radius: 50%;
+    }
     input[type="checkbox"] { accent-color: var(--accent); }
     main {
       display: grid;
@@ -139,11 +142,12 @@ HTML = r"""<!doctype html>
     }
     .cal-line {
       position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 1px;
       background: var(--accent);
       box-shadow: 0 0 0 1px rgba(101, 183, 255, .25);
     }
-    .cal-line.vertical { top: 0; bottom: 0; width: 1px; }
-    .cal-line.horizontal { left: 0; right: 0; height: 1px; }
     .marker {
       position: absolute;
       width: 15px;
@@ -153,109 +157,242 @@ HTML = r"""<!doctype html>
       border-radius: 50%;
       transform: translate(-50%, -50%);
       box-shadow: 0 0 0 2px #111, 0 0 8px rgba(255,255,255,.55);
+      cursor: pointer;
+      pointer-events: auto;
     }
-    .marker.main { background: #ff5f6d; }
-    .marker.secondary { background: #ffbd59; }
-    .marker.aa { background: #62d6a7; }
-    .marker.torpedo { background: #7aa7ff; }
-    .marker.rocket { background: #c68cff; }
-    .marker.missile { background: #ff9f43; }
-    .marker.custom { background: #f1f1f1; }
-    .marker.selected { outline: 2px solid var(--accent); outline-offset: 3px; }
+    .marker.selected { z-index: 2; outline: 2px solid var(--accent); outline-offset: 3px; }
     .status {
-      min-height: 24px;
-      margin-top: 9px;
+      margin: 0 0 6px;
       color: var(--muted);
+      font-size: 12px;
     }
-    .side {
+    .status:empty { display: none; }
+    .shortcut-hint {
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .control-grid {
       display: grid;
-      grid-template-columns: minmax(280px, 1fr) minmax(340px, 1.2fr);
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.55fr) 190px;
       gap: 12px;
       align-items: start;
     }
+    .control-col {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-width: 0;
+    }
+    .copy-col { align-items: stretch; }
+    .copy-button { width: 100%; padding: 10px 12px; }
+    .type-picker { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .mark-options {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px 14px;
+      margin-top: 10px;
+    }
+    .mark-options label { color: var(--muted); }
+    .mark-options .shortcut-hint { margin-left: auto; }
+    .heading-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+    .heading-actions button { padding: 4px 8px; font-size: 12px; }
     h2 { margin: 0 0 8px; font-size: 15px; }
     .hint { color: var(--muted); margin: 0 0 8px; }
     #markerList {
-      max-height: 300px;
+      max-height: 420px;
       overflow: auto;
       margin: 0;
-      padding-left: 22px;
+      padding: 0;
+      list-style: none;
     }
-    #markerList li { margin: 5px 0; }
-    #markerList li.selected { color: var(--accent); }
-    .marker-row {
+    #markerList li {
       display: flex;
-      gap: 6px;
       align-items: center;
       justify-content: space-between;
+      gap: 8px;
+      padding: 3px 5px;
+      border-radius: 4px;
     }
-    .marker-row button {
-      padding: 2px 7px;
-      color: var(--danger);
+    #markerList li.selected { background: #1f2d3d; color: var(--accent); }
+    #markerList li.empty { color: var(--muted); }
+    .marker-pick {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      flex: 1;
+      min-width: 0;
+      padding: 3px 4px;
+      border: 0;
+      background: transparent;
+      color: inherit;
+      text-align: left;
     }
-    .marker-row button.center { color: var(--accent); }
-    .marker-row button:disabled { color: var(--muted); cursor: default; }
-    .marker-actions { display: flex; gap: 4px; }
+    .marker-pick:hover { color: var(--text); }
+    .marker-pick span:last-child {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .marker-dot {
+      flex: none;
+      width: 10px;
+      height: 10px;
+      border: 1px solid rgba(255, 255, 255, .35);
+      border-radius: 50%;
+    }
+    .marker-actions { display: flex; align-items: center; gap: 4px; flex: none; }
+    .marker-actions button { padding: 2px 7px; }
+    .marker-actions .center { color: var(--accent); }
+    .marker-actions .center:disabled { color: var(--muted); cursor: default; }
+    .remove-marker { color: var(--danger); }
+    .panel-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+    .panel-heading h2 { margin: 0; }
+    #arcTarget { color: var(--muted); font-size: 13px; font-weight: 400; }
     .arc-grid {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 7px;
-      margin-top: 8px;
+      gap: 14px 18px;
     }
     .arc-field {
       display: flex;
       flex-direction: column;
-      gap: 3px;
+      gap: 7px;
       min-width: 0;
+    }
+    .arc-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
     }
     .arc-field label {
       color: var(--muted);
     }
-    .arc-field input { width: 100%; }
+    .arc-value {
+      color: var(--text);
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+    .range-slider {
+      --range-color: var(--accent);
+      position: relative;
+      height: 26px;
+    }
+    .range-slider[data-side="right"] { --range-color: #62d6a7; }
+    .range-slider[data-side="left"] { --range-color: #65b7ff; }
+    .range-slider.disabled { opacity: .45; }
+    .range-track {
+      position: absolute;
+      left: 8px;
+      right: 8px;
+      top: 50%;
+      height: 6px;
+      margin-top: -3px;
+      border-radius: 3px;
+      background: #2b3342;
+      pointer-events: none;
+    }
+    .range-fill {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      border-radius: 3px;
+      background: var(--range-color);
+    }
+    .range-slider input[type="range"] {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      pointer-events: none;
+      -webkit-appearance: none;
+      appearance: none;
+    }
+    .range-slider input[type="range"]::-webkit-slider-runnable-track {
+      height: 6px;
+      background: transparent;
+    }
+    .range-slider input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      pointer-events: auto;
+      width: 16px;
+      height: 16px;
+      margin-top: -5px;
+      border: 2px solid #0f1722;
+      border-radius: 50%;
+      background: var(--range-color);
+      box-shadow: 0 0 0 1px rgba(255, 255, 255, .3);
+      cursor: pointer;
+    }
+    .range-slider input[type="range"]::-moz-range-track {
+      height: 6px;
+      background: transparent;
+    }
+    .range-slider input[type="range"]::-moz-range-thumb {
+      pointer-events: auto;
+      width: 14px;
+      height: 14px;
+      border: 2px solid #0f1722;
+      border-radius: 50%;
+      background: var(--range-color);
+      cursor: pointer;
+    }
+    .range-slider input[type="range"]:focus-visible::-webkit-slider-thumb {
+      box-shadow: 0 0 0 3px rgba(101, 183, 255, .55);
+    }
+    .range-slider input[type="range"]:disabled { cursor: default; }
+    .range-slider.disabled input[type="range"]::-webkit-slider-thumb { cursor: default; }
     .angle-presets {
       display: flex;
       flex-wrap: wrap;
       gap: 4px;
-      margin-top: 2px;
     }
     .angle-presets button {
-      min-width: 38px;
       padding: 3px 6px;
       color: var(--muted);
       background: #1d222c;
       font-size: 12px;
       line-height: 1.25;
+      white-space: nowrap;
     }
     .angle-presets button:hover { color: var(--text); }
+    .angle-presets button.current {
+      color: var(--text);
+      border-color: var(--accent);
+      background: #22405a;
+    }
     .angle-presets button:disabled { cursor: default; opacity: .45; }
-    .actions { display: flex; flex-wrap: wrap; gap: 7px; }
     .footnote { color: var(--muted); font-size: 12px; }
-    @media (max-width: 900px) {
-      main { grid-template-columns: 1fr; }
-      .side { grid-template-columns: 1fr; }
+    @media (max-width: 1100px) {
+      .control-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) 170px; }
+      .arc-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 860px) {
+      .control-grid { grid-template-columns: 1fr; }
     }
   </style>
 </head>
 <body>
   <header>
-    <h1>Jutland posPercent Marker</h1>
-    <div class="subtitle">点击俯视图标记武器纵向位置与横向比例；图片会按比例放大到画布最大宽度。</div>
-    <div id="shipPickerRow" style="margin-top: 8px; display: none;">
+    <h1>Jutland 炮位标记</h1>
+    <div class="subtitle">选武器类型后点击俯视图添加标记；选中后可调射界。</div>
+    <div id="shipPickerRow" style="display: none;">
       <label>当前舰船：<select id="shipPicker"></select></label>
       <span id="shipPickerHint" class="footnote">切换舰船只换图片，标注按图片分别保存在本机浏览器里。</span>
+      <button id="copyAll" type="button">复制全部舰船 JSON</button>
     </div>
   </header>
-
-  <div class="toolbar">
-    <span>武器类型：</span>
-    <span id="typeButtons" class="type-buttons"></span>
-    <label><input id="snap" type="checkbox" checked> 对称吸附</label>
-    <label>吸附阈值 <input id="snapTolerance" type="number" min="0" max="0.2" step="0.005" value="0.03"></label>
-    <label>精度 <input id="precision" type="number" min="1" max="6" step="1" value="2"></label>
-    <button id="autoCalibrate" class="primary">自动识别</button>
-    <button id="manualCalibrate">手动校准</button>
-    <button id="clear">清空标记</button>
-  </div>
 
   <main>
     <section class="panel canvas-panel">
@@ -263,89 +400,91 @@ HTML = r"""<!doctype html>
         <img id="ship" alt="ship top view">
         <div id="overlay"></div>
       </div>
-      <div id="status" class="status">正在加载图片...</div>
     </section>
 
-    <aside class="side">
-      <section class="panel">
-        <h2>标记列表</h2>
-        <p class="hint">选择类型后点击图片；同类型近距离点击会吸附到已有 posPercent，中轴与左右对称挂点会同步归零或镜像 lateral。每行显示 pos.lateral（0 中线、±0.5 舷边），并可将标记设为中轴。</p>
-        <ol id="markerList"></ol>
-      </section>
+    <div class="control-grid">
+      <div class="control-col">
+        <section class="panel" id="markedPanel">
+          <h2>已标记</h2>
+          <div id="status" class="status">正在加载图片...</div>
+          <ol id="markerList"></ol>
+        </section>
+      </div>
 
-      <section class="panel" id="arcPanel">
-        <h2>射界参考</h2>
-        <p class="hint">选中炮位后在地图上实时显示半透明射界，并写入项目 JSON；推荐值也可人工修正。</p>
-        <div class="actions">
-          <button id="recommendArc">按当前位置推荐</button>
-          <button id="applyArc">应用到所选标记</button>
-        </div>
-        <div class="arc-grid">
-          <div class="arc-field">
-            <label for="rightStart">右舷起</label>
-            <input id="rightStart" type="number" step="1">
-            <div class="angle-presets" aria-label="右舷起常用角度">
-              <button type="button" data-input="rightStart" data-angle="0">0°</button>
-              <button type="button" data-input="rightStart" data-angle="30">30°</button>
-              <button type="button" data-input="rightStart" data-angle="45">45°</button>
-              <button type="button" data-input="rightStart" data-angle="90">90°</button>
-              <button type="button" data-input="rightStart" data-angle="135">135°</button>
-              <button type="button" data-input="rightStart" data-angle="150">150°</button>
-              <button type="button" data-input="rightStart" data-angle="180">180°</button>
-            </div>
+      <div class="control-col">
+        <section class="panel" id="markPanel">
+          <h2>标记</h2>
+          <div class="type-picker">
+            <span id="typeButtons" class="type-buttons" role="group" aria-label="武器类型"></span>
           </div>
-          <div class="arc-field">
-            <label for="rightEnd">右舷止</label>
-            <input id="rightEnd" type="number" step="1">
-            <div class="angle-presets" aria-label="右舷止常用角度">
-              <button type="button" data-input="rightEnd" data-angle="0">0°</button>
-              <button type="button" data-input="rightEnd" data-angle="30">30°</button>
-              <button type="button" data-input="rightEnd" data-angle="45">45°</button>
-              <button type="button" data-input="rightEnd" data-angle="90">90°</button>
-              <button type="button" data-input="rightEnd" data-angle="135">135°</button>
-              <button type="button" data-input="rightEnd" data-angle="150">150°</button>
-              <button type="button" data-input="rightEnd" data-angle="180">180°</button>
-            </div>
+          <div class="mark-options">
+            <label title="同类型近距离重复点击会吸附到已有纵向位置，并按对侧镜像射界">
+              <input id="snap" type="checkbox" checked> 对称吸附
+            </label>
+            <span class="shortcut-hint">1–9 选类型 · Delete 删除 · Esc 取消 · Ctrl/⌘+Z 撤销</span>
           </div>
-          <div class="arc-field">
-            <label for="leftStart">左舷起</label>
-            <input id="leftStart" type="number" step="1">
-            <div class="angle-presets" aria-label="左舷起常用角度">
-              <button type="button" data-input="leftStart" data-angle="180">180°</button>
-              <button type="button" data-input="leftStart" data-angle="210">210°</button>
-              <button type="button" data-input="leftStart" data-angle="225">225°</button>
-              <button type="button" data-input="leftStart" data-angle="270">270°</button>
-              <button type="button" data-input="leftStart" data-angle="315">315°</button>
-              <button type="button" data-input="leftStart" data-angle="330">330°</button>
-              <button type="button" data-input="leftStart" data-angle="360">360°</button>
-            </div>
-          </div>
-          <div class="arc-field">
-            <label for="leftEnd">左舷止</label>
-            <input id="leftEnd" type="number" step="1">
-            <div class="angle-presets" aria-label="左舷止常用角度">
-              <button type="button" data-input="leftEnd" data-angle="180">180°</button>
-              <button type="button" data-input="leftEnd" data-angle="210">210°</button>
-              <button type="button" data-input="leftEnd" data-angle="225">225°</button>
-              <button type="button" data-input="leftEnd" data-angle="270">270°</button>
-              <button type="button" data-input="leftEnd" data-angle="315">315°</button>
-              <button type="button" data-input="leftEnd" data-angle="330">330°</button>
-              <button type="button" data-input="leftEnd" data-angle="360">360°</button>
-            </div>
-          </div>
-        </div>
-      </section>
+        </section>
 
-      <section class="panel">
-        <h2>导出</h2>
-        <p class="hint">导出内容含图片路径与像素坐标，刷新或换舰都不会丢；“全部舰船”会一次导出本机所有已标图片。</p>
-        <div class="actions">
-          <button id="copyProject" class="primary">复制本项目 JSON</button>
-          <button id="copyAll" class="primary">复制全部舰船 JSON</button>
-        </div>
-        <div id="copyStatus" class="footnote"></div>
-      </section>
-    </aside>
+        <section class="panel" id="arcPanel">
+          <div class="panel-heading">
+            <h2>射界 <span id="arcTarget"></span></h2>
+            <div class="heading-actions">
+              <button id="noArc" type="button">没有射界</button>
+              <button id="recommendArc" type="button">重置为推荐值</button>
+            </div>
+          </div>
+          <p class="hint">拖动两端圆点调整，每格 5°。</p>
+          <div class="arc-grid">
+            <div class="arc-field">
+              <div class="arc-head">
+                <label for="rightStart">右舷射界</label>
+                <output id="rightRangeValue" class="arc-value" for="rightStart rightEnd">—</output>
+              </div>
+              <div class="range-slider" id="rightSlider" data-side="right" role="group" aria-label="右舷射界">
+                <div class="range-track"><div class="range-fill" id="rightFill"></div></div>
+                <input id="rightStart" type="range" min="0" max="360" step="5" value="0" aria-label="右舷起点">
+                <input id="rightEnd" type="range" min="0" max="360" step="5" value="0" aria-label="右舷止点">
+              </div>
+              <div class="angle-presets" aria-label="右舷常用射界">
+                <button type="button" data-side="right" data-start="0" data-end="90">0°–90°</button>
+                <button type="button" data-side="right" data-start="0" data-end="135">0°–135°</button>
+                <button type="button" data-side="right" data-start="0" data-end="150">0°–150°</button>
+                <button type="button" data-side="right" data-start="0" data-end="180">0°–180°</button>
+                <button type="button" data-side="right" data-start="30" data-end="150">30°–150°</button>
+                <button type="button" data-side="right" data-start="30" data-end="180">30°–180°</button>
+                <button type="button" data-side="right" data-start="45" data-end="180">45°–180°</button>
+                <button type="button" data-side="right" data-start="90" data-end="180">90°–180°</button>
+              </div>
+            </div>
+            <div class="arc-field">
+              <div class="arc-head">
+                <label for="leftStart">左舷射界</label>
+                <output id="leftRangeValue" class="arc-value" for="leftStart leftEnd">—</output>
+              </div>
+              <div class="range-slider" id="leftSlider" data-side="left" role="group" aria-label="左舷射界">
+                <div class="range-track"><div class="range-fill" id="leftFill"></div></div>
+                <input id="leftStart" type="range" min="0" max="360" step="5" value="0" aria-label="左舷起点">
+                <input id="leftEnd" type="range" min="0" max="360" step="5" value="0" aria-label="左舷止点">
+              </div>
+              <div class="angle-presets" aria-label="左舷常用射界">
+                <button type="button" data-side="left" data-start="180" data-end="270">180°–270°</button>
+                <button type="button" data-side="left" data-start="180" data-end="315">180°–315°</button>
+                <button type="button" data-side="left" data-start="180" data-end="330">180°–330°</button>
+                <button type="button" data-side="left" data-start="180" data-end="360">180°–360°</button>
+                <button type="button" data-side="left" data-start="210" data-end="330">210°–330°</button>
+                <button type="button" data-side="left" data-start="210" data-end="360">210°–360°</button>
+                <button type="button" data-side="left" data-start="225" data-end="360">225°–360°</button>
+                <button type="button" data-side="left" data-start="270" data-end="360">270°–360°</button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <div class="control-col copy-col">
+        <button id="copyProject" class="primary copy-button" type="button">复制项目 JSON</button>
+      </div>
+    </div>
   </main>
 
   <script>
@@ -353,12 +492,14 @@ HTML = r"""<!doctype html>
     const typeDefs = meta.types;
     const storageKey = `jutland-turret-marker:${meta.key}:${meta.bow}:${meta.width}x${meta.height}`;
     const arcRulesVersion = 2;
+    const DECIMALS = 2;
+    const ARC_STEP = 5;
+    const SNAP_TOLERANCE = 0.03;
+    const NO_ARC = {rightStart: 0, rightEnd: 0, leftStart: 360, leftEnd: 360};
     const state = {
       markers: [],
       type: typeDefs[0]?.name ?? "main",
       selected: null,
-      calibrating: false,
-      calPoints: [],
       start: meta.start,
       end: meta.end
     };
@@ -366,17 +507,31 @@ HTML = r"""<!doctype html>
     const overlay = document.getElementById("overlay");
     const status = document.getElementById("status");
     const markerList = document.getElementById("markerList");
-    const copyStatus = document.getElementById("copyStatus");
     const typeButtons = document.getElementById("typeButtons");
     const snap = document.getElementById("snap");
-    const snapTolerance = document.getElementById("snapTolerance");
-    const precision = document.getElementById("precision");
+    const noArcButton = document.getElementById("noArc");
+    const recommendArcButton = document.getElementById("recommendArc");
     const arcInputs = {
       rightStart: document.getElementById("rightStart"),
       rightEnd: document.getElementById("rightEnd"),
       leftStart: document.getElementById("leftStart"),
       leftEnd: document.getElementById("leftEnd")
     };
+    const rangeSliders = {
+      right: document.getElementById("rightSlider"),
+      left: document.getElementById("leftSlider")
+    };
+    const rangeFills = {
+      right: document.getElementById("rightFill"),
+      left: document.getElementById("leftFill")
+    };
+    const rangeOutputs = {
+      right: document.getElementById("rightRangeValue"),
+      left: document.getElementById("leftRangeValue")
+    };
+    const undoStack = [];
+    let arcGestureActive = false;
+    let arcGestureTimer = null;
 
     // 批量模式下图片要带上索引，否则切舰后仍取第 0 张。
     ship.src = `/image?i=${meta.index ?? 0}`;
@@ -400,23 +555,53 @@ HTML = r"""<!doctype html>
     }
 
     function fmt(value) {
-      return Number(value).toFixed(Number(precision.value));
+      return Number(value).toFixed(DECIMALS);
     }
 
-    function longitudinalCoord(x, y) {
-      return meta.axis === "y" ? y : x;
+    function normalizeAngle(value) {
+      const angle = Number(value);
+      if (!Number.isFinite(angle)) return 0;
+      return Math.max(0, Math.min(360, Math.round(angle / ARC_STEP) * ARC_STEP));
     }
 
-    function calcPos(coord) {
+    function normalizeArcs(arcs = {}) {
+      const normalized = {};
+      for (const side of ["right", "left"]) {
+        const start = normalizeAngle(arcs[`${side}Start`]);
+        const end = normalizeAngle(arcs[`${side}End`]);
+        normalized[`${side}Start`] = Math.min(start, end);
+        normalized[`${side}End`] = Math.max(start, end);
+      }
+      return normalized;
+    }
+
+    function sameArcs(left, right) {
+      return ["rightStart", "rightEnd", "leftStart", "leftEnd"].every(key => left[key] === right[key]);
+    }
+
+    function isNoArc(arcs) {
+      return sameArcs(arcs, NO_ARC);
+    }
+
+    function calcPos(x) {
       const center = (state.start + state.end) / 2;
       const half = Math.max(1, (state.end - state.start) / 2);
-      let ratio = (coord - center) / half;
-      if (meta.bow === "top" || meta.bow === "left") ratio = -ratio;
-      return Math.max(-1, Math.min(1, ratio));
+      return Math.max(-1, Math.min(1, (x - center) / half));
     }
 
     function typeDefinition(name) {
       return typeDefs.find(item => item.name === name) ?? {name, label: name, expected: null};
+    }
+
+    function colorForType(name) {
+      if (name === "main") return "#ff5f6d";
+      if (name === "secondary") return "#ffbd59";
+      if (name === "torpedo") return "#7aa7ff";
+      if (name === "rocket") return "#c68cff";
+      if (name === "missile" || name === "vls" || name === "trident" || name === "ram") return "#ff9f43";
+      if (name.startsWith("aa") || name.startsWith("uk") || name.startsWith("us")) return "#62d6a7";
+      if (name === "custom") return "#f1f1f1";
+      return "#d0d0d0";
     }
 
     function markerCount(name) {
@@ -460,11 +645,6 @@ HTML = r"""<!doctype html>
       return Math.abs(lateral) < 0.0005 ? 0 : lateral;
     }
 
-    function lateralText(x, y) {
-      const lateral = lateralFor(x, y);
-      return `${lateral.toFixed(3)} (${(lateral * 100).toFixed(1)}%)`;
-    }
-
     function projectData() {
       return {
         image: meta.name,
@@ -472,7 +652,7 @@ HTML = r"""<!doctype html>
         bow: meta.bow,
         axis: meta.axis,
         bounds: {start: state.start, end: state.end},
-        precision: Number(precision.value),
+        precision: DECIMALS,
         types: typeDefs.map(item => ({
           ...item,
           actual: markerCount(item.name)
@@ -485,8 +665,8 @@ HTML = r"""<!doctype html>
           x: Number(marker.x.toFixed(2)),
           y: Number(marker.y.toFixed(2)),
           posPercent: Number(fmt(marker.pos)),
-          lateral: Number(lateralFor(marker.x, marker.y).toFixed(3)),
-          lateralPercent: Number((lateralFor(marker.x, marker.y) * 100).toFixed(1)),
+          lateral: Number(lateralFor(marker.x, marker.y).toFixed(DECIMALS)),
+          lateralPercent: Number((lateralFor(marker.x, marker.y) * 100).toFixed(DECIMALS)),
           arcs: marker.arcs,
           snapped: marker.snapped
         }))
@@ -500,35 +680,122 @@ HTML = r"""<!doctype html>
           start: state.start,
           end: state.end,
           type: state.type,
+          snap: snap.checked,
           arcRulesVersion
         }));
       } catch {
-        copyStatus.textContent = "浏览器无法保存标注状态。";
+        status.textContent = "浏览器无法保存标注状态。";
       }
+    }
+
+    function pushUndo() {
+      undoStack.push(JSON.stringify({markers: state.markers, selected: state.selected}));
+      if (undoStack.length > 50) undoStack.shift();
+      arcGestureActive = false;
+    }
+
+    function undo() {
+      const saved = undoStack.pop();
+      if (!saved) {
+        status.textContent = "没有可撤销的操作";
+        return;
+      }
+      const restored = JSON.parse(saved);
+      state.markers = restored.markers;
+      state.selected = restored.selected;
+      arcGestureActive = false;
+      clearTimeout(arcGestureTimer);
+      status.textContent = "已撤销";
+      render();
+      saveState();
+    }
+
+    function noteArcGesture() {
+      if (!arcGestureActive) {
+        pushUndo();
+        arcGestureActive = true;
+      }
+      clearTimeout(arcGestureTimer);
+      arcGestureTimer = setTimeout(() => { arcGestureActive = false; }, 600);
+    }
+
+    function readSavedState(key) {
+      if (!key) return null;
+      try {
+        const saved = JSON.parse(localStorage.getItem(key));
+        return saved && Array.isArray(saved.markers) ? saved : null;
+      } catch {
+        return null;
+      }
+    }
+
+    function findLegacyStorageKey() {
+      const prefix = `jutland-turret-marker:${meta.key}:`;
+      for (let i = 0; i < localStorage.length; i += 1) {
+        const key = localStorage.key(i);
+        if (!key || !key.startsWith(prefix) || key === storageKey) continue;
+        if (readSavedState(key)) return key;
+      }
+      return null;
     }
 
     function restoreState() {
       try {
-        const saved = JSON.parse(localStorage.getItem(storageKey));
-        if (!saved || !Array.isArray(saved.markers)) return;
+        let restoredKey = storageKey;
+        let saved = readSavedState(restoredKey);
+        if (!saved) {
+          restoredKey = findLegacyStorageKey();
+          saved = readSavedState(restoredKey);
+        }
+        if (!saved) return;
+        const legacy = restoredKey !== storageKey;
         state.markers = saved.markers.map(marker => {
-          const side = marker.side ?? sideFor(marker.x, marker.y);
+          const side = marker.side ?? "center";
+          const arcs = normalizeArcs(saved.arcRulesVersion === arcRulesVersion
+            ? marker.arcs
+            : recommendArc(marker.type, marker.pos ?? 0, side));
+          if (!legacy) {
+            return {...marker, side: marker.side ?? sideFor(marker.x, marker.y), arcs};
+          }
+          // 旧版可能以舰艏朝上保存：按 posPercent / lateral 换算到舰艏朝右的像素坐标。
+          const raw = Math.max(-1, Math.min(1, Number(marker.raw ?? marker.pos) || 0));
+          const pos = Number(fmt(Number(marker.pos ?? raw)));
+          const center = (state.start + state.end) / 2;
+          const half = Math.max(1, (state.end - state.start) / 2);
+          const x = center + raw * half;
+          const beamStart = Number(meta.beamStart ?? 0);
+          const beamEnd = Number(meta.beamEnd ?? meta.height);
+          const beamCenter = (beamStart + beamEnd) / 2;
+          const beamHalf = Math.max(1, (beamEnd - beamStart) / 2);
+          const storedLateral = Number(marker.lateral);
+          const lateral = Number.isFinite(storedLateral)
+            ? Math.max(-0.5, Math.min(0.5, storedLateral))
+            : 0;
+          const y = beamCenter + lateral * 2 * beamHalf;
           return {
             ...marker,
-            side,
-            arcs: saved.arcRulesVersion === arcRulesVersion
-              ? marker.arcs
-              : recommendArc(marker.type, marker.pos, side)
+            x,
+            y,
+            raw,
+            pos,
+            side: marker.side ?? sideFor(x, y),
+            lateral: lateralFor(x, y),
+            arcs
           };
         });
-        state.start = Number(saved.start ?? meta.start);
-        state.end = Number(saved.end ?? meta.end);
+        if (!legacy) {
+          state.start = Number(saved.start ?? meta.start);
+          state.end = Number(saved.end ?? meta.end);
+        }
         for (const marker of state.markers) {
           if (!typeDefs.some(item => item.name === marker.type)) {
             typeDefs.push({name: marker.type, label: marker.type, expected: null});
           }
         }
         if (typeDefs.some(item => item.name === saved.type)) state.type = saved.type;
+        if (typeof saved.snap === "boolean") snap.checked = saved.snap;
+        if (legacy) localStorage.removeItem(restoredKey);
+        saveState();
       } catch {
         localStorage.removeItem(storageKey);
       }
@@ -539,7 +806,6 @@ HTML = r"""<!doctype html>
     function applyPreload() {
       if (!Array.isArray(meta.preload) || meta.preload.length === 0) return;
       if (state.markers.length > 0) return;
-      const horizontal = meta.axis === "x";
       const center = (state.start + state.end) / 2;
       const half = Math.max(1, (state.end - state.start) / 2);
       const beam = beamBounds();
@@ -553,8 +819,8 @@ HTML = r"""<!doctype html>
           : fallbackLateral;
         const transverse = beam.center + lateral * 2 * beam.half;
         const longitudinal = center + pos * half;
-        const x = horizontal ? longitudinal : transverse;
-        const y = horizontal ? transverse : longitudinal;
+        const x = longitudinal;
+        const y = transverse;
         return {
           id: item.id || `preload-${index}`,
           type: item.type,
@@ -565,7 +831,7 @@ HTML = r"""<!doctype html>
           side,
           lateral: lateralFor(x, y),
           snapped: Boolean(item.snapped),
-          arcs: item.arcs,
+          arcs: normalizeArcs(item.arcs ?? recommendArc(item.type, pos, side)),
         };
       });
       for (const marker of state.markers) {
@@ -573,11 +839,12 @@ HTML = r"""<!doctype html>
           typeDefs.push({name: marker.type, label: marker.type, expected: null});
         }
       }
+      saveState();
     }
 
     function renderTypeButtons() {
       typeButtons.innerHTML = "";
-      for (const definition of typeDefs) {
+      typeDefs.forEach((definition, index) => {
         const count = markerCount(definition.name);
         const button = document.createElement("button");
         button.className = `type${state.type === definition.name ? " active" : ""}`;
@@ -585,8 +852,13 @@ HTML = r"""<!doctype html>
         button.textContent = definition.expected == null
           ? `${definition.label} ${count}`
           : `${definition.label} ${count}/${definition.expected}`;
+        const dot = document.createElement("span");
+        dot.className = "type-dot";
+        dot.style.background = colorForType(definition.name);
+        button.prepend(dot);
+        if (index < 9) button.title = `快捷键 ${index + 1}`;
         typeButtons.appendChild(button);
-      }
+      });
     }
 
     function recommendArc(type, pos, side = "center") {
@@ -625,7 +897,7 @@ HTML = r"""<!doctype html>
 
     function nearestSameType(raw) {
       if (!snap.checked) return null;
-      const tolerance = Number(snapTolerance.value);
+      const tolerance = SNAP_TOLERANCE;
       let best = null;
       let bestDistance = Infinity;
       for (const marker of state.markers) {
@@ -641,7 +913,7 @@ HTML = r"""<!doctype html>
 
     function nearestOppositeSameType(raw, side) {
       if (!snap.checked || side === "center") return null;
-      const tolerance = Number(snapTolerance.value);
+      const tolerance = SNAP_TOLERANCE;
       let best = null;
       let bestDistance = Infinity;
       for (const marker of state.markers) {
@@ -714,12 +986,12 @@ HTML = r"""<!doctype html>
     }
 
     function addMarker(x, y) {
-      const raw = calcPos(longitudinalCoord(x, y));
+      const raw = calcPos(x);
       const nearest = nearestSameType(raw);
       const side = sideFor(x, y);
       const opposite = nearestOppositeSameType(raw, side);
       const reference = opposite ?? nearest;
-      const pos = reference ? reference.pos : Number(raw.toFixed(Number(precision.value)));
+      const pos = reference ? reference.pos : Number(raw.toFixed(DECIMALS));
       let arcs = recommendArc(state.type, pos, side);
       if (opposite) {
         arcs = mirrorArcs(opposite.arcs);
@@ -746,13 +1018,26 @@ HTML = r"""<!doctype html>
         snapped: Boolean(reference),
         arcs
       };
+      pushUndo();
       state.markers.push(marker);
       state.selected = marker.id;
       normalizeSymmetry();
-      const snapNote = side === "center" ? "，已严格居中" : opposite ? "，已按对侧镜像" : "";
-      status.textContent = reference
-        ? `已吸附到已有 ${state.type} 标记，posPercent=${fmt(pos)}，lateral=${lateralText(marker.x, marker.y)}${snapNote}`
-        : `已添加 ${state.type}，posPercent=${fmt(pos)}，lateral=${lateralText(marker.x, marker.y)}${snapNote}`;
+      const label = typeDefinition(state.type).label;
+      const note = side === "center" ? "（居中）" : opposite ? "（对侧镜像）" : reference ? "（已吸附）" : "";
+      status.textContent = `已添加 ${label}${note}`;
+      render();
+      saveState();
+    }
+
+    function deleteMarker(id) {
+      const index = state.markers.findIndex(marker => marker.id === id);
+      if (index < 0) return;
+      pushUndo();
+      state.markers.splice(index, 1);
+      if (state.selected === id) {
+        state.selected = state.markers[Math.min(index, state.markers.length - 1)]?.id ?? null;
+      }
+      status.textContent = "已删除标记";
       render();
       saveState();
     }
@@ -803,17 +1088,10 @@ HTML = r"""<!doctype html>
         addSector(marker.arcs.leftStart, marker.arcs.leftEnd, "port");
         overlay.appendChild(svg);
       }
-      const span = meta.axis === "y" ? meta.height : meta.width;
       for (const [coord, className] of [[state.start, "start"], [state.end, "end"]]) {
         const line = document.createElement("div");
-        const percent = `${(coord / span) * 100}%`;
-        if (meta.axis === "y") {
-          line.className = "cal-line horizontal";
-          line.style.top = percent;
-        } else {
-          line.className = "cal-line vertical";
-          line.style.left = percent;
-        }
+        line.className = "cal-line";
+        line.style.left = `${(coord / meta.width) * 100}%`;
         line.dataset.side = className;
         overlay.appendChild(line);
       }
@@ -822,22 +1100,38 @@ HTML = r"""<!doctype html>
         node.className = `marker ${marker.type}${marker.id === state.selected ? " selected" : ""}`;
         node.style.left = `${(marker.x / meta.width) * 100}%`;
         node.style.top = `${(marker.y / meta.height) * 100}%`;
-        node.title = `${index + 1}. ${marker.type}: pos=${fmt(marker.pos)} lateral=${lateralText(marker.x, marker.y)}${marker.snapped ? " (snapped)" : ""}`;
+        node.style.background = colorForType(marker.type);
+        node.title = `${index + 1}. ${typeDefinition(marker.type).label}`;
+        node.addEventListener("click", event => {
+          event.stopPropagation();
+          selectMarker(marker.id);
+        });
         overlay.appendChild(node);
       });
     }
 
     function renderList() {
       markerList.innerHTML = "";
+      if (state.markers.length === 0) {
+        const empty = document.createElement("li");
+        empty.className = "empty";
+        empty.textContent = "暂无标记";
+        markerList.appendChild(empty);
+        return;
+      }
       state.markers.forEach((marker, index) => {
         const item = document.createElement("li");
         if (marker.id === state.selected) item.classList.add("selected");
-        const row = document.createElement("div");
-        row.className = "marker-row";
+        const pick = document.createElement("button");
+        pick.type = "button";
+        pick.className = "marker-pick";
+        const dot = document.createElement("span");
+        dot.className = "marker-dot";
+        dot.style.background = colorForType(marker.type);
         const label = document.createElement("span");
-        label.textContent = `${index + 1}. ${marker.type} [${marker.side ?? sideFor(marker.x, marker.y)}]: pos=${fmt(marker.pos)} lateral=${lateralText(marker.x, marker.y)}${marker.snapped ? " *" : ""}`;
-        label.style.cursor = "pointer";
-        label.addEventListener("click", () => selectMarker(marker.id));
+        label.textContent = `${index + 1}. ${typeDefinition(marker.type).label}`;
+        pick.append(dot, label);
+        pick.addEventListener("click", () => selectMarker(marker.id));
         const actions = document.createElement("span");
         actions.className = "marker-actions";
         const centerButton = document.createElement("button");
@@ -848,55 +1142,125 @@ HTML = r"""<!doctype html>
         centerButton.title = "把该挂点吸附到舰体中轴，lateral=0";
         centerButton.addEventListener("click", event => {
           event.stopPropagation();
+          pushUndo();
           const [x, y] = withTransverse(marker.x, marker.y, beamBounds().center);
           marker.x = x;
           marker.y = y;
           marker.side = "center";
           state.selected = marker.id;
           normalizeSymmetry();
-          status.textContent = `已设为中轴：posPercent=${fmt(marker.pos)}，lateral=0`;
+          status.textContent = "已设为中轴";
           render();
           saveState();
         });
         const remove = document.createElement("button");
+        remove.type = "button";
+        remove.className = "remove-marker";
         remove.textContent = "删除";
+        remove.title = "删除 (Delete)";
         remove.addEventListener("click", event => {
           event.stopPropagation();
-          state.markers = state.markers.filter(item => item.id !== marker.id);
-          if (state.selected === marker.id) state.selected = state.markers.at(-1)?.id ?? null;
-          render();
-          saveState();
+          deleteMarker(marker.id);
         });
         actions.append(centerButton, remove);
-        row.append(label, actions);
-        item.appendChild(row);
+        item.append(pick, actions);
         markerList.appendChild(item);
       });
+      const selectedItem = markerList.querySelector("li.selected");
+      if (selectedItem) {
+        const itemRect = selectedItem.getBoundingClientRect();
+        const listRect = markerList.getBoundingClientRect();
+        if (itemRect.top < listRect.top) markerList.scrollTop -= listRect.top - itemRect.top;
+        else if (itemRect.bottom > listRect.bottom) markerList.scrollTop += itemRect.bottom - listRect.bottom;
+      }
+    }
+
+    function refreshAnglePresets() {
+      const marker = selectedMarker();
+      document.querySelectorAll(".angle-presets button").forEach(button => {
+        const side = button.dataset.side;
+        button.classList.toggle(
+          "current",
+          Boolean(marker) &&
+            Number(button.dataset.start) === marker.arcs[`${side}Start`] &&
+            Number(button.dataset.end) === marker.arcs[`${side}End`]
+        );
+      });
+    }
+
+    function refreshNoArcState() {
+      const marker = selectedMarker();
+      noArcButton.classList.toggle("active", Boolean(marker) && isNoArc(marker.arcs));
+    }
+
+    function syncRangeSlider(side) {
+      const startInput = arcInputs[`${side}Start`];
+      const endInput = arcInputs[`${side}End`];
+      const start = Number(startInput.value);
+      const end = Number(endInput.value);
+      rangeFills[side].style.left = `${(start / 360) * 100}%`;
+      rangeFills[side].style.width = `${((end - start) / 360) * 100}%`;
+      // 两端重合时让滑出区间的那一端在上层：低角度可向右拖出，高角度可向左拖出。
+      const endOnTop = start !== end || start <= 180;
+      startInput.style.zIndex = endOnTop ? "1" : "2";
+      endInput.style.zIndex = endOnTop ? "2" : "1";
+      rangeOutputs[side].textContent = `${start}° – ${end}°`;
     }
 
     function fillArcs(marker) {
-      document.querySelectorAll(".angle-presets button").forEach(button => {
-        button.disabled = !marker;
+      const disabled = !marker;
+      Object.values(arcInputs).forEach(input => { input.disabled = disabled; });
+      Object.values(rangeSliders).forEach(slider => {
+        slider.classList.toggle("disabled", disabled);
       });
+      document.querySelectorAll(".angle-presets button").forEach(button => {
+        button.disabled = disabled;
+      });
+      noArcButton.disabled = disabled;
+      recommendArcButton.disabled = disabled;
       if (!marker) {
-        Object.values(arcInputs).forEach(input => { input.value = ""; });
+        Object.values(arcInputs).forEach(input => { input.value = "0"; });
+        Object.keys(rangeSliders).forEach(side => syncRangeSlider(side));
+        Object.values(rangeOutputs).forEach(output => { output.textContent = "—"; });
+        document.getElementById("arcTarget").textContent = "";
+        refreshAnglePresets();
+        refreshNoArcState();
         return;
       }
-      arcInputs.rightStart.value = marker.arcs.rightStart;
-      arcInputs.rightEnd.value = marker.arcs.rightEnd;
-      arcInputs.leftStart.value = marker.arcs.leftStart;
-      arcInputs.leftEnd.value = marker.arcs.leftEnd;
+      marker.arcs = normalizeArcs(marker.arcs);
+      Object.entries(arcInputs).forEach(([key, input]) => {
+        input.value = String(marker.arcs[key]);
+      });
+      Object.keys(rangeSliders).forEach(side => syncRangeSlider(side));
+      document.getElementById("arcTarget").textContent = `· ${typeDefinition(marker.type).label}`;
+      refreshAnglePresets();
+      refreshNoArcState();
     }
 
-    function syncArcInputs() {
+    function syncArcInputs(event) {
       const marker = selectedMarker();
       if (!marker) return;
+      noteArcGesture();
       marker.arcs = {
-        rightStart: Number(arcInputs.rightStart.value),
-        rightEnd: Number(arcInputs.rightEnd.value),
-        leftStart: Number(arcInputs.leftStart.value),
-        leftEnd: Number(arcInputs.leftEnd.value)
+        rightStart: normalizeAngle(arcInputs.rightStart.value),
+        rightEnd: normalizeAngle(arcInputs.rightEnd.value),
+        leftStart: normalizeAngle(arcInputs.leftStart.value),
+        leftEnd: normalizeAngle(arcInputs.leftEnd.value)
       };
+      for (const side of ["right", "left"]) {
+        const startKey = `${side}Start`;
+        const endKey = `${side}End`;
+        if (marker.arcs[startKey] > marker.arcs[endKey]) {
+          if (event?.target?.id === startKey) marker.arcs[startKey] = marker.arcs[endKey];
+          else marker.arcs[endKey] = marker.arcs[startKey];
+        }
+      }
+      Object.entries(arcInputs).forEach(([key, input]) => {
+        input.value = String(marker.arcs[key]);
+      });
+      Object.keys(rangeSliders).forEach(side => syncRangeSlider(side));
+      refreshAnglePresets();
+      refreshNoArcState();
       renderOverlay();
       saveState();
     }
@@ -907,7 +1271,7 @@ HTML = r"""<!doctype html>
 
     function selectMarker(id) {
       state.selected = id;
-      fillArcs(selectedMarker());
+      status.textContent = "";
       render();
     }
 
@@ -919,90 +1283,57 @@ HTML = r"""<!doctype html>
       syncArcPanel();
     }
 
-    // 弹射器只关心位置和左右舷，射出方向由配置统一给（相对舰艏 60°），
-    // 所以选中 catapult 时把射界面板收起来，避免误以为要填。
+    // 射界面板只针对选中的标记；弹射器的射出方向由配置统一给，不需要射界。
     function syncArcPanel() {
+      const marker = selectedMarker();
       document.getElementById("arcPanel").style.display =
-        state.type === "catapult" ? "none" : "";
+        marker && marker.type !== "catapult" ? "" : "none";
     }
 
     ship.addEventListener("click", event => {
       const rect = ship.getBoundingClientRect();
       const x = (event.clientX - rect.left) * meta.width / rect.width;
       const y = (event.clientY - rect.top) * meta.height / rect.height;
-      const coord = longitudinalCoord(x, y);
-      if (state.calibrating) {
-        state.calPoints.push(coord);
-        if (state.calPoints.length === 2) {
-          state.start = Math.min(...state.calPoints);
-          state.end = Math.max(...state.calPoints);
-          state.calPoints = [];
-          state.calibrating = false;
-          status.textContent = `手动校准完成：${state.start} -> ${state.end}`;
-          render();
-          saveState();
-        } else {
-          status.textContent = "已记录第一个校准点，请点击另一个首尾端点。";
-        }
-        return;
-      }
       addMarker(x, y);
     });
+
+    function selectType(name) {
+      if (!typeDefs.some(item => item.name === name)) return;
+      if (state.type !== name) state.selected = null;
+      state.type = name;
+      status.textContent = `当前类型：${typeDefinition(state.type).label}`;
+      render();
+      saveState();
+    }
 
     typeButtons.addEventListener("click", event => {
       const button = event.target.closest(".type");
       if (!button) return;
-      state.type = button.dataset.type;
-      status.textContent = `当前类型：${typeDefinition(state.type).label}`;
-      render();
-      saveState();
+      selectType(button.dataset.type);
     });
 
-    document.getElementById("autoCalibrate").addEventListener("click", () => {
-      state.start = meta.start;
-      state.end = meta.end;
-      state.calibrating = false;
-      state.calPoints = [];
-      status.textContent = `自动校准完成：${state.start} -> ${state.end}`;
-      render();
-      saveState();
-    });
-
-    document.getElementById("manualCalibrate").addEventListener("click", () => {
-      state.calibrating = true;
-      state.calPoints = [];
-      status.textContent = "请点击俯视图首尾两个端点，顺序不限。";
-      render();
-    });
-
-    document.getElementById("clear").addEventListener("click", () => {
-      state.markers = [];
-      state.selected = null;
-      status.textContent = "已清空标记。";
-      render();
-      saveState();
-    });
-
-    document.getElementById("recommendArc").addEventListener("click", () => {
+    recommendArcButton.addEventListener("click", () => {
       const marker = selectedMarker();
-      if (!marker) {
-        status.textContent = "请先选择一个标记。";
-        return;
-      }
-      marker.arcs = recommendArc(marker.type, marker.pos, marker.side);
+      if (!marker) return;
+      const arcs = normalizeArcs(recommendArc(marker.type, marker.pos, marker.side));
+      if (sameArcs(marker.arcs, arcs)) return;
+      pushUndo();
+      marker.arcs = arcs;
       fillArcs(marker);
-      status.textContent = "已按当前位置重新推荐射界。";
+      renderOverlay();
+      saveState();
     });
 
-    document.getElementById("applyArc").addEventListener("click", () => {
+    noArcButton.addEventListener("click", () => {
       const marker = selectedMarker();
-      if (!marker) {
-        status.textContent = "请先选择一个标记。";
-        return;
-      }
-      syncArcInputs();
-      status.textContent = "已应用人工修正的射界（仅保留在当前会话）。";
-      render();
+      if (!marker) return;
+      const arcs = normalizeArcs(NO_ARC);
+      if (sameArcs(marker.arcs, arcs)) return;
+      pushUndo();
+      marker.arcs = arcs;
+      status.textContent = "已设为没有射界";
+      fillArcs(marker);
+      renderOverlay();
       saveState();
     });
 
@@ -1011,18 +1342,27 @@ HTML = r"""<!doctype html>
     });
 
     document.querySelector(".arc-grid").addEventListener("click", event => {
-      const button = event.target.closest("button[data-angle]");
-      if (!button || !selectedMarker()) return;
-      const input = arcInputs[button.dataset.input];
-      if (!input) return;
-      input.value = button.dataset.angle;
-      input.dispatchEvent(new Event("input"));
+      const button = event.target.closest("button[data-start]");
+      const marker = selectedMarker();
+      if (!button || !marker) return;
+      const side = button.dataset.side;
+      const arcs = normalizeArcs({
+        ...marker.arcs,
+        [`${side}Start`]: button.dataset.start,
+        [`${side}End`]: button.dataset.end
+      });
+      if (sameArcs(marker.arcs, arcs)) return;
+      pushUndo();
+      marker.arcs = arcs;
+      fillArcs(marker);
+      renderOverlay();
+      saveState();
     });
 
     async function copyText(text, label) {
       try {
         await navigator.clipboard.writeText(text);
-        copyStatus.textContent = `${label}已复制。`;
+        status.textContent = `${label}已复制。`;
       } catch {
         const helper = document.createElement("textarea");
         helper.value = text;
@@ -1033,7 +1373,7 @@ HTML = r"""<!doctype html>
         helper.select();
         document.execCommand("copy");
         helper.remove();
-        copyStatus.textContent = `${label}已尝试复制。`;
+        status.textContent = `${label}已尝试复制。`;
       }
     }
 
@@ -1065,8 +1405,45 @@ HTML = r"""<!doctype html>
       );
     });
 
-    precision.addEventListener("change", render);
-    snapTolerance.addEventListener("change", render);
+    function isTextField(target) {
+      if (!(target instanceof HTMLElement)) return false;
+      if (target.isContentEditable) return true;
+      if (target.tagName === "TEXTAREA" || target.tagName === "SELECT") return true;
+      return target.tagName === "INPUT" &&
+        !["range", "checkbox", "radio", "button", "submit"].includes(target.type);
+    }
+
+    document.addEventListener("keydown", event => {
+      if ((event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase() === "z") {
+        if (isTextField(event.target)) return;
+        event.preventDefault();
+        undo();
+        return;
+      }
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
+      if (isTextField(event.target)) return;
+      if (event.key === "Escape") {
+        if (state.selected === null) return;
+        state.selected = null;
+        status.textContent = "";
+        render();
+        event.preventDefault();
+        return;
+      }
+      if (event.key === "Delete" || event.key === "Backspace") {
+        if (!state.selected) return;
+        deleteMarker(state.selected);
+        event.preventDefault();
+        return;
+      }
+      if (/^[1-9]$/.test(event.key)) {
+        const definition = typeDefs[Number(event.key) - 1];
+        if (!definition) return;
+        selectType(definition.name);
+        event.preventDefault();
+      }
+    });
+
     snap.addEventListener("change", () => {
       normalizeSymmetry();
       saveState();
@@ -1076,9 +1453,7 @@ HTML = r"""<!doctype html>
     applyPreload();
     normalizeSymmetry();
     saveState();
-    status.textContent = meta.edgeWarning
-      ? `警告：${meta.edgeWarning}；自动边界：${state.start} -> ${state.end}；舰艏方向：${meta.bow}`
-      : `自动边界：${state.start} -> ${state.end}；舰艏方向：${meta.bow}`;
+    status.textContent = meta.edgeWarning ? `警告：${meta.edgeWarning}` : "";
     render();
   </script>
 </body>
@@ -1096,13 +1471,11 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8765)
-    parser.add_argument("--bow", choices=("top", "bottom", "left", "right"), default="top")
     parser.add_argument(
-        "--rotate",
-        type=int,
-        choices=(0, 90, 180, 270),
-        default=None,
-        help="rotate the browser preview clockwise without changing the source image",
+        "--bow",
+        choices=("auto", "top", "bottom", "left", "right"),
+        default="auto",
+        help="source image bow direction; auto treats portrait as top and landscape as right",
     )
     parser.add_argument(
         "--types",
@@ -1172,14 +1545,14 @@ TYPE_LABELS = {
 }
 
 
-def load_batch(path: Path) -> tuple[list[Path], dict[str, dict[str, int]], str, int]:
-    """读取批量清单：图片路径、每张图的类型预期数量、类型名、以及预览旋转角度。
+def load_batch(path: Path) -> tuple[list[Path], dict[str, dict[str, int]], str]:
+    """读取批量清单：图片路径、每张图的类型预期数量、类型名。
 
     清单形如：
-        {"types": "catapult", "rotate": 90,
+        {"types": "catapult",
          "ships": [{"image": "a.png", "catapult": 2, "_note": "舰尾两舷"}]}
     以 "_" 开头的字段是给人看的备注，不进预期数量。图片相对路径按当前工作目录解析。
-    `rotate` 只旋转浏览器预览（顺时针），不改源文件；命令行显式给了 --rotate 时以命令行为准。
+    预览方向由图片尺寸和 --bow 自动决定，始终保证舰艏朝右。
     """
     data = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(data, dict):
@@ -1202,7 +1575,7 @@ def load_batch(path: Path) -> tuple[list[Path], dict[str, dict[str, int]], str, 
         }
         if counts:
             expectations[image.stem] = counts
-    return images, expectations, data.get("types", "catapult"), int(data.get("rotate", 0))
+    return images, expectations, data.get("types", "catapult")
 
 
 def parse_types(value: str) -> list[dict]:
@@ -1236,58 +1609,57 @@ def parse_types(value: str) -> list[dict]:
     return result
 
 
-def rotated_bow(bow: str, rotation: int) -> str:
-    """Return the bow direction after rotating the preview clockwise."""
-    directions = ("top", "right", "bottom", "left")
-    return directions[(directions.index(bow) + rotation // 90) % 4]
+BOW_DIRECTIONS = ("top", "right", "bottom", "left")
 
 
-def load_image(path: Path, rotation: int) -> Image.Image:
-    """Load a PNG as RGBA and optionally rotate the in-memory preview."""
+def bow_rotation(bow: str) -> int:
+    """Return clockwise degrees needed to turn a source bow direction to the right."""
+    return ((BOW_DIRECTIONS.index("right") - BOW_DIRECTIONS.index(bow)) % 4) * 90
+
+
+def load_image(path: Path, bow: str = "auto") -> tuple[Image.Image, str, int]:
+    """Load a PNG as RGBA and rotate its preview clockwise until the bow faces right."""
     if path.suffix.lower() != ".png":
         raise ValueError("image must be a PNG")
     with Image.open(path) as opened:
         if opened.format != "PNG":
             raise ValueError("image must be a PNG")
         image = opened.convert("RGBA")
-        if rotation:
-            image = image.rotate(-rotation, expand=True)
-        return image
+    source_bow = ("top" if image.height >= image.width else "right") if bow == "auto" else bow
+    rotation = bow_rotation(source_bow)
+    if rotation:
+        image = image.rotate(-rotation, expand=True)
+    return image, source_bow, rotation
 
 
-def load_meta(image: Image.Image, name: str, bow: str) -> dict:
-    """Calculate the longitudinal bounds and bow direction for the preview."""
+def load_meta(image: Image.Image, name: str) -> dict:
+    """Calculate the longitudinal bounds for the bow-right preview."""
     bbox = image.getchannel("A").getbbox()
     if bbox is None:
         raise ValueError("image has no visible pixels")
     left, top, right, bottom = bbox
     right -= 1
     bottom -= 1
-    axis = "y" if bow in ("top", "bottom") else "x"
-    start = top if axis == "y" else left
-    end = bottom if axis == "y" else right
+    start, end = left, right
     if end <= start:
         raise ValueError("image has no usable longitudinal extent")
-    axis_length = image.height if axis == "y" else image.width
     edge_warnings = []
     if start <= 1:
         edge_warnings.append("舰艉或首个端点贴边")
-    if end >= axis_length - 2:
+    if end >= image.width - 2:
         edge_warnings.append("舰艏或末端端点贴边")
-    # 横向范围：axis=y 时取图片左右边界，axis=x 时取上下边界；
+    # 横向范围取图片上下边界；
     # 页面用它在标注时实时换算 pos.lateral（舰体全宽比例，0 中线、±0.5 舷边）。
-    beam_start = left if axis == "y" else top
-    beam_end = right if axis == "y" else bottom
     return {
         "name": name,
         "width": image.width,
         "height": image.height,
-        "axis": axis,
+        "axis": "x",
         "start": start,
         "end": end,
-        "beamStart": beam_start,
-        "beamEnd": beam_end,
-        "bow": bow,
+        "beamStart": top,
+        "beamEnd": bottom,
+        "bow": "right",
         "edgeWarning": "；".join(edge_warnings),
     }
 
@@ -1344,16 +1716,12 @@ def main() -> None:
     images = list(args.image)
     expectations: dict[str, dict[str, int]] = {}
     types_spec = args.types
-    batch_rotate = 0
     if args.batch is not None:
-        batch_images, expectations, batch_types, batch_rotate = load_batch(args.batch)
+        batch_images, expectations, batch_types = load_batch(args.batch)
         images.extend(batch_images)
         types_spec = batch_types
     if not images:
         raise SystemExit("至少给一张俯视图，或用 --batch 指定清单")
-    # 命令行显式给了 --rotate 就以命令行为准，否则用清单里的。
-    rotate = args.rotate if args.rotate is not None else batch_rotate
-    bow = rotated_bow(args.bow, rotate)
 
     preload_markers: list[dict] = []
     if args.markers is not None:
@@ -1366,8 +1734,10 @@ def main() -> None:
         image_path = raw_path.resolve()
         if not image_path.is_file():
             raise FileNotFoundError(image_path)
-        image = load_image(image_path, rotate)
-        meta = load_meta(image, image_path.stem, bow)
+        image, source_bow, rotation = load_image(image_path, args.bow)
+        meta = load_meta(image, image_path.stem)
+        meta["sourceBow"] = source_bow
+        meta["rotation"] = rotation
         meta["path"] = str(image_path)
         meta["key"] = str(image_path)
         meta["types"] = parse_types(types_spec)

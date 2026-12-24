@@ -1,6 +1,5 @@
 {
   "types": "catapult",
-  "rotate": 90,
   "ships": [
     {
       "image": "resources/images/ships/top/battleship/bismarck.png",

@@ -170,4 +170,4 @@ missile-marker:
 # launch the browser-based ship turret position marker
 turret-marker:
 	@test -n "$(IMAGE)" || (echo "Usage: make turret-marker IMAGE=path/to/top.png" && exit 1)
-	python3 tools/turret_marker/server.py "$(IMAGE)" $(if $(ROTATE),--rotate $(ROTATE),) $(if $(TYPES),--types '$(TYPES)',)
+	python3 tools/turret_marker/server.py "$(IMAGE)" $(if $(TYPES),--types '$(TYPES)',)

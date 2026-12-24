@@ -67,12 +67,11 @@ python3 .agents/skills/jutland-add-ship/scripts/resize_ship_image.py \
 ### 4. 浏览器确认武器位置
 
 - 正式俯视图缩放完成后、写入 `ships.json5` 前，必须启动 `tools/turret_marker/server.py` 让用户在浏览器中确认所有武器挂点；不得仅凭侧视图或俯视图目测填写 `posPercent`。
-- 标记页使用未旋转的横向俯视图（舰艏朝右）并保持默认 `--rotate 0` 直接让用户点击；不要把游戏资源中的竖向俯视图传给标记页，也不要靠标记参数改变方向。
+- 标记页会把竖向俯视图自动顺时针旋转 90°、始终以舰艏朝右的横向预览显示，源图不会被改写；可以直接传游戏资源里的竖向俯视图。只有源图舰艏不是默认方向（竖图朝上、横图朝右）时，才用 `--bow` 指明。
 
 ```bash
 python3 tools/turret_marker/server.py \
   '/tmp/example top bow-right.png' \
-  --bow right \
   --types 'main:5,secondary:14,aa75:8'
 ```
 
