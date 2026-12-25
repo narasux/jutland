@@ -385,3 +385,29 @@ func TestCapQuotaSkipsManualPlayer(t *testing.T) {
 	require.Equal(t, 12, patrol)
 	require.Zero(t, returning)
 }
+
+// TestTargetAttackerLoadsRebuildsEachTick 验证复用的目标占用表每拍会清掉旧目标与旧基地计数。
+// 场景：同一架飞机第一拍锁定 target-a/base-a，第二拍改锁 target-b/base-b；复用 map 时若只覆盖新增项，
+// 旧目标或旧基地会残留，影响后续空中目标名额判断。
+// 预期：第二拍结果只含 target-b，且 byBase 只含 base-b，planes 均为 1；失败说明 map 未逐拍清零。
+// 覆盖：构造单机 manager 连续调用 targetAttackerLoads，断言旧键不存在、新键计数正确。
+func TestTargetAttackerLoadsRebuildsEachTick(t *testing.T) {
+	plane := &objUnit.Plane{
+		Uid: "plane", CurHP: 100, CurAttackTarget: "target-a", BelongShip: "base-a",
+	}
+	manager := &MissionManager{state: &state.MissionState{
+		Arena: state.MissionArenaState{Planes: map[string]*objUnit.Plane{"plane": plane}},
+	}}
+
+	loads := manager.targetAttackerLoads()
+	require.Equal(t, 1, loads["target-a"].planes)
+	require.Equal(t, 1, loads["target-a"].byBase["base-a"].planes)
+
+	plane.CurAttackTarget = "target-b"
+	plane.BelongShip = "base-b"
+	loads = manager.targetAttackerLoads()
+	require.NotContains(t, loads, "target-a")
+	require.Equal(t, 1, loads["target-b"].planes)
+	require.Equal(t, 1, loads["target-b"].byBase["base-b"].planes)
+	require.NotContains(t, loads["target-b"].byBase, "base-a")
+}
