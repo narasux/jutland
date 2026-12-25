@@ -31,9 +31,9 @@ const (
 	// landingMinRelativeSpeedRatio 是进近减速计划的最低相对速度保底比例，
 	// 防止低速机在减速积分中停滞。
 	landingMinRelativeSpeedRatio = 0.05
-	// landingTurnRateSmoothingRate 是机头合成所用航母转向速率的每帧低通增益
-	// （随游戏倍速放大）。玩家满舵时舰体角速度是阶跃信号，滤波把阶跃摊成
-	// 数十帧的平滑偏航，避免进近中的飞机瞬间甩头。
+	// landingTurnRateSmoothingRate 是机头合成所用航母转向速率的每帧低通增益。
+	// 玩家满舵时舰体角速度是阶跃信号，滤波把阶跃摊成数十帧的平滑偏航，
+	// 避免进近中的飞机瞬间甩头。
 	landingTurnRateSmoothingRate = 0.08
 )
 
@@ -131,9 +131,8 @@ func (p *Plane) StartLandingApproach(base AircraftBase) {
 
 // startLandingArcPlan 按运动学 v²=v0²-2aL 建立圆弧段等减速计划。
 func (p *Plane) startLandingArcPlan(base AircraftBase, entry float64) {
-	multiplier := max(gameSpeedMultiplier(), 0.001)
-	entry = max(entry, p.MaxSpeed*multiplier*landingMinRelativeSpeedRatio)
-	exit := min(entry, p.MaxSpeed*multiplier*landingApproachTargetSpeedRatio)
+	entry = max(entry, p.MaxSpeed*landingMinRelativeSpeedRatio)
+	exit := min(entry, p.MaxSpeed*landingApproachTargetSpeedRatio)
 	total := max(p.Landing.arc.radius*math.Abs(p.Landing.arc.sweepAngle)*
 		phaseUnitInMapBlocks(base), 0.001)
 	// 单帧减速量：a = (v0²-vt²)/(2L)，恰好在线段末端降到出口速度
@@ -155,7 +154,7 @@ func (p *Plane) StartLandingDeck(base AircraftBase) {
 	if entry <= 0 {
 		entry = p.landingRelativeSpeed(base)
 	}
-	entry = max(entry, p.MaxSpeed*gameSpeedMultiplier()*landingMinRelativeSpeedRatio)
+	entry = max(entry, p.MaxSpeed*landingMinRelativeSpeedRatio)
 	total := max(length*landing.ApproachLength, 0.001)
 
 	p.Landing.onWater = base.BaseAircraft().landingOnWater()
@@ -195,7 +194,7 @@ func (p *Plane) UpdateLandingStaging(_ *mapcfg.MapCfg, base AircraftBase) bool {
 	if p.CurHP <= 0 {
 		return false
 	}
-	p.Flight.Elapsed += gameSpeedMultiplier()
+	p.Flight.Elapsed += 1
 	p.updateLandingCarrierTurnRate(base)
 	length := phaseUnitInMapBlocks(base)
 	landing := base.BaseAircraft().landingConfigForSlot(p.Landing.Slot)
@@ -330,7 +329,7 @@ func (p *Plane) landingStagingTargetSpeed(
 	length, distance, gateDistance, entrySpeed float64,
 	targetMotion float64,
 ) float64 {
-	maxSpeed := p.MaxSpeed * gameSpeedMultiplier()
+	maxSpeed := p.MaxSpeed
 	// 远处允许略微超过常规最大速度，确保低速舰载机也能追上高速母舰。
 	catchupSpeed := max(
 		maxSpeed,
@@ -366,7 +365,7 @@ func (p *Plane) updateLandingCarrierTurnRate(base AircraftBase) {
 	// 使用低通后的速率，使转向起止时机头的偏航变化连续平滑。
 	p.Landing.carrierTurnRate = turnRate
 	p.Landing.displayTurnRate += (turnRate - p.Landing.displayTurnRate) *
-		min(1, landingTurnRateSmoothingRate*gameSpeedMultiplier())
+		min(1, landingTurnRateSmoothingRate)
 }
 
 // UpdateLandingApproach 沿定半径圆弧按等减速推进到最终直线进近起点。
@@ -375,7 +374,7 @@ func (p *Plane) UpdateLandingApproach(base AircraftBase) bool {
 		return false
 	}
 	p.updateLandingCarrierTurnRate(base)
-	p.Flight.Elapsed += gameSpeedMultiplier()
+	p.Flight.Elapsed += 1
 
 	// 按距离积分推进：每帧先前进再按等减速运动学反算下一帧速度，
 	// v² = v² - 2aL 保证离散累计距离与速度计划一致，末端平滑收敛不出跳变
@@ -411,7 +410,7 @@ func (p *Plane) UpdateLandingDeck(base AircraftBase) bool {
 		return false
 	}
 	p.updateLandingCarrierTurnRate(base)
-	p.Flight.Elapsed += gameSpeedMultiplier()
+	p.Flight.Elapsed += 1
 
 	// 等减速刹车：每帧按剩余距离反算速度（v² = v² - 2aL），最后一步恰好停在着舰点
 	step := min(p.Landing.runSpeed, max(p.Landing.runTotalLength-p.Landing.runDistance, 0))
@@ -538,7 +537,7 @@ func executeLandingMovementOnHeading(p *Plane, targetRotation, speed float64) {
 	p.CurRotation = rotateAngleToward(
 		p.CurRotation,
 		targetRotation,
-		p.RotateSpeed*gameSpeedMultiplier(),
+		p.RotateSpeed,
 	)
 	radians := p.CurRotation * math.Pi / 180
 	p.CurPos.AssignRxy(
@@ -604,6 +603,6 @@ func (p *Plane) advanceLandingAnimation(
 	p.CurRotation = rotateAngleToward(
 		p.CurRotation,
 		targetRotation,
-		p.RotateSpeed*gameSpeedMultiplier(),
+		p.RotateSpeed,
 	)
 }

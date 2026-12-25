@@ -245,3 +245,27 @@ func TestRotatedRectContact(t *testing.T) {
 		assert.False(t, ct.OK)
 	})
 }
+
+// TestInterpolateAngleWrapsShortestPath 验证角度插值沿最短方向跨越 0/360 边界。
+// 场景：慢档渲染插值舰船与飞机制向时，350°→10° 只差 20°，若直接线性插值会绕整整 340°。
+// 预期：350→10 与 10→350 在中点都回到 0°，0→90 的中点为 45°；端点裁剪到起止角度。
+// 覆盖：表驱动三组跨边界/普通角度，断言 alpha=0/0.5/1 的返回值。
+func TestInterpolateAngleWrapsShortestPath(t *testing.T) {
+	cases := []struct {
+		name string
+		from float64
+		to   float64
+		mid  float64
+	}{
+		{name: "350-to-10", from: 350, to: 10, mid: 0},
+		{name: "10-to-350", from: 10, to: 350, mid: 0},
+		{name: "0-to-90", from: 0, to: 90, mid: 45},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			assert.InDelta(t, tc.from, geometry.InterpolateAngle(tc.from, tc.to, 0), 1e-9)
+			assert.InDelta(t, tc.mid, geometry.InterpolateAngle(tc.from, tc.to, 0.5), 1e-9)
+			assert.InDelta(t, tc.to, geometry.InterpolateAngle(tc.from, tc.to, 1), 1e-9)
+		})
+	}
+}

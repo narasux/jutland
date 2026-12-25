@@ -3,7 +3,6 @@ package unit
 import (
 	"math"
 
-	"github.com/narasux/jutland/pkg/config"
 	objPos "github.com/narasux/jutland/pkg/mission/object/position"
 	"github.com/narasux/jutland/pkg/resources/mapcfg"
 )
@@ -44,7 +43,7 @@ func (s *BasicMovementStrategy) MoveTo(
 	if plane.CurHP <= 0 {
 		return
 	}
-	maxSpeed := plane.MaxSpeed * config.G.SpeedMultiplier
+	maxSpeed := plane.MaxSpeed
 	executePlaneMovement(plane, mapCfg, targetPos, maxSpeed)
 }
 
@@ -73,7 +72,7 @@ func (s *FighterPursuitStrategy) MoveTo(
 	if plane.CurHP <= 0 {
 		return
 	}
-	maxSpeed := plane.MaxSpeed * config.G.SpeedMultiplier
+	maxSpeed := plane.MaxSpeed
 	// 使用敌人当前位置计算距离（而非提前量位置），确保减速逻辑正确
 	distance := plane.CurPos.Distance(enemyPos)
 	speed := adjustSpeedForPlanePursuit(distance, maxSpeed, targetSpeed)
@@ -117,7 +116,7 @@ func adjustSpeedForPlanePursuit(distance, maxSpeed, targetSpeed float64) float64
 // executePlaneMovement 执行飞机移动（公共逻辑）
 // 参数 speed 是已经计算好的当前帧速度
 func executePlaneMovement(plane *Plane, mapCfg *mapcfg.MapCfg, targetPos objPos.MapPos, speed float64) {
-	rotateSpeed := plane.RotateSpeed * config.G.SpeedMultiplier
+	rotateSpeed := plane.RotateSpeed
 	plane.CurSpeed = speed
 
 	// 计算目标航向

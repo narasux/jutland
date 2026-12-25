@@ -40,6 +40,21 @@ func (p *MapPos) Angle(other MapPos) float64 {
 	return geometry.CalcAngleBetweenPoints(p.RX, p.RY, other.RX, other.RY)
 }
 
+// Interpolate 返回从 p 到 other 按 alpha 线性插值的位置。
+// alpha ≤ 0 返回 p，alpha ≥ 1 返回 other；中间结果同步重算整数格坐标。
+func (p MapPos) Interpolate(other MapPos, alpha float64) MapPos {
+	if alpha <= 0 {
+		return p
+	}
+	if alpha >= 1 {
+		return other
+	}
+	return NewR(
+		p.RX+(other.RX-p.RX)*alpha,
+		p.RY+(other.RY-p.RY)*alpha,
+	)
+}
+
 // Near 判断位置是否在指定范围内
 func (p *MapPos) Near(other MapPos, distance float64) bool {
 	return p.Distance(other) <= distance

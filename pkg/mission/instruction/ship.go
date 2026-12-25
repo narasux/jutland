@@ -389,8 +389,7 @@ func (i *ShipMovePath) Exec(s *state.MissionState) error {
 	// 路径就绪后的首帧处理（initSpeed >= 0 表示尚未处理过）
 	if i.initSpeed >= 0 {
 		// 恢复创建指令时的速度，确保不因路径切换而归零。
-		// 上限必须用乘过全局速度倍率的巡航速度：CurSpeed 的语义就是"已乘倍率"，
-		// 用未乘倍率的 MaxSpeed 会在"快"倍速下把舰船砍回半速再重新加速。
+		// 用 CruiseSpeed() 统一巡航上限口径，避免路径切换时把当前航速砍回基准值。
 		if i.initSpeed > 0 {
 			ship.CurSpeed = min(i.initSpeed, ship.CruiseSpeed())
 		}

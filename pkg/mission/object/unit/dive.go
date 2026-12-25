@@ -153,7 +153,7 @@ func (s *BattleShip) StartDive() bool {
 	s.Submarine.diveTicksLeft = transitionTicksLeft(s.Submarine.diveTotalTicks, 1-progress)
 	s.Submarine.diveSpeedStep = transitionSpeedStep(
 		s.CurSpeed,
-		s.MaxSpeed*s.submergedSpeedRatio()*gameSpeedMultiplier(),
+		s.MaxSpeed*s.submergedSpeedRatio(),
 		s.Submarine.diveTicksLeft,
 	)
 	return true
@@ -177,7 +177,7 @@ func (s *BattleShip) StartSurface() bool {
 	s.Submarine.diveTicksLeft = transitionTicksLeft(s.Submarine.diveTotalTicks, progress)
 	s.Submarine.diveSpeedStep = transitionSpeedStep(
 		s.CurSpeed,
-		s.MaxSpeed*gameSpeedMultiplier(),
+		s.MaxSpeed,
 		s.Submarine.diveTicksLeft,
 	)
 	return true

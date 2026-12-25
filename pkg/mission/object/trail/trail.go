@@ -3,7 +3,6 @@ package trail
 import (
 	"image/color"
 
-	"github.com/narasux/jutland/pkg/config"
 	"github.com/narasux/jutland/pkg/mission/faction"
 	objPos "github.com/narasux/jutland/pkg/mission/object/position"
 	textureImg "github.com/narasux/jutland/pkg/resources/images/texture"
@@ -80,11 +79,11 @@ func Release(t *Trail) {
 // Update ...
 func (t *Trail) Update() {
 	if t.Delay > 0 {
-		t.Delay -= t.LifeReductionRate * config.G.SpeedMultiplier
+		t.Delay -= t.LifeReductionRate
 		return
 	}
-	t.CurSize += t.DiffusionRate * config.G.SpeedMultiplier
-	t.CurLife -= t.LifeReductionRate * config.G.SpeedMultiplier
+	t.CurSize += t.DiffusionRate
+	t.CurLife -= t.LifeReductionRate
 }
 
 // BeginStopFade 让舰船停下后残留的整组尾流在指定帧数内同步淡出。

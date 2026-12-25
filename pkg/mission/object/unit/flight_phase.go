@@ -4,7 +4,6 @@ import (
 	"math"
 
 	"github.com/narasux/jutland/pkg/common/constants"
-	"github.com/narasux/jutland/pkg/config"
 	objPos "github.com/narasux/jutland/pkg/mission/object/position"
 	"github.com/narasux/jutland/pkg/resources/mapcfg"
 )
@@ -91,14 +90,6 @@ func phaseUnitInMapBlocks(base AircraftBase) float64 {
 	return min(carrierLengthInMapBlocks(base), maxPhaseUnitLength)
 }
 
-// gameSpeedMultiplier 同时缩放位移和阶段时间，保证游戏倍速不会改变轨迹形状。
-func gameSpeedMultiplier() float64 {
-	if config.G == nil {
-		return 1
-	}
-	return config.G.SpeedMultiplier
-}
-
 // takeoffStartPos 返回起飞点滑跑起点的地图坐标。
 func takeoffStartPos(base AircraftBase, point TakeoffPoint) objPos.MapPos {
 	// 配置纵向为距舰艏比例，内部以舰中为原点（正方向朝舰艏）
@@ -155,7 +146,7 @@ func (p *Plane) StartTakeoff(base AircraftBase, point TakeoffPoint) {
 	p.Flight.Progress = 0
 	p.Flight.VisualScaleStart = planeLowAltitudeVisualScale
 	p.Flight.VisualScaleEnd = 1
-	p.CurSpeed = max(base.BaseSpeed(), p.MaxSpeed*gameSpeedMultiplier()*takeoffInitialSpeedRatio)
+	p.CurSpeed = max(base.BaseSpeed(), p.MaxSpeed*takeoffInitialSpeedRatio)
 	p.Flight.StartSpeed = p.CurSpeed
 }
 
@@ -193,12 +184,11 @@ func (p *Plane) UpdateTakeoff(mapCfg *mapcfg.MapCfg, base AircraftBase) bool {
 		return false
 	}
 
-	multiplier := gameSpeedMultiplier()
-	maxSpeed := p.MaxSpeed * multiplier
+	maxSpeed := p.MaxSpeed
 	startSpeed := min(p.Flight.StartSpeed, maxSpeed)
 	if p.Takeoff.distance < p.Takeoff.runLength {
 		// 滑跑段：S 曲线起步平缓，相对甲板的加速目标为离舰速度而非全速
-		p.Flight.Elapsed += multiplier
+		p.Flight.Elapsed += 1
 		timeProgress := clamp01(p.Flight.Elapsed / takeoffAccelerationFrames)
 		runSpeed := startSpeed +
 			(maxSpeed*takeoffLiftoffSpeedRatio-startSpeed)*smoothstep(timeProgress)
@@ -220,10 +210,10 @@ func (p *Plane) UpdateTakeoff(mapCfg *mapcfg.MapCfg, base AircraftBase) bool {
 	} else {
 		// 爬升段：沿当前航向直线爬升，剩余速度均匀补满
 		p.CurSpeed = moveSpeedToward(
-			p.CurSpeed, maxSpeed, maxSpeed*takeoffClimbSpeedStepRate*multiplier,
+			p.CurSpeed, maxSpeed, maxSpeed*takeoffClimbSpeedStepRate,
 		)
 		p.CurRotation = rotateAngleToward(
-			p.CurRotation, p.Takeoff.climbHeading, p.RotateSpeed*multiplier,
+			p.CurRotation, p.Takeoff.climbHeading, p.RotateSpeed,
 		)
 		p.forward(mapCfg, p.CurRotation, p.CurSpeed)
 		p.Takeoff.distance += p.CurSpeed
@@ -289,11 +279,11 @@ func (p *Plane) approachSpeed(targetSpeed float64) float64 {
 
 // phaseSpeedStep 限制单帧速度变化；未配置加速度时使用与最大速度成比例的保底值。
 func (p *Plane) phaseSpeedStep(targetSpeed float64) float64 {
-	maxSpeed := max(p.MaxSpeed*gameSpeedMultiplier(), targetSpeed)
+	maxSpeed := max(p.MaxSpeed, targetSpeed)
 	if maxSpeed <= 0 {
 		return 0
 	}
-	step := p.Acceleration * gameSpeedMultiplier()
+	step := p.Acceleration
 	if step <= 0 {
 		step = maxSpeed * phaseSpeedStepFallbackRate
 	}

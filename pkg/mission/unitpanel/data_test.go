@@ -567,10 +567,10 @@ func panelTestState(ships ...*objUnit.BattleShip) *state.MissionState {
 	}
 }
 
-// TestShipSpeedRowUsesCurrentDiveStateLimit 验证单位面板航速行的上限跟随当前深度状态。
-// 场景：config.G.SpeedMultiplier=2；潜艇 U-2323 水面 9.7 节、Submarine.SubmergedSpeedRatio=1.29，CurSpeed 是世界系速度（已乘全局倍率），旧实现会让水下更快的潜艇显示「当前航速 > 最大航速」。
+// TestShipSpeedRowUsesCurrentDiveStateLimit 验证单位面板航速行的上限跟随当前深度状态，且速度档不改变读数。
+// 场景：config.G.SpeedMultiplier=2；潜艇 U-2323 水面 9.7 节、Submarine.SubmergedSpeedRatio=1.29，CurSpeed 为基准拍速度；旧实现会因倍率换算让水下更快的潜艇显示「当前航速 > 最大航速」。
 // 预期：潜航时航速行显示 "12.5 / 12.5"（9.7×1.29 四舍五入），切回水面显示 "9.7 / 9.7"；失败意味着上限仍按水面 MaxSpeed 计算，读数自相矛盾。
-// 覆盖：临时设置 config.G 并 Cleanup 恢复；panelTestState + New().shipGroups 取 speedRowValue，两态比较，CurSpeedKnots 会抵消全局倍率。
+// 覆盖：临时设置 config.G 并 Cleanup 恢复；panelTestState + New().shipGroups 取 speedRowValue，两态比较。
 func TestShipSpeedRowUsesCurrentDiveStateLimit(t *testing.T) {
 	previous := config.G
 	t.Cleanup(func() { config.G = previous })
@@ -587,8 +587,7 @@ func TestShipSpeedRowUsesCurrentDiveStateLimit(t *testing.T) {
 			SubmergedSpeedRatio: 1.29,
 			DiveState:           objUnit.DiveStateSubmerged,
 		},
-		// CurSpeed 是世界系速度，已乘全局倍率。
-		CurSpeed: 9.7 * 1.29 / objUnit.ShipSpeedScale * 2,
+		CurSpeed: 9.7 * 1.29 / objUnit.ShipSpeedScale,
 	}
 	ms := panelTestState(ship)
 	if got := speedRowValue(t, New().shipGroups(ms, ship)); got != "12.5 / 12.5" {
@@ -596,7 +595,7 @@ func TestShipSpeedRowUsesCurrentDiveStateLimit(t *testing.T) {
 	}
 
 	ship.Submarine.DiveState = objUnit.DiveStateSurface
-	ship.CurSpeed = 9.7 / objUnit.ShipSpeedScale * 2
+	ship.CurSpeed = 9.7 / objUnit.ShipSpeedScale
 	if got := speedRowValue(t, New().shipGroups(ms, ship)); got != "9.7 / 9.7" {
 		t.Fatalf("surface speed row = %q, want surface speed", got)
 	}

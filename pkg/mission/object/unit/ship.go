@@ -220,6 +220,10 @@ type BattleShip struct {
 	// 接触记录：目标 UID -> 最近一次检测到接触的游戏拍。
 	// 用于保证「一次持续接触只结算一次撞击」，而不是按冷却反复掉血。
 	ramContactTick map[string]int64
+	// 慢档绘制插值快照：上一次模拟拍结束时的位姿；只供绘制读取，不参与逻辑与序列化。
+	renderPrevPos      objPos.MapPos
+	renderPrevRotation float64
+	renderPrevValid    bool
 }
 
 var _ Hurtable = (*BattleShip)(nil)
@@ -238,8 +242,8 @@ func (s *BattleShip) Detail() string {
 
 // DetailLines 生成调试用的多行信息：身份 / 归属与攻击目标，以及各类武器的
 // 就绪数与下一座装填进度（口径与单位面板一致，都读 SimTick）。
-// CurSpeed 已乘全局速度倍率与当前深度状态，上限也必须同口径，避免在“快”倍速
-// 或水下超速的潜艇上显示成超速。
+// CurSpeed 已包含当前深度状态，上限也必须同口径，避免面板把水下更快的
+// 潜艇显示成超速。
 func (s *BattleShip) DetailLines() []string {
 	maxSpeed := s.CruiseSpeed()
 	lines := []string{fmt.Sprintf(
@@ -302,6 +306,28 @@ func (s *BattleShip) MovementState() UnitMovementState {
 		CurRotation: s.CurRotation,
 		CurSpeed:    s.CurSpeed,
 	}
+}
+
+// CaptureRenderPrev 记录当前位姿，供慢档绘制插值；模拟推进前调用。
+func (s *BattleShip) CaptureRenderPrev() {
+	s.renderPrevPos = s.CurPos
+	s.renderPrevRotation = s.CurRotation
+	s.renderPrevValid = true
+}
+
+// RenderTransform 返回绘制用位姿：alpha=0 为上一拍，alpha=1 为当前拍。
+func (s *BattleShip) RenderTransform(alpha float64) (objPos.MapPos, float64) {
+	if !s.renderPrevValid {
+		return s.CurPos, s.CurRotation
+	}
+	if alpha <= 0 {
+		return s.renderPrevPos, s.renderPrevRotation
+	}
+	if alpha >= 1 {
+		return s.CurPos, s.CurRotation
+	}
+	return s.renderPrevPos.Interpolate(s.CurPos, alpha),
+		geometry.InterpolateAngle(s.renderPrevRotation, s.CurRotation, alpha)
 }
 
 // GeometricSize 几何尺寸（长、宽等信息）
@@ -1010,13 +1036,10 @@ func (s *BattleShip) shouldEmitHullWake(hulls []WakeHull, widthScale float64) bo
 	return true
 }
 
-// baseCurSpeed 返回未乘全局速度倍率的当前航速，用于生成与倍率无关的尾流寿命。
+// baseCurSpeed 返回当前航速，用于生成尾流寿命；模拟固定步长下它不再需要
+// 按速度档还原。
 func (s *BattleShip) baseCurSpeed() float64 {
-	multiplier := 1.0
-	if config.G != nil {
-		multiplier = max(config.G.SpeedMultiplier, 0.001)
-	}
-	return s.CurSpeed / multiplier
+	return s.CurSpeed
 }
 
 // resolvedWakeTrail 返回当前生效的尾流参数；配置未加载时保持原始观感。
@@ -1026,7 +1049,7 @@ func resolvedWakeTrail() config.WakeTrailSettings {
 
 // 战舰水面尾流的几何与寿命参数。
 // 尾流点的寿命 / 透明度衰减 / 尺寸扩散都由“期望航迹长度 ÷ 每帧航程”折算，
-// 而不是按帧数硬编码，这样内部速度单位（ShipSpeedScale）与全局速度倍率变化时，
+// 而不是按帧数硬编码，这样内部速度单位（ShipSpeedScale）与尾流参数变化时，
 // 尾迹在屏幕上的长度都不变；低速时尾迹等比缩短变淡，不会糊成又白又圆的泡沫团。
 const (
 	// bowWakeTrailRatio / sternWakeTrailRatio 尾流点的设计航迹长度（舰长比例）。
@@ -1051,7 +1074,7 @@ const (
 
 // hullWakeParams 由设计航迹长度反推尾流点的 (初始寿命, 寿命衰减速度, 尺寸扩散速度)。
 // 三个量都按航迹长度折算：透明度与尺寸在走完整条尾迹时刚好到 0 / 目标宽度，
-// 因此既不受全局速度倍率影响，也不会在低速时出现又白又圆的泡沫团。
+// 因此既不受速度档影响，也不会在低速时出现又白又圆的泡沫团。
 func hullWakeParams(trailLength, width, startWidthRatio, endWidthRatio, speed float64) (
 	life, lifeReduction, diffusion float64,
 ) {
@@ -1250,11 +1273,10 @@ func (s *BattleShip) ApplyCollisionShift(dx, dy float64) {
 	}
 }
 
-// CruiseSpeed 返回乘过全局速度倍率与当前深度状态的巡航速度，也就是舰船加速的上限。
-// CurSpeed 的语义同样是"已乘倍率"，任何拿它做上限或基准的地方都必须用这个函数，
-// 否则在"快"倍速下会把舰船速度按未乘倍率的值砍半。
+// CruiseSpeed 返回当前深度状态下的巡航速度，也就是舰船加速的上限。
+// 速度档不再改变单拍内的速度，所有基准都直接使用这个值。
 func (s *BattleShip) CruiseSpeed() float64 {
-	return s.MaxSpeed * s.DiveSpeedRatio() * gameSpeedMultiplier()
+	return s.MaxSpeed * s.DiveSpeedRatio()
 }
 
 // MaxSpeedKnots 水面最大航速（节），即 ships.json5 中配置的 maxSpeed。
@@ -1269,14 +1291,14 @@ func (s *BattleShip) CruiseSpeedKnots() float64 {
 	return s.MaxSpeed * s.DiveSpeedRatio() * ShipSpeedScale
 }
 
-// CurSpeedKnots 当前航速（节），抵消全局速度倍率，与配置和图鉴采用同一口径。
+// CurSpeedKnots 当前航速（节），与配置和图鉴采用同一口径。
 func (s *BattleShip) CurSpeedKnots() float64 {
 	return s.baseCurSpeed() * ShipSpeedScale
 }
 
-// cruiseAcceleration 返回乘过全局速度倍率的加速度。
+// cruiseAcceleration 返回舰船加速度。
 func (s *BattleShip) cruiseAcceleration() float64 {
-	return s.Acceleration * gameSpeedMultiplier()
+	return s.Acceleration
 }
 
 // travelDistance 按"从当前航速继续匀加速、最多到巡航速度"估算 ticks 拍后的位移。
@@ -1342,10 +1364,9 @@ func (s *BattleShip) MoveTo(mapCfg *mapcfg.MapCfg, targetPos objPos.MapPos, near
 		return true, false
 	}
 
-	// 应用全局速度倍率
 	maxSpeed := s.CruiseSpeed()
 	acceleration := s.cruiseAcceleration()
-	rotateSpeed := s.RotateSpeed * gameSpeedMultiplier()
+	rotateSpeed := s.RotateSpeed
 
 	// 下潜 / 上浮期间按“过渡时长 + 速度差”逐拍逼近目标航速，不使用配置加速度。
 	if s.DiveTransitioning() && s.Submarine.diveSpeedStep > 0 {
@@ -1462,6 +1483,7 @@ func NewShip(
 	}
 	s.resolvedWakeHulls()
 	s.ResolvedHitHulls()
+	s.CaptureRenderPrev()
 	return &s
 }
 

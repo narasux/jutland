@@ -286,8 +286,8 @@ func TestTorpedoFireAppliesSequentialFanAndKeepsReload(t *testing.T) {
 // 鱼雷慢、飞行时间长，目标的航速在这段时间里往往还在变化，只取发射瞬间航速会把落点算近。
 // 预期：停泊舰 LeadPosAt(200) 位移为 0；起步舰 LeadPosAt(600) 位移等于
 // 0.001×29 + 0.5×0.001×29² + 0.03×(600-29)（rampTicks=(0.03-0.001)/0.001=29），
-// 且大于匀速 0.001×600；SpeedMultiplier=2 时 CruiseSpeed=0.06。
-// 覆盖：构造两艘舰调用 LeadPosAt 与 CruiseSpeed，按加速公式断言位移、匀速下限与倍率后的巡航速度。
+// 且大于匀速 0.001×600；SpeedMultiplier=2 时 CruiseSpeed 仍为 0.03。
+// 覆盖：构造两艘舰调用 LeadPosAt 与 CruiseSpeed，按加速公式断言位移、匀速下限与巡航速度不受档位影响。
 func TestTorpedoLeadFollowsAcceleration(t *testing.T) {
 	oldSettings := config.G
 	config.G = config.NewDefaultGameSettings()
@@ -316,10 +316,10 @@ func TestTorpedoLeadFollowsAcceleration(t *testing.T) {
 		t.Fatalf("起步目标的位移 %.4f 没有算进加速（匀速只有 %.4f）", travelled, 0.001*600)
 	}
 
-	// 巡航速度随全局倍率放大，位移上限也必须跟着放大。
+	// 速度档只改变每帧推进拍数，巡航速度必须保持基准值。
 	config.G.SpeedMultiplier = 2
-	if got := starting.CruiseSpeed(); math.Abs(got-0.06) > 1e-9 {
-		t.Fatalf("倍率 2 时巡航速度 = %v, want 0.06", got)
+	if got := starting.CruiseSpeed(); math.Abs(got-0.03) > 1e-9 {
+		t.Fatalf("快档时巡航速度 = %v, want 0.03", got)
 	}
 }
 

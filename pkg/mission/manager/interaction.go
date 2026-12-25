@@ -81,15 +81,48 @@ func (m *MissionManager) consumeZoomInput(wheelY, magnification float64) int {
 	return 0
 }
 
-// 更新指令集合
+// 更新指令集合。保留给测试与一次性推进路径；
+// 正式游戏每帧拆成玩家输入采样（每渲染帧一次）和 AI 决策（每模拟拍一次）。
 func (m *MissionManager) updateInstructions() {
+	m.updateHumanInstructions()
+	m.updateSimulationInstructions()
+}
+
+// updateHumanInstructions 采样人类玩家的本帧输入。
+// 玩家输入只在渲染帧推进，不能随快档的多拍重复采样；指令留在指令集里，
+// 由下一次模拟拍执行。
+func (m *MissionManager) updateHumanInstructions() {
+	if m.skipCommands || m.playerSideIsAI() {
+		return
+	}
 	// 已经执行完的指令，就不再需要
 	m.instructionSet.RemoveExecuted()
 	// 托管开关由 Hacker 终端秘籍写入；这里把它对账到玩家侧处理器。
 	m.syncPlayerAIControl()
-	// 逐个读取各个用户的输入，更新指令
 	m.instructionSet.Assign(m.activePlayerHandler().Handle(m.instructionSet.Items(), m.state))
+}
+
+// updateSimulationInstructions 生成这一模拟拍的 AI 指令。
+// 电脑侧与玩家侧托管 AI 都按模拟拍决策；人类输入已由 updateHumanInstructions
+// 在帧级采样，这里不能再调用人类处理器，否则快档会重复处理同一次点击。
+func (m *MissionManager) updateSimulationInstructions() {
+	if m.skipCommands {
+		return
+	}
+	// 已经执行完的指令，就不再需要
+	m.instructionSet.RemoveExecuted()
+	// 托管开关由 Hacker 终端秘籍写入；这里把它对账到玩家侧处理器。
+	m.syncPlayerAIControl()
+	if m.playerSideIsAI() {
+		m.instructionSet.Assign(m.activePlayerHandler().Handle(m.instructionSet.Items(), m.state))
+	}
 	m.instructionSet.Assign(m.playerBetaHandler.Handle(m.instructionSet.Items(), m.state))
+}
+
+// playerSideIsAI 判断玩家侧当前是否由 AI 驱动：
+// 无头模拟固定用电脑处理器，玩家开启全权托管后由同步创建的管理器接管。
+func (m *MissionManager) playerSideIsAI() bool {
+	return m.headless || (m.state != nil && m.state.Core.PlayerAIControl)
 }
 
 // 计算下一帧相机位置

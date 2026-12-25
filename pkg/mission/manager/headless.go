@@ -71,8 +71,6 @@ func (m *MissionManager) UpdateHeadless() (state.MissionStatus, error) {
 		return status, nil
 	}
 	m.advanceSimulationTick(nil, nil)
-	// 与游戏主循环一致：本拍记账完成后采样一次战况趋势，供结算页曲线使用。
-	m.state.Stats.SampleBattleTimeline(m.simTick)
 	return m.state.Core.MissionStatus, nil
 }
 
@@ -80,13 +78,17 @@ func (m *MissionManager) UpdateHeadless() (state.MissionStatus, error) {
 // beforeSupport/beforeCombat are presentation-only hooks used by the game loop
 // for camera, map prewarm and selection updates; headless passes nil.
 func (m *MissionManager) advanceSimulationTick(beforeSupport, beforeCombat func()) {
+	// 先留存所有可绘制单位的上一拍位姿，供慢档绘制插值；无头运行不绘制，跳过。
+	if !m.headless {
+		m.captureRenderPrev()
+	}
 	m.simTick++
 	m.state.Core.SimTick = m.simTick
 	objUnit.SetSimTick(m.simTick)
 	if !m.skipCommands {
-		// Input/AI may add instructions; execute them even when AI input is
-		// skipped so synthetic sortie/move orders still run.
-		m.updateInstructions()
+		// 每模拟拍只让 AI 决策；人类输入由游戏循环在渲染帧级采样，
+		// 无头路径没有人类输入，直接走电脑处理器。
+		m.updateSimulationInstructions()
 	}
 	m.updateFriendlyFollowCaps()
 	m.executeInstructions()
@@ -100,6 +102,8 @@ func (m *MissionManager) advanceSimulationTick(beforeSupport, beforeCombat func(
 	m.updateCombatPhase()
 	m.updateMissionStatus()
 	m.finalizeBattleStats()
+	// 战报趋势按模拟拍采样（内部再按秒节流），保证慢/标准/快写出同一组时间点。
+	m.state.Stats.SampleBattleTimeline(m.simTick)
 }
 
 // State exposes the manager's mission state for read-only headless reporting.

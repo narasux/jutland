@@ -9,7 +9,6 @@ import (
 
 	"github.com/mohae/deepcopy"
 
-	"github.com/narasux/jutland/pkg/config"
 	"github.com/narasux/jutland/pkg/i18n"
 	"github.com/narasux/jutland/pkg/mission/faction"
 	"github.com/narasux/jutland/pkg/mission/object"
@@ -17,6 +16,7 @@ import (
 	objPos "github.com/narasux/jutland/pkg/mission/object/position"
 	objRef "github.com/narasux/jutland/pkg/mission/object/reference"
 	"github.com/narasux/jutland/pkg/resources/mapcfg"
+	"github.com/narasux/jutland/pkg/utils/geometry"
 )
 
 // PlaneType 飞机类型
@@ -166,6 +166,10 @@ type Plane struct {
 
 	// 移动策略（根据飞机类型自动设置）
 	movementStrategy MovementStrategy
+	// 慢档绘制插值快照：上一次模拟拍结束时的位姿；只供绘制读取，不参与逻辑与序列化。
+	renderPrevPos      objPos.MapPos
+	renderPrevRotation float64
+	renderPrevValid    bool
 }
 
 var _ Hurtable = (*Plane)(nil)
@@ -200,15 +204,11 @@ func (p *Plane) Detail() string {
 // ctx.Terrain 非空时再追加航空鱼雷的陆地阻挡判定；ctx.BaseLabel 用于把所属基地的
 // 裸 uuid 换成可读标识。
 //
-// CurSpeed 是世界系速度（已乘全局速度倍率），所以比较基准也必须乘倍率，
-// 否则在“快”倍速下调试面板会把每架巡航中的飞机都显示成超过速度上限。
-// 同时打印飞行阶段：起降阶段（滑跑 / 待场 / 进近）的速度是世界系位移，
-// 允许高于设计上限，看阶段就能区分。
+// 模拟固定为 60 拍/秒，速度档只改变每帧推进的拍数，因此注意这里
+// 直接比较基础速度即可。同时打印飞行阶段：起降阶段（滑跑 / 待场 / 进近）
+// 的速度是世界系位移，允许高于设计上限，看阶段就能区分。
 func (p *Plane) DetailLines(ctx DetailContext) []string {
 	maxSpeed := p.MaxSpeed
-	if config.G != nil {
-		maxSpeed *= config.G.SpeedMultiplier
-	}
 	lines := []string{fmt.Sprintf(
 		"Plane %s(%s): Pos: %s, Rotation: %.2f, Phase: %s, Speed: %.2f/%.2f, HP: %.2f/%.2f, AttackTarget: %s",
 		p.Name, p.Uid, p.CurPos.String(), p.CurRotation, p.Flight.Phase,
@@ -358,6 +358,28 @@ func (p *Plane) MovementState() UnitMovementState {
 		CurRotation: p.CurRotation,
 		CurSpeed:    p.CurSpeed,
 	}
+}
+
+// CaptureRenderPrev 记录当前位姿，供慢档绘制插值；模拟推进前调用。
+func (p *Plane) CaptureRenderPrev() {
+	p.renderPrevPos = p.CurPos
+	p.renderPrevRotation = p.CurRotation
+	p.renderPrevValid = true
+}
+
+// RenderTransform 返回绘制用位姿：alpha=0 为上一拍，alpha=1 为当前拍。
+func (p *Plane) RenderTransform(alpha float64) (objPos.MapPos, float64) {
+	if !p.renderPrevValid {
+		return p.CurPos, p.CurRotation
+	}
+	if alpha <= 0 {
+		return p.renderPrevPos, p.renderPrevRotation
+	}
+	if alpha >= 1 {
+		return p.CurPos, p.CurRotation
+	}
+	return p.renderPrevPos.Interpolate(p.CurPos, alpha),
+		geometry.InterpolateAngle(p.renderPrevRotation, p.CurRotation, alpha)
 }
 
 // GeometricSize 几何尺寸（长、宽等信息）
@@ -691,6 +713,7 @@ func NewPlane(
 
 	// 根据飞机类型初始化移动策略
 	p.movementStrategy = NewMovementStrategy(p.Type)
+	p.CaptureRenderPrev()
 
 	return &p
 }

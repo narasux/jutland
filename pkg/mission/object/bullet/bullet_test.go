@@ -84,12 +84,11 @@ func TestNewCopiesTemplateByValue(t *testing.T) {
 	assert.Equal(t, faction.HumanAlpha, b.BelongPlayer)
 }
 
-// TestNewMissileAcceleratesFromLaunchSpeed 验证导弹从离架低速逐拍加速，并封顶在巡航速度。
-// 场景：弹药模板 launchSpeedRatio=0.2、accelerationTime=1，标准/2x 倍率下分别以
-// 0.3/0.6 格/拍巡航；旧实现 New 直接把 Speed 设为巡航速度，导弹没有起飞段。
-// 预期：标准倍率离架 0.06 格/拍、每拍 +0.004，60 拍后封顶 0.3；2x 倍率离架 0.12、
-// 每拍 +0.016，30 拍封顶 0.6（加速度按倍率平方换算，起飞段空间轨迹一致）；
-// 两种倍率下 BoostDistance 都是 10.8 格（速度倍率不改变起飞段长度）。
+// TestNewMissileAcceleratesFromLaunchSpeed 验证导弹从离架低速逐拍加速、封顶巡逻速度，且速度档不改变加速过程。
+// 场景：弹药模板 launchSpeedRatio=0.2、accelerationTime=1，分别把 SpeedMultiplier 设为
+// 慢/标准/快，所有档位都以 0.3 格/拍巡航；旧实现 New 直接把 Speed 设为巡航速度，导弹没有起飞段。
+// 预期：三档离架都是 0.06 格/拍、每拍 +0.004，60 拍后封顶 0.3；BoostDistance 都是 10.8 格，
+// 速度档只影响每帧推进拍数，不应改变单拍加速或起飞段长度。
 // 覆盖：New 的起飞速度与加速度换算、Forward 的加速/封顶分支；普通弹药配置不加速时保持匀速。
 func TestNewMissileAcceleratesFromLaunchSpeed(t *testing.T) {
 	oldSettings := config.G
@@ -120,8 +119,9 @@ func TestNewMissileAcceleratesFromLaunchSpeed(t *testing.T) {
 		wantAccel     float64
 		ticksToCruise int
 	}{
+		{"slow", config.SpeedSlowMultiplier, 0.3, 0.06, 0.004, 60},
 		{"standard", config.SpeedStandardMultiplier, 0.3, 0.06, 0.004, 60},
-		{"double speed", config.SpeedFastMultiplier, 0.6, 0.12, 0.016, 30},
+		{"fast", config.SpeedFastMultiplier, 0.3, 0.06, 0.004, 60},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -855,12 +855,12 @@ func TestEffectiveArmorPlungeFallsBackToPlunge(t *testing.T) {
 	}
 }
 
-// TestBoosterBurnTimeDropsOnSchedule 验证按时间抛离的发射助推器不被距离或是否到速影响。
+// TestBoosterBurnTimeDropsOnSchedule 验证按时间抛离的发射助推器不被距离、是否到速或速度档影响。
 // 场景：两段导弹 BoosterBurnTime=1s、Sections=[0.86,0.14]，Speed=0.05 低于 MaxSpeed=0.2，
-// 分别在 1x 与 2x 全局倍率下每拍 Forward 并尝试取回抛离件。
-// 预期：1x 在第 60 拍之前为 nil、第 60 拍抛出整段尾部 0.86~1.0，2x 在第 30 拍抛出；
-// 两者速度都未到 0.2 仍按时间分离，抛出的 Booster 保留 0.05 速度且只抛一次。
-// 覆盖：ForwardAge 计时、BoosterBurnTime 的倍率换算与 TakeJettisonedBooster 的时间分支。
+// 分别在慢/标准/快全局倍率下每拍 Forward 并尝试取回抛离件。
+// 预期：三个档位都在第 60 拍之前为 nil、第 60 拍抛出整段尾部 0.86~1.0；
+// 三者速度都未到 0.2 仍按时间分离，抛出的 Booster 保留 0.05 速度且只抛一次。
+// 覆盖：ForwardAge 计时、BoosterBurnTime 的基准拍换算与 TakeJettisonedBooster 的时间分支。
 func TestBoosterBurnTimeDropsOnSchedule(t *testing.T) {
 	oldSettings := config.G
 	config.G = config.NewDefaultGameSettings()
@@ -871,8 +871,9 @@ func TestBoosterBurnTimeDropsOnSchedule(t *testing.T) {
 		multiplier float64
 		dropTick   int
 	}{
+		{"slow", config.SpeedSlowMultiplier, 60},
 		{"standard", config.SpeedStandardMultiplier, 60},
-		{"double speed", config.SpeedFastMultiplier, 30},
+		{"fast", config.SpeedFastMultiplier, 60},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -1038,7 +1039,7 @@ func TestTerminalSprintWeaveConvergesOnTarget(t *testing.T) {
 
 	minX, maxX, ticks := 0.0, 0.0, 0
 	for ; ticks < 300 && bt.CurPos.Distance(bt.GuidePos) >= 0.25; ticks++ {
-		turnPerTick := bt.TerminalTurnRate() * speedMultiplier() / float64(constants.MaxTPS)
+		turnPerTick := bt.TerminalTurnRate() / float64(constants.MaxTPS)
 		bt.SteerTowardsOffset(bt.GuidePos, turnPerTick, bt.TerminalWeaveOffset())
 		bt.Forward()
 		minX = min(minX, bt.CurPos.RX)

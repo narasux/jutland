@@ -7,7 +7,6 @@ import (
 	"github.com/mohae/deepcopy"
 
 	"github.com/narasux/jutland/pkg/common/constants"
-	"github.com/narasux/jutland/pkg/config"
 	"github.com/narasux/jutland/pkg/mission/object"
 	objBullet "github.com/narasux/jutland/pkg/mission/object/bullet"
 	objPos "github.com/narasux/jutland/pkg/mission/object/position"
@@ -139,7 +138,7 @@ func (r *RocketLauncher) Fire(shooter Attacker, enemy Hurtable) (bullets []*objB
 	curPos.AddRx(mountX)
 	curPos.AddRy(mountY)
 
-	bulletSpeed := r.BulletSpeed * config.G.SpeedMultiplier
+	bulletSpeed := r.BulletSpeed
 	_, targetRx, targetRY := geometry.CalcWeaponFireAngle(
 		sState.CurPos.RX, sState.CurPos.RY, bulletSpeed,
 		eState.CurPos.RX, eState.CurPos.RY, eState.CurSpeed, eState.CurRotation,
