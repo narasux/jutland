@@ -13,10 +13,31 @@ const combatCellSize = 8
 // 命中查询按弹速再加上它，避免漏掉桶边缘的船。
 const maxHullHitRadius = 3
 
+// bucketBounds 是当前索引中实际有单位的桶坐标范围。
+// 长射程查询用它和半径盒求交，避免为地图外和没有单位的空桶做无谓的 map 查找。
+type bucketBounds struct {
+	minX, minY, maxX, maxY int
+	valid                  bool
+}
+
+func (b *bucketBounds) include(x, y int) {
+	if !b.valid {
+		b.minX, b.maxX, b.minY, b.maxY = x, x, y, y
+		b.valid = true
+		return
+	}
+	b.minX = min(b.minX, x)
+	b.maxX = max(b.maxX, x)
+	b.minY = min(b.minY, y)
+	b.maxY = max(b.maxY, y)
+}
+
 // combatIndex 是只活一拍的均匀格子网。桶键由格子坐标拼成，不给每艘船单独分配对象。
 type combatIndex struct {
-	ships  map[uint64][]*objUnit.BattleShip
-	planes map[uint64][]*objUnit.Plane
+	ships       map[uint64][]*objUnit.BattleShip
+	planes      map[uint64][]*objUnit.Plane
+	shipBounds  bucketBounds
+	planeBounds bucketBounds
 }
 
 func combatBucket(v float64) int {
@@ -70,36 +91,49 @@ func (idx *combatIndex) reset() {
 			idx.planes[key] = list[:0]
 		}
 	}
+	idx.shipBounds = bucketBounds{}
+	idx.planeBounds = bucketBounds{}
 }
 
 func (idx *combatIndex) addShip(ship *objUnit.BattleShip) {
-	key := combatCellKey(combatBucket(ship.CurPos.RX), combatBucket(ship.CurPos.RY))
+	bx, by := combatBucket(ship.CurPos.RX), combatBucket(ship.CurPos.RY)
+	key := combatCellKey(bx, by)
 	idx.ships[key] = append(idx.ships[key], ship)
+	idx.shipBounds.include(bx, by)
 }
 
 func (idx *combatIndex) addPlane(plane *objUnit.Plane) {
-	key := combatCellKey(combatBucket(plane.CurPos.RX), combatBucket(plane.CurPos.RY))
+	bx, by := combatBucket(plane.CurPos.RX), combatBucket(plane.CurPos.RY)
+	key := combatCellKey(bx, by)
 	idx.planes[key] = append(idx.planes[key], plane)
+	idx.planeBounds.include(bx, by)
 }
 
 // eachShip 访问可能落在半径内的船。回调返回 true 时停止。
 func (idx *combatIndex) eachShip(x, y, radius float64, fn func(*objUnit.BattleShip) bool) {
-	eachBucket(idx.ships, x, y, radius, fn)
+	eachBucket(idx.ships, x, y, radius, idx.shipBounds, fn)
 }
 
 // eachPlane 访问可能落在半径内的飞机。回调返回 true 时停止。
 func (idx *combatIndex) eachPlane(x, y, radius float64, fn func(*objUnit.Plane) bool) {
-	eachBucket(idx.planes, x, y, radius, fn)
+	eachBucket(idx.planes, x, y, radius, idx.planeBounds, fn)
 }
 
-func eachBucket[T any](buckets map[uint64][]T, x, y, radius float64, fn func(T) bool) {
-	if radius <= 0 || buckets == nil {
+func eachBucket[T any](
+	buckets map[uint64][]T, x, y, radius float64, bounds bucketBounds, fn func(T) bool,
+) {
+	if radius <= 0 || buckets == nil || !bounds.valid {
 		return
 	}
 	rings := bucketRings(radius)
 	bx, by := combatBucket(x), combatBucket(y)
-	for iy := by - rings; iy <= by+rings; iy++ {
-		for ix := bx - rings; ix <= bx+rings; ix++ {
+	minX, maxX := max(bx-rings, bounds.minX), min(bx+rings, bounds.maxX)
+	minY, maxY := max(by-rings, bounds.minY), min(by+rings, bounds.maxY)
+	if minX > maxX || minY > maxY {
+		return
+	}
+	for iy := minY; iy <= maxY; iy++ {
+		for ix := minX; ix <= maxX; ix++ {
 			for _, item := range buckets[combatCellKey(ix, iy)] {
 				if fn(item) {
 					return
