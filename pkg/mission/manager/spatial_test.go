@@ -9,13 +9,14 @@ import (
 	objPos "github.com/narasux/jutland/pkg/mission/object/position"
 	objUnit "github.com/narasux/jutland/pkg/mission/object/unit"
 	"github.com/narasux/jutland/pkg/mission/state"
+	"github.com/stretchr/testify/require"
 )
 
 // TestCombatBucketsMatchDistanceFilter 验证均匀格子网的粗筛结果与半径 10 的距离筛选一致。
 // 场景：以 (1,1) 为圆心查询，near(1,1) 与 mid(6,1) 在半径内，far(40,1) 远在半径外；
 // combatIndex.rebuild 按 combatCellSize=8 把三舰放进格子，再调用 eachShip 遍历候选。
-// 预期：回调里用 math.Hypot 复核后 got 必须包含 near 与 mid；far 距离 39 格，即使被粗筛扫到
-// 也会被复核挡掉。失败意味着 bucketRings 少算或格子键冲突，射程内的船被漏掉，开火查询会漏目标。
+// 预期：回调里用 math.Hypot 复核后 got 必须包含 near 与 mid；far 距离 39 格，不会通过复核。
+// 失败意味着 bucketRings 少算或格子键冲突，射程内的船被漏掉，开火查询会漏目标。
 // 覆盖：rebuild 三艘船后调用 eachShip(1,1,10)，用 got 映射记录通过距离复核的 UID 并断言集合。
 func TestCombatBucketsMatchDistanceFilter(t *testing.T) {
 	near := &objUnit.BattleShip{Uid: "near", CurPos: objPos.NewR(1, 1)}
@@ -88,4 +89,23 @@ func TestUnloadedShipDoesNotFire(t *testing.T) {
 	if target.CurHP != 100 {
 		t.Fatalf("target HP = %.1f, want 100", target.CurHP)
 	}
+}
+
+// TestEachBucketStaysWithinIndexedBounds 验证空间桶查询不会访问索引占用范围之外的桶。
+// 场景：合成桶 (0,0)、(1,0) 有单位，桶 (5,0) 也放了单位但不在索引边界 0..1 内；半径 100 的查询会覆盖它们。
+// 预期：只回调 (0,0) 和 (1,0) 的条目；失败意味着长射程查询仍会扩散到索引外的空桶，边界裁剪失效。
+// 覆盖：用 combatCellKey 构造三个桶并以 bucketBounds 限定 x=0..1，调用 eachBucket 半径 100 后按集合断言。
+func TestEachBucketStaysWithinIndexedBounds(t *testing.T) {
+	buckets := map[uint64][]string{
+		combatCellKey(0, 0): {"inside-0"},
+		combatCellKey(1, 0): {"inside-1"},
+		combatCellKey(5, 0): {"outside"},
+	}
+	bounds := bucketBounds{minX: 0, maxX: 1, minY: 0, maxY: 0, valid: true}
+	var got []string
+	eachBucket(buckets, 0, 0, 100, bounds, func(item string) bool {
+		got = append(got, item)
+		return false
+	})
+	require.ElementsMatch(t, []string{"inside-0", "inside-1"}, got)
 }
