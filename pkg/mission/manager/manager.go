@@ -100,6 +100,9 @@ type MissionManager struct {
 	// antiShipCandidates / antiShipTargets 逐舰复用的反舰导弹择敌缓存。
 	antiShipCandidates []missileShipCandidate
 	antiShipTargets    []objUnit.Hurtable
+	// stationaryShipFadeFrames 本拍停船舰只的尾流淡出帧数，按舰 UID 复用，
+	// 避免每拍按舰队规模重新分配一张 map。
+	stationaryShipFadeFrames map[string]float64
 	// effectSeq 命中特效的确定性种子来源：不用全局随机数，避免影响战斗随机序列
 	effectSeq uint32
 	// combatObserver 可选的只读战斗事件接收器；默认 nil，游戏路径不产生额外分配。
