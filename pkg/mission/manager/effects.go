@@ -30,7 +30,12 @@ const (
 // 更新尾流状态（战舰，鱼雷，炮弹）
 func (m *MissionManager) updateObjectTrails() {
 	// 停船并原地转向的舰船需要加快旧尾迹淡出；记录每艘停船舰的淡出帧数。
-	stationaryShips := make(map[string]float64, len(m.state.Arena.Ships))
+	// map 跨拍复用，每拍先清空；否则上一拍的停船舰仍会命中新生成的尾流。
+	if m.stationaryShipFadeFrames == nil {
+		m.stationaryShipFadeFrames = make(map[string]float64, len(m.state.Arena.Ships))
+	}
+	stationaryShips := m.stationaryShipFadeFrames
+	clear(stationaryShips)
 	for uid, ship := range m.state.Arena.Ships {
 		turning := ship.ObserveWakeRest(stoppedShipTurningFadeDegrees)
 		if ship.CurSpeed > 0 {

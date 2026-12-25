@@ -203,3 +203,44 @@ func TestMovingShipWakeKeepsNormalFade(t *testing.T) {
 		t.Fatalf("moving wake fade rate = %v, want 1", trail.LifeReductionRate)
 	}
 }
+
+// TestWakeFadeMapIsRebuiltEachTick 验证复用尾流淡出表不会把上一拍的停船状态带到下一拍。
+// 场景：同一艘舰第一拍 CurSpeed=0 触发停船尾流加速；第二拍改为 CurSpeed=0.1 并换一条新尾流。
+// 预期：新尾流 LifeReductionRate 保持 1；若大于 1 说明复用 map 未清空，上一拍的 UID 命中新尾流。
+// 覆盖：先单拍复用路径验证停船加速，再替换尾流验证第二拍清空；两条尾流均挂同一舰 UID。
+func TestWakeFadeMapIsRebuiltEachTick(t *testing.T) {
+	oldSettings := config.G
+	config.G = config.NewDefaultGameSettings()
+	t.Cleanup(func() { config.G = oldSettings })
+
+	ship := &objUnit.BattleShip{
+		Uid:          "ship",
+		CurHP:        100,
+		TotalHP:      100,
+		CurSpeed:     0,
+		CurPos:       objPos.NewR(10, 10),
+		BelongPlayer: faction.HumanAlpha,
+	}
+	stoppedTrail := newWakeTrail("ship")
+	manager := &MissionManager{
+		state: &state.MissionState{
+			Arena: state.MissionArenaState{
+				Ships:  map[string]*objUnit.BattleShip{"ship": ship},
+				Trails: []*objTrail.Trail{stoppedTrail},
+			},
+		},
+	}
+
+	manager.updateObjectTrails()
+	if stoppedTrail.LifeReductionRate <= 1 {
+		t.Fatalf("stopped wake fade rate = %v, want faster than normal", stoppedTrail.LifeReductionRate)
+	}
+
+	ship.CurSpeed = 0.1
+	movingTrail := newWakeTrail("ship")
+	manager.state.Arena.Trails = []*objTrail.Trail{movingTrail}
+	manager.updateObjectTrails()
+	if movingTrail.LifeReductionRate != 1 {
+		t.Fatalf("moving wake fade rate = %v, want 1 after cache reset", movingTrail.LifeReductionRate)
+	}
+}
