@@ -48,6 +48,17 @@ const (
 	reportWheelMaxRowsPerEvent = 6
 )
 
+// PrewarmProfile 是一次分帧地图预热调用的诊断快照，供 jutland-profile 归因。
+type PrewarmProfile struct {
+	Ran          bool
+	Zoom         int
+	Burst        bool
+	CurrentReady bool
+	Duration     time.Duration
+	Processed    int
+	QueueLen     int
+}
+
 // MissionManager 任务管理器
 type MissionManager struct {
 	state              *state.MissionState
@@ -72,7 +83,10 @@ type MissionManager struct {
 	mapBlockPrewarmFocusW     int
 	mapBlockPrewarmFocusH     int
 	mapBlockPrewarmSettled    bool
-	combatBuckets             combatIndex
+	// prewarmProfileEnabled 打开后每拍记录地图预热耗时/任务数；默认关闭，供 jutland-profile 归因。
+	prewarmProfileEnabled bool
+	prewarmProfile        PrewarmProfile
+	combatBuckets         combatIndex
 	// antiTorpedoCandidates 本拍仍在航行的鱼雷，逐舰择敌时复用，避免扫描全部弹药。
 	antiTorpedoCandidates []*objBullet.Bullet
 	// antiTorpedoTarget 逐舰复用的鱼雷目标包装，避免每帧每舰堆分配。
@@ -336,6 +350,16 @@ func (m *MissionManager) finalizeBattleStats() {
 	m.reportWheelAccum = 0
 }
 
+// EnablePrewarmProfile 开启地图预热诊断采样；默认关闭，避免生产热路径额外计时。
+func (m *MissionManager) EnablePrewarmProfile() {
+	m.prewarmProfileEnabled = true
+}
+
+// LastPrewarmProfile 返回最近一次 updateMapBlockPrewarm 的诊断快照。
+func (m *MissionManager) LastPrewarmProfile() PrewarmProfile {
+	return m.prewarmProfile
+}
+
 // WarmupMapBlocks 分帧预热地图块缓存，并报告当前视野是否已经就绪。
 func (m *MissionManager) WarmupMapBlocks() bool {
 	return m.updateMapBlockPrewarm()
@@ -346,6 +370,9 @@ func (m *MissionManager) Update() (state.MissionStatus, error) {
 	defer m.playTutorialStepSound()
 	// 只在完整模拟帧结束后重新开启慢档插值；教学卡片冻结等提前返回保持当前状态绘制。
 	m.renderInterp.active = false
+	if m.prewarmProfileEnabled {
+		m.prewarmProfile.Ran = false
+	}
 	if m.tutorial != nil && m.tutorial.HandleInput(m.state) {
 		// 信息卡 / 卡片按钮这一帧独占输入，战场保持冻结；声呐覆盖层仍跟随 V，
 		// 让玩家在完成卡或教学卡上继续查看范围，而不是松手前就被清掉。
@@ -550,9 +577,21 @@ func (m *MissionManager) updateSupportPhase() {
 // updateMapBlockPrewarm 分帧预热相机附近场景地图块的缩放缓存，返回当前缩放是否就绪。
 // 相机平移不重置队列：平移只是补充新视野的任务，已有排队任务（含相邻档位）
 // 继续消化；只有缩放档位真正变化时才丢弃其他档位的任务并触发一轮爆发。
-func (m *MissionManager) updateMapBlockPrewarm() bool {
+func (m *MissionManager) updateMapBlockPrewarm() (ready bool) {
 	camera := m.state.View.Camera
 	zoom := state.NormalizeZoom(m.state.UI.GameOpts.Zoom)
+	processed := 0
+	burst := false
+	if m.prewarmProfileEnabled {
+		started := time.Now()
+		defer func() {
+			m.prewarmProfile = PrewarmProfile{
+				Ran: true, Zoom: zoom, Burst: burst, CurrentReady: ready,
+				Duration: time.Since(started), Processed: processed,
+				QueueLen: mapBlockImg.SceneBlockCache.PrewarmQueueLen(),
+			}
+		}()
+	}
 	zoomChanged := m.mapBlockPrewarmZoom != zoom
 	focusChanged := zoomChanged ||
 		m.mapBlockPrewarmFocusX != camera.Pos.MX ||
@@ -579,6 +618,7 @@ func (m *MissionManager) updateMapBlockPrewarm() bool {
 	budget := mapBlockPrewarmIdleBudget
 	if m.mapBlockPrewarmBurstTicks > 0 {
 		budget = mapBlockPrewarmZoomBudget
+		burst = true
 		m.mapBlockPrewarmBurstTicks--
 	}
 
@@ -588,7 +628,7 @@ func (m *MissionManager) updateMapBlockPrewarm() bool {
 		[]int{zoom},
 		mapBlockPrewarmMargin,
 	)
-	processed := mapBlockImg.SceneBlockCache.StepPrewarm(budget, mapBlockPrewarmTimeSlice)
+	processed = mapBlockImg.SceneBlockCache.StepPrewarm(budget, mapBlockPrewarmTimeSlice)
 	if mapBlockImg.SceneBlockCache.HasMissingAround(
 		camera.Pos.MX, camera.Pos.MY,
 		camera.Width, camera.Height,
@@ -615,7 +655,7 @@ func (m *MissionManager) updateMapBlockPrewarm() bool {
 		adjacentZooms,
 		mapBlockPrewarmMargin,
 	)
-	mapBlockImg.SceneBlockCache.StepPrewarm(remainingBudget, mapBlockPrewarmTimeSlice)
+	processed += mapBlockImg.SceneBlockCache.StepPrewarm(remainingBudget, mapBlockPrewarmTimeSlice)
 	m.mapBlockPrewarmSettled = mapBlockImg.SceneBlockCache.PrewarmQueueLen() == 0
 	return true
 }

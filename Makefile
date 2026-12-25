@@ -1,4 +1,4 @@
-.PHONY: tidy build pack test commit fmt fmt-staged vet sim-ci sim-periodic sim-watch sim-archive sim-frame sim-frame-zoom sim-frame-gate sim-perf sim-suite sim-gate sim-nightly sim-schedule-install sim-schedule-uninstall sim-schedule-status golines gofumpt turret-marker missile-marker
+.PHONY: tidy build pack test commit fmt fmt-staged vet sim-ci sim-periodic sim-watch sim-archive sim-frame sim-profile sim-profile-zoom sim-frame-zoom sim-frame-gate sim-perf sim-suite sim-gate sim-nightly sim-schedule-install sim-schedule-uninstall sim-schedule-status golines gofumpt turret-marker missile-marker
 
 ifdef VERSION
     VERSION=${VERSION}
@@ -59,6 +59,27 @@ sim-frame-zoom:
 # rendered-frame p99 gate (requires GUI)
 sim-frame-gate:
 	JUTLAND_SIM_HOME="$${JUTLAND_SIM_HOME:?}" ./tools/frame-gate.sh
+
+# deep profile (Update/Draw split + CPU pprof); does not take focus by default
+sim-profile:
+	go run ./cmd/jutland-profile \
+		--mission "$${SIM_PROFILE_MISSION:-TestAll}" \
+		--updates "$${SIM_PROFILE_UPDATES:-300}" \
+		--warmup "$${SIM_PROFILE_WARMUP:-120}" \
+		--budget-ms "$${SIM_PROFILE_BUDGET_MS:-16.7}" \
+		--cpuprofile "reports/performance/latest.cpu.pb.gz" \
+		--out "reports/performance/latest.json"
+
+# step-by-step zoom sweep (Update/Draw split + CPU pprof)
+sim-profile-zoom:
+	go run ./cmd/jutland-profile \
+		--mission "$${SIM_PROFILE_MISSION:-PearlHarbor1941}" \
+		--mode cycle \
+		--hold "$${SIM_PROFILE_HOLD:-30}" \
+		--warmup "$${SIM_PROFILE_WARMUP:-120}" \
+		--budget-ms "$${SIM_PROFILE_BUDGET_MS:-16.7}" \
+		--cpuprofile "reports/performance/latest-cycle.cpu.pb.gz" \
+		--out "reports/performance/latest-cycle.json"
 
 # p99 gate over the newest F3 run
 sim-perf:
