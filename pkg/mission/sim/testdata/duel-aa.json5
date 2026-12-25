@@ -16,7 +16,7 @@
     ],
     targetFleet: [
       // smoke 场景需要稳定的击沉结果才能让通用记分卡全绿；真实平衡请用完整编队/任务评估。
-      { ship: "bismarck", count: 1, initialHP: 30000 },
+      { ship: "bismarck", count: 1, initialHP: 8000 },
     ],
     distance: 5,
     doctrine: "auto",

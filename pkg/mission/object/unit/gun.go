@@ -38,6 +38,11 @@ type Gun struct {
 	AntiShip bool `json:"antiShip"`
 	// 能否防空
 	AntiAircraft bool `json:"antiAircraft"`
+	// 舰载防空炮对飞机开火的有效射程系数；0 或省略按 1（完整射程）处理。
+	// 仅影响舰炮对飞机的开火距离，不改变对舰、反导、展示射程与飞机航炮。
+	AntiAircraftRangeFactor float64 `json:"antiAircraftRangeFactor"`
+	// 舰射 VT 近炸炮弹每片破片的命中概率；0 或省略按默认 0.55 处理。
+	VTFragmentChance float64 `json:"vtFragmentChance"`
 	// 近防炮（CIWS）：初始化时在非线性射程换算后再乘 pointDefenseRangeFactor，
 	// 对空/对舰/反导射程统一缩短 1/3；历史现实射程仍按 range 公里数填写。
 	PointDefense bool `json:"pointDefense"`
@@ -181,8 +186,8 @@ func (g *Gun) Fire(shooter Attacker, enemy Hurtable) (bullets []*objBullet.Bulle
 
 	maxRange := g.Range
 	if enemy.ObjType() == object.TypePlane && g.AntiAircraft && !g.PointDefense &&
-		shooter.ObjType() == object.TypeShip {
-		maxRange *= AntiAircraftRangeFactor
+		shooter.ObjType() == object.TypeShip && g.AntiAircraftRangeFactor > 0 {
+		maxRange *= g.AntiAircraftRangeFactor
 	}
 	if curPos.Distance(targetPos) > maxRange ||
 		!inFiringArc(sState.CurRotation, sState.CurPos, targetPos, g.LeftFiringArc, g.RightFiringArc) {
@@ -278,6 +283,7 @@ func (g *Gun) applyAirburst(bt *objBullet.Bullet, target object.Type) {
 	}
 	bt.ProximityRadius = g.ProximityRadius
 	bt.BlastRadius = g.BlastRadius
+	bt.VTFragmentChance = g.VTFragmentChance
 }
 
 // GunMap 保存按配置名称索引的火炮模板；构造实例时会执行深拷贝。

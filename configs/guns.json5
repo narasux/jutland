@@ -1187,6 +1187,8 @@
     fundsCost: 10,
     antiShip: true,
     antiAircraft: true,
+    // 二战旧式防空炮的对空有效射程按配置射程的 50% 计算（现代炮省略即全射程）。
+    antiAircraftRangeFactor: 0.5
   },
   // 美国海军 6 英寸/47 Mark 16DP 双联装高平两用舰炮（伍斯特级）
   {
@@ -1253,7 +1255,9 @@
     blastRadius: 0.32,
     fundsCost: 10,
     antiShip: true,
-    antiAircraft: true
+    antiAircraft: true,
+    // 二战旧式防空炮的对空有效射程按配置射程的 50% 计算。
+    antiAircraftRangeFactor: 0.5
   },
   // 美国海军 5 英寸/54 Mark 16 单装高平炮（中途岛号）
   {
@@ -1353,7 +1357,9 @@
     blastRadius: 0.32,
     fundsCost: 6,
     antiShip: true,
-    antiAircraft: true
+    antiAircraft: true,
+    // 二战旧式防空炮的对空有效射程按配置射程的 50% 计算。
+    antiAircraftRangeFactor: 0.5
   },
   // 美国海军 US/127/25/MK10 单裝高平两用炮
   {
@@ -1366,7 +1372,9 @@
     bulletSpeed: 650,
     fundsCost: 7,
     antiShip: true,
-    antiAircraft: true
+    antiAircraft: true,
+    // 二战旧式防空炮的对空有效射程按配置射程的 50% 计算（现代炮省略即全射程）。
+    antiAircraftRangeFactor: 0.5
   },
   // 美国海军 4-inch/50 Mk 9 单装舰炮
   {
@@ -1488,7 +1496,9 @@
     bulletSpeed: 880,
     fundsCost: 2,
     antiShip: true,
-    antiAircraft: true
+    antiAircraft: true,
+    // 二战旧式防空炮的对空有效射程按配置射程的 50% 计算（现代炮省略即全射程）。
+    antiAircraftRangeFactor: 0.5
   },
   // 美国海军 40mm/56（Bofors L/60）双联装高炮
   {
@@ -1501,7 +1511,9 @@
     bulletSpeed: 880,
     fundsCost: 1,
     antiShip: true,
-    antiAircraft: true
+    antiAircraft: true,
+    // 二战旧式防空炮的对空有效射程按配置射程的 50% 计算（现代炮省略即全射程）。
+    antiAircraftRangeFactor: 0.5
   },
   // 美国海军 40mm/56（Bofors L/60）单装高炮
   {
@@ -1514,7 +1526,9 @@
     bulletSpeed: 880,
     fundsCost: 1,
     antiShip: true,
-    antiAircraft: true
+    antiAircraft: true,
+    // 二战旧式防空炮的对空有效射程按配置射程的 50% 计算（现代炮省略即全射程）。
+    antiAircraftRangeFactor: 0.5
   },
   // 美国陆航 37mm M4 机炮（P-39 飞蛇机头炮，低速大装药，约 150 rpm）
   {
@@ -1553,7 +1567,9 @@
     bulletSpeed: 820,
     fundsCost: 1,
     antiShip: true,
-    antiAircraft: true
+    antiAircraft: true,
+    // 二战旧式防空炮的对空有效射程按配置射程的 50% 计算（现代炮省略即全射程）。
+    antiAircraftRangeFactor: 0.5
   },
   // 美国海军 Mk 15 Phalanx Block 1B，20 mm/99 六管加特林
   {
@@ -1581,7 +1597,9 @@
     bulletSpeed: 910,
     fundsCost: 1,
     antiShip: true,
-    antiAircraft: true
+    antiAircraft: true,
+    // 二战旧式防空炮的对空有效射程按配置射程的 50% 计算（现代炮省略即全射程）。
+    antiAircraftRangeFactor: 0.5
   },
   // 美国陆航 20mm 双联航空机关炮
   {
@@ -1607,7 +1625,9 @@
     bulletSpeed: 910,
     fundsCost: 1,
     antiShip: true,
-    antiAircraft: true
+    antiAircraft: true,
+    // 二战旧式防空炮的对空有效射程按配置射程的 50% 计算（现代炮省略即全射程）。
+    antiAircraftRangeFactor: 0.5
   },
   // 美国陆航 20mm 航空机关炮
   {
@@ -1672,7 +1692,9 @@
     bulletSpeed: 930,
     fundsCost: 1,
     antiShip: true,
-    antiAircraft: true
+    antiAircraft: true,
+    // 二战旧式防空炮的对空有效射程按配置射程的 50% 计算（现代炮省略即全射程）。
+    antiAircraftRangeFactor: 0.5
   },
   // 美国海军/陆航 7.62mm M2 勃朗宁双联装机枪
   {
@@ -2833,6 +2855,11 @@
     range: 18,
     bulletSpread: 70,
     bulletSpeed: 920,
+    // 旧式高射炮弹按定时引信空爆表现；破片概率取 0.30，低于现代/美制 VT 的默认 0.55，
+    // 使单艘二战驱逐舰面对 1~2 架鱼雷机/俯冲轰炸机时仍有基本还手能力。
+    proximityRadius: 0.20,
+    blastRadius: 0.32,
+    vtFragmentChance: 0.30,
     fundsCost: 8,
     antiShip: true,
     antiAircraft: true
