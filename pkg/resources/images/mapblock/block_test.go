@@ -2,6 +2,7 @@ package mapblock
 
 import (
 	"testing"
+	"time"
 
 	"github.com/hajimehoshi/ebiten/v2"
 )
@@ -72,7 +73,7 @@ func TestCellKeySeparatesNegativeCoordinates(t *testing.T) {
 
 // TestMissingZoomCacheStaysMissingWithoutBudget 验证零预算时预热不生成缩放块，缺口仍被报告缺失。
 // 场景：帧预算被其他系统耗尽，StepPrewarm 拿到 budget=0；既不能抢跑建图，也不能丢任务。
-// 预期：SchedulePrewarmAround(...,zooms=[4],margin=0) 入队 1 个任务；StepPrewarm(0,0) 返回 0；
+// 预期：SchedulePrewarmAround(...,zooms=[4],margin=0) 入队 1 个任务；StepPrewarm(0, 0, 0) 返回 0 张、0 像素；
 // HasMissingAround(...,4,0) 仍为 true；失败表示零预算会偷偷建块或提前丢任务。
 // 覆盖：PutBaseBlock(0,0,8×8) 造底图，排队后检查 PrewarmQueueLen、StepPrewarm 返回值与缺口探测。
 func TestMissingZoomCacheStaysMissingWithoutBudget(t *testing.T) {
@@ -82,10 +83,37 @@ func TestMissingZoomCacheStaysMissingWithoutBudget(t *testing.T) {
 	if cache.PrewarmQueueLen() != 1 {
 		t.Fatalf("queue = %d, want 1", cache.PrewarmQueueLen())
 	}
-	if cache.StepPrewarm(0, 0) != 0 {
+	if processed, _ := cache.StepPrewarm(0, 0, 0); processed != 0 {
 		t.Fatal("zero budget should not build a zoom block")
 	}
 	if !cache.HasMissingAround(0, 0, 0, 0, 4, 0) {
 		t.Fatal("uncached land should stay missing")
+	}
+}
+
+// TestPrewarmPixelBudgetLimitsHighZoomTiles 验证高倍档预热按像素面积限制每拍生成张数，且未完成任务留在队列。
+// 场景：三个底图块排队预热到 zoom=16；每张缓存图 513×513 像素，像素预算只够一拍生成两张。
+// 预期：StepPrewarm 生成 2 张后停止，队列仍剩 1 个任务；再次调用才完成最后一张。
+// 失败意味着高倍档仍会一次生成过多大纹理，或超预算时把任务丢掉。
+// 覆盖：PutBaseBlock 三块底图、SchedulePrewarmAround 排三个 zoom16 任务，断言像素预算下的返回值与队列长度。
+func TestPrewarmPixelBudgetLimitsHighZoomTiles(t *testing.T) {
+	cache := &sceneBlockCache{data: map[uint64]*ebiten.Image{}}
+	for x := 0; x < 3; x++ {
+		cache.PutBaseBlock(x, 0, ebiten.NewImage(8, 8))
+	}
+	cache.SchedulePrewarmAround(0, 0, 2, 0, []int{16}, 0)
+	tilePixels := prewarmTilePixels(16)
+	if cache.PrewarmQueueLen() != 3 {
+		t.Fatalf("queue = %d, want 3", cache.PrewarmQueueLen())
+	}
+	if processed, pixels := cache.StepPrewarm(10, tilePixels*2, time.Minute); processed != 2 ||
+		pixels != 2*tilePixels {
+		t.Fatalf("processed = %d pixels = %d, want 2 and %d", processed, pixels, 2*tilePixels)
+	}
+	if cache.PrewarmQueueLen() != 1 {
+		t.Fatalf("remaining queue = %d, want 1", cache.PrewarmQueueLen())
+	}
+	if processed, _ := cache.StepPrewarm(10, tilePixels*2, time.Minute); processed != 1 {
+		t.Fatalf("second processed = %d, want 1", processed)
 	}
 }

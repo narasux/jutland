@@ -38,6 +38,9 @@ const (
 	mapBlockPrewarmIdleBudget = 4
 	mapBlockPrewarmZoomBudget = 24
 	mapBlockPrewarmZoomTicks  = 45
+	// mapBlockPrewarmPixelBudget 每拍预热贴图的像素面积上限（RGBA 约 4 MiB）。
+	// 张数预算限制低倍档；这个预算限制 zoom=8/16 这类单张很大的纹理，避免单拍集中上传。
+	mapBlockPrewarmPixelBudget = 1 << 20
 	// mapBlockPrewarmTimeSlice 每拍预热的时间片上限；预算张数仍是硬上限，
 	// 纹理创建变慢时靠时间片兜底，不让单帧开销失控。
 	mapBlockPrewarmTimeSlice = 3 * time.Millisecond
@@ -633,7 +636,10 @@ func (m *MissionManager) updateMapBlockPrewarm() (ready bool) {
 		[]int{zoom},
 		mapBlockPrewarmMargin,
 	)
-	processed = mapBlockImg.SceneBlockCache.StepPrewarm(budget, mapBlockPrewarmTimeSlice)
+	prewarmStart := time.Now()
+	processed, pixels := mapBlockImg.SceneBlockCache.StepPrewarm(
+		budget, mapBlockPrewarmPixelBudget, mapBlockPrewarmTimeSlice,
+	)
 	if mapBlockImg.SceneBlockCache.HasMissingAround(
 		camera.Pos.MX, camera.Pos.MY,
 		camera.Width, camera.Height,
@@ -645,8 +651,10 @@ func (m *MissionManager) updateMapBlockPrewarm() (ready bool) {
 	}
 
 	remainingBudget := budget - processed
-	if remainingBudget <= 0 {
-		// 当前视野已经齐，但这一拍没有余量去排相邻缩放，下一拍再排。
+	remainingPixels := mapBlockPrewarmPixelBudget - pixels
+	remainingTime := mapBlockPrewarmTimeSlice - time.Since(prewarmStart)
+	if remainingBudget <= 0 || remainingPixels <= 0 || remainingTime <= 0 {
+		// 当前视野已经齐，但这一拍的张数、像素或时间预算已用完，相邻缩放下一拍再排。
 		return true
 	}
 	adjacentZooms := getAdjacentZooms(zoom)
@@ -660,7 +668,10 @@ func (m *MissionManager) updateMapBlockPrewarm() (ready bool) {
 		adjacentZooms,
 		mapBlockPrewarmMargin,
 	)
-	processed += mapBlockImg.SceneBlockCache.StepPrewarm(remainingBudget, mapBlockPrewarmTimeSlice)
+	adjacentProcessed, _ := mapBlockImg.SceneBlockCache.StepPrewarm(
+		remainingBudget, remainingPixels, remainingTime,
+	)
+	processed += adjacentProcessed
 	m.mapBlockPrewarmSettled = mapBlockImg.SceneBlockCache.PrewarmQueueLen() == 0
 	return true
 }
