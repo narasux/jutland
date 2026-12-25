@@ -755,12 +755,26 @@ func (m *MissionManager) updatePlaneAttackOrReturn() {
 // 滑跑中的飞机已经认领目标，也计入名额，避免同一目标在起飞几秒里被反复超额分配。
 // 对舰目标按基地分别累计，避免先起飞的航母占满全局额度、后续航母无目标可打。
 func (m *MissionManager) targetAttackerLoads() map[string]targetLoad {
-	loads := make(map[string]targetLoad)
+	if m.attackerLoads == nil {
+		m.attackerLoads = make(map[string]targetLoad)
+	}
+	loads := m.attackerLoads
+	for uid, load := range loads {
+		clear(load.byBase)
+		load.planes = 0
+		load.damage = 0
+		loads[uid] = load
+	}
 	for _, plane := range m.state.Arena.OrderedPlanes() {
 		if plane.CurHP <= 0 || plane.CurAttackTarget == "" {
 			continue
 		}
 		addAttackerLoad(loads, plane.CurAttackTarget, plane.BelongShip, payloadDamage(plane))
+	}
+	for uid, load := range loads {
+		if load.planes == 0 {
+			delete(loads, uid)
+		}
 	}
 	return loads
 }
