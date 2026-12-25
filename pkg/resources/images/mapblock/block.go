@@ -320,37 +320,59 @@ func (c *sceneBlockCache) PutBaseBlock(x, y int, img *ebiten.Image) {
 	c.data[cellKey(x, y)] = img
 }
 
-// StepPrewarm 按预算张数和时间片生成场景地图块缩放缓存，避免在单帧集中创建过多图片。
+// StepPrewarm 按张数、像素面积和时间片生成场景地图块缩放缓存，避免在单帧集中创建过多图片。
+// 张数预算限制低倍档的贴图数量；像素预算限制高倍档的大贴图总面积，防止单拍上传过多纹理。
 // 时间片兜底纹理创建变慢的场景（如显存压力较大时），不让单帧开销失控。
-func (c *sceneBlockCache) StepPrewarm(budget int, timeSlice time.Duration) int {
+// 返回本次实际生成的贴图张数和像素面积，调用方可以跨当前/相邻视野共享剩余预算。
+func (c *sceneBlockCache) StepPrewarm(budget, pixelBudget int, timeSlice time.Duration) (int, int) {
 	deadline := time.Now().Add(timeSlice)
 	processed := 0
+	pixelsUsed := 0
 	for budget > 0 && len(c.prewarmJobs) > 0 {
 		job := c.prewarmJobs[0]
-		c.prewarmJobs = c.prewarmJobs[1:]
-		delete(c.prewarmQueued, queueKey(job.x, job.y, job.zoom))
-
 		cell := cellKey(job.x, job.y)
 		baseImg := c.data[cell]
 		if baseImg == nil {
+			c.dropPrewarmJob()
 			continue
 		}
 		zoomMap := c.zoomData[job.zoom]
+		if zoomMap != nil && zoomMap[cell] != nil {
+			c.dropPrewarmJob()
+			continue
+		}
+
+		cost := prewarmTilePixels(job.zoom)
+		if processed > 0 && pixelBudget > 0 && pixelsUsed+cost > pixelBudget {
+			break
+		}
+		c.dropPrewarmJob()
 		if zoomMap == nil {
 			zoomMap = map[uint64]*ebiten.Image{}
 			c.zoomData[job.zoom] = zoomMap
 		}
-		if zoomMap[cell] != nil {
-			continue
-		}
 		zoomMap[cell] = genZoomBlock(baseImg, job.zoom)
 		budget--
 		processed++
+		pixelsUsed += cost
 		if time.Now().After(deadline) {
 			break
 		}
 	}
-	return processed
+	return processed, pixelsUsed
+}
+
+// dropPrewarmJob 弹出队首任务并解除排队标记。
+func (c *sceneBlockCache) dropPrewarmJob() {
+	job := c.prewarmJobs[0]
+	c.prewarmJobs = c.prewarmJobs[1:]
+	delete(c.prewarmQueued, queueKey(job.x, job.y, job.zoom))
+}
+
+// prewarmTilePixels 返回指定档位生成一张缓存图所占的像素面积（含 1px 边缘）。
+func prewarmTilePixels(zoom int) int {
+	size := zoomedBlockSize(zoom) + 1
+	return size * size
 }
 
 // cellKey 把坐标收成整数。x、y 各占 32 位，负坐标不会和正坐标撞在一起。
