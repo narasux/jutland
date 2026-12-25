@@ -87,6 +87,7 @@
 2. 配置解析或资源映射：运行相关测试；如无测试，至少运行 `make build` 验证编译和初始化引用。
 3. 游戏交互、绘制、音频：运行 `make build`；如本机可开窗口，再手动验证关键路径。
 4. 格式化：改 Go 代码后运行 `make fmt`，或在工具缺失时运行 `gofmt`/说明限制。
+5. 性能/卡顿：先读 `.agents/skills/jutland-performance/SKILL.md`，用 `go run ./cmd/jutland-profile` 采集 Update/Draw、缩放巡检和 CPU pprof；不要只凭单档帧门禁或被遮挡窗口的 ActualFPS 判断性能；测试窗口默认不抢焦点。
 
 ### 测试注释规范
 

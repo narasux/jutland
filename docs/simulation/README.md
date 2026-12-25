@@ -99,7 +99,7 @@ go run ./cmd/jutland-sim shot shot-f0 --runs 100 --open
 
 ## 3. 命令参考
 
-### 3.1 四个程序
+### 3.1 主要程序
 
 | 程序 | 用途 | 依赖 |
 |---|---|---|
@@ -107,7 +107,8 @@ go run ./cmd/jutland-sim shot shot-f0 --runs 100 --open
 | `cmd/jutland-duel` | F1/F2 单舰/编队对射 | 需要 Ebiten 图形会话（不开窗口） |
 | `cmd/jutland-macro` | F3 AI vs AI 完整任务 | 需要 Ebiten 图形会话 |
 | `cmd/jutland-suite` | 按套件串跑多个场景并出评测 | 取决于步骤 |
-| `cmd/jutland-frame` | 真实渲染帧 p99 | 需要图形会话 |
+| `cmd/jutland-frame` | 真实渲染帧 p99 门禁 | 需要图形会话 |
+| `cmd/jutland-profile` | 深度性能诊断：Update/Draw 分项、缩放巡检、CPU pprof；默认不抢焦点 | 需要图形会话 |
 
 ### 3.2 常用命令
 
@@ -137,6 +138,14 @@ go run ./cmd/jutland-sim compare <runA> <runB>
 go run ./cmd/jutland-sim compare-record <recording.jsonl> <run>
 go run ./cmd/jutland-sim baseline <run> --name <name> --tolerance "shots=5000,own_sunk=10"
 
+# 渲染性能诊断（Update/Draw 分项、缩放巡档、CPU pprof；窗口默认不抢焦点）
+go run ./cmd/jutland-profile --mission TestAll --updates 300 \
+  --cpuprofile reports/performance/testall-z4.cpu.pb.gz \
+  --out reports/performance/testall-z4.json
+go run ./cmd/jutland-profile --mission PearlHarbor1941 --mode cycle --hold 30 \
+  --cpuprofile reports/performance/pearl-zoom-cycle.cpu.pb.gz \
+  --out reports/performance/pearl-zoom-cycle.json
+
 # 其它
 go run ./cmd/jutland-sim validate <scenario.json5>
 go run ./cmd/jutland-sim perf --budget-ms 16.7     # 最新 F3 run 的 tick p99 门禁
@@ -156,6 +165,8 @@ make sim-perf         # 最新 F3 run 的 tick p99 门禁
 make sim-frame        # 跑 300 帧渲染帧 p99 并打印结果（需图形会话）
 make sim-frame-zoom   # 逐档 1/2/4/8/16 测渲染帧 p99（需图形会话）
 make sim-frame-gate   # 渲染帧门禁并写入 frame/history.jsonl
+make sim-profile      # 深度性能诊断：默认 TestAll，Update/Draw 分项 + CPU pprof（不抢焦点）
+make sim-profile-zoom # 逐档模拟滚轮缩放并采 CPU pprof（默认 PearlHarbor1941）
 make sim-periodic     # 只刷新 trend/analyze（可被 cron 调用）
 make sim-watch        # 按间隔循环刷新
 make sim-archive      # 归档旧 run（默认 dry-run）
@@ -269,6 +280,13 @@ make sim-schedule-uninstall
 - **按缩放档位测渲染**：`make sim-frame-zoom`，或 `jutland-frame --zoom 1 --warmup 120`。
   默认 `jutland-frame` 固定在 4 档，不模拟缩放切换；`--zoom` 可选 1/2/4/8/16，`--warmup`
   先跑不记样的帧以排除地图块缩放缓存预热的一次性开销。
+- **深度诊断（非门禁）**：`make sim-profile` / `make sim-profile-zoom`，或直接运行
+  `go run ./cmd/jutland-profile`。它等待地图加载预热后，分别统计 Update、Draw、呈现帧 CPU 和帧间隔；
+  `--mode cycle` 会逐档缩小到最小、逐档放大到最大、再逐档回起点，`--cpuprofile` 输出 CPU pprof。
+  窗口默认不抢焦点，此时帧间隔/ActualFPS 受遮挡影响，只能作为 CPU 诊断；需要在干净的 60/120 Hz
+  会话里验证前台帧率时再加 `--focus`，并按刷新率设置 `--budget-ms`（16.7 / 8.3）。
+  完整排查流程和已知热点见 [.agents/skills/jutland-performance/SKILL.md](../../.agents/skills/jutland-performance/SKILL.md)，
+  2026-12-25 的实际案例见 [性能排查报告](../performance/2026-12-25-zoom-stutter-report.md)。
 
 ## 8. 基线、对比与复现
 
