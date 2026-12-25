@@ -219,8 +219,8 @@ func RotatedRectContact(
 	ax, ay, aLen, aWid, aRot float64,
 	bx, by, bLen, bWid, bRot float64,
 ) RectContact {
-	a := rotatedRect{cx: ax, cy: ay, hl: aLen / 2, hw: aWid / 2, rot: aRot}
-	b := rotatedRect{cx: bx, cy: by, hl: bLen / 2, hw: bWid / 2, rot: bRot}
+	a := newRotatedRect(ax, ay, aLen, aWid, aRot)
+	b := newRotatedRect(bx, by, bLen, bWid, bRot)
 
 	axes := [4][2]float64{
 		rectForward(a), rectRight(a),
@@ -254,17 +254,26 @@ func RotatedRectContact(
 }
 
 type rotatedRect struct {
-	cx, cy, hl, hw, rot float64
+	cx, cy, hl, hw float64
+	sin, cos       float64
+}
+
+// newRotatedRect 预先算好旋转角的 sin/cos；接触检测的四个投影轴和最近点
+// 都复用同一组轴向量，避免每次投影都重复计算三角函数。
+func newRotatedRect(cx, cy, length, width, rot float64) rotatedRect {
+	rad := rot * math.Pi / 180
+	return rotatedRect{
+		cx: cx, cy: cy, hl: length / 2, hw: width / 2,
+		sin: math.Sin(rad), cos: math.Cos(rad),
+	}
 }
 
 func rectForward(r rotatedRect) [2]float64 {
-	s, c := math.Sin(r.rot*math.Pi/180), math.Cos(r.rot*math.Pi/180)
-	return [2]float64{s, -c}
+	return [2]float64{r.sin, -r.cos}
 }
 
 func rectRight(r rotatedRect) [2]float64 {
-	s, c := math.Sin(r.rot*math.Pi/180), math.Cos(r.rot*math.Pi/180)
-	return [2]float64{c, s}
+	return [2]float64{r.cos, r.sin}
 }
 
 func projectRect(r rotatedRect, axis [2]float64) (float64, float64) {
