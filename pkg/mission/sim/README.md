@@ -183,6 +183,8 @@ make sim-archive     # dry-run old-run archive; remove --dry-run after review
 make sim-frame       # rendered-frame p99 (opens a temporary window)
 make sim-frame-zoom  # rendered-frame p99 per map zoom (1/2/4/8/16)
 make sim-frame-gate  # same, writes reports/frame/latest.json and fails over budget
+make sim-profile     # deep profile (Update/Draw + CPU pprof) without taking focus
+make sim-profile-zoom # zoom sweep profile (Update/Draw + CPU pprof)
 make sim-perf        # check newest F3 tick_p99_ms against 16.7ms
 make sim-suite       # F0 + F1 + F3 (3 seeds), then trend/analyze
 # SIM_MACRO_PARALLEL=1 runs the F3 seeds as separate processes
@@ -198,7 +200,16 @@ requires a working window/graphics session and is not a CI gate.
 `--zoom 1|2|4|8|16` fixes the map zoom (default 4); `--warmup N` skips the
 first N rendered frames so map-block prewarm does not dominate the sample.
 `make sim-frame-zoom` sweeps all five levels. The regular frame gate does not
-simulate a zoom change, so zoom-transition hitches still need a dedicated run.
+simulate a zoom change; use `cmd/jutland-profile --mode cycle` for step-by-step
+zoom-transition diagnosis.
+
+`cmd/jutland-profile` is the diagnosis tool for frame work. It waits for map
+prewarm through the real loading path, reports Update, Draw, per-presented-frame
+CPU and frame interval separately, sweeps zoom levels one wheel step at a time
+with `--mode cycle`, and writes a CPU profile with `--cpuprofile`. The window
+does not take focus by default; use `--focus` only for foreground frame-pacing
+runs. See `.agents/skills/jutland-performance/SKILL.md` for the full workflow.
+The regular gate remains unchanged and is still the CI artifact.
 
 `tools/sim-periodic.sh` is suitable for cron/launchd; it does not schedule itself.
 
