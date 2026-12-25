@@ -27,8 +27,8 @@ type pathSearchPool struct {
 var pathSearches = newPathSearchPool()
 
 // syncPathSearch makes pathfinding run inline instead of on the worker pool.
-// Headless simulation enables it so instruction creation cannot race worker
-// scheduling; the game keeps the async pool.
+// Headless simulation and the real game both enable it so command timing cannot
+// depend on worker completion; the async pool is retained for tests.
 var syncPathSearch atomic.Bool
 
 // SetSyncPathSearch toggles inline pathfinding and returns a restore func.

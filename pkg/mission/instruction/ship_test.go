@@ -428,15 +428,12 @@ func TestShipMovePathHeldByTrafficDoesNotFail(t *testing.T) {
 	require.True(t, move.Failed(), "unblocked unreachable path should still fail")
 }
 
-// TestShipMovePathRestoresSpeedAtCruiseSpeed 验证换路径首帧按倍率后的巡航速度恢复航速。
-// 场景：config.G.SpeedMultiplier=2，舰船 MaxSpeed=0.03，CruiseSpeed()=0.06；
-// 以巡航速度 0.06 创建 NewShipMovePath，genPath 后把 CurSpeed 设为 0.06，
-// 执行首帧。
-// 预期：CurSpeed 仍为 0.06（InDelta 1e-9），不被未乘倍率的 MaxSpeed=0.03 夹半。
-// 旧实现用 MaxSpeed 做上限，在“快”倍速下把舰船砍回半速再慢慢加速，导致航速长期
-// 低于巡航速度、慢速鱼雷提前量全错。
-// 覆盖：40x20 全水面网格 + NewShipMovePath/genPath + 单次 Exec，断言
-// CruiseSpeed 与 CurSpeed。
+// TestShipMovePathRestoresSpeedAtCruiseSpeed 验证换路径首帧按巡航速度恢复航速，且速度档不改变上限。
+// 场景：config.G.SpeedMultiplier=2，舰船 MaxSpeed=0.03；以 CruiseSpeed() 创建 NewShipMovePath，
+// genPath 后把 CurSpeed 设为巡航速度，执行首帧。
+// 预期：CruiseSpeed 仍为 0.03 而非旧实现按倍率放大的 0.06；CurSpeed 恢复为 0.03（InDelta 1e-9），
+// 不被 MaxSpeed 夹半，速度档只影响每帧推进拍数。
+// 覆盖：40x20 全水面网格 + NewShipMovePath/genPath + 单次 Exec，断言 CruiseSpeed 与 CurSpeed。
 func TestShipMovePathRestoresSpeedAtCruiseSpeed(t *testing.T) {
 	setupGameSettings(t)
 	config.G.SpeedMultiplier = 2
@@ -461,13 +458,13 @@ func TestShipMovePathRestoresSpeedAtCruiseSpeed(t *testing.T) {
 	}
 
 	cruise := ship.CruiseSpeed()
-	require.InDelta(t, 0.06, cruise, 1e-9)
+	require.InDelta(t, 0.03, cruise, 1e-9)
 
 	move := NewShipMovePath(ship.Uid, ship.CurPos, objPos.New(30, 10), cruise)
 	move.genPath(misState)
 	ship.CurSpeed = cruise
 	require.NoError(t, move.Exec(misState))
-	require.InDelta(t, cruise, ship.CurSpeed, 1e-9, "换路径后不该被砍到未乘倍率的速度")
+	require.InDelta(t, cruise, ship.CurSpeed, 1e-9, "换路径后不该被砍到低于巡航速度")
 }
 
 // TestShipMovePathReachesEastEdgeCell 验证异步寻路能把战舰送到地图最东一格的格心，

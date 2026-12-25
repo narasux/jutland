@@ -179,7 +179,7 @@ make sim-ci           # go test + vet + build
     map: "open_sea",
     fog: false,
     friendlyFire: false,
-    speedMultiplier: 1.0,    // 0.5 | 1.0 | 2.0，作用到本局全局配置
+    speedMultiplier: 1.0,    // 0.5 | 1.0 | 2.0，写入全局速度档；无头模拟的固定拍结果不受影响
     enablePenetration: false,// 按局打开实验穿甲模型（默认关闭）
   },
   duel: {
@@ -195,7 +195,7 @@ make sim-ci           # go test + vet + build
 要点：
 
 - `environment.speedMultiplier` / `enablePenetration` 会在 run 期间写入全局配置，结束后恢复，
-  所以不同场景可以互不污染地做 A/B。
+  所以不同场景可以互不污染地做 A/B。无头模拟按固定 60 拍/秒推进游戏时间，速度档不会改变战斗结果。
 - `duel` 支持 `shooterFleet`/`targetFleet`（多舰）、`terrain`（ASCII 行）、`maxTicks`。
 - `macro` 支持 `mission`、`playerSide`（P1/P2）、`maxTicks`，以及可选的
   `objective: { surviveTicks: N }`：在引擎「全歼」胜负之外，判断本方能否坚持到第 N 拍

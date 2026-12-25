@@ -43,7 +43,7 @@ func TestASROCTerminalTorpedoHitsSubmergedSubmarine(t *testing.T) {
 	}
 
 	const life = 300
-	speed := 315.0 / 4000 * config.G.SpeedMultiplier
+	speed := 315.0 / 4000
 	bt := objBullet.New(
 		"US/MSL/1961/ASROC", objPos.NewR(10, 1.5), sub.CurPos,
 		"shooter", object.TypeShip, faction.HumanAlpha,

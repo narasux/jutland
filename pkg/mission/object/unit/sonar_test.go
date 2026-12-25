@@ -42,11 +42,11 @@ func TestSonarReferenceRangeAndDetectionRange(t *testing.T) {
 	require.Zero(t, dead.SonarDetectRange(60))
 }
 
-// TestSubmarineNoiseDBSpeedCurve 验证潜艇噪声随当前航速实时变化且不受全局快进倍率影响。
-// 场景：noiseDB=60 的潜艇分别以 6/12/3/0 节航行，config.G.SpeedMultiplier=2 模拟快进。
+// TestSubmarineNoiseDBSpeedCurve 验证潜艇噪声随当前航速实时变化且不受全局速度档影响。
+// 场景：noiseDB=60 的潜艇分别以 6/12/3/0 节航行，config.G.SpeedMultiplier=2 模拟快档。
 // 预期：6 节=60 dB、12 节=66 dB、3 节=54 dB；停船按 1 节下限得到 60+6·log2(1/6)；
-// 冗余倍率不应改变读数。
-// 覆盖：表驱动四个航速，设置 CurSpeed 为世界系速度后断言 SubmarineNoiseDB；并验证缺失噪声配置报错。
+// 速度档只改变每帧推进拍数，不应改变读数。
+// 覆盖：表驱动四个航速，设置基准 CurSpeed 后断言 SubmarineNoiseDB；并验证缺失噪声配置报错。
 func TestSubmarineNoiseDBSpeedCurve(t *testing.T) {
 	previous := config.G
 	t.Cleanup(func() { config.G = previous })
@@ -68,7 +68,7 @@ func TestSubmarineNoiseDBSpeedCurve(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			ship.CurSpeed = tc.knots / ShipSpeedScale * 2
+			ship.CurSpeed = tc.knots / ShipSpeedScale
 			require.InDelta(t, tc.want, ship.SubmarineNoiseDB(), 1e-9)
 		})
 	}

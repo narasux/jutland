@@ -26,6 +26,7 @@ func (a *MissionArenaState) PutShip(ship *objUnit.BattleShip) {
 	if a.Ships == nil {
 		a.Ships = map[string]*objUnit.BattleShip{}
 	}
+	ship.CaptureRenderPrev()
 	if _, exists := a.Ships[ship.Uid]; exists {
 		a.Ships[ship.Uid] = ship
 		for i, existing := range a.orderedShips {
@@ -72,6 +73,7 @@ func (a *MissionArenaState) PutPlane(plane *objUnit.Plane) {
 	if a.Planes == nil {
 		a.Planes = map[string]*objUnit.Plane{}
 	}
+	plane.CaptureRenderPrev()
 	if _, exists := a.Planes[plane.Uid]; exists {
 		a.Planes[plane.Uid] = plane
 		for i, existing := range a.orderedPlanes {

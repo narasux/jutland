@@ -6,7 +6,6 @@ import (
 	"strings"
 
 	"github.com/narasux/jutland/pkg/common/constants"
-	"github.com/narasux/jutland/pkg/config"
 	instr "github.com/narasux/jutland/pkg/mission/instruction"
 	"github.com/narasux/jutland/pkg/mission/object"
 	objBullet "github.com/narasux/jutland/pkg/mission/object/bullet"
@@ -1746,14 +1745,10 @@ func (m *MissionManager) guideBullet(bt *objBullet.Bullet) {
 // missileTurnFuelPenalty 导弹满舵转弯时额外消耗的燃料比例：直飞 1，满舵 1.5。
 const missileTurnFuelPenalty = 0.5
 
-// homingTurnPerTick 把配置的「度/秒」换算成当前全局速度倍率下的「度/拍」。
-// 弹速会随倍率放大，转角也必须同比放大，转弯半径才不会跟着倍率变化。
+// homingTurnPerTick 把配置的「度/秒」换算成「度/拍」。
+// 模拟固定为 60 拍/秒，速度档只改变每帧推进的拍数，不改变单拍转角。
 func homingTurnPerTick(turnRate float64) float64 {
-	multiplier := 1.0
-	if config.G != nil && config.G.SpeedMultiplier > 0 {
-		multiplier = config.G.SpeedMultiplier
-	}
-	return turnRate / float64(constants.MaxTPS) * multiplier
+	return turnRate / float64(constants.MaxTPS)
 }
 
 // hitEffectMerged 判断两个落点是否近到可以合并成一个特效（同帧齐射）。

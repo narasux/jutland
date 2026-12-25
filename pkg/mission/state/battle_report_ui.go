@@ -392,7 +392,7 @@ func CalcBattleReportLayout(screenW, screenH int, withButtons bool) BattleReport
 }
 
 // BattleReportDurationText 把模拟拍换算成作战时长文本。
-// 暂停不推进 SimTick，速度倍率下是游戏内等效时长，不是墙钟时间。
+// 暂停不推进 SimTick；速度档只改变每帧推进拍数，因此文本始终是游戏内时长，不是墙钟时间。
 func BattleReportDurationText(simTick int64) string {
 	seconds := max(0, simTick) / constants.MaxTPS
 	hours := seconds / 3600

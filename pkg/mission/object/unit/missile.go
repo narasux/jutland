@@ -6,7 +6,6 @@ import (
 
 	"github.com/mohae/deepcopy"
 
-	"github.com/narasux/jutland/pkg/config"
 	"github.com/narasux/jutland/pkg/mission/object"
 	objBullet "github.com/narasux/jutland/pkg/mission/object/bullet"
 	objPos "github.com/narasux/jutland/pkg/mission/object/position"
@@ -623,7 +622,7 @@ func (m *MissileLauncher) launch(
 	curPos.AddRx(mountX)
 	curPos.AddRy(mountY)
 
-	bulletSpeed := missileSpeed * config.G.SpeedMultiplier
+	bulletSpeed := missileSpeed
 
 	// 仍按等速提前量选择发射方向；制导只修正飞行中的偏差，不改变离架朝向。
 	_, targetRx, targetRY := geometry.CalcWeaponFireAngle(

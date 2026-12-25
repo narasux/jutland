@@ -6,7 +6,6 @@ import (
 
 	"github.com/mohae/deepcopy"
 	"github.com/narasux/jutland/pkg/common/constants"
-	"github.com/narasux/jutland/pkg/config"
 	"github.com/narasux/jutland/pkg/mission/object"
 	objBullet "github.com/narasux/jutland/pkg/mission/object/bullet"
 	objPos "github.com/narasux/jutland/pkg/mission/object/position"
@@ -135,13 +134,9 @@ func (g *Gun) dueBurstRounds(now int64) int {
 	return max(0, min(min(due, remaining), perTickCap))
 }
 
-// burstIntervalTicks 把点射间隔（秒）换算成拍数；与 ReloadTicks 一样受全局速度倍率影响。
+// burstIntervalTicks 把点射间隔（秒）换算成拍数；单拍时长固定，不随速度档变化。
 func burstIntervalTicks(seconds float64) float64 {
-	mult := 1.0
-	if config.G != nil && config.G.SpeedMultiplier > 0 {
-		mult = config.G.SpeedMultiplier
-	}
-	return seconds * float64(constants.MaxTPS) / mult
+	return seconds * float64(constants.MaxTPS)
 }
 
 // InShotRange 是否在射程 / 射界内。射程按挂点量，射界按舰体中心量。
@@ -172,8 +167,7 @@ func (g *Gun) Fire(shooter Attacker, enemy Hurtable) (bullets []*objBullet.Bulle
 	curPos.AddRx(mountX)
 	curPos.AddRy(mountY)
 
-	// 应用全局速度倍率
-	bulletSpeed := g.BulletSpeed * config.G.SpeedMultiplier
+	bulletSpeed := g.BulletSpeed
 
 	// 考虑提前量（依赖敌舰速度，角度）
 	_, targetRx, targetRY := geometry.CalcWeaponFireAngle(

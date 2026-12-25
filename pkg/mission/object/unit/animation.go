@@ -7,14 +7,14 @@ type ShipAnimation struct {
 	FrameTicks   float64  `json:"frameTicks"`
 }
 
-// AdvanceAnimation 按模拟速度推进舰船动画。
-func (s *BattleShip) AdvanceAnimation(multiplier float64) {
+// AdvanceAnimation 推进一份基准拍（1/60 秒）的舰船动画。
+func (s *BattleShip) AdvanceAnimation() {
 	if len(s.Animation.TopFrames) == 0 || s.CurSpeed <= 0 {
 		s.AnimationAge = 0
 		s.LastTrailAnimationStep = -1
 		return
 	}
-	s.AnimationAge += max(0, multiplier)
+	s.AnimationAge += 1
 }
 
 // CurrentTopImageName 返回场景中当前应绘制的俯视资源名。

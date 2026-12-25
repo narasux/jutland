@@ -8,7 +8,6 @@ import (
 	"github.com/hajimehoshi/ebiten/v2"
 
 	"github.com/narasux/jutland/pkg/common/constants"
-	"github.com/narasux/jutland/pkg/config"
 	"github.com/narasux/jutland/pkg/mission/faction"
 	"github.com/narasux/jutland/pkg/mission/object"
 	objPos "github.com/narasux/jutland/pkg/mission/object/position"
@@ -17,6 +16,7 @@ import (
 	bulletImg "github.com/narasux/jutland/pkg/resources/images/bullet"
 	textureImg "github.com/narasux/jutland/pkg/resources/images/texture"
 	"github.com/narasux/jutland/pkg/utils/colorx"
+	"github.com/narasux/jutland/pkg/utils/geometry"
 )
 
 // Type 弹药类型
@@ -53,7 +53,7 @@ const (
 type Guidance struct {
 	// Mode 制导模式
 	Mode GuidanceMode `json:"mode"`
-	// TurnRate 最大转向角速度（度/秒，60 拍基准；运行时按全局速度倍率换算）
+	// TurnRate 最大转向角速度（度/秒，按固定 60 拍/秒换算）
 	TurnRate float64 `json:"turnRate"`
 }
 
@@ -66,7 +66,7 @@ type TerminalSprintConfig struct {
 	SpeedRatio float64 `json:"speedRatio"`
 	// AccelerationTime 从进入末段时的速度加速到末段最高速度的时间（秒）
 	AccelerationTime float64 `json:"accelerationTime"`
-	// TurnRate 末段转向角速度（度/秒，60 拍基准；运行时按全局速度倍率换算）
+	// TurnRate 末段转向角速度（度/秒，按固定 60 拍/秒换算）
 	TurnRate float64 `json:"turnRate"`
 	// WeaveAngleMin / WeaveAngleMax 每次转弯的航向偏角范围（度）；每个转向独立随机取值
 	WeaveAngleMin float64 `json:"weaveAngleMin"`
@@ -258,6 +258,10 @@ type Bullet struct {
 	terminalTurnAngles []float64
 	// terminalTorpedoEntered 末端鱼雷是否已经入水，保证转换与水花只发生一次
 	terminalTorpedoEntered bool
+	// 慢档绘制插值快照：上一次模拟拍结束时的位姿；只供绘制读取，不参与逻辑与序列化。
+	renderPrevPos      objPos.MapPos
+	renderPrevRotation float64
+	renderPrevValid    bool
 }
 
 // CanHitSubmerged 能否命中完全下潜的潜艇。
@@ -390,6 +394,28 @@ func (b *Bullet) PassedAim() bool {
 	return along > b.DangerSpace()
 }
 
+// CaptureRenderPrev 记录当前位姿，供慢档绘制插值；模拟推进前调用。
+func (b *Bullet) CaptureRenderPrev() {
+	b.renderPrevPos = b.CurPos
+	b.renderPrevRotation = b.Rotation
+	b.renderPrevValid = true
+}
+
+// RenderTransform 返回绘制用位姿：alpha=0 为上一拍，alpha=1 为当前拍。
+func (b *Bullet) RenderTransform(alpha float64) (objPos.MapPos, float64) {
+	if !b.renderPrevValid {
+		return b.CurPos, b.Rotation
+	}
+	if alpha <= 0 {
+		return b.renderPrevPos, b.renderPrevRotation
+	}
+	if alpha >= 1 {
+		return b.CurPos, b.Rotation
+	}
+	return b.renderPrevPos.Interpolate(b.CurPos, alpha),
+		geometry.InterpolateAngle(b.renderPrevRotation, b.Rotation, alpha)
+}
+
 // Forward 弹药前进。
 // 所有弹药都沿直线飞行，能否命中由危险界与舰体几何决定；
 // 越过瞄准点的吊射弹药由 PassedAim 判定落水。
@@ -403,7 +429,7 @@ func (b *Bullet) Forward() {
 	nextPos.SubRy(math.Cos(b.Rotation*math.Pi/180) * b.Speed)
 	b.CurPos = nextPos
 
-	// 分体导弹按实际飞行距离判定助推段抛离，不受速度倍率影响
+	// 分体导弹按实际飞行距离判定助推段抛离，与速度档无关
 	if len(b.Sections) >= 2 {
 		b.traveled += b.Speed
 	}
@@ -506,17 +532,8 @@ func (b *Bullet) boosterBurnElapsed() bool {
 	if b.BoosterBurnTime <= 0 {
 		return false
 	}
-	burnTicks := b.BoosterBurnTime * float64(constants.MaxTPS) / speedMultiplier()
+	burnTicks := b.BoosterBurnTime * float64(constants.MaxTPS)
 	return float64(b.ForwardAge)+1e-9 >= burnTicks
-}
-
-// speedMultiplier 返回全局速度倍率；与起飞加速共用同一口径，保证倍速改变时
-// 助推器燃烧段和末段机动经过的地图距离不变。
-func speedMultiplier() float64 {
-	if config.G != nil && config.G.SpeedMultiplier > 0 {
-		return config.G.SpeedMultiplier
-	}
-	return 1
 }
 
 // UpdateTerminalSprint 在距离进入“发射时航程 × 比例”以内时启动末段冲刺。
@@ -555,7 +572,7 @@ func (b *Bullet) UpdateTerminalSprint(random func() float64) bool {
 	newMaxSpeed := b.MaxSpeed * cfg.SpeedRatio
 	b.MaxSpeed = newMaxSpeed
 	if cfg.AccelerationTime > 0 && b.Speed < newMaxSpeed {
-		b.accel = (newMaxSpeed - b.Speed) * speedMultiplier() /
+		b.accel = (newMaxSpeed - b.Speed) /
 			(cfg.AccelerationTime * float64(constants.MaxTPS))
 	} else {
 		b.Speed = newMaxSpeed
@@ -789,6 +806,7 @@ func (b *Bullet) TakeReleasedWarheads() []*Bullet {
 		w.jettisonedStages = 0
 		w.terminalTorpedoEntered = false
 		w.mirvReleased = false
+		w.CaptureRenderPrev()
 		warheads = append(warheads, &w)
 	}
 	return warheads
@@ -980,11 +998,10 @@ func New(
 	b.Speed = speed
 	b.MaxSpeed = speed
 	// 起飞速度段：离架先按比例低速飞行，再在设定秒数内加速到发射架给出的巡航速度。
-	// 全局速度倍率放大弹速时，加速度按倍率平方换算，1x/2x 下的空间轨迹保持一致。
+	// 模拟固定步长，速度档不再改变弹速或加速度。
 	if b.LaunchSpeedRatio > 0 && b.LaunchSpeedRatio < 1 && b.AccelerationTime > 0 {
-		multiplier := speedMultiplier()
 		b.Speed = speed * b.LaunchSpeedRatio
-		b.accel = speed * (1 - b.LaunchSpeedRatio) * multiplier /
+		b.accel = speed * (1 - b.LaunchSpeedRatio) /
 			(b.AccelerationTime * float64(constants.MaxTPS))
 	}
 	b.Life = life
@@ -995,6 +1012,7 @@ func New(
 
 	b.CriticalType = CriticalTypeNone
 	b.HitObjType = object.TypeNone
+	b.CaptureRenderPrev()
 	return &b
 }
 

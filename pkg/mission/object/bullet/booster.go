@@ -10,6 +10,7 @@ import (
 	"github.com/narasux/jutland/pkg/mission/faction"
 	objPos "github.com/narasux/jutland/pkg/mission/object/position"
 	bulletImg "github.com/narasux/jutland/pkg/resources/images/bullet"
+	"github.com/narasux/jutland/pkg/utils/geometry"
 )
 
 const (
@@ -26,7 +27,7 @@ const (
 	// boosterFallTicks 抛离后到落水的拍数（约 0.33 秒），加快坠海节奏。
 	boosterFallTicks = 20
 	// terminalStageFallTicks / terminalStageDrag 抛离的巡航级比燃尽的助推器更重，
-	// 保留巡航惯性向前滑翔约 1.5 秒再落水；按拍衰减，倍速下仍与弹速同比例缩放。
+	// 保留巡航惯性向前滑翔约 1.5 秒再落水；按基准拍衰减，速度档不改变这段表现。
 	terminalStageFallTicks = 90
 	terminalStageDrag      = 0.97
 )
@@ -54,6 +55,10 @@ type Booster struct {
 	BackRatio float64
 	// BelongPlayer 归属玩家，迷雾下据此决定是否绘制
 	BelongPlayer faction.Player
+	// 慢档绘制插值快照：上一次模拟拍结束时的位姿；只供绘制读取，不参与逻辑与序列化。
+	renderPrevPos      objPos.MapPos
+	renderPrevRotation float64
+	renderPrevValid    bool
 }
 
 // TakeJettisonedBooster 返回本拍刚抛离的助推段；每次只抛当前剩余弹体的尾级。
@@ -118,7 +123,7 @@ func (b *Bullet) jettisonedBooster(cropStart, cropEnd float64, index int) *Boost
 		veer = -1
 	}
 	angle := boosterMinVeerDeg + float64((hash/2)%boosterVeerSteps)*boosterVeerStepDeg
-	return &Booster{
+	booster := &Booster{
 		MissileName:  b.Name,
 		Pos:          pos,
 		Rotation:     math.Mod(b.Rotation+veer*angle+360, 360),
@@ -128,6 +133,30 @@ func (b *Bullet) jettisonedBooster(cropStart, cropEnd float64, index int) *Boost
 		BackRatio:    cropEnd,
 		BelongPlayer: b.BelongPlayer,
 	}
+	booster.CaptureRenderPrev()
+	return booster
+}
+
+// CaptureRenderPrev 记录当前位姿，供慢档绘制插值；模拟推进前调用。
+func (b *Booster) CaptureRenderPrev() {
+	b.renderPrevPos = b.Pos
+	b.renderPrevRotation = b.Rotation
+	b.renderPrevValid = true
+}
+
+// RenderTransform 返回绘制用位姿：alpha=0 为上一拍，alpha=1 为当前拍。
+func (b *Booster) RenderTransform(alpha float64) (objPos.MapPos, float64) {
+	if !b.renderPrevValid {
+		return b.Pos, b.Rotation
+	}
+	if alpha <= 0 {
+		return b.renderPrevPos, b.renderPrevRotation
+	}
+	if alpha >= 1 {
+		return b.Pos, b.Rotation
+	}
+	return b.renderPrevPos.Interpolate(b.Pos, alpha),
+		geometry.InterpolateAngle(b.renderPrevRotation, b.Rotation, alpha)
 }
 
 // Update 推进助推段：沿抛出方向前进并减速；Life 减到 0 即落水。

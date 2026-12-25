@@ -4,7 +4,6 @@ import (
 	"math"
 
 	"github.com/narasux/jutland/pkg/common/constants"
-	"github.com/narasux/jutland/pkg/config"
 )
 
 var simTick int64
@@ -19,16 +18,13 @@ func SimTick() int64 {
 	return simTick
 }
 
-// ReloadTicks 把装填秒数换成游戏拍。速度倍率 1 时 1 秒是 60 拍。
+// ReloadTicks 把装填秒数换成游戏拍。模拟固定为 60 拍/秒，
+// 全局速度倍率只决定每渲染帧推进几拍，不再改变单拍时长。
 func ReloadTicks(seconds float64) int64 {
 	if seconds <= 0 {
 		return 0
 	}
-	mult := 1.0
-	if config.G != nil && config.G.SpeedMultiplier > 0 {
-		mult = config.G.SpeedMultiplier
-	}
-	ticks := int64(math.Round(seconds * float64(constants.MaxTPS) / mult))
+	ticks := int64(math.Round(seconds * float64(constants.MaxTPS)))
 	if ticks < 1 {
 		return 1
 	}

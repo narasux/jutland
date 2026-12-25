@@ -11,13 +11,14 @@ import (
 	"github.com/narasux/jutland/pkg/mission/targeting"
 )
 
-// markTargetingDirty 标记目标计划需要重算，实际计算会合并到下一次后台调度。
+// markTargetingDirty 标记目标计划需要重算，实际计算会合并到下一次调度。
 func (m *MissionManager) markTargetingDirty() {
 	m.targetingDirty = true
 }
 
-// updateTargetPlanning 在低频模拟帧提交后台计划，并优先消费最新结果。
-// 主线程只做快照复制和 O(1) 结果切换，不在每帧执行候选扫描或评分。
+// updateTargetPlanning 在低频模拟帧生成目标计划，并优先消费已有结果。
+// 正式游戏走同步分支，在当前拍内构建计划；异步分支保留给测试，主线程只做
+// 快照复制和 O(1) 结果切换。
 func (m *MissionManager) updateTargetPlanning() {
 	if m.targetingResults == nil {
 		m.targetingResults = make(chan targeting.Plan, 1)
@@ -70,7 +71,7 @@ func (m *MissionManager) updateTargetPlanning() {
 }
 
 // SetSyncTargeting 让目标规划在当前 tick 内同步完成。
-// 游戏默认 false，保持后台规划；headless 模拟开启，消除 goroutine 完成时机差异。
+// 正式游戏与 headless 都开启，避免 goroutine 完成时机随速度档变化；异步分支仅用于测试。
 func (m *MissionManager) SetSyncTargeting(sync bool) {
 	m.syncTargeting = sync
 	if sync {

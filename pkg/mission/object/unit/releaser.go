@@ -7,7 +7,6 @@ import (
 
 	"github.com/mohae/deepcopy"
 
-	"github.com/narasux/jutland/pkg/config"
 	"github.com/narasux/jutland/pkg/mission/object"
 	objBullet "github.com/narasux/jutland/pkg/mission/object/bullet"
 	objPos "github.com/narasux/jutland/pkg/mission/object/position"
@@ -125,11 +124,7 @@ func (r *Releaser) detailLines(
 	}
 
 	sState, eState := shooter.MovementState(), enemy.MovementState()
-	// 与 Fire 相同的口径：弹速要乘全局速度倍率，落点取提前量位置。
 	bulletSpeed := r.BulletSpeed
-	if config.G != nil {
-		bulletSpeed *= config.G.SpeedMultiplier
-	}
 	targetPos := eState.CurPos.Copy()
 	if bulletSpeed > 0 {
 		_, targetRx, targetRY := geometry.CalcWeaponFireAngle(
@@ -166,8 +161,7 @@ func (r *Releaser) shotParameters(
 
 	sState, eState := shooter.MovementState(), enemy.MovementState()
 
-	// 应用全局速度倍率
-	bulletSpeed := r.BulletSpeed * config.G.SpeedMultiplier
+	bulletSpeed := r.BulletSpeed
 
 	// 考虑提前量（依赖敌舰速度，角度）
 	_, targetRx, targetRY := geometry.CalcWeaponFireAngle(

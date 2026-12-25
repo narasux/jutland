@@ -18,6 +18,19 @@ func CalcAngleBetweenPoints(x1, y1, x2, y2 float64) float64 {
 	return math.Mod(math.Atan2(y2-y1, x2-x1)*180/math.Pi+90+360, 360)
 }
 
+// InterpolateAngle 沿最短角差在 from→to 之间插值，返回值归一到 [0,360)。
+// alpha ≤ 0 返回 from，alpha ≥ 1 返回 to；用于渲染插值时避免 0/360 附近绕远路。
+func InterpolateAngle(from, to, alpha float64) float64 {
+	if alpha <= 0 {
+		return math.Mod(from+360, 360)
+	}
+	if alpha >= 1 {
+		return math.Mod(to+360, 360)
+	}
+	delta := math.Mod(to-from+540, 360) - 180
+	return math.Mod(from+delta*alpha+360, 360)
+}
+
 // CalcDistance 计算两个点之间的距离
 func CalcDistance(x1, y1, x2, y2 float64) float64 {
 	return math.Sqrt(math.Pow(x2-x1, 2) + math.Pow(y2-y1, 2))

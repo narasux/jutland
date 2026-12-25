@@ -402,10 +402,9 @@ func TestSlowShipWakeStaysNarrowAndFaint(t *testing.T) {
 	}
 }
 
-// TestSurfaceShipWakeLengthIsIndependentOfGlobalSpeed 验证全局速度倍率只改变尾流寿命衰减速度，
-// 不改变世界空间长度。
-// 场景：玩家在 0.5x/1x/2x 之间切换；若尾流长度随倍率变化，慢速档会留下过短/过长的白带。
-// 预期：三档倍率下 CurSpeed*CurLife/(LifeReductionRate*multiplier) 一致。
+// TestSurfaceShipWakeLengthIsIndependentOfGlobalSpeed 验证尾流长度按基准拍计算，速度档不改变它。
+// 场景：玩家在 0.5x/1x/2x 之间切换；旧实现同时放大 CurSpeed 与尾流衰减倍率，尾流长度需手动抵消倍率。
+// 预期：三档设置下 CurSpeed*CurLife/LifeReductionRate 一致。
 // 覆盖：遍历三档设置 config.G，构造同型舰生成尾流，比较归一化长度。
 func TestSurfaceShipWakeLengthIsIndependentOfGlobalSpeed(t *testing.T) {
 	previous := config.G
@@ -422,12 +421,12 @@ func TestSurfaceShipWakeLengthIsIndependentOfGlobalSpeed(t *testing.T) {
 			Length:   128,
 			Width:    20,
 			MaxSpeed: 0.1,
-			CurSpeed: 0.1 * multiplier,
+			CurSpeed: 0.1,
 			CurPos:   objPos.NewR(10, 10),
 		}
 		primeWakeEmission(ship)
 		trails := ship.GenTrails()
-		gotLength := ship.CurSpeed * trails[0].CurLife / (trails[0].LifeReductionRate * multiplier)
+		gotLength := ship.CurSpeed * trails[0].CurLife / trails[0].LifeReductionRate
 		if idx == 0 {
 			wantLength = gotLength
 			continue
@@ -564,7 +563,7 @@ func TestSurfaceShipWakeLifetimeUsesMaxSpeed(t *testing.T) {
 // TestStoppedSwordfishResetsTrailAnimationStep 验证停船时动画计时与尾流步进复位。
 // 场景：剑鱼从航行到停船；若 AnimationAge 继续累加，下次起步会从中途帧开始，尾流也会跳步。
 // 预期：AdvanceAnimation 后 AnimationAge=0、LastTrailAnimationStep=-1。
-// 覆盖：构造 CurSpeed=0、已有 AnimationAge/LastTrailAnimationStep 的舰船，调用 AdvanceAnimation(1) 断言。
+// 覆盖：构造 CurSpeed=0、已有 AnimationAge/LastTrailAnimationStep 的舰船，调用 AdvanceAnimation() 断言。
 func TestStoppedSwordfishResetsTrailAnimationStep(t *testing.T) {
 	ship := &BattleShip{
 		CurSpeed: 0,
@@ -575,7 +574,7 @@ func TestStoppedSwordfishResetsTrailAnimationStep(t *testing.T) {
 		AnimationAge:           12,
 		LastTrailAnimationStep: 2,
 	}
-	ship.AdvanceAnimation(1)
+	ship.AdvanceAnimation()
 	if ship.AnimationAge != 0 || ship.LastTrailAnimationStep != -1 {
 		t.Fatalf("stopped animation state=%v/%d, want 0/-1", ship.AnimationAge, ship.LastTrailAnimationStep)
 	}

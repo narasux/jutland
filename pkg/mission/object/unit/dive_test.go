@@ -136,7 +136,7 @@ func TestOnlySubmarinesCanChangeDiveState(t *testing.T) {
 // TestSubmarineSpeedDisplayUsesCurrentDiveLimit 验证潜艇航速展示口径随当前下潜状态切换：
 // 水下时展示上限必须取水下航速。
 // 场景：全局 SpeedMultiplier=2；潜艇（如 XXI 型）MaxSpeed=9.7 节、Submarine.SubmergedSpeedRatio=1.29、
-// Submarine.DiveState=Submerged，CurSpeed 取 CruiseSpeed（世界系速度，已乘倍率）；
+// Submarine.DiveState=Submerged，CurSpeed 取 CruiseSpeed（基准速度）；
 // 水下航速高于水面的艇若仍按水面 9.7 节展示，单位面板会出现“当前航速 > 最大航速”。
 // 预期：MaxSpeedKnots=9.7；SubmergedMaxSpeedKnots=CruiseSpeedKnots=CurSpeedKnots=9.7×1.29=12.513；
 // CurSpeedKnots ≤ CruiseSpeedKnots；切回 Surface 后 CruiseSpeedKnots 回到 9.7；
@@ -155,7 +155,6 @@ func TestSubmarineSpeedDisplayUsesCurrentDiveLimit(t *testing.T) {
 			DiveState:           DiveStateSubmerged,
 		},
 	}
-	// CurSpeed 是世界系速度，已乘全局倍率。
 	ship.CurSpeed = ship.CruiseSpeed()
 
 	require.InDelta(t, 9.7, ship.MaxSpeedKnots(), 1e-9)
@@ -201,7 +200,7 @@ func TestSubmarineDiveSpeedRampsByTransitionTime(t *testing.T) {
 	target := objPos.NewR(7.5, 0.5)
 	ship.CurSpeed = ship.CruiseSpeed()
 	surfaceSpeed := ship.CurSpeed
-	submergedSpeed := ship.MaxSpeed * ship.Submarine.SubmergedSpeedRatio * config.G.SpeedMultiplier
+	submergedSpeed := ship.MaxSpeed * ship.Submarine.SubmergedSpeedRatio
 
 	require.True(t, ship.StartDive())
 	total := ship.Submarine.diveTicksLeft
@@ -236,7 +235,7 @@ func TestSubmarineDiveSpeedRampsByTransitionTime(t *testing.T) {
 
 // TestSubmergedShipDeceleratesToUnderwaterCruiseSpeed 验证下潜后舰船减速到水下巡航速度。
 // 场景：潜艇已处于 Submerged 状态，仍按水面全速向目标移动；若不减速，水下单位会以水面速度暴露/逃脱。
-// 预期：移动 30 帧后 CurSpeed 不超过 MaxSpeed × Submarine.SubmergedSpeedRatio × 全局速度倍率。
+// 预期：移动 30 帧后 CurSpeed 不超过 MaxSpeed × Submarine.SubmergedSpeedRatio。
 // 覆盖：构造水下潜艇和海岸地图，循环 MoveTo 后断言速度上限。
 func TestSubmergedShipDeceleratesToUnderwaterCruiseSpeed(t *testing.T) {
 	oldSettings := config.G
@@ -264,7 +263,7 @@ func TestSubmergedShipDeceleratesToUnderwaterCruiseSpeed(t *testing.T) {
 		require.False(t, arrive)
 		require.False(t, blocked)
 	}
-	want := 0.03 * 0.35 * config.G.SpeedMultiplier
+	want := 0.03 * 0.35
 	require.LessOrEqual(t, ship.CurSpeed, want+1e-9, "下潜后必须减速到水下巡航速度")
 }
 

@@ -5,6 +5,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/narasux/jutland/pkg/mission/faction"
 	"github.com/narasux/jutland/pkg/mission/state"
 )
 
@@ -25,4 +26,24 @@ func TestSyncTargetingBuildsInline(t *testing.T) {
 	require.Equal(t, int64(100), m.targetingPlan.Revision)
 	require.Equal(t, int64(100), m.targetingPlan.ComputedTick)
 	require.Greater(t, m.targetingPlan.ExpiresTick, m.targetingPlan.ComputedTick)
+}
+
+// TestNewGameManagerEnablesSyncTargeting 验证正式游戏构造的管理器默认同步生成目标计划。
+// 场景：New("PearlHarbor1941", faction.SideP1) 创建真实游戏管理器；旧实现默认 syncTargeting=false，
+// 计划会在线程池中计算，快档下计划可用的游戏时间会随线程调度漂移。
+// 预期：标脏后调用 updateTargetPlanning 立即生成计划，targetingBusy=false、targetingDirty=false、
+// Revision/ComputedTick 等于当前 simTick；失败说明正式游戏仍会等待后台 goroutine。
+// 覆盖：真实任务构造 + simTick=100 + markTargetingDirty + 单次 updateTargetPlanning，断言状态与计划拍号。
+func TestNewGameManagerEnablesSyncTargeting(t *testing.T) {
+	manager := New("PearlHarbor1941", faction.SideP1)
+	manager.simTick = 100
+	manager.markTargetingDirty()
+
+	manager.updateTargetPlanning()
+
+	require.True(t, manager.syncTargeting)
+	require.False(t, manager.targetingBusy)
+	require.False(t, manager.targetingDirty)
+	require.Equal(t, int64(100), manager.targetingPlan.Revision)
+	require.Equal(t, int64(100), manager.targetingPlan.ComputedTick)
 }

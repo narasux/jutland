@@ -246,7 +246,7 @@ func buildLandingApproachArc(
 		startAngle:    startAngle,
 		sweepAngle:    sweepAngle,
 		frames:        frames,
-		relativeSpeed: arcLength / frames * gameSpeedMultiplier(),
+		relativeSpeed: arcLength / frames,
 		start:         start,
 	}, true
 }
@@ -367,7 +367,7 @@ func landingApproachEntryReady(p *Plane, base AircraftBase, gate carrierLocalOff
 // 在入口直线段内无法收敛到固定容差，30 秒都进不了圆弧。
 // 圆弧按飞机实际位置重建，放宽入口容差只决定「何时开始进近」，不改变进近几何。
 func landingGateToleranceScale(p *Plane, length float64) float64 {
-	radiansPerFrame := p.RotateSpeed * gameSpeedMultiplier() * math.Pi / 180
+	radiansPerFrame := p.RotateSpeed * math.Pi / 180
 	if radiansPerFrame <= 0 || length <= 0 {
 		return 1
 	}

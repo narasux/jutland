@@ -119,11 +119,11 @@ func TestGuidedTorpedoKeepsLastKnownPointWhenTargetLost(t *testing.T) {
 	}
 }
 
-// TestHomingTurnPerTickScalesWithSpeedMultiplier 验证 1x/2x 全局速度下每秒转角换算成每拍转角后转弯半径一致。
+// TestHomingTurnPerTickUsesBaseTickRate 验证导弹每拍转角只由配置度/秒和基准拍率决定，速度档不改变单拍转角。
 // 场景：config.G 设为默认设置，SpeedMultiplier 分别为 SpeedStandardMultiplier=1.0 与 SpeedFastMultiplier=2.0，调用 homingTurnPerTick(180)。
-// 预期：标准档返回 180/60×1=3°/拍，快档返回 180/60×2=6°/拍（容差 1e-9）。
-// 覆盖：homingTurnPerTick 中 constants.MaxTPS=60 与 SpeedMultiplier 的换算，测试结束恢复 config.G。
-func TestHomingTurnPerTickScalesWithSpeedMultiplier(t *testing.T) {
+// 预期：两档都返回 180/60=3°/拍（容差 1e-9）；速度档只改变每帧推进拍数，不应放大单拍转角。
+// 覆盖：homingTurnPerTick 中 constants.MaxTPS=60 的换算，测试结束恢复 config.G。
+func TestHomingTurnPerTickUsesBaseTickRate(t *testing.T) {
 	oldSettings := config.G
 	t.Cleanup(func() { config.G = oldSettings })
 
@@ -136,8 +136,8 @@ func TestHomingTurnPerTickScalesWithSpeedMultiplier(t *testing.T) {
 
 	config.G.SpeedMultiplier = config.SpeedFastMultiplier
 	fast := homingTurnPerTick(180)
-	if math.Abs(fast-6) > 1e-9 {
-		t.Fatalf("fast turn per tick = %v, want 6", fast)
+	if math.Abs(fast-3) > 1e-9 {
+		t.Fatalf("fast turn per tick = %v, want 3", fast)
 	}
 }
 

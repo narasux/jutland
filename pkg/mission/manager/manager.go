@@ -2,12 +2,14 @@ package manager
 
 import (
 	"log"
+	"math"
 	"time"
 
 	"github.com/hajimehoshi/ebiten/v2"
 
 	"github.com/narasux/jutland/pkg/audio"
 	audioPlayer "github.com/narasux/jutland/pkg/audio/player"
+	"github.com/narasux/jutland/pkg/config"
 	"github.com/narasux/jutland/pkg/mission/action"
 	"github.com/narasux/jutland/pkg/mission/controller"
 	"github.com/narasux/jutland/pkg/mission/controller/computer"
@@ -92,7 +94,11 @@ type MissionManager struct {
 	headless     bool
 	skipCommands bool
 
-	simTick                  int64
+	simTick int64
+	// simAccumulator 是速度预算的小数余量；速度只决定每渲染帧推进多少模拟拍，
+	// 不改变单拍内的物理与计时，慢/标准/快因此共用同一套模拟步长。
+	simAccumulator           float64
+	renderInterp             renderInterpolationState
 	targetingPlan            targeting.Plan
 	targetingResults         chan targeting.Plan
 	targetingBusy            bool
@@ -106,6 +112,9 @@ type MissionManager struct {
 // New 创建任务管理器，playerSide 为玩家在任务配置中选择的阵营。
 func New(mission string, playerSide faction.Side) *MissionManager {
 	magnify.Init()
+	// 模拟决策不能依赖后台线程的墙钟完成时机：正式游戏的寻路与目标规划都在
+	// 模拟拍内同步完成。快档每帧推进两拍时，计算量随之翻倍，这是速度档的正常成本。
+	instr.SetSyncPathSearch(true)
 	manager := &MissionManager{
 		state:          state.NewMissionState(mission, playerSide),
 		drawer:         drawer.NewDrawer(mission),
@@ -118,6 +127,7 @@ func New(mission string, playerSide faction.Side) *MissionManager {
 		weaponFirePlayer:                audioPlayer.NewWeaponFire(),
 		targetingResults:                make(chan targeting.Plan, 1),
 		targetingDirty:                  true,
+		syncTargeting:                   true,
 		targetingCursors:                map[string]map[object.Type]int{},
 		takeoffTypeCursors:              map[string]int{},
 		antiSubmarineWeaponReservations: map[string]int{},
@@ -148,6 +158,8 @@ func (m *MissionManager) Resize(width, height int) {
 
 // Draw 绘制任务图像
 func (m *MissionManager) Draw(screen *ebiten.Image) {
+	defer m.renderInterp.end()
+	m.renderInterp.begin(m.state)
 	m.drawer.Draw(screen, m.state, m.terminal)
 	m.sidebar.Draw(screen, m.state)
 	if m.tutorial != nil {
@@ -332,6 +344,8 @@ func (m *MissionManager) WarmupMapBlocks() bool {
 // Update 更新一帧任务状态
 func (m *MissionManager) Update() (state.MissionStatus, error) {
 	defer m.playTutorialStepSound()
+	// 只在完整模拟帧结束后重新开启慢档插值；教学卡片冻结等提前返回保持当前状态绘制。
+	m.renderInterp.active = false
 	if m.tutorial != nil && m.tutorial.HandleInput(m.state) {
 		// 信息卡 / 卡片按钮这一帧独占输入，战场保持冻结；声呐覆盖层仍跟随 V，
 		// 让玩家在完成卡或教学卡上继续查看范围，而不是松手前就被清掉。
@@ -371,30 +385,28 @@ func (m *MissionManager) Update() (state.MissionStatus, error) {
 	}
 
 	if missionStatusRunsSimulation(status) {
-		m.advanceSimulationTick(
-			func() {
-				switch status {
-				case state.MissionRunning:
-					// 是否响应鼠标边缘滚动由 getNextCameraPosInGameMode 内部判断；
-					// 这里必须每帧调用，否则鼠标停在 UI 面板上时进行中的相机定位会卡住。
-					m.updateCameraPosition()
-				case state.MissionInMap:
-					m.updateCameraPosition()
-				case state.MissionInBuilding:
-					m.updateReinforcePoints()
-				}
-			},
-			func() {
-				m.updateMapBlockPrewarm()
-				if status == state.MissionRunning {
-					// 编组键是键盘输入：光标停在侧栏 / 单位面板上时也要能切换编队。
-					m.updateShipSelectionForTick(action.GetGroupIDByPressedKey())
-					m.updateShipGroups()
-				}
-			},
-		)
-		// 本拍所有记账完成后采样一次趋势点；秒级节流由统计层负责。
-		m.state.Stats.SampleBattleTimeline(m.simTick)
+		// 玩家输入每个渲染帧采样一次；AI 与战斗模拟按固定步长逐拍推进。
+		// 速度倍率只决定本帧推进几拍，因此慢/标准/快共享同一套模拟逻辑与随机序列。
+		if !m.skipCommands {
+			m.updateHumanInstructions()
+		}
+		ticks := m.consumeSimulationTicks()
+		if ticks == 0 {
+			// 慢档会出现本帧不推进模拟的情况；相机、预热和选择仍需按渲染帧更新。
+			beforeSupport, beforeCombat := m.framePresentationHooks(status)
+			beforeSupport()
+			beforeCombat()
+		}
+		for i := 0; i < ticks; i++ {
+			var beforeSupport, beforeCombat func()
+			if i == 0 {
+				beforeSupport, beforeCombat = m.framePresentationHooks(status)
+			}
+			m.advanceSimulationTick(beforeSupport, beforeCombat)
+			if !missionStatusRunsSimulation(m.state.Core.MissionStatus) {
+				break
+			}
+		}
 	} else {
 		m.updateMissionStatus()
 		m.finalizeBattleStats()
@@ -402,8 +414,59 @@ func (m *MissionManager) Update() (state.MissionStatus, error) {
 	if m.tutorial != nil {
 		m.tutorial.Observe(m.state)
 	}
+	m.updateRenderInterpolation()
 
 	return m.state.Core.MissionStatus, nil
+}
+
+// framePresentationHooks 返回本渲染帧只执行一次的相机、预热和选择更新。
+// 这些逻辑不参与战斗模拟，不能随快档的多拍重复执行；标准档仍在第一拍
+// 的指令执行与支援阶段之间调用，保持原有帧内顺序。
+func (m *MissionManager) framePresentationHooks(status state.MissionStatus) (beforeSupport, beforeCombat func()) {
+	beforeSupport = func() {
+		switch status {
+		case state.MissionRunning:
+			// 是否响应鼠标边缘滚动由 getNextCameraPosInGameMode 内部判断；
+			// 这里必须每帧调用，否则鼠标停在 UI 面板上时进行中的相机定位会卡住。
+			m.updateCameraPosition()
+		case state.MissionInMap:
+			m.updateCameraPosition()
+		case state.MissionInBuilding:
+			m.updateReinforcePoints()
+		}
+	}
+	beforeCombat = func() {
+		m.updateMapBlockPrewarm()
+		if status == state.MissionRunning {
+			// 编组键是键盘输入：光标停在侧栏 / 单位面板上时也要能切换编队。
+			m.updateShipSelectionForTick(action.GetGroupIDByPressedKey())
+			m.updateShipGroups()
+		}
+	}
+	return beforeSupport, beforeCombat
+}
+
+// simulationSpeed 返回当前全局速度倍率；未加载或非法值按标准档处理。
+func (m *MissionManager) simulationSpeed() float64 {
+	if config.G == nil || config.G.SpeedMultiplier <= 0 {
+		return config.SpeedStandardMultiplier
+	}
+	return config.G.SpeedMultiplier
+}
+
+// consumeSimulationTicks 把本渲染帧的速度预算换算成整拍模拟次数。
+// 先做帧级累加再取整，慢档（0.5）每两帧推进一拍，标准档每帧一拍，
+// 快档每帧两拍；单拍模拟步长始终保持 1/60 游戏秒，不随档位改变。
+func (m *MissionManager) consumeSimulationTicks() int {
+	m.simAccumulator += m.simulationSpeed()
+	// 0.5/1/2 都是二进制可精确表示的值，这里加极小容差只是防止多次累减后的
+	// 浮点尾数把恰好 1.0 的预算算成 0。
+	ticks := int(math.Floor(m.simAccumulator + 1e-9))
+	if ticks <= 0 {
+		return 0
+	}
+	m.simAccumulator -= float64(ticks)
+	return ticks
 }
 
 // handleUnitPanelActions 将 UI 动作转换为相机操作或游戏指令。

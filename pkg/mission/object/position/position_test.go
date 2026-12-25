@@ -166,3 +166,20 @@ func TestCopyReturnsIndependentPosition(t *testing.T) {
 	require.InDelta(t, 1.5, original.RX, 1e-9)
 	require.InDelta(t, 2.5, original.RY, 1e-9)
 }
+
+// TestInterpolateUsesRealCoordinatesAndRecomputesCells 验证位置插值同时更新浮点与整数格坐标。
+// 场景：慢档渲染用于在两拍之间补帧，位置常带小数；只改 RX/RY 会让依赖 MX/MY 的格判定与绘制不同步。
+// 预期：alpha=0 返回起点，alpha=1 返回终点；alpha=0.5 的 RX/RY 取中点，MX/MY 为向下取整。
+// 覆盖：构造带小数的起终点，断言两端与中点四个坐标分量。
+func TestInterpolateUsesRealCoordinatesAndRecomputesCells(t *testing.T) {
+	from := NewR(1.2, 2.8)
+	to := NewR(3.7, 1.1)
+
+	require.Equal(t, from, from.Interpolate(to, 0))
+	require.Equal(t, to, from.Interpolate(to, 1))
+	mid := from.Interpolate(to, 0.5)
+	require.InDelta(t, 2.45, mid.RX, 1e-9)
+	require.InDelta(t, 1.95, mid.RY, 1e-9)
+	require.Equal(t, 2, mid.MX)
+	require.Equal(t, 1, mid.MY)
+}

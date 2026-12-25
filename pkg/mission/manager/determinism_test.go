@@ -39,6 +39,23 @@ func TestHeadlessSameSeedProducesSameEventStream(t *testing.T) {
 	require.Equal(t, a, b)
 }
 
+// TestHeadlessOutcomeIndependentOfSpeedMultiplier 验证无头模拟结果不受全局速度档影响。
+// 场景：同一 seed、同一两舰对射初始状态，在 0.5、1.0、2.0 三个 SpeedMultiplier 下各跑 600 拍；
+// 固定步长下速度档只决定真实运行时的每帧拍数，不应改变模拟内任何物理、装填或随机结果。
+// 预期：三次 observer Recorder 逐事件完全相等，最终任务状态一致；若对象代码或装填换算仍残留倍率缩放，
+// 弹速、加速度、射击节奏或命中序列就会分叉。
+// 覆盖：复用 runDeterminismEventsAtSpeed 跑三档，require.Equal 比较 Recorder 与 status。
+func TestHeadlessOutcomeIndependentOfSpeedMultiplier(t *testing.T) {
+	standard, statusStandard := runDeterminismEventsAtSpeed(t, 7, config.SpeedStandardMultiplier)
+	slow, statusSlow := runDeterminismEventsAtSpeed(t, 7, config.SpeedSlowMultiplier)
+	fast, statusFast := runDeterminismEventsAtSpeed(t, 7, config.SpeedFastMultiplier)
+	require.Equal(t, statusStandard, statusSlow)
+	require.Equal(t, statusStandard, statusFast)
+	require.NotEmpty(t, standard.Shots)
+	require.Equal(t, standard, slow)
+	require.Equal(t, standard, fast)
+}
+
 // TestHeadlessDeterminismAcrossProcesses 验证同 seed 在独立进程中的事件哈希一致，排除进程级 map/seed 状态。
 // 场景：父测试启动自身两次，子进程用 JUTLAND_DET_CHILD=1 跑同一 runDeterminismEvents(7) 并打印哈希。
 // 预期：两次 DET_RESULT 的 status 与 sha256 完全相同；不一致说明仍有进程级随机/顺序泄漏。
@@ -92,8 +109,16 @@ func TestHeadlessDeterminismAcrossProcesses(t *testing.T) {
 
 func runDeterminismEvents(t *testing.T, seed int64) (*observer.Recorder, state.MissionStatus) {
 	t.Helper()
+	return runDeterminismEventsAtSpeed(t, seed, config.SpeedStandardMultiplier)
+}
+
+func runDeterminismEventsAtSpeed(
+	t *testing.T, seed int64, speed float64,
+) (*observer.Recorder, state.MissionStatus) {
+	t.Helper()
 	old := config.G
 	config.G = config.NewDefaultGameSettings()
+	config.G.SpeedMultiplier = speed
 	defer func() { config.G = old }()
 
 	objBullet.Map[determinismBullet] = &objBullet.Bullet{

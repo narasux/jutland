@@ -7,7 +7,6 @@ import (
 	"github.com/mohae/deepcopy"
 
 	"github.com/narasux/jutland/pkg/common/constants"
-	"github.com/narasux/jutland/pkg/config"
 	"github.com/narasux/jutland/pkg/mission/faction"
 	"github.com/narasux/jutland/pkg/mission/object"
 	objBullet "github.com/narasux/jutland/pkg/mission/object/bullet"
@@ -154,8 +153,7 @@ func (lc *TorpedoLauncher) Fire(shooter Attacker, enemy Hurtable) (bullets []*ob
 	curPos.AddRx(mountX)
 	curPos.AddRy(mountY)
 
-	// 应用全局速度倍率
-	bulletSpeed := lc.BulletSpeed * config.G.SpeedMultiplier
+	bulletSpeed := lc.BulletSpeed
 
 	// 考虑提前量
 	// 鱼雷慢、飞行时间长，目标的航速在这段时间里往往还在变化：刚接到命令的舰船

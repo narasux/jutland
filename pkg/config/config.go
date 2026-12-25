@@ -171,8 +171,8 @@ const (
 
 // GameSettings 游戏设置配置
 type GameSettings struct {
-	// SpeedMultiplier 全局速度倍率，影响战舰、炮弹、鱼雷、飞机等移动速度
-	// 可选值为 0.50 / 1.00 / 2.00
+	// SpeedMultiplier 全局速度倍率。模拟固定 60 拍/秒，倍率只决定每渲染帧推进多少模拟拍：
+	// 可选值为 0.50 / 1.00 / 2.00，不改变单拍内的移动、装填、概率与碰撞判定。
 	SpeedMultiplier float64 `json:"speedMultiplier"`
 	// Language 游戏界面语言，当前正式启用 zh-Hans / zh-Hant / en / ru / ja。
 	Language string `json:"language"`
@@ -446,7 +446,7 @@ func SaveGameSettings() error {
 	_, _ = file.WriteString("// 游戏设置配置文件\n")
 	_, _ = file.WriteString(
 		"// SpeedMultiplier: 全局速度倍率（慢=0.50 / 标准=1.00 / 快=2.00），" +
-			"影响战舰、炮弹、鱼雷、飞机等移动/转向速度\n",
+			"只决定每渲染帧推进多少模拟拍，不改变单拍内的物理与概率\n",
 	)
 	_, _ = file.WriteString("// 范围: 0.50 ~ 2.00，默认值: 1.00\n\n")
 	_, _ = file.WriteString("// Language: 游戏界面语言，当前正式启用 zh-Hans / zh-Hant / en / ru / ja\n")

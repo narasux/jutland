@@ -10,16 +10,16 @@ import (
 	objPos "github.com/narasux/jutland/pkg/mission/object/position"
 )
 
-// TestDetailSpeedUsesSameSpeedMultiplier 验证调试面板的速度口径随全局速度倍率一起缩放，并打印飞行阶段。
-// 场景：CurSpeed 是世界系速度（已乘全局速度倍率），比较基准若仍用未乘倍率的 MaxSpeed，
-// 在“快”（SpeedMultiplier=2.0）倍速下，每一架巡航中的飞机、每一艘船都会被显示成超过速度上限。
+// TestDetailSpeedUsesBaseSpeedRegardlessOfMode 验证调试面板用基准速度口径，不因速度档重复乘倍率。
+// 场景：模拟改为固定步长后 CurSpeed 不再乘全局倍率；若 Detail 仍按 MaxSpeed×倍率比较，
+// 慢档会把正常巡航显示成超过上限、快档会把超速掩盖掉。
 // 同时起降阶段（滑跑 / 待场 / 进近）的速度是世界系位移，允许高于设计上限，
 // 调试行要能一眼看出超速读数来自哪个阶段。
 // 预期：SpeedMultiplier=2 时，A6M2（MaxSpeed=533/PlaneSpeedScale）巡航行含
-// "Speed: <CurSpeed>/<MaxSpeed×2>" 与 "Phase: cruising"；切到 landing_staging、CurSpeed=0.09 后
-// 阶段标成 landing_staging 且基准仍为 MaxSpeed×2；akagi（31kn）的 Detail 同样按 ×2 基准。
+// "Speed: <CurSpeed>/<MaxSpeed>" 与 "Phase: cruising"；切到 landing_staging、CurSpeed=0.09 后
+// 阶段标成 landing_staging 且基准仍为 MaxSpeed；akagi（31kn）的 Detail 同样按基准速度。
 // 覆盖：手动设置 config.G.SpeedMultiplier=2，构造巡航飞机、待场飞机与航母，断言 Detail 字符串内容。
-func TestDetailSpeedUsesSameSpeedMultiplier(t *testing.T) {
+func TestDetailSpeedUsesBaseSpeedRegardlessOfMode(t *testing.T) {
 	previous := config.G
 	t.Cleanup(func() { config.G = previous })
 	config.G = &config.GameSettings{SpeedMultiplier: 2}
@@ -28,14 +28,14 @@ func TestDetailSpeedUsesSameSpeedMultiplier(t *testing.T) {
 		Name:     "A6M2",
 		Uid:      "p",
 		MaxSpeed: 533.0 / PlaneSpeedScale,
-		CurSpeed: 533.0 / PlaneSpeedScale * 2,
+		CurSpeed: 533.0 / PlaneSpeedScale,
 		CurHP:    26,
 		TotalHP:  26,
 		Flight:   FlightState{Phase: PlaneFlightPhaseCruising},
 		CurPos:   objPos.NewR(10, 20),
 	}
 	got := plane.Detail()
-	if want := fmt.Sprintf("Speed: %.2f/%.2f", plane.CurSpeed, plane.MaxSpeed*2); !strings.Contains(got, want) {
+	if want := fmt.Sprintf("Speed: %.2f/%.2f", plane.CurSpeed, plane.MaxSpeed); !strings.Contains(got, want) {
 		t.Fatalf("巡航速度口径不一致: %s, 期望包含 %s", got, want)
 	}
 	if !strings.Contains(got, "Phase: cruising") {
@@ -49,7 +49,7 @@ func TestDetailSpeedUsesSameSpeedMultiplier(t *testing.T) {
 	if !strings.Contains(got, "Phase: landing_staging") {
 		t.Fatalf("待场阶段未标注: %s", got)
 	}
-	if want := fmt.Sprintf("Speed: %.2f/%.2f", 0.09, plane.MaxSpeed*2); !strings.Contains(got, want) {
+	if want := fmt.Sprintf("Speed: %.2f/%.2f", 0.09, plane.MaxSpeed); !strings.Contains(got, want) {
 		t.Fatalf("待场速度口径不一致: %s, 期望包含 %s", got, want)
 	}
 
@@ -57,13 +57,13 @@ func TestDetailSpeedUsesSameSpeedMultiplier(t *testing.T) {
 		Name:     "akagi",
 		Uid:      "s",
 		MaxSpeed: 31.0 / ShipSpeedScale,
-		CurSpeed: 31.0 / ShipSpeedScale * 2,
+		CurSpeed: 31.0 / ShipSpeedScale,
 		CurHP:    100,
 		TotalHP:  100,
 		CurPos:   objPos.NewR(5, 6),
 	}
 	got = ship.Detail()
-	if want := fmt.Sprintf("Speed: %.2f/%.2f", ship.CurSpeed, ship.MaxSpeed*2); !strings.Contains(got, want) {
+	if want := fmt.Sprintf("Speed: %.2f/%.2f", ship.CurSpeed, ship.MaxSpeed); !strings.Contains(got, want) {
 		t.Fatalf("舰船速度口径不一致: %s, 期望包含 %s", got, want)
 	}
 }

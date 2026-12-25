@@ -7,11 +7,12 @@ import (
 	"github.com/narasux/jutland/pkg/config"
 )
 
-// TestReloadTicksFollowsSpeedAndIgnoresWallClock 验证装填按模拟拍而不是真实时间推进，并随全局速度倍率缩放。
-// 场景：玩家切到 2x 速度，1 秒装填应只需 30 拍；测试进程真实等待 20ms 不应让炮提前装好。
-// 预期：1x=60 拍、2x=30 拍；SimTick 69 未装好、70 装好。
+// TestReloadTicksUsesFixedRateAndIgnoresWallClock 验证装填按固定模拟拍推进，不受速度档与真实时间影响。
+// 场景：玩家分别切到 1x/2x 速度，1 秒装填都应是 60 个基准拍（速度只决定每帧推进几拍）；
+// 测试进程真实等待 20ms 不应让炮提前装好。
+// 预期：1x=60 拍、2x=60 拍；SimTick 69 未装好、70 装好。
 // 覆盖：设置 SpeedMultiplier 后断言 ReloadTicks；再用 ReloadStartTick/SetSimTick/Reloaded 验证拍驱动。
-func TestReloadTicksFollowsSpeedAndIgnoresWallClock(t *testing.T) {
+func TestReloadTicksUsesFixedRateAndIgnoresWallClock(t *testing.T) {
 	if config.G == nil {
 		config.G = config.NewDefaultGameSettings()
 	}
@@ -23,8 +24,8 @@ func TestReloadTicksFollowsSpeedAndIgnoresWallClock(t *testing.T) {
 		t.Fatalf("1x reload ticks = %d, want 60", got)
 	}
 	config.G.SpeedMultiplier = 2
-	if got := ReloadTicks(1); got != 30 {
-		t.Fatalf("2x reload ticks = %d, want 30", got)
+	if got := ReloadTicks(1); got != 60 {
+		t.Fatalf("2x reload ticks = %d, want 60", got)
 	}
 
 	config.G.SpeedMultiplier = 1
