@@ -79,10 +79,9 @@ const (
 // 就必中：破片是否命中机体仍是一个概率，且随爆心距衰减。如果按满伤全概率结算，
 // 几艘 Atlanta 的 5"/38 会变成必中弹幕，Fritz X 测试场这类密集编队会被瞬间清空。
 const (
-	// vtShellFragmentChance 爆心附近破片命中机体的基础概率。
-	// 0.10 控制多舰 VT 弹幕的群体杀伤：珍珠港 F3 仿真中 5"/38 的 127mm 防空炮
-	// 原命中率会独自清空来袭机群，压到 0.10 后近防炮与航空 CAP 才有发挥空间。
-	vtShellFragmentChance = 0.10
+	// defaultVTFragmentChance 未配置炮级 vtFragmentChance 时，爆心附近破片命中机体的概率。
+	// 现代 PFF/VT 炮与二战旧式炮默认都沿用此值，避免老式驱逐舰失去基本对空还手能力。
+	defaultVTFragmentChance = 0.55
 	// vtBlastCoreRatio 破片满概率核心区占爆炸半径的比例。
 	vtBlastCoreRatio = 0.3
 	// vtBlastEdgeFactor 爆炸边缘保留的概率比例。
@@ -1528,7 +1527,11 @@ func (m *MissionManager) updateShotBullets() {
 			// 舰射 VT 炮弹按爆心距掷一次破片命中概率；火箭/导弹保持原结算。
 			// 破片命中后，伤害还要过飞机自身的 FlakVulnerability，VT 不能绕过机型防护。
 			if bt.Type == objBullet.TypeShell && bt.ShooterObjType == object.TypeShip {
-				chance := vtShellFragmentChance * vtShellBlastFactor(distance, bt.BlastRadius)
+				chance := bt.VTFragmentChance
+				if chance <= 0 {
+					chance = defaultVTFragmentChance
+				}
+				chance *= vtShellBlastFactor(distance, bt.BlastRadius)
 				if objUnit.RandFloat64() >= chance {
 					return false
 				}

@@ -207,6 +207,8 @@ type Bullet struct {
 	SubmarineLaunched bool `json:"-"`
 	// 爆炸伤害半径，火箭弹与对空编程炮弹使用
 	BlastRadius float64
+	// 舰射 VT 炮弹的破片命中概率；由发射炮按配置写入，0 表示沿用管理器默认值
+	VTFragmentChance float64 `json:"-"`
 	// 核战斗部：对舰导弹按核爆 AoE 结算，并生成核爆专属特效
 	Nuclear bool `json:"nuclear"`
 	// 制导参数（来自弹药模板，nil 表示无制导）

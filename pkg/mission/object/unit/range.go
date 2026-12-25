@@ -22,10 +22,6 @@ const (
 	// 即近防炮游戏内射程整体比同现实射程的普通武器缩短 1/3。
 	// 只作用于配置了 pointDefense: true 的近防炮，不改写配置里的现实射程。
 	PointDefenseRangeFactor = 2.0 / 3.0
-	// AntiAircraftRangeFactor 舰载防空炮对空有效射程系数：配置 range 是火炮弹药
-	// 的最大射程，实战对空有效射程明显短于此。只限制舰炮对飞机的开火距离，
-	// 不改变对舰、反导和界面展示射程；飞机航炮与近防炮（pointDefense）不受影响。
-	AntiAircraftRangeFactor = 0.4
 )
 
 // RangeKMToCells 把配置的现实射程（公里）折算为运行时地图格数。
