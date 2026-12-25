@@ -66,3 +66,36 @@ func TestPrewarmSkipsSettledViewAndReportsGaps(t *testing.T) {
 		t.Fatal("remaining land was not left on the queue")
 	}
 }
+
+// TestPrewarmProfileReportsProcessedTiles 验证开启预热诊断后能记录每拍生成张数、队列和当前视野状态。
+// 场景：清空 SceneBlockCache，在 zoom=4、1x1 相机视野的 (0,0) 放一张底图；首次预热会生成当前档和相邻档缓存。
+// 预期：WarmupMapBlocks 返回就绪，LastPrewarmProfile 的 Ran=true、Zoom=4、CurrentReady=true、Processed>0；
+// 失败意味着 jutland-profile 的阶段预热归因没有数据或字段错位。
+// 覆盖：EnablePrewarmProfile 后调用一次 WarmupMapBlocks，断言生成的诊断快照关键字段。
+func TestPrewarmProfileReportsProcessedTiles(t *testing.T) {
+	saved := mapBlockImg.SceneBlockCache
+	t.Cleanup(func() {
+		mapBlockImg.SceneBlockCache = saved
+	})
+	mapBlockImg.SceneBlockCache.Clear()
+
+	mapBlockImg.SceneBlockCache.PutBaseBlock(0, 0, ebiten.NewImage(8, 8))
+	manager := &MissionManager{
+		state: &state.MissionState{
+			View: state.MissionViewState{Camera: state.Camera{Width: 1, Height: 1}},
+			UI:   state.MissionUIState{GameOpts: state.GameOptions{Zoom: 4}},
+		},
+	}
+	manager.EnablePrewarmProfile()
+
+	if !manager.WarmupMapBlocks() {
+		t.Fatal("view should be ready after generating its map blocks")
+	}
+	profile := manager.LastPrewarmProfile()
+	if !profile.Ran || profile.Zoom != 4 || !profile.CurrentReady {
+		t.Fatalf("profile = %+v, want ran zoom=4 current-ready", profile)
+	}
+	if profile.Processed == 0 {
+		t.Fatal("profile processed 0 tiles, want > 0")
+	}
+}

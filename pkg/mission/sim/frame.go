@@ -25,19 +25,14 @@ type FrameReport struct {
 
 // BuildFrameReport computes percentiles from rendered frame durations.
 func BuildFrameReport(times []time.Duration, budgetMS float64) FrameReport {
-	report := FrameReport{Frames: len(times), Budget: budgetMS}
-	if len(times) == 0 {
-		return report
+	stats := BuildDurationStats(times)
+	report := FrameReport{
+		Frames: stats.Count, P50MS: stats.P50MS, P95MS: stats.P95MS, P99MS: stats.P99MS,
+		MaxMS: stats.MaxMS, Budget: budgetMS,
 	}
-	sorted := append([]time.Duration(nil), times...)
-	sort.Slice(sorted, func(i, j int) bool { return sorted[i] < sorted[j] })
-	pick := func(q float64) float64 {
-		idx := int(float64(len(sorted)-1) * q)
-		return float64(sorted[idx].Microseconds()) / 1000
+	if stats.Count > 0 {
+		report.Pass = report.P99MS <= budgetMS
 	}
-	report.P50MS, report.P95MS, report.P99MS = pick(0.50), pick(0.95), pick(0.99)
-	report.MaxMS = float64(sorted[len(sorted)-1].Microseconds()) / 1000
-	report.Pass = report.P99MS <= budgetMS
 	return report
 }
 
