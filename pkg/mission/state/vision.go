@@ -19,7 +19,7 @@ type FactionVision struct {
 	// 它由格级的 Visible / Explored 并集一次性合成，不按视野源逐个盖圆。
 	Shade []byte
 	// ShadeStamp 每次重新合成蒙层时递增。绘制层记录已上传的版本号，
-	// 同一份像素在主视图和小地图之间不会重复上传。
+	// 版本连续时只需上传自上次合成以来变化的区域。
 	ShadeStamp int64
 	// RendersShade 这一侧的视野是否要生成迷雾蒙层。
 	// 只有当前玩家的蒙层会被绘制；电脑侧只需要逻辑格，
@@ -27,6 +27,26 @@ type FactionVision struct {
 	RendersShade bool
 	// frameSeq 本侧视野的拍计数，用于蒙层像素的降频合成。
 	frameSeq int64
+	// shadeReady 表示 Shade 已经完成过整图合成；没有时首帧必须全量填未知海面。
+	shadeReady bool
+	// shadeDirty 表示自上次合成以来 Visible/Explored 是否发生变化。
+	shadeDirty bool
+	// shadeDirtyMinX..shadeDirtyMaxY 是待重算格子的包围盒（含端点，可越界一格）。
+	shadeDirtyMinX int
+	shadeDirtyMinY int
+	shadeDirtyMaxX int
+	shadeDirtyMaxY int
+	// shadeMinX..shadeMaxY 是最近一次合成覆盖的格子范围，供绘制层增量上传。
+	shadeMinX int
+	shadeMinY int
+	shadeMaxX int
+	shadeMaxY int
+	// visibleMinX..visibleMaxY 是当前帧已标记可见格子的包围盒。
+	visibleMinX int
+	visibleMinY int
+	visibleMaxX int
+	visibleMaxY int
+	visibleSet  bool
 	// Contacts 离开可见后仍记住的敌舰位置。
 	Contacts map[string]Contact
 }
@@ -46,20 +66,30 @@ func NewFactionVision(width, height int) *FactionVision {
 
 // ClearVisible 每拍盖圆之前清掉当前可见。已探索不动。
 func (v *FactionVision) ClearVisible() {
-	if v == nil {
+	if v == nil || !v.visibleSet {
 		return
 	}
-	clear(v.Visible)
+	if v.RendersShade {
+		v.markShadeDirty(v.visibleMinX, v.visibleMinY, v.visibleMaxX, v.visibleMaxY)
+	}
+	for y := v.visibleMinY; y <= v.visibleMaxY; y++ {
+		row := y * v.Width
+		clear(v.Visible[row+v.visibleMinX : row+v.visibleMaxX+1])
+	}
+	v.visibleSet = false
 }
 
 // CommitExplored 把这一拍可见并进已探索。
 func (v *FactionVision) CommitExplored() {
-	if v == nil {
+	if v == nil || !v.visibleSet {
 		return
 	}
-	for i, lit := range v.Visible {
-		if lit != 0 {
-			v.Explored[i] = 1
+	for y := v.visibleMinY; y <= v.visibleMaxY; y++ {
+		row := y * v.Width
+		for x := v.visibleMinX; x <= v.visibleMaxX; x++ {
+			if v.Visible[row+x] != 0 {
+				v.Explored[row+x] = 1
+			}
 		}
 	}
 }
@@ -83,7 +113,7 @@ func (v *FactionVision) ExploredAt(mx, my int) bool {
 const (
 	visionRenderScale = 4
 	// shadeComposeInterval 蒙层像素的合成降频（拍）。蒙层是缓慢变化的软边渐变，
-	// 30Hz 的刷新肉眼无感，能把每拍全图合成与 WritePixels 的上传开销减半。
+	// 30Hz 的刷新肉眼无感；每次只重算脏区，降频省下的主要是 GPU 上传。
 	shadeComposeInterval = 2
 )
 
@@ -96,7 +126,17 @@ func (v *FactionVision) composeShadeIfDue() {
 	if v.frameSeq != 1 && v.frameSeq%shadeComposeInterval != 0 {
 		return
 	}
-	v.composeShade()
+	if !v.shadeReady {
+		v.composeShadeRect(0, 0, v.Width-1, v.Height-1)
+		v.shadeReady = true
+		v.shadeDirty = false
+		return
+	}
+	if !v.shadeDirty {
+		return
+	}
+	v.composeShadeRect(v.shadeDirtyMinX, v.shadeDirtyMinY, v.shadeDirtyMaxX, v.shadeDirtyMaxY)
+	v.shadeDirty = false
 }
 
 func (v *FactionVision) renderSize() (int, int) {
@@ -116,6 +156,7 @@ func (v *FactionVision) BeginFrame() {
 	rw, rh := v.renderSize()
 	if len(v.Shade) != rw*rh*4 {
 		v.Shade = make([]byte, rw*rh*4)
+		v.shadeReady = false
 	}
 }
 
@@ -134,12 +175,12 @@ const (
 	shadeUnknown  = 220
 )
 
-// shadeLUT 预计算「可见与已探索的 2×2 格组合 × 各渲染子像素」的最终暗度。
+// shadeLUT 预计算「可见与已探索的 2×2 格组合 × 各渲染子像素」的最终 RGBA。
 // 蒙层的每个渲染像素只取决于它所在格的四个角（本格与右、下、右下邻居），
 // 角点状态是 0/1，因此整张蒙层可以退化成查表：不再需要给每个视野源
 // 盖一张软边圆盘，开销与视野源数量无关。
-// 下标依次是可见组合、已探索组合、子像素序号（行主序）。
-var shadeLUT [16][16][16]byte
+// 下标依次是可见组合、已探索组合、一个 4×4 格块的 RGBA 像素（行主序）。
+var shadeLUT [16][16][64]byte
 
 // 表尺寸写死了 visionRenderScale = 4 的 16 个子像素；改分辨率时这里会编译失败。
 const _ = uint(16 - visionRenderScale*visionRenderScale)
@@ -156,7 +197,8 @@ func init() {
 					seen := smoothStep01(bilinearCorners(explored, tx, ty))
 					lit := smoothStep01(bilinearCorners(visible, tx, ty))
 					base := float64(shadeUnknown) - float64(shadeUnknown-shadeExplored)*seen
-					shadeLUT[visible][explored][qy*visionRenderScale+qx] = byte(base * (1 - lit))
+					offset := (qy*visionRenderScale + qx) * 4
+					shadeLUT[visible][explored][offset+3] = byte(base * (1 - lit))
 				}
 			}
 		}
@@ -200,28 +242,51 @@ func quadIndex(field []byte, width, height, cx, cy int) int {
 	return index
 }
 
-// composeShade 按格合成整张蒙层。可见与已探索都只取格级并集，
-// 软边在同一格内统一生成，因此不再随视野源数量线性变慢。
-func (v *FactionVision) composeShade() {
+// markShadeDirty 把一段格子范围并入待重算包围盒。
+func (v *FactionVision) markShadeDirty(minX, minY, maxX, maxY int) {
+	if !v.shadeDirty {
+		v.shadeDirty = true
+		v.shadeDirtyMinX, v.shadeDirtyMinY = minX, minY
+		v.shadeDirtyMaxX, v.shadeDirtyMaxY = maxX, maxY
+		return
+	}
+	v.shadeDirtyMinX = min(v.shadeDirtyMinX, minX)
+	v.shadeDirtyMinY = min(v.shadeDirtyMinY, minY)
+	v.shadeDirtyMaxX = max(v.shadeDirtyMaxX, maxX)
+	v.shadeDirtyMaxY = max(v.shadeDirtyMaxY, maxY)
+}
+
+// ShadeRegion 返回最近一次蒙层合成覆盖的格子范围（含端点），供绘制层增量上传。
+func (v *FactionVision) ShadeRegion() (minX, minY, maxX, maxY int) {
+	return v.shadeMinX, v.shadeMinY, v.shadeMaxX, v.shadeMaxY
+}
+
+// composeShadeRect 重算包含 minX..maxX、minY..maxY 的蒙层。
+// 蒙层像素还取决于右侧与下侧邻居，因此范围向四周多扩一格；
+// 其余像素沿用上一次合成的结果，避免大图每拍全量重写。
+func (v *FactionVision) composeShadeRect(minX, minY, maxX, maxY int) {
 	rw, rh := v.renderSize()
 	if len(v.Shade) != rw*rh*4 {
 		v.Shade = make([]byte, rw*rh*4)
 	}
-	for cy := 0; cy < v.Height; cy++ {
-		for cx := 0; cx < v.Width; cx++ {
+	minX, minY = max(0, minX-1), max(0, minY-1)
+	maxX, maxY = min(v.Width-1, maxX+1), min(v.Height-1, maxY+1)
+	if minX > maxX || minY > maxY {
+		return
+	}
+	for cy := minY; cy <= maxY; cy++ {
+		for cx := minX; cx <= maxX; cx++ {
 			visible := quadIndex(v.Visible, v.Width, v.Height, cx, cy)
 			explored := quadIndex(v.Explored, v.Width, v.Height, cx, cy)
-			alphas := &shadeLUT[visible][explored]
+			pixels := &shadeLUT[visible][explored]
+			offset := (cy*visionRenderScale*rw + cx*visionRenderScale) * 4
 			for qy := 0; qy < visionRenderScale; qy++ {
-				offset := ((cy*visionRenderScale+qy)*rw + cx*visionRenderScale) * 4
-				for qx := 0; qx < visionRenderScale; qx++ {
-					v.Shade[offset], v.Shade[offset+1], v.Shade[offset+2] = 0, 0, 0
-					v.Shade[offset+3] = alphas[qy*visionRenderScale+qx]
-					offset += 4
-				}
+				copy(v.Shade[offset:offset+16], pixels[qy*16:(qy+1)*16])
+				offset += rw * 4
 			}
 		}
 	}
+	v.shadeMinX, v.shadeMinY, v.shadeMaxX, v.shadeMaxY = minX, minY, maxX, maxY
 	v.ShadeStamp++
 }
 
@@ -418,6 +483,21 @@ func (v *FactionVision) Stamp(rx, ry, radius float64) {
 	}
 	if maxY >= v.Height {
 		maxY = v.Height - 1
+	}
+	if minX > maxX || minY > maxY {
+		return
+	}
+	if !v.visibleSet {
+		v.visibleSet = true
+		v.visibleMinX, v.visibleMinY, v.visibleMaxX, v.visibleMaxY = minX, minY, maxX, maxY
+	} else {
+		v.visibleMinX = min(v.visibleMinX, minX)
+		v.visibleMinY = min(v.visibleMinY, minY)
+		v.visibleMaxX = max(v.visibleMaxX, maxX)
+		v.visibleMaxY = max(v.visibleMaxY, maxY)
+	}
+	if v.RendersShade {
+		v.markShadeDirty(minX, minY, maxX, maxY)
 	}
 	for my := minY; my <= maxY; my++ {
 		cy := float64(my) + 0.5

@@ -30,6 +30,7 @@ const usageText = `jutland-profile：渲染帧性能诊断（需要图形会话�
 并记录最慢 Update 的对应数据，用于区分 GC、预热和其他 Update 工作。
 默认不抢焦点；只有用 --focus 时才采用前台帧节奏（ActualFPS/帧间隔）口径。
 默认沿用主程序的 GC 50%；--gc-percent=-1 可关闭 GC，用于区分 GC 与预热等局部尖峰。
+--fog 打开战争迷雾，--ai-control 把玩家侧交给 AI 托管，用于复现带迷雾的性能场景。
 
 示例：
   go run ./cmd/jutland-profile --mission TestAll --updates 300 \
@@ -228,6 +229,8 @@ type profileReport struct {
 	Mode             string            `json:"mode"`
 	Width            int               `json:"width"`
 	Height           int               `json:"height"`
+	Fog              bool              `json:"fog"`
+	AIControl        bool              `json:"aiControl"`
 	FocusRequested   bool              `json:"focusRequested"`
 	GCPercent        int               `json:"gcPercent"`
 	StartZoom        int               `json:"startZoom"`
@@ -271,6 +274,7 @@ func buildReport(g *profileGame, budgetMS float64) profileReport {
 
 	report := profileReport{
 		Mission: g.m.State().Core.MissionMD.Name, Mode: g.mode,
+		Fog: g.m.State().Core.FogOfWar, AIControl: g.m.State().Core.PlayerAIControl,
 		Width: g.width, Height: g.height, GCPercent: g.gcPercent, StartZoom: g.startZoom,
 		Warmup: g.warmup, Hold: holdForReport(g), Schedule: append([]int(nil), g.plan...),
 		RecordedUpdates: len(g.updates), RecordedDraws: len(g.draws),
@@ -357,11 +361,13 @@ func addWarnings(report *profileReport, focusRequested bool) {
 
 func printReport(report profileReport) {
 	fmt.Printf(
-		"mission=%s mode=%s size=%dx%d gcPercent=%d startZoom=%d warmup=%d recordedUpdates=%d recordedDraws=%d focus=%t\n",
+		"mission=%s mode=%s size=%dx%d fog=%t aiControl=%t gcPercent=%d startZoom=%d warmup=%d recordedUpdates=%d recordedDraws=%d focus=%t\n",
 		report.Mission,
 		report.Mode,
 		report.Width,
 		report.Height,
+		report.Fog,
+		report.AIControl,
 		report.GCPercent,
 		report.StartZoom,
 		report.Warmup,
@@ -438,6 +444,8 @@ func run() error {
 	cpuProfile := flag.String("cpuprofile", "", "write a CPU pprof profile for the recorded window")
 	out := flag.String("out", "", "write the JSON report to this path")
 	focus := flag.Bool("focus", false, "let the window take focus (needed for foreground frame pacing)")
+	fog := flag.Bool("fog", false, "enable fog of war")
+	aiControl := flag.Bool("ai-control", false, "hand the player side to the AI")
 	gcPercent := flag.Int("gc-percent", 50, "GC target percent applied before the run; -1 disables GC")
 	flag.Usage = func() {
 		fmt.Fprint(os.Stderr, usageText)
@@ -486,7 +494,11 @@ func run() error {
 	// --gc-percent=-1 仅用于诊断阶段归因，不代表推荐的生产设置。
 	debug.SetGCPercent(*gcPercent)
 	config.G = config.NewDefaultGameSettings()
+	config.G.EnableFogOfWar = *fog
 	m := manager.New(*mission, faction.SideP1)
+	if *aiControl {
+		m.State().Core.PlayerAIControl = true
+	}
 	m.EnablePrewarmProfile()
 	m.Resize(*width, *height)
 	m.State().UI.GameOpts.Zoom = normalizedZoom
