@@ -1,6 +1,7 @@
 package state
 
 import (
+	"bytes"
 	"testing"
 
 	"github.com/narasux/jutland/pkg/mission/faction"
@@ -163,5 +164,52 @@ func TestShadeBaseLevels(t *testing.T) {
 	}
 	if got := center(16, 16); got != shadeUnknown {
 		t.Fatalf("从没探索过的海面暗度 = %d, want %d", got, shadeUnknown)
+	}
+}
+
+// TestIncrementalShadeMatchesFullComposition 验证脏区增量重算的蒙层与整图重算完全一致。
+// 场景：64×64 视野图连续 6 拍中移动光圈、叠加多个视野源，并跳过一拍不照亮；降频合成会跨拍累积脏区。
+// 预期：第 1、2、4、6 拍合成后 Shade 逐字节等于同一状态整图重算的结果；移动后的 ShadeRegion 小于整图，未到合成拍的 ShadeStamp 不变。
+// 覆盖：旧视野清除、新增圆形视野、多视野源及跳过合成拍的序列，断言 Shade 字节、ShadeRegion 尺寸与 ShadeStamp。
+func TestIncrementalShadeMatchesFullComposition(t *testing.T) {
+	vision := NewFactionVision(64, 64)
+	type frame struct {
+		lights      [][3]float64
+		compare     bool
+		incremental bool
+	}
+	frames := []frame{
+		{lights: [][3]float64{{12, 12, 5}}, compare: true},
+		{lights: [][3]float64{{22, 14, 5}}, compare: true, incremental: true},
+		{},
+		{lights: [][3]float64{{40, 40, 4}}, compare: true, incremental: true},
+		{},
+		{lights: [][3]float64{{16, 30, 8}, {50, 10, 3}}, compare: true, incremental: true},
+	}
+	for i, f := range frames {
+		before := vision.ShadeStamp
+		vision.BeginFrame()
+		for _, light := range f.lights {
+			vision.Stamp(light[0], light[1], light[2])
+		}
+		vision.FinishFrame()
+		if !f.compare {
+			if vision.ShadeStamp != before {
+				t.Fatalf("frame %d: 未到合成拍却增加了 ShadeStamp", i+1)
+			}
+			continue
+		}
+		full := *vision
+		full.Shade = make([]byte, len(vision.Shade))
+		full.composeShadeRect(0, 0, vision.Width-1, vision.Height-1)
+		if !bytes.Equal(vision.Shade, full.Shade) {
+			t.Fatalf("frame %d: 脏区增量合成的 Shade 与整图重算不一致", i+1)
+		}
+		if f.incremental {
+			minX, minY, maxX, maxY := vision.ShadeRegion()
+			if minX > maxX || maxX-minX+1 >= vision.Width || maxY-minY+1 >= vision.Height {
+				t.Fatalf("frame %d: 增量合成范围 = (%d,%d)-(%d,%d)，不应覆盖整图", i+1, minX, minY, maxX, maxY)
+			}
+		}
 	}
 }
