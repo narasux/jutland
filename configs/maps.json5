@@ -98,4 +98,22 @@
     displayNameZhHant: "島鏈",
     source: "island_chain"
   },
+  {
+    name: "midway_512",
+    displayName: "中途岛（512×512）",
+    displayNameEn: "Midway Atoll (512×512)",
+    displayNameRu: "Атолл Мидуэй (512×512)",
+    displayNameJa: "ミッドウェー環礁（512×512）",
+    displayNameZhHant: "中途島（512×512）",
+    source: "midway_512"
+  },
+  {
+    name: "midway_1024",
+    displayName: "中途岛（1024×1024）",
+    displayNameEn: "Midway Atoll (1024×1024)",
+    displayNameRu: "Атолл Мидуэй (1024×1024)",
+    displayNameJa: "ミッドウェー環礁（1024×1024）",
+    displayNameZhHant: "中途島（1024×1024）",
+    source: "midway_1024"
+  },
 ]
