@@ -7395,4 +7395,104 @@
       { name: "atlanta", pos: [200, 190], rotation: 90, belongPlayer: "P2" },
     ]
   },
+  // 中途岛 512×512 性能测试：midway 的 256×256 格原地形按原格数居中，
+  // 四周补 128 格外海。岛与浅海范围不变，只扩大地图，便于量测大地图开销。
+  {
+    name: "Midway512Test",
+    category: "test",
+    displayName: "中途岛 512×512 性能测试",
+    displayNameEn: "Midway 512×512 Performance Test",
+    displayNameRu: "Тест производительности Мидуэй 512×512",
+    displayNameJa: "ミッドウェー 512×512 性能テスト",
+    displayNameZhHant: "中途島 512×512 效能測試",
+    initFunds: 10000,
+    initCameraPos: [
+      // P1：岛东侧航母编队质心 (355, 256)；初始相机取视野左上角。
+      [350, 253],
+      // P2：岛西侧航母编队质心 (157, 256)。
+      [152, 253]
+    ],
+    mapName: "midway_512",
+    maxShipCount: 30,
+    description: "纯性能测试关卡，不复原历史。中途岛地图保持原格数缩为居中的 256×256 格，四周补 128 格外海到 512×512 格：岛与浅海范围不变，只扩大外海，便于观察大地图的加载、寻路与绘制开销。P1 在岛东侧的太平洋航母编队，含企业号、约克城号 2 艘航母，华盛顿号战列舰，巴尔的摩、亚特兰大 2 艘巡洋舰和 4 艘驱逐舰；P2 在岛西侧，含赤城号、飞龙号 2 艘航母，金刚号战列舰，利根、阿武隈 2 艘巡洋舰和 4 艘驱逐舰。双方各 9 艘，共 18 艘；无机场、增援点与油井。",
+    descriptionEn: "A pure performance-test scenario, not a historical reconstruction. The Midway map keeps its original cell count and sits centered in a 256×256 block, with 128 cells of open sea added on every side for a 512×512 grid. The island and shallows are unchanged while the surrounding ocean grows, making the map easy to use for measuring loading, pathfinding, and draw cost. P1 is the Pacific carrier group east of the island: the carriers Enterprise and Yorktown, the battleship Washington, the cruisers Baltimore and Atlanta, and four destroyers. P2 is west of the island: the carriers Akagi and Hiryu, the battleship Kongo, the cruisers Tone and Abukuma, and four destroyers. Nine ships per side, eighteen in total; no airfields, reinforcements, or oil platforms.",
+    descriptionRu: "Чисто испытательный сценарий для проверки производительности, без исторической реконструкции. Карта Мидуэя сохраняет исходное число клеток и занимает центральный блок 256×256, а вокруг добавлено по 128 клеток открытого моря до сетки 512×512. Остров и отмель не меняются, растёт только океан — так удобно измерять загрузку, поиск пути и стоимость отрисовки большой карты. P1 — тихоокеанское авианосное соединение к востоку от острова: авианосцы Enterprise и Yorktown, линкор Washington, крейсера Baltimore и Atlanta и четыре эсминца. P2 — к западу от острова: авианосцы Akagi и Hiryu, линкор Kongo, крейсера Tone и Abukuma и четыре эсминца. По девять кораблей с каждой стороны, всего восемнадцать; аэродромов, подкреплений и нефтяных платформ нет.",
+    descriptionJa: "史実再現ではなく純粋な性能テスト用シナリオ。ミッドウェーのマップは元のマス数を保って中央の 256×256 マスに置き、四方に 128 マスずつ外海を追加して 512×512 マスとする。島と浅瀬の範囲は変えず外海だけを広げるので、大地図の読み込み・経路探索・描画コストを測りやすい。P1 は島の東側の太平洋空母部隊：空母エンタープライズとヨークタウン、戦艦ワシントン、巡洋艦ボルチモアとアトランタ、駆逐艦 4 隻。P2 は島の西側：空母赤城と飛龍、戦艦金剛、巡洋艦利根と阿武隈、駆逐艦 4 隻。両軍とも 9 隻、合計 18 隻。飛行場・増援・油田はない。",
+    descriptionZhHant: "純效能測試關卡，不復原歷史。中途島地圖保持原格數縮為居中的 256×256 格，四周補 128 格外海到 512×512 格：島與淺海範圍不變，只擴大外海，便於觀察大地圖的載入、尋路與繪製開銷。P1 在島東側的太平洋航艦編隊，含企業號、約克城號 2 艘航艦，華盛頓號戰列艦，巴爾的摩、亞特蘭大 2 艘巡洋艦和 4 艘驅逐艦；P2 在島西側，含赤城號、飛龍號 2 艘航艦，金剛號戰列艦，利根、阿武隈 2 艘巡洋艦和 4 艘驅逐艦。雙方各 9 艘，共 18 艘；無機場、增援點與油井。",
+    initReinforcePoints: [],
+    initOilPlatforms: [],
+    initAirfields: [],
+    initShips: [
+      // P1：岛东侧航母编队，舰首朝西（270°）。所有舰位都在深海外海。
+      { name: "enterprise", pos: [360, 250], rotation: 270, belongPlayer: "P1" },
+      { name: "yorktown", pos: [360, 262], rotation: 270, belongPlayer: "P1" },
+      { name: "washington", pos: [355, 256], rotation: 270, belongPlayer: "P1" },
+      { name: "baltimore", pos: [359, 242], rotation: 270, belongPlayer: "P1" },
+      { name: "atlanta", pos: [359, 270], rotation: 270, belongPlayer: "P1" },
+      { name: "maury", pos: [350, 251], rotation: 270, belongPlayer: "P1" },
+      { name: "maury", pos: [350, 256], rotation: 270, belongPlayer: "P1" },
+      { name: "hammann", pos: [350, 261], rotation: 270, belongPlayer: "P1" },
+      { name: "dewey", pos: [348, 256], rotation: 270, belongPlayer: "P1" },
+      // P2：岛西侧航母编队，舰首朝东（90°）。
+      { name: "akagi", pos: [152, 250], rotation: 90, belongPlayer: "P2" },
+      { name: "hiryu", pos: [152, 262], rotation: 90, belongPlayer: "P2" },
+      { name: "kongo", pos: [157, 256], rotation: 90, belongPlayer: "P2" },
+      { name: "tone", pos: [153, 242], rotation: 90, belongPlayer: "P2" },
+      { name: "abukuma", pos: [153, 270], rotation: 90, belongPlayer: "P2" },
+      { name: "yugumo", pos: [162, 251], rotation: 90, belongPlayer: "P2" },
+      { name: "yugumo", pos: [162, 256], rotation: 90, belongPlayer: "P2" },
+      { name: "yukikaze", pos: [162, 261], rotation: 90, belongPlayer: "P2" },
+      { name: "yukikaze", pos: [164, 256], rotation: 90, belongPlayer: "P2" },
+    ],
+  },
+  // 中途岛 1024×1024 性能测试：midway 的 256×256 格地图按原比例居中，
+  // 四周补 384 格外海。与 512×512 关卡使用同一套 18 艘编队配置。
+  {
+    name: "Midway1024Test",
+    category: "test",
+    displayName: "中途岛 1024×1024 性能测试",
+    displayNameEn: "Midway 1024×1024 Performance Test",
+    displayNameRu: "Тест производительности Мидуэй 1024×1024",
+    displayNameJa: "ミッドウェー 1024×1024 性能テスト",
+    displayNameZhHant: "中途島 1024×1024 效能測試",
+    initFunds: 10000,
+    initCameraPos: [
+      // P1：岛东侧航母编队质心 (715, 512)；初始相机取视野左上角。
+      [710, 509],
+      // P2：岛西侧航母编队质心 (309, 512)。
+      [304, 509]
+    ],
+    mapName: "midway_1024",
+    maxShipCount: 30,
+    description: "纯性能测试关卡，不复原历史。中途岛原图按原格数缩为居中的 256×256 格，四周补 384 格外海到 1024×1024 格：岛与浅海仍按原比例居中，只扩大外海，便于观察大地图的加载、寻路与绘制开销。P1 在岛东侧的太平洋航母编队，含企业号、约克城号 2 艘航母，华盛顿号战列舰，巴尔的摩、亚特兰大 2 艘巡洋舰和 4 艘驱逐舰；P2 在岛西侧，含赤城号、飞龙号 2 艘航母，金刚号战列舰，利根、阿武隈 2 艘巡洋舰和 4 艘驱逐舰。双方各 9 艘，共 18 艘；无机场、增援点与油井。",
+    descriptionEn: "A pure performance-test scenario, not a historical reconstruction. The Midway map keeps its original cell count and sits centered in a 256×256 block, with 384 cells of open sea added on every side for a 1024×1024 grid. The island and shallows stay centered at their original scale while only the surrounding ocean grows, making the map easy to use for measuring loading, pathfinding, and draw cost. P1 is the Pacific carrier group east of the island: the carriers Enterprise and Yorktown, the battleship Washington, the cruisers Baltimore and Atlanta, and four destroyers. P2 is west of the island: the carriers Akagi and Hiryu, the battleship Kongo, the cruisers Tone and Abukuma, and four destroyers. Nine ships per side, eighteen in total; no airfields, reinforcements, or oil platforms.",
+    descriptionRu: "Чисто испытательный сценарий для проверки производительности, без исторической реконструкции. Карта Мидуэя сохраняет исходное число клеток и занимает центральный блок 256×256, а вокруг добавлено по 384 клетки открытого моря до сетки 1024×1024. Остров и отмель остаются в центре в исходном масштабе, растёт только океан — так удобно измерять загрузку, поиск пути и стоимость отрисовки большой карты. P1 — тихоокеанское авианосное соединение к востоку от острова: авианосцы Enterprise и Yorktown, линкор Washington, крейсера Baltimore и Atlanta и четыре эсминца. P2 — к западу от острова: авианосцы Akagi и Hiryu, линкор Kongo, крейсера Tone и Abukuma и четыре эсминца. По девять кораблей с каждой стороны, всего восемнадцать; аэродромов, подкреплений и нефтяных платформ нет.",
+    descriptionJa: "史実再現ではなく純粋な性能テスト用シナリオ。ミッドウェーのマップは元のマス数を保って中央の 256×256 マスに置き、四方に 384 マスずつ外海を追加して 1024×1024 マスとする。島と浅瀬は元の縮尺のまま中央に残し外海だけを広げるので、大地図の読み込み・経路探索・描画コストを測りやすい。P1 は島の東側の太平洋空母部隊：空母エンタープライズとヨークタウン、戦艦ワシントン、巡洋艦ボルチモアとアトランタ、駆逐艦 4 隻。P2 は島の西側：空母赤城と飛龍、戦艦金剛、巡洋艦利根と阿武隈、駆逐艦 4 隻。両軍とも 9 隻、合計 18 隻。飛行場・増援・油田はない。",
+    descriptionZhHant: "純效能測試關卡，不復原歷史。中途島原圖按原格數縮為居中的 256×256 格，四周補 384 格外海到 1024×1024 格：島與淺海仍按原比例居中，只擴大外海，便於觀察大地圖的載入、尋路與繪製開銷。P1 在島東側的太平洋航艦編隊，含企業號、約克城號 2 艘航艦，華盛頓號戰列艦，巴爾的摩、亞特蘭大 2 艘巡洋艦和 4 艘驅逐艦；P2 在島西側，含赤城號、飛龍號 2 艘航艦，金剛號戰列艦，利根、阿武隈 2 艘巡洋艦和 4 艘驅逐艦。雙方各 9 艘，共 18 艘；無機場、增援點與油井。",
+    initReinforcePoints: [],
+    initOilPlatforms: [],
+    initAirfields: [],
+    initShips: [
+      // P1：岛东侧航母编队，舰首朝西（270°）。所有舰位都在深海外海。
+      { name: "enterprise", pos: [720, 506], rotation: 270, belongPlayer: "P1" },
+      { name: "yorktown", pos: [720, 518], rotation: 270, belongPlayer: "P1" },
+      { name: "washington", pos: [715, 512], rotation: 270, belongPlayer: "P1" },
+      { name: "baltimore", pos: [719, 498], rotation: 270, belongPlayer: "P1" },
+      { name: "atlanta", pos: [719, 526], rotation: 270, belongPlayer: "P1" },
+      { name: "maury", pos: [710, 507], rotation: 270, belongPlayer: "P1" },
+      { name: "maury", pos: [710, 512], rotation: 270, belongPlayer: "P1" },
+      { name: "hammann", pos: [710, 517], rotation: 270, belongPlayer: "P1" },
+      { name: "dewey", pos: [708, 512], rotation: 270, belongPlayer: "P1" },
+      // P2：岛西侧航母编队，舰首朝东（90°）。
+      { name: "akagi", pos: [304, 506], rotation: 90, belongPlayer: "P2" },
+      { name: "hiryu", pos: [304, 518], rotation: 90, belongPlayer: "P2" },
+      { name: "kongo", pos: [309, 512], rotation: 90, belongPlayer: "P2" },
+      { name: "tone", pos: [305, 498], rotation: 90, belongPlayer: "P2" },
+      { name: "abukuma", pos: [305, 526], rotation: 90, belongPlayer: "P2" },
+      { name: "yugumo", pos: [314, 507], rotation: 90, belongPlayer: "P2" },
+      { name: "yugumo", pos: [314, 512], rotation: 90, belongPlayer: "P2" },
+      { name: "yukikaze", pos: [314, 517], rotation: 90, belongPlayer: "P2" },
+      { name: "yukikaze", pos: [316, 512], rotation: 90, belongPlayer: "P2" },
+    ],
+  },
 ]
