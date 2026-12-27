@@ -943,6 +943,11 @@ func (m *MissionManager) updatePlaneWeaponFire() {
 // planeFireTarget 优先返回飞机当前追击目标；目标不在射程内或缺失时再选择其他候选。
 // 这样战斗机不会因为随机切目标而把机头对准射界外的敌人。
 func (m *MissionManager) planeFireTarget(plane *objUnit.Plane) objUnit.Hurtable {
+	// 空射导弹按任务目标发射，不拿路过的敌人当机会目标；否则长射程武器会在
+	// 起飞后把第一枚弹打给射程内最随机的敌人，也破坏“先飞出去再发射”的出击节奏。
+	if len(plane.Weapon.Missiles) > 0 {
+		return m.preferredPlaneFireTarget(plane)
+	}
 	if target := m.preferredPlaneFireTarget(plane); target != nil {
 		return target
 	}

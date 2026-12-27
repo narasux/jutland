@@ -540,6 +540,8 @@ other = "爆弾"
 other = "魚雷"
 [WeaponRocket]
 other = "ロケット"
+[WeaponMissile]
+other = "ミサイル"
 [RadarAntiShip]
 other = "対艦"
 [RadarAntiAir]

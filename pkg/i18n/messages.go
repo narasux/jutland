@@ -207,6 +207,7 @@ const (
 	MsgWeaponBomb                MessageID = "WeaponBomb"
 	MsgWeaponTorpedo             MessageID = "WeaponTorpedo"
 	MsgWeaponRocket              MessageID = "WeaponRocket"
+	MsgWeaponMissile             MessageID = "WeaponMissile"
 	MsgRadarAntiShip             MessageID = "RadarAntiShip"
 	MsgRadarAntiAir              MessageID = "RadarAntiAir"
 	MsgRadarSurvival             MessageID = "RadarSurvival"

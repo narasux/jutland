@@ -115,6 +115,34 @@ func CalculatePlane(plane *objUnit.Plane, bullets map[string]*objBullet.Bullet) 
 			acc.addAntiAir(rocket.Name, dps*effectiveness, planeRocketBurst(rocket, bullets)*effectiveness)
 		}
 	}
+	for _, missile := range plane.Weapon.Missiles {
+		if missile == nil {
+			continue
+		}
+		antiShipDamage, antiAirDamage := planeMissileLoadedDamage(missile, bullets)
+		if missile.AntiShip && antiShipDamage > 0 {
+			effectiveness := weaponEffectiveness(
+				0.55, 0, missile.MaxAntiShipRange(),
+				missile.LeftFiringArc, missile.RightFiringArc, false,
+			)
+			acc.addAntiShip(
+				missile.Name,
+				antiShipDamage/evaluationWindow*effectiveness,
+				antiShipDamage*effectiveness,
+			)
+		}
+		if missile.AntiAircraft && antiAirDamage > 0 {
+			effectiveness := weaponEffectiveness(
+				0.65, 0, missile.MaxAntiAircraftRange(),
+				missile.LeftFiringArc, missile.RightFiringArc, true,
+			)
+			acc.addAntiAir(
+				missile.Name,
+				antiAirDamage/evaluationWindow*effectiveness,
+				antiAirDamage*effectiveness,
+			)
+		}
+	}
 
 	// 战斗机继续只计对空；其他机种按实际武器标记同时保留对舰和对空能力。
 	// 该规则只影响图鉴战力，不改动实战目标选择、AI 或伤害逻辑。
@@ -583,6 +611,37 @@ func planeRocketBurst(launcher *objUnit.PlaneRocketLauncher, bullets map[string]
 		return 0
 	}
 	return float64(launcher.RocketCount) * expectedDamage(launcher.BulletName, bullets)
+}
+
+// planeMissileLoadedDamage 汇总机载导弹整仓待发弹的期望伤害。
+// 空射导弹空中不装填，按每次出击的一仓总弹量计入战力，与炸弹/火箭的 60 秒窗口一致。
+func planeMissileLoadedDamage(
+	launcher *objUnit.MissileLauncher, bullets map[string]*objBullet.Bullet,
+) (antiShipDamage, antiAirDamage float64) {
+	if launcher == nil || launcher.Unloaded {
+		return 0, 0
+	}
+	if len(launcher.Loadout) > 0 {
+		for i := range launcher.Loadout {
+			ammo := &launcher.Loadout[i]
+			damage := float64(ammo.Loaded+ammo.Spare) * expectedDamage(ammo.BulletName, bullets)
+			if ammo.AntiShip {
+				antiShipDamage += damage
+			}
+			if ammo.AntiAircraft {
+				antiAirDamage += damage
+			}
+		}
+		return antiShipDamage, antiAirDamage
+	}
+	damage := float64(launcher.AmmoLeft()) * expectedDamage(launcher.BulletName, bullets)
+	if launcher.AntiShip {
+		antiShipDamage = damage
+	}
+	if launcher.AntiAircraft {
+		antiAirDamage = damage
+	}
+	return antiShipDamage, antiAirDamage
 }
 
 func gunEffectiveness(

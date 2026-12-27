@@ -30,6 +30,7 @@ func init() {
 	initTorpedoLauncherMap()
 	initRocketLauncherMap()
 	initMissileLauncherMap()
+	initPlaneMissileLauncherMap()
 	initPlaneRocketLauncherMap()
 	initReleaserMap()
 	initCarrierDeckMap()
@@ -456,9 +457,29 @@ func initRocketLauncherMap() {
 }
 
 func initMissileLauncherMap() {
-	file, err := os.Open(filepath.Join(config.ConfigBaseDir, "missile_launchers.json5"))
+	initMissileLauncherMapFromFile(
+		"missile_launchers.json5", objUnit.RangeKMToCells, objUnit.MissileLauncherMap,
+	)
+}
+
+// initPlaneMissileLauncherMap 读取机载空射导弹发射架配置。
+// 空射射程使用空战比例尺 AirRangeKMToCells，不能套用舰载武器的非线性换算。
+func initPlaneMissileLauncherMap() {
+	initMissileLauncherMapFromFile(
+		"plane_missile_launchers.json5",
+		objUnit.AirRangeKMToCells,
+		objUnit.PlaneMissileLauncherMap,
+	)
+}
+
+func initMissileLauncherMapFromFile(
+	filename string,
+	convertRange func(float64) float64,
+	target map[string]*objUnit.MissileLauncher,
+) {
+	file, err := os.Open(filepath.Join(config.ConfigBaseDir, filename))
 	if err != nil {
-		log.Fatal("failed to open missile_launchers.json5: ", err)
+		log.Fatalf("failed to open %s: %v", filename, err)
 	}
 	defer file.Close()
 
@@ -466,12 +487,12 @@ func initMissileLauncherMap() {
 
 	var missileLaunchers []objUnit.MissileLauncher
 	if err = json5.Unmarshal(bytes, &missileLaunchers); err != nil {
-		log.Fatal("failed to unmarshal missile_launchers.json5: ", err)
+		log.Fatalf("failed to unmarshal %s: %v", filename, err)
 	}
 
 	for _, lc := range missileLaunchers {
 		if lc.Range > 0 {
-			lc.Range = objUnit.RangeKMToCells(lc.Range)
+			lc.Range = convertRange(lc.Range)
 		}
 		if len(lc.Loadout) > 0 {
 			for i := range lc.Loadout {
@@ -492,7 +513,7 @@ func initMissileLauncherMap() {
 				if ammo.Range <= 0 || ammo.BulletSpeed <= 0 {
 					log.Fatalf("missile launcher %s ammo %q needs range and bulletSpeed", lc.Name, ammo.BulletName)
 				}
-				ammo.Range = objUnit.RangeKMToCells(ammo.Range)
+				ammo.Range = convertRange(ammo.Range)
 				ammo.BulletSpeed /= 4000
 				lc.Range = max(lc.Range, ammo.Range)
 				lc.BulletSpeed = max(lc.BulletSpeed, ammo.BulletSpeed)
@@ -514,9 +535,9 @@ func initMissileLauncherMap() {
 				)
 			}
 		}
-		objUnit.MissileLauncherMap[lc.Name] = &lc
+		target[lc.Name] = &lc
 	}
-	log.Println("missile launchers data loaded from json5 file")
+	log.Printf("%s missile launchers loaded from json5 file", filename)
 }
 
 func initPlaneRocketLauncherMap() {
@@ -642,6 +663,24 @@ func initPlaneMap() {
 				objUnit.FiringArc{Start: rocketMD.RightFiringArc[0], End: rocketMD.RightFiringArc[1]},
 			))
 		}
+		// 空射导弹：模板已按空战比例尺换算，飞机只挂一仓弹，空中不再装填。
+		for _, missileMD := range p.Weapon.MissilesMD {
+			launcher, ok := objUnit.PlaneMissileLauncherMap[missileMD.Name]
+			if !ok {
+				log.Fatalf("plane %q missile launcher %s no found", p.Name, missileMD.Name)
+			}
+			if missileMD.Ammo != nil && *missileMD.Ammo != launcher.MagazineSize() {
+				log.Fatalf(
+					"plane %q missile %s ammo %d must match one magazine %d (no in-flight reload)",
+					p.Name, missileMD.Name, *missileMD.Ammo, launcher.MagazineSize(),
+				)
+			}
+			p.Weapon.Missiles = append(p.Weapon.Missiles, objUnit.NewPlaneMissileLauncher(
+				missileMD.Name, missileMD.MountPos(),
+				objUnit.FiringArc{Start: missileMD.LeftFiringArc[0], End: missileMD.LeftFiringArc[1]},
+				objUnit.FiringArc{Start: missileMD.RightFiringArc[0], End: missileMD.RightFiringArc[1]},
+			))
+		}
 		// 计算最大射程
 		for _, gun := range p.Weapon.Guns {
 			if gun.AntiShip {
@@ -663,6 +702,10 @@ func initPlaneMap() {
 			} else if p.Type.AttacksShips() {
 				p.Weapon.MaxToShipRange = max(p.Weapon.MaxToShipRange, rocket.Range)
 			}
+		}
+		for _, missile := range p.Weapon.Missiles {
+			p.Weapon.MaxToShipRange = max(p.Weapon.MaxToShipRange, missile.MaxAntiShipRange())
+			p.Weapon.MaxToPlaneRange = max(p.Weapon.MaxToPlaneRange, missile.MaxAntiAircraftRange())
 		}
 
 		// 当前生命值

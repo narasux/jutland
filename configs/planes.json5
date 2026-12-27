@@ -7736,7 +7736,10 @@
   },
   // --------- 鱼雷轰炸机 ----------
   {
-    // 攻击机
+    // 攻击机（特殊测试机）：原挂 4 枚 Mk 13 航空鱼雷，现改为左右翼下各 1 个三联空射鹰击-83 挂架；
+    // 对海火箭删除，机炮保留；左右机翼各 3 枚、共 6 枚空射鹰击-83，仅用于验证空射反舰导弹与空战比例尺，不作历史考据。
+    // 航程 4100 km → 作战半径 512.5 格；鹰击-83 空射型 180 km × 0.25 = 45 格。
+    // 目标放在 76 格外时，飞机先飞约 36 格进入发射窗口。
     name: "A",
     nation: "special",
     type: "torpedo_bomber",
@@ -7787,42 +7790,21 @@
           leftFiringArc: [180, 270]
         }
       ],
-      torpedoes: [
+      // 左右机翼各 1 个三联空射反舰导弹挂架，共 6 枚（名称在 plane_missile_launchers.json5 中定义）
+      missiles: [
         {
-          name: "SE/AST/570/Mk13",
-          posPercent: 0.3,
+          name: "CN/YJ-83/AIR/3",
+          pos: { percent: 0.3, lateral: 0.25 },
           rightFiringArc: [0, 90],
           leftFiringArc: [270, 360]
         },
         {
-          name: "SE/AST/570/Mk13",
-          posPercent: 0.3,
-          rightFiringArc: [0, 90],
-          leftFiringArc: [270, 360]
-        },
-        {
-          name: "SE/AST/570/Mk13",
-          posPercent: 0.3,
-          rightFiringArc: [0, 90],
-          leftFiringArc: [270, 360]
-        },
-        {
-          name: "SE/AST/570/Mk13",
-          posPercent: 0.3,
+          name: "CN/YJ-83/AIR/3",
+          pos: { percent: 0.3, lateral: -0.25 },
           rightFiringArc: [0, 90],
           leftFiringArc: [270, 360]
         }
-      ],
-      rockets: [
-        {
-          name: "US/AIR/RB/127/4/HVAR",
-          posPercent: 0.25,
-          rightFiringArc: [0, 25],
-          leftFiringArc: [335, 360]
-        }
-      ],
-      releaseInterval: 0.05,
-      salvoSize: 2
+      ]
     }
   },
 ]

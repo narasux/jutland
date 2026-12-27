@@ -540,6 +540,8 @@ other = "炸弹"
 other = "鱼雷"
 [WeaponRocket]
 other = "火箭"
+[WeaponMissile]
+other = "导弹"
 [RadarAntiShip]
 other = "对舰"
 [RadarAntiAir]
