@@ -100,7 +100,7 @@ func (m *MissionManager) advanceSimulationTick(beforeSupport, beforeCombat func(
 		beforeCombat()
 	}
 	m.updateCombatPhase()
-	m.updateMissionStatus()
+	m.updateMissionStatusAfterSimulationTick()
 	m.finalizeBattleStats()
 	// 战报趋势按模拟拍采样（内部再按秒节流），保证慢/标准/快写出同一组时间点。
 	m.state.Stats.SampleBattleTimeline(m.simTick)
