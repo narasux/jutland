@@ -62,3 +62,18 @@ func TestGetPlaneTitleFollowsCurrentLanguage(t *testing.T) {
 	i18n.SetLanguage(string(i18n.LanguageRussian))
 	require.Equal(t, "Уайлдкэт (F4F-3-test)", GetPlaneTitle("F4F-3-test"))
 }
+
+// TestGetPlaneTitleFormatsFAModelCodesWithSlash 验证昵称在前的标题会把 FA- 内部 ID 显示为正式 F/A- 型号。
+// 场景：图鉴标题统一为“昵称（型号）”，但 F/A-70、F/A-18E 的配置 ID 没有斜杠，展示时必须补成 F/A-70、F/A-18E。
+// 预期：中文标题分别为“黑豹（F/A-70）”和“超级大黄蜂（F/A-18E）”，不会重复追加型号，也不会显示成 FA-70。
+// 覆盖：设置两架飞机的中文 reference 后调用 GetPlaneTitle，检查 full-width 括号与斜杠格式；不修改真实配置数据。
+func TestGetPlaneTitleFormatsFAModelCodesWithSlash(t *testing.T) {
+	previousLanguage := i18n.CurrentLanguage()
+	t.Cleanup(func() { i18n.SetLanguage(string(previousLanguage)) })
+	i18n.SetLanguage(string(i18n.LanguageZhHans))
+
+	objRef.SetReference(i18n.LanguageZhHans, "FA-70", &objRef.Reference{DisplayName: "黑豹"})
+	objRef.SetReference(i18n.LanguageZhHans, "FA-18E", &objRef.Reference{DisplayName: "超级大黄蜂"})
+	require.Equal(t, "黑豹（F/A-70）", GetPlaneTitle("FA-70"))
+	require.Equal(t, "超级大黄蜂（F/A-18E）", GetPlaneTitle("FA-18E"))
+}

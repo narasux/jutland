@@ -27,14 +27,18 @@ const (
 
 // CarrierDeck 航母起降甲板模板（configs/carrier_decks.json5）。
 // 纵向位置使用距舰艏的舰长比例（0=舰艏，1=舰尾）；
-// 横向位置使用舰宽比例（0=中线，正=右舷，|0.5| 为舷边，>0.5 为舰外水面）。
+// 横向位置使用舰体全宽比例（0=中线，正=右舷；多体舰取 hitHulls 覆盖的总宽）。
 type CarrierDeck struct {
 	// Name 模板名称
 	Name string `json:"name"`
-	// TakeoffPoints 起飞点列表（多弹射器并行且独享，按配置顺序选用）
+	// TakeoffPoints 起飞点列表（每个点独立冷却；同型波次优先，再按配置顺序选点）
 	TakeoffPoints []TakeoffPoint `json:"takeoffPoints"`
-	// Landing 降落配置
+	// AdjacentTakeoffGap 同一舰体相邻起飞点的最小弹射间隔（秒）；<=0 时仅阻止同一拍并发
+	AdjacentTakeoffGap float64 `json:"adjacentTakeoffGap"`
+	// Landing 单滑道降落配置（未配置 landingLanes 时使用）
 	Landing LandingConfig `json:"landing"`
+	// LandingLanes 多滑道降落配置；非空时替代 Landing，返航飞机按槽位轮换滑道
+	LandingLanes []LandingConfig `json:"landingLanes"`
 }
 
 // TakeoffPoint 起飞点（弹射器或滑跑起点）
@@ -45,12 +49,16 @@ type TakeoffPoint struct {
 	Lateral float64 `json:"lateral"`
 	// RunLength 滑跑距离（舰长倍数），飞过该距离后升空
 	RunLength float64 `json:"runLength"`
+	// Catapult 是否为加速弹射起飞点；true 采用短行程快速加速，false 为普通滑跑
+	Catapult bool `json:"catapult"`
 	// LaunchAngle 弹射航向相对舰体航向的偏转角（度），正=右舷
 	LaunchAngle float64 `json:"launchAngle"`
 	// PlaneTypes 服务机型白名单（fighter/dive_bomber/level_bomber/torpedo_bomber），空 = 任意机型
 	PlaneTypes []PlaneType `json:"planeTypes"`
 	// TakeOffTime 该点独立冷却（秒），<=0 时使用舰船的 takeOffTime
 	TakeOffTime float64 `json:"takeOffTime"`
+	// Hull 弹射点所在舰体标识；相同非空 Hull 内按配置顺序相邻的点受邻接避让约束，不同 Hull 可并行
+	Hull string `json:"hull"`
 }
 
 // LandingConfig 降落配置
@@ -86,27 +94,41 @@ func (d *CarrierDeck) validate() {
 		}
 		point.TakeOffTime = max(0, point.TakeOffTime)
 	}
+	d.AdjacentTakeoffGap = max(0, d.AdjacentTakeoffGap)
 
-	if d.Landing.Mode != LandingModeSea {
-		d.Landing.Mode = LandingModeDeck
+	if len(d.LandingLanes) > 0 {
+		for idx := range d.LandingLanes {
+			normalizeLandingConfig(&d.LandingLanes[idx])
+		}
+	} else {
+		normalizeLandingConfig(&d.Landing)
 	}
-	d.Landing.Forward = max(0, min(1, d.Landing.Forward))
-	if d.Landing.ApproachLength <= 0 {
-		d.Landing.ApproachLength = defaultApproachLength
-	}
-	d.Landing.ApproachLength = max(minApproachLength, d.Landing.ApproachLength)
 }
 
-// carrierWidthInMapBlocks 将基地宽度资源像素长度换算为地图坐标长度。
+// normalizeLandingConfig 兜底修正单个着舰滑道的模式和长度字段。
+func normalizeLandingConfig(landing *LandingConfig) {
+	if landing.Mode != LandingModeSea {
+		landing.Mode = LandingModeDeck
+	}
+	landing.Forward = max(0, min(1, landing.Forward))
+	if landing.ApproachLength <= 0 {
+		landing.ApproachLength = defaultApproachLength
+	}
+	landing.ApproachLength = max(minApproachLength, landing.ApproachLength)
+}
+
+// carrierWidthInMapBlocks 将基地横向跨度换算为地图坐标长度。
+// 多体舰使用 hitHulls 覆盖的全宽（如三体航母的左右分舰体），普通舰船等同 width。
 func carrierWidthInMapBlocks(base AircraftBase) float64 {
-	return max(base.BaseWidth()/constants.MapBlockSize, 0.1)
+	width := base.BaseWidth()
+	if ship, ok := base.(*BattleShip); ok {
+		width = ship.HullBeam()
+	}
+	return max(width/constants.MapBlockSize, 0.1)
 }
 
-// landingConfig 返回解析后的降落配置；未配置模板时回退到甲板中线降落。
-func (sa *ShipAircraft) landingConfig() LandingConfig {
-	if sa.deck != nil {
-		return sa.deck.Landing
-	}
+// defaultLandingConfig 返回没有甲板模板时的甲板中线降落配置。
+func defaultLandingConfig() LandingConfig {
 	return LandingConfig{
 		Mode:           LandingModeDeck,
 		Forward:        0.5,
@@ -114,6 +136,25 @@ func (sa *ShipAircraft) landingConfig() LandingConfig {
 		ApproachAngle:  0,
 		ApproachLength: defaultApproachLength,
 	}
+}
+
+// landingConfigs 返回当前甲板的着舰滑道列表；旧模板的单滑道视为只有一个元素的列表。
+func (sa *ShipAircraft) landingConfigs() []LandingConfig {
+	if sa.deck == nil {
+		return nil
+	}
+	if len(sa.deck.LandingLanes) > 0 {
+		return sa.deck.LandingLanes
+	}
+	return []LandingConfig{sa.deck.Landing}
+}
+
+// landingConfig 返回解析后的首个降落配置；未配置模板时回退到甲板中线降落。
+func (sa *ShipAircraft) landingConfig() LandingConfig {
+	if lanes := sa.landingConfigs(); len(lanes) > 0 {
+		return lanes[0]
+	}
+	return defaultLandingConfig()
 }
 
 // landingOnWater 返回舰船是否使用舷侧着水回收。
@@ -124,7 +165,21 @@ func (sa *ShipAircraft) landingOnWater() bool {
 // landingConfigForSlot 返回指定回收槽位的降落配置。
 // 着水回收按进近通道左右交替选择舷侧水面；甲板回收仍使用模板原值。
 func (sa *ShipAircraft) landingConfigForSlot(slot int) LandingConfig {
-	cfg := sa.landingConfig()
+	lanes := sa.landingConfigs()
+	if len(lanes) == 0 {
+		return defaultLandingConfig()
+	}
+	cfg := lanes[0]
+	if len(lanes) > 1 {
+		laneIdx, ok := sa.landingLaneBySlot[slot]
+		if !ok || laneIdx < 0 || laneIdx >= len(lanes) {
+			laneIdx = slot % len(lanes)
+			if laneIdx < 0 {
+				laneIdx += len(lanes)
+			}
+		}
+		cfg = lanes[laneIdx]
+	}
 	if cfg.Mode != LandingModeSea {
 		return cfg
 	}

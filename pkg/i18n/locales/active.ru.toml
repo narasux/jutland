@@ -268,6 +268,8 @@ other = "Класс"
 other = "Тип"
 [BattleReportReplenished]
 other = "Пополнено"
+[BattleReportSorties]
+other = "Вылеты"
 [BattleReportNoRecords]
 other = "Нет записей"
 [BattleReportTrendTitle]
@@ -416,6 +418,14 @@ other = "Всплывает"
 other = "На поверхности"
 [PlaneTypeFighter]
 other = "Истребитель"
+[PlaneTypeMultirole]
+other = "Многоцелевой истребитель"
+[PlaneLoadout]
+other = "Вооружение"
+[PlaneLoadoutAirToAir]
+other = "Воздух–воздух"
+[PlaneLoadoutAntiShip]
+other = "Противокорабельный"
 [PlaneTypeDiveBomber]
 other = "Пикирующий бомбардировщик"
 [PlaneTypeLevelBomber]

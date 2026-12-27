@@ -25,6 +25,8 @@ type PlaneType string
 const (
 	// PlaneTypeFighter 战斗机
 	PlaneTypeFighter PlaneType = "fighter"
+	// PlaneTypeMultirole 多用途战斗机：具体任务目标由本次挂载决定。
+	PlaneTypeMultirole PlaneType = "multirole"
 	// PlaneTypeDiveBomber 俯冲轰炸机
 	PlaneTypeDiveBomber PlaneType = "dive_bomber"
 	// PlaneTypeLevelBomber 水平轰炸机
@@ -39,11 +41,20 @@ const (
 	PlaneTypeOther PlaneType = "other"
 )
 
+// PlaneVariableSweep 飞机可变后掠翼构型切换条件。
+type PlaneVariableSweep struct {
+	// SweptAboveSpeedRatio 当空速达到最大速度的该比例时切换为高速后掠构型。
+	// 0 表示不使用可变后掠翼；低速与未达到阈值时使用默认展开构型。
+	SweptAboveSpeedRatio float64 `json:"sweptAboveSpeedRatio"`
+}
+
 // ToDisplay 飞机类型展示用名称。
 func (t PlaneType) ToDisplay() string {
 	switch t {
 	case PlaneTypeFighter:
 		return i18n.Text(i18n.MsgPlaneTypeFighter)
+	case PlaneTypeMultirole:
+		return i18n.Text(i18n.MsgPlaneTypeMultirole)
 	case PlaneTypeDiveBomber:
 		return i18n.Text(i18n.MsgPlaneTypeDiveBomber)
 	case PlaneTypeLevelBomber:
@@ -71,6 +82,29 @@ func (t PlaneType) AttacksShips() bool {
 	}
 }
 
+// PlaneLoadoutPerformance 是挂载对机体性能的覆盖项；未设置的字段继承机体基准。
+type PlaneLoadoutPerformance struct {
+	MaxSpeed          *float64 `json:"maxSpeed"`
+	Range             *float64 `json:"range"`
+	Acceleration      *float64 `json:"acceleration"`
+	RotateSpeed       *float64 `json:"rotateSpeed"`
+	FlakVulnerability *float64 `json:"flakVulnerability"`
+}
+
+// PlaneLoadout 是一次出击的完整配置：挂什么武器、打什么目标以及该挂载下的飞行性能。
+type PlaneLoadout struct {
+	// Id 是挂载的稳定标识，用于起飞时选择与图鉴切换。
+	Id string `json:"id"`
+	// Name 是挂载在配置与界面中的显示名。
+	Name string `json:"name"`
+	// TargetType 是本次挂载的主要目标类型：plane 或 ship。
+	TargetType string `json:"targetType"`
+	// Performance 覆盖该挂载下的飞行性能，没有写出的字段继承机体基准。
+	Performance PlaneLoadoutPerformance `json:"performance"`
+	// Weapon 是该挂载的完整武器配置。
+	Weapon PlaneWeapon `json:"weapon"`
+}
+
 // PlaneRangeScale 是 planes.json5 中 range 折算为内部航程的除数。
 // 出击与返航门槛都按往返计算，所以它同时决定作战半径：
 // 内部续航 = range / PlaneRangeScale，往返可达的出击半径 = 内部续航 / 2。
@@ -90,6 +124,8 @@ type Plane struct {
 	Type PlaneType `json:"type"`
 	// 类别缩写
 	TypeAbbr string `json:"typeAbbr"`
+	// Loadouts 是可选挂载列表；为空时继续使用顶层的 weapon 与飞机类型决定唯一挂载。
+	Loadouts []PlaneLoadout `json:"loadouts"`
 
 	// 服役年份
 	Year int `json:"year"`
@@ -111,6 +147,9 @@ type Plane struct {
 	// 每个机型都在 planes.json5 里显式配置；漏配（0 或负数）按常规 1 处理。
 	// 仅影响舰射直射防空（aaHitChance）路径：近炸 / 编程引信弹与空对空都不走该判定。
 	FlakVulnerability float64 `json:"flakVulnerability"`
+	// DefensiveCannons 现代喷气机把机炮作为近距自卫武器：只对逼近的敌机做短促点射，
+	// 不用于攻击舰船/地面，也不会在导弹打空后留在机群里用机炮缠斗。
+	DefensiveCannons bool `json:"defensiveCannons"`
 	// 战机长度
 	Length float64 `json:"length"`
 	// 战机宽度
@@ -125,6 +164,10 @@ type Plane struct {
 	Weapon PlaneWeapon `json:"weapon"`
 	// 战力评估（配置与武器初始化完成后计算）
 	CombatPower CombatPowerInfo `json:"-"`
+	// 本次出击挂载的稳定标识；单挂载飞机为空。
+	LoadoutId string `json:"-"`
+	// 本次出击挂载的主要目标类型，不能再用机体类型推断。
+	TargetType object.Type `json:"-"`
 
 	// 唯一标识
 	Uid string
@@ -138,6 +181,8 @@ type Plane struct {
 	CurRotation float64
 	// 当前速度
 	CurSpeed float64
+	// 可变后掠翼配置；零值表示机翼构型固定。
+	VariableSweep PlaneVariableSweep `json:"variableSweep"`
 	// 剩余航程
 	RemainRange float64
 	// 当前攻击目标 (uid)
@@ -168,6 +213,11 @@ type Plane struct {
 	renderPrevValid    bool
 	// 仅供绘制的滚转程度 [-1, 1]：正为向右压坡度（顺时针），由每拍实际转向量平滑得到。
 	visualBank float64
+	// 自卫机炮当前点射窗口的截止拍，以及下一轮点射可开始的拍（均为模拟拍）。
+	defensiveGunBurstUntilTick int64
+	nextDefensiveGunTick       int64
+	// 完成起飞滑跑与爬升、进入巡航的模拟拍；用于空射反舰弹的离舰稳定等待。
+	airborneAtTick int64
 }
 
 var _ Hurtable = (*Plane)(nil)
@@ -346,7 +396,16 @@ func (p *Plane) ObjType() object.Type {
 
 // AttackObjType 攻击对象类型
 func (p *Plane) AttackObjType() object.Type {
-	return GetPlaneTargetObjType(p.Name)
+	if p.TargetType != object.TypeNone {
+		return p.TargetType
+	}
+	if template, ok := PlaneMap[p.Name]; ok {
+		if template.TargetType != object.TypeNone {
+			return template.TargetType
+		}
+		return planeTypeTargetObjType(template.Type)
+	}
+	return planeTypeTargetObjType(p.Type)
 }
 
 // MovementState 机动状态（速度，方向，位置等信息）
@@ -422,6 +481,55 @@ func (p *Plane) GeometricSize() UnitGeometricSize {
 	return UnitGeometricSize{Length: p.Length, Width: p.Width}
 }
 
+// UsesSweptWings 返回飞机当前是否应使用高速后掠翼构型。
+func (p *Plane) UsesSweptWings() bool {
+	ratio := p.VariableSweep.SweptAboveSpeedRatio
+	return ratio > 0 && p.MaxSpeed > 0 && p.CurSpeed >= p.MaxSpeed*ratio
+}
+
+const (
+	// defensiveGunBurstDurationSeconds 自卫机炮每次遇敌的短点射窗口。
+	defensiveGunBurstDurationSeconds = 0.30
+	// defensiveGunBurstCooldownSeconds 一次自卫点射结束后的冷却，避免喷气机把机炮当持续猎杀武器。
+	defensiveGunBurstCooldownSeconds = 1.0
+	// airborneShipMissileDelaySeconds 飞机完成起飞爬升后，至少稳定飞行这么久才可投放反舰导弹。
+	airborneShipMissileDelaySeconds = 2.0
+)
+
+// fireDefensiveGuns 在自卫机炮的短点射窗口内对逼近的敌机开火。
+// 只处理仍在空中的敌机；窗口结束后必须等冷却再开始下一轮，不能追着敌机持续缠斗。
+func (p *Plane) fireDefensiveGuns(enemy Hurtable, now int64) []*objBullet.Bullet {
+	target, ok := enemy.(*Plane)
+	if !ok || target.IsOnGround() {
+		return nil
+	}
+	continuing := p.defensiveGunBurstUntilTick > 0 && now <= p.defensiveGunBurstUntilTick
+	if !continuing && now < p.nextDefensiveGunTick {
+		return nil
+	}
+	var shotBullets []*objBullet.Bullet
+	for _, gun := range p.Weapon.Guns {
+		if gun == nil || gun.Disable || !gun.AntiAircraft {
+			continue
+		}
+		shotBullets = append(shotBullets, gun.Fire(p, enemy)...)
+	}
+	if len(shotBullets) > 0 && !continuing {
+		p.defensiveGunBurstUntilTick = now + ReloadTicks(defensiveGunBurstDurationSeconds)
+		p.nextDefensiveGunTick = p.defensiveGunBurstUntilTick + ReloadTicks(defensiveGunBurstCooldownSeconds)
+	}
+	return shotBullets
+}
+
+// airborneShipMissileLaunchReady 返回完成起飞爬升后的反舰导弹离舰稳定期是否已结束。
+// 未经滑跑/爬升的运行时或测试实例 airborneAtTick 为 0，视为已在空巡航，不附加静默期。
+func (p *Plane) airborneShipMissileLaunchReady(now int64) bool {
+	if p.airborneAtTick <= 0 {
+		return true
+	}
+	return now-p.airborneAtTick >= ReloadTicks(airborneShipMissileDelaySeconds)
+}
+
 // Fire 向指定目标发射武器
 func (p *Plane) Fire(enemy Hurtable) (shotBullets []*objBullet.Bullet) {
 	// 如果生命值为 0，那还 Fire 个锤子，直接返回
@@ -434,15 +542,28 @@ func (p *Plane) Fire(enemy Hurtable) (shotBullets []*objBullet.Bullet) {
 		submergedTarget = true
 	}
 	if !submergedTarget {
-		// 机炮不用记录射击时间
+		now := max(SimTick(), 1)
+		// 机炮不用记录射击时间。自卫机炮角色只能通过下面的近距偶发点射路径开火，
+		// 不参与常规对舰/对地或持续对空扫射；反导仍允许机炮应急拦截。
 		for i := 0; i < len(p.Weapon.Guns); i++ {
+			if p.DefensiveCannons && enemy.ObjType() != object.TypeMissile {
+				continue
+			}
 			shotBullets = append(shotBullets, p.Weapon.Guns[i].Fire(p, enemy)...)
 		}
 		for i := 0; i < len(p.Weapon.Rockets); i++ {
 			shotBullets = append(shotBullets, p.Weapon.Rockets[i].Fire(p, enemy)...)
 		}
 		for i := 0; i < len(p.Weapon.Missiles); i++ {
+			if enemy.ObjType() == object.TypeShip && !p.airborneShipMissileLaunchReady(now) {
+				continue
+			}
 			shotBullets = append(shotBullets, p.Weapon.Missiles[i].Fire(p, enemy)...)
+		}
+		// 自卫机炮只在导弹没有于本拍发射时做偶发近距还击；打完导弹后由 MustReturn 撤离，
+		// 不再留下把机炮当主武器打空战。
+		if p.DefensiveCannons && enemy.ObjType() == object.TypePlane && len(shotBullets) == 0 {
+			shotBullets = append(shotBullets, p.fireDefensiveGuns(enemy, now)...)
 		}
 	}
 	// 释放器类武器，有最小的释放间隔限制。
@@ -499,7 +620,7 @@ func (p *Plane) AttackLeadSpeed(targetType object.Type) float64 {
 			}
 		}
 	} else if targetType == object.TypePlane {
-		if p.Type == PlaneTypeFighter {
+		if p.AttackObjType() == object.TypePlane {
 			for _, gun := range p.Weapon.Guns {
 				if gun.AntiAircraft && gun.BulletSpeed > maxSpeed {
 					maxSpeed = gun.BulletSpeed
@@ -717,7 +838,7 @@ func (p *Plane) MustReturn() bool {
 		return true
 	}
 	// 轰炸机 / 鱼雷机，只要没有进攻武器了，就返航（我滴任务完成啦！）
-	if p.Type.AttacksShips() {
+	if p.AttackObjType() == object.TypeShip {
 		for _, r := range p.Weapon.Bombs {
 			if !r.Released {
 				return false
@@ -734,11 +855,26 @@ func (p *Plane) MustReturn() bool {
 			}
 		}
 		for _, r := range p.Weapon.Missiles {
-			if r != nil && r.AmmoLeft() > 0 {
+			if r == nil {
+				continue
+			}
+			// 自卫机炮喷气机的对舰任务是打完反舰导弹就撤；剩余空对空自卫弹
+			// 不应让飞机继续留在目标空域用机炮缠斗。
+			if p.DefensiveCannons {
+				if r.HasLoadedAntiShip() {
+					return false
+				}
+				continue
+			}
+			if r.AmmoLeft() > 0 {
 				return false
 			}
 		}
 		return true
+	}
+	// 自卫机炮喷气机只在还带空对空导弹时接敌；导弹打空即返航，不转型成机炮战斗机。
+	if p.DefensiveCannons {
+		return !p.Weapon.HasLoadedAntiAircraftMissile()
 	}
 	// 战斗机只能是到没燃油才返航
 	return false
@@ -746,6 +882,9 @@ func (p *Plane) MustReturn() bool {
 
 // PlaneMap 保存按配置名称索引的飞机模板。
 var PlaneMap = map[string]*Plane{}
+
+// PlaneLoadoutMap 保存每个有多挂载的飞机对应的运行时模板，顺序与配置一致。
+var PlaneLoadoutMap = map[string][]*Plane{}
 
 // AllPlaneNames 保存可用飞机模板名称，顺序由配置初始化过程确定。
 var AllPlaneNames = []string{}
@@ -762,6 +901,45 @@ func NewPlane(
 	if !ok {
 		log.Fatalf("plane %s no found", name)
 	}
+	return newPlaneFromTemplate(plane, curPos, rotation, shipUid, player)
+}
+
+// NewPlaneWithLoadout 生成指定挂载的飞机；空 loadoutId 使用该机型的默认模板。
+func NewPlaneWithLoadout(
+	name, loadoutId string,
+	curPos objPos.MapPos,
+	rotation float64,
+	shipUid string,
+	player faction.Player,
+) *Plane {
+	plane, ok := PlaneMap[name]
+	if !ok {
+		log.Fatalf("plane %s no found", name)
+	}
+	if loadoutId != "" {
+		found := false
+		for _, variant := range PlaneLoadoutMap[name] {
+			if variant.LoadoutId == loadoutId {
+				plane = variant
+				found = true
+				break
+			}
+		}
+		if !found {
+			log.Fatalf("plane %s loadout %s no found", name, loadoutId)
+		}
+	}
+	return newPlaneFromTemplate(plane, curPos, rotation, shipUid, player)
+}
+
+// newPlaneFromTemplate 从已经初始化好的运行时模板复制出一架飞机实例。
+func newPlaneFromTemplate(
+	plane *Plane,
+	curPos objPos.MapPos,
+	rotation float64,
+	shipUid string,
+	player faction.Player,
+) *Plane {
 	p := deepcopy.Copy(*plane).(Plane)
 
 	p.Uid = NextPlaneUID()
@@ -775,41 +953,72 @@ func NewPlane(
 	p.Flight.VisualScaleEnd = 1
 	p.Landing.Slot = -1
 
-	// 根据飞机类型初始化移动策略
-	p.movementStrategy = NewMovementStrategy(p.Type)
+	// 按本次挂载的主要目标类型初始化移动策略。
+	p.movementStrategy = newPlaneMovementStrategy(&p)
 	p.CaptureRenderPrev()
 
 	return &p
 }
 
-// GetPlaneTargetObjType 获取飞机攻击目标类型
-// FIXME 目前这样很暴力，会导致战斗机只能打飞机，轰炸机只能打舰船
+// planeTypeTargetObjType 返回只由平台类型决定的旧式默认目标类型。
+// 多用途机的目标类型由实际挂载决定，不能使用这个回退。
+func planeTypeTargetObjType(planeType PlaneType) object.Type {
+	switch planeType {
+	case PlaneTypeFighter:
+		return object.TypePlane
+	case PlaneTypeDiveBomber, PlaneTypeLevelBomber, PlaneTypeTorpedoBomber, PlaneTypeAttacker:
+		return object.TypeShip
+	default:
+		return object.TypeNone
+	}
+}
+
+// GetPlaneTargetObjType 获取飞机默认挂载的攻击目标类型。
+// 多用途机有多个目标类型，调度时应使用 GetPlaneLoadoutForTarget 按具体挂载查询。
 func GetPlaneTargetObjType(name string) object.Type {
 	plane, ok := PlaneMap[name]
 	if !ok {
 		log.Fatalf("plane %s no found", name)
 	}
-	if plane.Type == PlaneTypeScout {
-		return object.TypeNone
+	return plane.AttackObjType()
+}
+
+// GetPlaneTargetObjTypes 返回该机型所有挂载可出击的目标类型，顺序与配置顺序一致。
+func GetPlaneTargetObjTypes(name string) []object.Type {
+	if variants := PlaneLoadoutMap[name]; len(variants) > 0 {
+		targetTypes := make([]object.Type, 0, len(variants))
+		seen := map[object.Type]bool{}
+		for _, variant := range variants {
+			if variant == nil || variant.TargetType == object.TypeNone || seen[variant.TargetType] {
+				continue
+			}
+			seen[variant.TargetType] = true
+			targetTypes = append(targetTypes, variant.TargetType)
+		}
+		return targetTypes
 	}
-	// 侦察机等无武装飞机不应被自动派出参与攻击。
-	// FIXME 未来会有其他用途
-	if len(plane.Weapon.Guns) == 0 && len(plane.Weapon.Bombs) == 0 &&
-		len(plane.Weapon.Torpedoes) == 0 && len(plane.Weapon.Rockets) == 0 &&
-		len(plane.Weapon.Missiles) == 0 {
-		return object.TypeNone
+	plane, ok := PlaneMap[name]
+	if !ok || plane.AttackObjType() == object.TypeNone {
+		return nil
 	}
-	// 根据飞机类型获取目标类型
-	switch plane.Type {
-	case PlaneTypeFighter:
-		return object.TypePlane
-	case PlaneTypeDiveBomber, PlaneTypeLevelBomber, PlaneTypeTorpedoBomber, PlaneTypeAttacker:
-		return object.TypeShip
-	case PlaneTypeScout, PlaneTypeOther:
-		return object.TypeNone
-	default:
-		return object.TypeNone
+	return []object.Type{plane.AttackObjType()}
+}
+
+// GetPlaneLoadoutForTarget 返回该机型适合目标的挂载模板；同类型只能命中配置中的第一个。
+func GetPlaneLoadoutForTarget(name string, targetType object.Type) (*Plane, bool) {
+	if variants := PlaneLoadoutMap[name]; len(variants) > 0 {
+		for _, variant := range variants {
+			if variant != nil && variant.TargetType == targetType {
+				return variant, true
+			}
+		}
+		return nil, false
 	}
+	plane, ok := PlaneMap[name]
+	if !ok || plane.AttackObjType() != targetType {
+		return nil, false
+	}
+	return plane, true
 }
 
 // GetPlaneDisplayName 获取战机展示用名称
@@ -840,7 +1049,15 @@ func GetPlaneTitle(name string) string {
 	if lang := i18n.CurrentLanguage(); lang == i18n.LanguageEnglish || lang == i18n.LanguageRussian {
 		open, close = " (", ")"
 	}
-	return ref.DisplayName + open + name + close
+	return ref.DisplayName + open + planeTitleCode(name) + close
+}
+
+// planeTitleCode 返回图鉴标题里的型号写法；F/A 系列在内部 ID 中省略斜杠，标题按正式型号显示。
+func planeTitleCode(name string) string {
+	if strings.HasPrefix(name, "FA-") {
+		return "F/A-" + strings.TrimPrefix(name, "FA-")
+	}
+	return name
 }
 
 // containsPlaneCode 判断展示名是否已经包含编号，忽略大小写、空格、连字符和点。

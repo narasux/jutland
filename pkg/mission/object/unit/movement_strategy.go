@@ -3,6 +3,7 @@ package unit
 import (
 	"math"
 
+	"github.com/narasux/jutland/pkg/mission/object"
 	objPos "github.com/narasux/jutland/pkg/mission/object/position"
 	"github.com/narasux/jutland/pkg/resources/mapcfg"
 )
@@ -30,6 +31,15 @@ func NewMovementStrategy(planeType PlaneType) MovementStrategy {
 	default:
 		return &BasicMovementStrategy{}
 	}
+}
+
+// newPlaneMovementStrategy 按本次挂载的主要目标类型选择移动策略：
+// 对空挂载使用战斗机追踪，对海挂载保持轰炸机式全速进场。
+func newPlaneMovementStrategy(plane *Plane) MovementStrategy {
+	if plane.AttackObjType() == object.TypePlane {
+		return &FighterPursuitStrategy{}
+	}
+	return &BasicMovementStrategy{}
 }
 
 // BasicMovementStrategy 基础移动策略

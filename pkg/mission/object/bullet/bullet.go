@@ -134,7 +134,8 @@ type Bullet struct {
 	AntiAirHitChance float64 `json:"antiAirHitChance"`
 	// 伤害数值
 	Damage float64 `json:"damage"`
-	// HP 反舰导弹生命值；仅 TypeMissile 生效，0 表示非反舰导弹（被任何防空火力命中即毁）
+	// HP 导弹拦截生命值；仅 TypeMissile 生效。对舰/对地导弹必须填写，0 会被任意防空火力命中即毁；
+	// 空对空导弹不进入炮射反导，但仍配置 hp，避免以后开放专用反导武器时回退成 1 点。
 	HP float64 `json:"hp"`
 	// Stealth 低可探测系数：被发现的距离 = 探测单位视距 × StealthFactor，省略为 1
 	Stealth float64 `json:"stealth"`

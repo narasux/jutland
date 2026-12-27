@@ -5,6 +5,7 @@ import (
 	"math"
 	"sort"
 
+	"github.com/narasux/jutland/pkg/mission/object"
 	objBullet "github.com/narasux/jutland/pkg/mission/object/bullet"
 	objUnit "github.com/narasux/jutland/pkg/mission/object/unit"
 )
@@ -146,7 +147,7 @@ func CalculatePlane(plane *objUnit.Plane, bullets map[string]*objBullet.Bullet) 
 
 	// 战斗机继续只计对空；其他机种按实际武器标记同时保留对舰和对空能力。
 	// 该规则只影响图鉴战力，不改动实战目标选择、AI 或伤害逻辑。
-	if plane.Type == objUnit.PlaneTypeFighter {
+	if plane.AttackObjType() == object.TypePlane {
 		acc.clearAntiShip()
 	}
 

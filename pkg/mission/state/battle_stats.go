@@ -61,10 +61,12 @@ type BattleSideStats struct {
 	// 飞机
 	PlanesInitial       int
 	PlanesBuilt         int
+	PlanesSortied       int
 	PlanesLost          int
 	PlanesLostWithShip  int
 	PlanesInitialByType map[string]int
 	PlanesBuiltByType   map[string]int
+	PlanesSortiedByType map[string]int
 	PlanesLostByType    map[string]int
 
 	// 造成伤害（实际命中后的 RealDamage 累计，含溢出伤害）
@@ -108,6 +110,7 @@ func NewBattleSideStats() *BattleSideStats {
 		ShipsLostByClass:    map[string]int{},
 		PlanesInitialByType: map[string]int{},
 		PlanesBuiltByType:   map[string]int{},
+		PlanesSortiedByType: map[string]int{},
 		PlanesLostByType:    map[string]int{},
 		tallies:             map[string]*battleTally{},
 		sunk:                map[string]struct{}{},
@@ -147,7 +150,7 @@ func (s BattleSideStats) ShipClassCount() int {
 // PlaneTypeCount 返回有记录的机型数量（初始 / 建造 / 损失任一表出现即算）。
 func (s BattleSideStats) PlaneTypeCount() int {
 	return countRecordedNames(
-		s.PlanesInitialByType, s.PlanesBuiltByType, s.PlanesLostByType,
+		s.PlanesInitialByType, s.PlanesBuiltByType, s.PlanesSortiedByType, s.PlanesLostByType,
 	)
 }
 
@@ -303,6 +306,20 @@ func (s *BattleStats) RecordPlaneBuilt(player faction.Player, name string) {
 	stats := s.side(player)
 	stats.PlanesBuilt++
 	stats.PlanesBuiltByType[name]++
+}
+
+// RecordPlaneSortie 记录一架飞机从航母或机场起飞出击。
+// 同一架飞机回收后再次起飞会继续累计；被击落或坠毁不影响已出击次数。
+func (s *BattleStats) RecordPlaneSortie(plane *objUnit.Plane) {
+	if plane == nil {
+		return
+	}
+	stats := s.side(plane.BelongPlayer)
+	stats.PlanesSortied++
+	if stats.PlanesSortiedByType == nil {
+		stats.PlanesSortiedByType = map[string]int{}
+	}
+	stats.PlanesSortiedByType[plane.Name]++
 }
 
 // RecordPlaneLost 记录一架被击落 / 坠毁的飞机。

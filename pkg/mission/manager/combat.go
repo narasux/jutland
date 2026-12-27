@@ -44,6 +44,15 @@ type missileShipCandidate struct {
 // 留两发余量：第一发丢失探测或未命中时不必重新组织一次完整攻击。
 const antiSubmarineWeaponTargetCap = 2
 
+// putLaunchedPlane 将刚起飞的飞机登记到战场，并累计该阵营和机型的出击次数。
+func (m *MissionManager) putLaunchedPlane(plane *objUnit.Plane) {
+	if plane == nil {
+		return
+	}
+	m.state.Arena.PutPlane(plane)
+	m.state.Stats.RecordPlaneSortie(plane)
+}
+
 // shipAttackerOverkillFactor 单个基地对一艘敌舰允许分配的理论伤害上限（目标当前 HP 的倍数）。
 // 飞机可能被击落、投弹也可能 miss，只按残血派机往往打不完；但也不能无限堆，
 // 超过两倍残血就不再派机，让飞机优先去别的目标或返航。
@@ -141,6 +150,19 @@ func aaHitChance(diameter int, vulnerability float64) float64 {
 		vulnerability = 1
 	}
 	return chance * vulnerability
+}
+
+// airToAirGunHitChance 近似表现高速目标对空战机炮的规避能力：
+// 只有目标的最大速度高于射手时才有衰减，速度差越大越难命中；
+// 同速或更慢的目标维持 1，不改变原有空战炮击节奏。空对空导弹不走该判定。
+func airToAirGunHitChance(shooter, target *objUnit.Plane) float64 {
+	if shooter == nil || target == nil || shooter.MaxSpeed <= 0 || target.MaxSpeed <= shooter.MaxSpeed {
+		return 1
+	}
+	// 机动速度在地图上被压缩换算过，命中修正应按配置的真实 km/h 速度差计算。
+	ratio := objUnit.PlaneSpeedInternalToKMH(shooter.MaxSpeed) /
+		objUnit.PlaneSpeedInternalToKMH(target.MaxSpeed)
+	return max(0.05, ratio*ratio)
 }
 
 const (
@@ -580,7 +602,7 @@ func (m *MissionManager) capPatrolLimit(baseUID string) int {
 	}
 	fighters := int64(0)
 	for _, group := range base.BaseAircraft().Groups {
-		if group.TargetType == object.TypePlane {
+		if _, ok := objUnit.GetPlaneLoadoutForTarget(group.Name, object.TypePlane); ok {
 			fighters += group.MaxCount
 		}
 	}
@@ -637,23 +659,23 @@ func (m *MissionManager) updatePlaneAttackOrReturn() {
 				maxGroupPayloadDamage(&ship.Aircraft, object.TypeShip),
 			) {
 			plane := ship.Aircraft.TakeOff(ship, object.TypeShip)
-			// 没有合适的飞机，那就跳过
-			if plane == nil {
+			// 对海目标这一拍派不出飞机时，继续尝试该基地的其它目标类型，
+			// 不能因为对海编组不可用而连对空拦截也不起飞。
+			if plane != nil {
+				// 加入到对局飞机数据集中
+				m.putLaunchedPlane(plane)
+				// 先写入目标，下一阶段重算名额时能看到这架刚起飞的飞机
+				plane.CurAttackTarget = target.ID()
+				// 给飞机下达攻击指令
+				m.instructionSet.Add(instr.NewPlaneAttack(plane.Uid, object.TypeShip, target.ID()))
+				addAttackerLoad(loads, target.ID(), ship.Uid, payloadDamage(plane))
 				continue
 			}
-			// 加入到对局飞机数据集中
-			m.state.Arena.PutPlane(plane)
-			// 先写入目标，下一阶段重算名额时能看到这架刚起飞的飞机
-			plane.CurAttackTarget = target.ID()
-			// 给飞机下达攻击指令
-			m.instructionSet.Add(instr.NewPlaneAttack(plane.Uid, object.TypeShip, target.ID()))
-			addAttackerLoad(loads, target.ID(), ship.Uid, payloadDamage(plane))
-			continue
 		}
 
 		plane, targetType, targetUID, ok := m.takeOffFromBase(ship, loads)
 		if ok {
-			m.state.Arena.PutPlane(plane)
+			m.putLaunchedPlane(plane)
 			plane.CurAttackTarget = targetUID
 			m.instructionSet.Add(instr.NewPlaneAttack(plane.Uid, targetType, targetUID))
 			addAttackerLoad(loads, targetUID, ship.Uid, payloadDamage(plane))
@@ -864,7 +886,7 @@ func (m *MissionManager) updateAirfieldAlertLaunch() {
 			if !ok {
 				break
 			}
-			m.state.Arena.PutPlane(plane)
+			m.putLaunchedPlane(plane)
 			plane.CurAttackTarget = targetUID
 			m.instructionSet.Add(instr.NewPlaneAttack(plane.Uid, targetType, targetUID))
 			addAttackerLoad(loads, targetUID, af.Uid, payloadDamage(plane))
@@ -877,6 +899,23 @@ func (m *MissionManager) updatePlaneWeaponFire() {
 	m.rebuildCombatBuckets()
 	m.rebuildAntiMissileCandidates()
 	bombReleased, rocketLaunched, torpedoLaunched := false, false, false
+
+	// 主目标武器与自卫武器共用同一混装发射架：先处理主目标对舰弹，避免每 1 秒的
+	// 自卫空空弹发射占用发射间隔，把反舰弹拖到飞进目标近防圈才放出来。
+	firePrimary := func(plane *objUnit.Plane) []*objBullet.Bullet {
+		enemy := m.planeFireTarget(plane)
+		if enemy == nil {
+			return nil
+		}
+		// 投放前检查飞机到预计命中点的航迹，只有陆地真正挡在
+		// 鱼雷与目标之间时才放弃本次投放。
+		if plane.Type == objUnit.PlaneTypeTorpedoBomber &&
+			plane.TorpedoPathCrossesLand(enemy, &m.state.Core.MissionMD.MapCfg.Map) {
+			m.retargetTorpedoBomber(plane, enemy.ID())
+			return nil
+		}
+		return plane.Fire(enemy)
+	}
 
 	for _, plane := range m.state.Arena.OrderedPlanes() {
 		if !plane.IsCruising() {
@@ -898,21 +937,22 @@ func (m *MissionManager) updatePlaneWeaponFire() {
 			m.state.Arena.ForwardingBullets = append(m.state.Arena.ForwardingBullets, bullets...)
 			continue
 		}
-		// 对舰机型飞行途中的自卫防空火力（与主目标攻击互不影响）
-		m.updatePlaneDefensiveFire(plane)
+		// 现代对舰喷气机先打主目标的空射反舰弹；主目标本拍没开火时才做自卫射击。
+		// 其余飞机保持先自卫后主目标的旧顺序。
+		primaryFirst := plane.DefensiveCannons && plane.AttackObjType() == object.TypeShip
+		if !primaryFirst {
+			// 对舰机型飞行途中的自卫防空火力（与主目标攻击互不影响）
+			m.updatePlaneDefensiveFire(plane)
+		}
 
-		if enemy := m.planeFireTarget(plane); enemy != nil {
-			// 投放前检查飞机到预计命中点的航迹，只有陆地真正挡在
-			// 鱼雷与目标之间时才放弃本次投放。
-			if plane.Type == objUnit.PlaneTypeTorpedoBomber &&
-				plane.TorpedoPathCrossesLand(enemy, &m.state.Core.MissionMD.MapCfg.Map) {
-				m.retargetTorpedoBomber(plane, enemy.ID())
-				continue
+		bullets := firePrimary(plane)
+		if len(bullets) == 0 {
+			if primaryFirst {
+				m.updatePlaneDefensiveFire(plane)
 			}
-			bullets := plane.Fire(enemy)
-			if len(bullets) == 0 {
-				continue
-			}
+			continue
+		}
+		{
 			markBulletShooter(bullets, plane.Name, string(plane.Type))
 			m.observeShots(bullets)
 			// 镜头内的才统计
@@ -1423,6 +1463,16 @@ func (m *MissionManager) updateShotBullets() {
 						plane.Width/constants.MapBlockSize,
 						plane.CurRotation,
 					) {
+						if bt.ShooterObjType == object.TypePlane && bt.Type == objBullet.TypeShell &&
+							!plane.IsOnGround() {
+							shooter := m.state.Arena.Planes[bt.Shooter]
+							if shooter != nil && !shooter.IsOnGround() {
+								chance := airToAirGunHitChance(shooter, plane)
+								if chance < 1 && objUnit.RandFloat64() >= chance {
+									return false
+								}
+							}
+						}
 						m.hurtPlane(plane, bt)
 						bt.HitObjType = object.TypePlane
 						if bt.Plunge > 0 {

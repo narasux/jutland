@@ -153,6 +153,10 @@ const (
 	MsgShipSubmerged             MessageID = "ShipSubmerged"
 	MsgShipSurfacing             MessageID = "ShipSurfacing"
 	MsgPlaneTypeFighter          MessageID = "PlaneTypeFighter"
+	MsgPlaneTypeMultirole        MessageID = "PlaneTypeMultirole"
+	MsgPlaneLoadout              MessageID = "PlaneLoadout"
+	MsgPlaneLoadoutAirToAir      MessageID = "PlaneLoadoutAirToAir"
+	MsgPlaneLoadoutAntiShip      MessageID = "PlaneLoadoutAntiShip"
 	MsgPlaneTypeDiveBomber       MessageID = "PlaneTypeDiveBomber"
 	MsgPlaneTypeLevelBomber      MessageID = "PlaneTypeLevelBomber"
 	MsgPlaneTypeTorpedoBomber    MessageID = "PlaneTypeTorpedoBomber"
@@ -464,6 +468,7 @@ const (
 	MsgBattleReportShipClass         MessageID = "BattleReportShipClass"
 	MsgBattleReportPlaneType         MessageID = "BattleReportPlaneType"
 	MsgBattleReportReplenished       MessageID = "BattleReportReplenished"
+	MsgBattleReportSorties           MessageID = "BattleReportSorties"
 	MsgBattleReportNoRecords         MessageID = "BattleReportNoRecords"
 	// 战报趋势曲线页
 	MsgBattleReportTrendTitle               MessageID = "BattleReportTrendTitle"

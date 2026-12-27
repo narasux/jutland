@@ -393,7 +393,7 @@ func (w *PlaneWeapon) AnyReloaded() bool {
 	return false
 }
 
-// AntiAircraftReady 是否还有能对空开火的机炮或火箭。
+// AntiAircraftReady 是否还有能对空开火的机炮、火箭或待发空对空导弹。
 func (w *PlaneWeapon) AntiAircraftReady() bool {
 	for _, gun := range w.Guns {
 		if gun != nil && !gun.Disable && gun.AntiAircraft && gun.Reloaded() {
@@ -405,7 +405,68 @@ func (w *PlaneWeapon) AntiAircraftReady() bool {
 			return true
 		}
 	}
+	for _, missile := range w.Missiles {
+		if missile != nil && !missile.Disable && missile.Reloaded() &&
+			missile.HasLoadedAntiAircraft() {
+			return true
+		}
+	}
 	return false
+}
+
+// HasLoadedAntiAircraftMissile 返回机上是否还有待发的空对空导弹（含混装弹仓）。
+func (w *PlaneWeapon) HasLoadedAntiAircraftMissile() bool {
+	for _, missile := range w.Missiles {
+		if missile == nil || missile.Disable || missile.Unloaded {
+			continue
+		}
+		if len(missile.Loadout) == 0 {
+			if missile.AntiAircraft && missile.AmmoLeft() > 0 {
+				return true
+			}
+			continue
+		}
+		if missile.HasLoadedAntiAircraft() {
+			return true
+		}
+	}
+	return false
+}
+
+// HasLoadedAntiShipMissile 返回机上是否还有待发的反舰导弹（含混装弹仓）。
+func (w *PlaneWeapon) HasLoadedAntiShipMissile() bool {
+	for _, missile := range w.Missiles {
+		if missile == nil || missile.Disable || missile.Unloaded {
+			continue
+		}
+		if len(missile.Loadout) == 0 {
+			if missile.AntiShip && missile.AmmoLeft() > 0 {
+				return true
+			}
+			continue
+		}
+		if missile.HasLoadedAntiShip() {
+			return true
+		}
+	}
+	return false
+}
+
+// AntiShipMissilesTooClose 返回剩余已装填反舰导弹是否全部低于各自最近发射距离。
+// 没有任何待发反舰导弹时返回 false（交给常规返航/换目标流程）。
+func (w *PlaneWeapon) AntiShipMissilesTooClose(distance float64) bool {
+	hasLoaded := false
+	for _, missile := range w.Missiles {
+		loaded, launchable := missile.loadedAntiShipLaunchStatus(distance)
+		if !loaded {
+			continue
+		}
+		hasLoaded = true
+		if launchable {
+			return false
+		}
+	}
+	return hasLoaded
 }
 
 func (w *PlaneWeapon) hasUnreleasedOrdnance() bool {

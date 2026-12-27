@@ -16,6 +16,8 @@ type InfoItem struct {
 	Label string `json:"label"`
 	// 内容
 	Value string `json:"value"`
+	// 所属挂载 ID；为空时对该机型的全部挂载生效。
+	LoadoutId string `json:"loadoutId,omitempty"`
 	// 是否为核武器条目；图鉴在武装数值前绘制辐射标志。
 	Nuclear bool `json:"nuclear,omitempty"`
 }

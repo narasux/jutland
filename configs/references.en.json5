@@ -1661,8 +1661,12 @@
       { label: "Port VLS", value: "3x72 Mk41 (ESSM 288 / LRASM 72 / ASROC 72)" },
       { label: "Starboard VLS", value: "3x72 Mk41 (ESSM 288 / LRASM 72 / ASROC 72)" },
       { label: "Strategic VLS", value: "2x16 UGM-133A Trident II D5", nuclear: true },
+      { label: "Carrier Fighters", value: "5 squadrons × 12 F-24 Ghostcats" },
+      { label: "Carrier Multirole Fighters", value: "6 squadrons × 12 F-35C Lightning IIs" },
+      { label: "Carrier Multirole Fighters", value: "6 squadrons × 12 F/A-18E Super Hornets" },
+      { label: "Carrier Multirole Fighters", value: "5 squadrons × 12 F/A-70 Panthers" },
     ],
-    description: "CVX-100 USS America is a fictional future trimaran supercarrier; the game configures it with fusion power and a 2030 commission date.",
+    description: "CVX-100 USS America is a fictional future trimaran supercarrier; the game configures it with fusion power and a 2030 commission date. Its six electromagnetic catapults operate a 264-aircraft wing of 22 squadrons: 60 F-24 Ghostcats, 72 F-35C Lightning IIs, 72 F/A-18E Super Hornets and 60 F/A-70 Panthers.",
     author: "bagera3005",
     links: [
       { name: "DeviantArt - CVX-100 USS America", url: "https://www.deviantart.com/bagera3005/art/CVX-100-USS-America-85696387" },
@@ -2222,6 +2226,160 @@
       {
         name: "Wikipedia — F6F-3 Hellcat",
         url: "https://en.wikipedia.org/wiki/Grumman%20F6F%20Hellcat",
+      },
+    ],
+  },
+  {
+    name: "F-24",
+    displayName: "Ghostcat",
+    armaments: [
+      {
+        label: "Cannon (Forward)",
+        value: "1 x 20mm M61A1 Vulcan cannon (675 rounds)",
+      },
+      {
+        label: "Air-to-Air Missiles",
+        value: "4 x AIM-54 Phoenix",
+      },
+      {
+        label: "Air-to-Air Missiles",
+        value: "2 x AIM-7P Block II Sparrow",
+      },
+      {
+        label: "Air-to-Air Missiles",
+        value: "2 x AIM-9X Sidewinder",
+      },
+    ],
+    description: "The F-24 Ghostcat is a fictional US Navy carrier fighter based on bagera3005's AFX YF-24 concept art and imagined as a 2030 successor to the F-14 aboard USS America. Its variable-sweep wings spread at low speed and sweep back at high speed. Reference performance is Mach 2.34 at altitude (2,485 km/h), a 926 km (500 nmi) combat radius, a 2,960 km (1,600 nmi) ferry range, a 15,200 m service ceiling, a 229 m/s climb rate, 553.9 kg/m² wing loading and a 0.91 thrust-to-weight ratio. In game it carries one 20mm M61A1 cannon with 675 rounds and four AIM-54, two AIM-7P Block II and two AIM-9X air-to-air missiles.",
+    author: "bagera3005",
+    links: [
+      {
+        name: "DeviantArt - Boeing Lockheed AFX YF-24",
+        url: "https://www.deviantart.com/bagera3005/art/Boeing-Lockheed-AFX-YF-24-129909583",
+      },
+    ],
+  },
+  {
+    name: "F-35C",
+    displayName: "Lightning II",
+    armaments: [
+      {
+        label: "Cannon",
+        value: "1 x 25mm GAU-22/A (GPU-8/A gun pod)",
+      },
+      {
+        label: "Air-to-Air Missiles",
+        value: "4 x AIM-120 AMRAAM",
+        loadoutId: "air_to_air",
+      },
+      {
+        label: "Air-to-Air Missiles",
+        value: "2 x AIM-9X Sidewinders",
+        loadoutId: "air_to_air",
+      },
+      {
+        label: "Anti-ship Missiles",
+        value: "2 x AGM-154 JSOW",
+        loadoutId: "anti_ship",
+      },
+      {
+        label: "Air-to-Air Missiles",
+        value: "2 x AIM-120 AMRAAM",
+        loadoutId: "anti_ship",
+      },
+      {
+        label: "Air-to-Air Missiles",
+        value: "2 x AIM-9X Sidewinders",
+        loadoutId: "anti_ship",
+      },
+    ],
+    description: "The Lockheed Martin F-35C Lightning II is the US Navy's fifth-generation stealth carrier multirole fighter, which reached initial operational capability in 2019. In game it carries an external GPU-8/A gun pod with one 25mm GAU-22/A cannon and 220 rounds, and has two loadouts: air-to-air with four AIM-120 AMRAAMs and two AIM-9X Sidewinders, or anti-ship with two AGM-154 JSOWs, two AIM-120 AMRAAMs and two AIM-9X Sidewinders for self-defence. The F-35C has no internal cannon; its in-game gun armament represents the fitted GPU-8/A gun pod.",
+    author: "bagera3005",
+    links: [
+      {
+        name: "DeviantArt - F-35C Lightning II VFA-103",
+        url: "https://www.deviantart.com/bagera3005/art/F-35C-Lightning-II-VFA-103-207915476",
+      },
+    ],
+  },
+  {
+    name: "FA-18E",
+    displayName: "Super Hornet",
+    armaments: [
+      {
+        label: "Cannon (Forward)",
+        value: "1 x 20mm M61A2",
+      },
+      {
+        label: "Air-to-Air Missiles",
+        value: "4 x AIM-120 AMRAAM",
+        loadoutId: "air_to_air",
+      },
+      {
+        label: "Air-to-Air Missiles",
+        value: "2 x AIM-9X Sidewinders",
+        loadoutId: "air_to_air",
+      },
+      {
+        label: "Anti-ship Missiles",
+        value: "4 x AGM-158C LRASM",
+        loadoutId: "anti_ship",
+      },
+      {
+        label: "Air-to-Air Missiles",
+        value: "2 x AIM-9X Sidewinders",
+        loadoutId: "anti_ship",
+      },
+    ],
+    description: "The Boeing F/A-18E Super Hornet is a US Navy carrier-based multirole fighter developed from the F/A-18C/D and reaching initial operational capability in 2001. In game it has one forward-firing 20mm M61A2 cannon and two loadouts: air-to-air with four AIM-120 AMRAAMs and two AIM-9X Sidewinders, or anti-ship with four AGM-158C LRASM long-range anti-ship missiles and two AIM-9X Sidewinders for self-defence.",
+    author: "boggeydan",
+    links: [
+      {
+        name: "DeviantArt - F/A-18E Super Hornet - VFA-136",
+        url: "https://www.deviantart.com/boggeydan/art/FA-18E-Super-Hornet---VFA-136-144730805",
+      },
+    ],
+  },
+  {
+    name: "FA-70",
+    displayName: "Panther",
+    armaments: [
+      {
+        label: "Cannons (Forward)",
+        value: "2 x 30mm GAU-40 rail cannons",
+      },
+      {
+        label: "Air-to-Air Missiles",
+        value: "8 x AIM-120 AMRAAM",
+        loadoutId: "air_to_air",
+      },
+      {
+        label: "Air-to-Air Missiles",
+        value: "2 x AIM-9X Sidewinders",
+        loadoutId: "air_to_air",
+      },
+      {
+        label: "Anti-ship Missiles",
+        value: "6 x AGM-154",
+        loadoutId: "anti_ship",
+      },
+      {
+        label: "Air-to-Air Missiles",
+        value: "2 x AIM-120 AMRAAM",
+        loadoutId: "anti_ship",
+      },
+      {
+        label: "Air-to-Air Missiles",
+        value: "2 x AIM-9X Sidewinders",
+        loadoutId: "anti_ship",
+      },
+    ],
+    description: "The F/A-70 Panther is a fictional US Navy carrier multirole fighter based on bagera3005's F/A-70 concept art and imagined in service aboard USS America in 2030. Its reference data give a 22.1 m length, 16.05 m wingspan, 29.48 t maximum take-off weight, a maximum speed of 2,926 km/h, a 1,448 km combat radius and thrust-vectoring nozzles. In game it has two 30mm GAU-40 rail cannons and two loadouts: air-to-air with eight AIM-120 AMRAAMs and two AIM-9X Sidewinders, or anti-ship with six AGM-154s, two AIM-120 AMRAAMs and two AIM-9X Sidewinders for self-defence.",
+    author: "bagera3005",
+    links: [
+      {
+        name: "DeviantArt - FA-70 panther Ordnance load out",
+        url: "https://www.deviantart.com/bagera3005/art/FA-70-panther-Ordnance-load-out-352839721",
       },
     ],
   },
@@ -11895,6 +12053,62 @@
     ],
   },
   {
+    name: "US/AIR/30/GAU40",
+    displayName: "30mm GAU-40 Rail Gatling Cannon",
+    type: "Weapon",
+    armaments: [],
+    description: "The GAU-40 armament of the F/A-70 Panther consists of two internal four-barrel 30mm rail Gatling cannons firing forward. In game each is modeled at about 4,000 rounds per minute and can engage both ships and aircraft.",
+    author: "bagera3005",
+    links: [
+      {
+        name: "DeviantArt - FA-70 panther Ordnance load out",
+        url: "https://www.deviantart.com/bagera3005/art/FA-70-panther-Ordnance-load-out-352839721",
+      },
+    ],
+  },
+  {
+    name: "US/AIR/25/GAU22A",
+    displayName: "25mm GAU-22/A Gatling Cannon",
+    type: "Weapon",
+    armaments: [],
+    description: "The US Navy/US Marine Corps GAU-22/A is a four-barrel 25mm Gatling cannon with a rate of fire of about 3,300 rounds per minute. The F-35B and F-35C have no internal cannon; the F-35C uses an external GPU-8/A gun pod carrying the GAU-22/A and 220 rounds. In game the aircraft is modeled with that pod fitted, engaging ships and aircraft.",
+    author: "",
+    links: [
+      {
+        name: "Wikipedia - GAU-22/A",
+        url: "https://en.wikipedia.org/wiki/GAU-22/A",
+      },
+    ],
+  },
+  {
+    name: "US/AIR/20/M61A1",
+    displayName: "20mm M61A1 Vulcan Gatling Cannon",
+    type: "Weapon",
+    armaments: [],
+    description: "The US Air Force/Navy M61A1 Vulcan is a six-barrel 20mm Gatling cannon with a rate of fire of about 6,000 rounds per minute. In game it is the nose-mounted forward-firing cannon of the F-24 Ghostcat and can engage ships and aircraft.",
+    author: "",
+    links: [
+      {
+        name: "Wikipedia - M61 Vulcan",
+        url: "https://en.wikipedia.org/wiki/M61_Vulcan",
+      },
+    ],
+  },
+  {
+    name: "US/AIR/20/M61A2",
+    displayName: "20mm M61A2 Vulcan Gatling Cannon",
+    type: "Weapon",
+    armaments: [],
+    description: "The US Navy M61A2 Vulcan is a lightweight six-barrel 20mm Gatling cannon derived from the M61A1 and selectable at about 4,000 or 6,000 rounds per minute; in game it is modeled at 6,000. It is the nose-mounted forward-firing cannon of the F/A-18E Super Hornet and can engage ships and aircraft.",
+    author: "",
+    links: [
+      {
+        name: "General Dynamics - F/A-18E/F M61A2",
+        url: "https://www.gd-ots.com/armaments/aircraft-guns-gun-systems/f18-ef/",
+      },
+    ],
+  },
+  {
     name: "US/AIR/20/70",
     displayName: "20mm Aircraft Cannon",
     type: "Weapon",
@@ -12301,11 +12515,95 @@
     ],
   },
   {
+    name: "US/MSL/1974/AIM-54",
+    displayName: "AIM-54 Phoenix",
+    type: "Weapon",
+    armaments: [],
+    description: "The AIM-54 Phoenix was a long-range air-to-air missile introduced by the US Navy in 1974 and carried primarily by the F-14 Tomcat. Public specifications list a range of about 190 km, active radar terminal guidance and a roughly 61 kg warhead; in game it is carried by the F-24 in a load of four.",
+    author: "",
+    links: [
+      {
+        name: "Wikipedia - AIM-54 Phoenix",
+        url: "https://en.wikipedia.org/wiki/AIM-54_Phoenix",
+      },
+    ],
+  },
+  {
+    name: "US/MSL/1991/AIM-7P",
+    displayName: "AIM-7P Block II Sparrow",
+    type: "Weapon",
+    armaments: [],
+    description: "The AIM-7P Block II Sparrow is a US Navy medium-range semi-active radar homing air-to-air missile developed from the AIM-7M and introduced in the early 1990s. The Block II upgrade adds mid-course datalink updates and improves low-altitude performance and electronic counter-countermeasures; in game two are carried by the F-24.",
+    author: "",
+    links: [
+      {
+        name: "Wikipedia - AIM-7 Sparrow",
+        url: "https://en.wikipedia.org/wiki/AIM-7_Sparrow",
+      },
+    ],
+  },
+  {
+    name: "US/MSL/1999/AGM-154",
+    displayName: "AGM-154 JSOW",
+    type: "Weapon",
+    armaments: [],
+    description: "The AGM-154 Joint Standoff Weapon (JSOW) is an unpowered, precision-guided glide weapon introduced by the United States in 1999. It is released beyond defended airspace to strike ground or surface targets; in game the F-35C carries two as anti-ship glide weapons.",
+    author: "",
+    links: [
+      {
+        name: "Wikipedia - AGM-154 JSOW",
+        url: "https://en.wikipedia.org/wiki/AGM-154_JSOW",
+      },
+    ],
+  },
+  {
+    name: "US/MSL/1991/AIM-120",
+    displayName: "AIM-120 AMRAAM",
+    type: "Weapon",
+    armaments: [],
+    description: "The AIM-120 AMRAAM is a medium-range air-to-air missile that entered US service in 1991. It uses active radar terminal guidance and is a fire-and-forget weapon; in game the F-35C carries two for defensive air-to-air combat.",
+    author: "",
+    links: [
+      {
+        name: "Wikipedia - AIM-120 AMRAAM",
+        url: "https://en.wikipedia.org/wiki/AIM-120_AMRAAM",
+      },
+    ],
+  },
+  {
+    name: "US/MSL/2003/AIM-9X",
+    displayName: "AIM-9X Sidewinder",
+    type: "Weapon",
+    armaments: [],
+    description: "The AIM-9X Sidewinder is a short-range air-to-air missile introduced by the United States in 2003. It combines an imaging infrared seeker with thrust-vector control for high off-boresight shots; in game it is carried by the F-24, F-35C, F/A-18E and F/A-70 for short-range air combat and self-defense.",
+    author: "",
+    links: [
+      {
+        name: "Wikipedia - AIM-9X Sidewinder",
+        url: "https://en.wikipedia.org/wiki/AIM-9X_Sidewinder",
+      },
+    ],
+  },
+  {
     name: "US/MSL/2018/AGM-158C",
-    displayName: "AGM-158C LRASM",
+    displayName: "AGM-158C LRASM (Ship-launched)",
     type: "Weapon",
     armaments: [],
     description: "The AGM-158C LRASM is a long-range anti-ship missile developed by Lockheed Martin from the JASSM-ER and introduced in 2018. It combines a low-observable airframe, passive RF/IIR seekers and a 450 kg-class penetrator/blast warhead, with a range of over 560 km; it can be fired from the Mk41 VLS.",
+    author: "",
+    links: [
+      {
+        name: "Wikipedia - AGM-158C LRASM",
+        url: "https://en.wikipedia.org/wiki/AGM-158C_LRASM",
+      },
+    ],
+  },
+  {
+    name: "US/MSL/2018/AGM-158C-AIR",
+    displayName: "AGM-158C LRASM (Air-launched)",
+    type: "Weapon",
+    armaments: [],
+    description: "The air-launched AGM-158C LRASM is the long-range anti-ship missile carried by the F/A-18E Super Hornet, introduced in 2018. Unlike the Mk41-launched variant, it has no Mk-114 booster and leaves the aircraft with its wings already deployed, cruising toward the target in a low-observable configuration; in game the F/A-18E carries four.",
     author: "",
     links: [
       {

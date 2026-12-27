@@ -1,7 +1,10 @@
 package manager
 
 import (
+	"math"
 	"testing"
+
+	objUnit "github.com/narasux/jutland/pkg/mission/object/unit"
 )
 
 // TestAaHitChanceCaliberTiers 验证舰对空命中率按弹药口径分三档，且 40/155/156mm 边界归属正确。
@@ -109,5 +112,28 @@ func TestAaHitChanceScalesWithVulnerability(t *testing.T) {
 				vulnerability, got, base,
 			)
 		}
+	}
+}
+
+// TestAirToAirGunHitChanceUsesSpeedAdvantage 验证空战机炮对速度更高的目标会降低命中概率，并把极端差距钳制在下限。
+// 场景：用 100、200、1000 km/h 的真实速度换算 MaxSpeed 后，分别计算射手快于目标、慢于目标、目标速度为零和极端速度差四种输入。
+// 预期：快射手或目标速度为 0 时命中概率为 1；慢射手打 2 倍速目标时为 0.25；极端速度差钳制到 0.05；失败意味着速度差对机炮仍然没有意义。
+// 覆盖：airToAirGunHitChance 的 shooter.MaxSpeed<=target.MaxSpeed、平方衰减、0.05 下限和零速度兜底分支。
+func TestAirToAirGunHitChanceUsesSpeedAdvantage(t *testing.T) {
+	slow := &objUnit.Plane{MaxSpeed: objUnit.PlaneSpeedKMHToInternal(100)}
+	fast := &objUnit.Plane{MaxSpeed: objUnit.PlaneSpeedKMHToInternal(200)}
+	veryFast := &objUnit.Plane{MaxSpeed: objUnit.PlaneSpeedKMHToInternal(1000)}
+
+	if got := airToAirGunHitChance(fast, slow); got != 1 {
+		t.Fatalf("fast shooter vs slow target hit chance = %v, want 1", got)
+	}
+	if got := airToAirGunHitChance(slow, fast); math.Abs(got-0.25) > 1e-9 {
+		t.Fatalf("slow shooter vs 2x faster target hit chance = %v, want 0.25", got)
+	}
+	if got := airToAirGunHitChance(slow, veryFast); got != 0.05 {
+		t.Fatalf("extreme speed gap hit chance = %v, want floor 0.05", got)
+	}
+	if got := airToAirGunHitChance(slow, &objUnit.Plane{}); got != 1 {
+		t.Fatalf("target with zero max speed hit chance = %v, want 1", got)
 	}
 }

@@ -464,8 +464,12 @@
       { label: "左舷垂發", value: "3x72 Mk41（ESSM 288 / LRASM 72 / ASROC 72）" },
       { label: "右舷垂發", value: "3x72 Mk41（ESSM 288 / LRASM 72 / ASROC 72）" },
       { label: "戰略垂發", value: "2x16 UGM-133A 三叉戟 II D5", nuclear: true },
+      { label: "艦載戰鬥機", value: "5 個中隊 × 12 架 F-24「幽靈貓」" },
+      { label: "艦載多用途戰鬥機", value: "6 個中隊 × 12 架 F-35C「閃電 II」" },
+      { label: "艦載多用途戰鬥機", value: "6 個中隊 × 12 架 F/A-18E「超級大黃蜂」" },
+      { label: "艦載多用途戰鬥機", value: "5 個中隊 × 12 架 F/A-70「黑豹」" },
     ],
-    description: "CVX-100 美利堅號是架空的未來三體超級航艦，遊戲按核融合動力、2030 年服役的配置設定。",
+    description: "CVX-100 美利堅號是架空的未來三體超級航艦，遊戲按核融合動力、2030 年服役的配置設定。全艦設有 6 個電磁彈射點，搭載 22 個艦載機中隊共 264 架：60 架 F-24「幽靈貓」、72 架 F-35C「閃電 II」、72 架 F/A-18E「超級大黃蜂」和 60 架 F/A-70「黑豹」。",
     author: "bagera3005",
     links: [
       { name: "DeviantArt - CVX-100 USS America", url: "https://www.deviantart.com/bagera3005/art/CVX-100-USS-America-85696387" },
@@ -8715,6 +8719,160 @@
     ],
   },
   {
+    name: "F-24",
+    displayName: "幽靈貓",
+    armaments: [
+      {
+        label: "機炮（前向）",
+        value: "1 x 20mm M61A1「火神」六管機炮（675 發）",
+      },
+      {
+        label: "空對空飛彈",
+        value: "4 x AIM-54「不死鳥」",
+      },
+      {
+        label: "空對空飛彈",
+        value: "2 x AIM-7P Block II「麻雀」",
+      },
+      {
+        label: "空對空飛彈",
+        value: "2 x AIM-9X「響尾蛇」",
+      },
+    ],
+    description: "F-24「幽靈貓」是源自 bagera3005 的 AFX YF-24 概念圖的架空美國海軍艦載戰鬥機，遊戲設定為 F-14 的後繼改型，於 2030 年隨美利堅號服役。它沿用可變後掠翼，低速時機翼展開、高速時收起。參考性能為最大速度 2,485 km/h（高空 Mach 2.34）、作戰半徑 926 km（500 海里）、轉場航程 2,960 km（1,600 海里）、實用升限 15,200 m、爬升率 229 m/s、翼負荷 553.9 kg/m²、推重比 0.91。遊戲中配置 1 門 20mm M61A1 機炮（675 發）及 4 枚 AIM-54、2 枚 AIM-7P Block II、2 枚 AIM-9X 空對空飛彈。",
+    author: "bagera3005",
+    links: [
+      {
+        name: "DeviantArt - Boeing Lockheed AFX YF-24",
+        url: "https://www.deviantart.com/bagera3005/art/Boeing-Lockheed-AFX-YF-24-129909583",
+      },
+    ],
+  },
+  {
+    name: "F-35C",
+    displayName: "閃電 II",
+    armaments: [
+      {
+        label: "機砲",
+        value: "1 x 25mm GAU-22/A（GPU-8/A 機砲莢艙）",
+      },
+      {
+        label: "空對空飛彈",
+        value: "4 x AIM-120 AMRAAM",
+        loadoutId: "air_to_air",
+      },
+      {
+        label: "空對空飛彈",
+        value: "2 x AIM-9X「響尾蛇」",
+        loadoutId: "air_to_air",
+      },
+      {
+        label: "空對艦飛彈",
+        value: "2 x AGM-154 JSOW",
+        loadoutId: "anti_ship",
+      },
+      {
+        label: "空對空飛彈",
+        value: "2 x AIM-120 AMRAAM",
+        loadoutId: "anti_ship",
+      },
+      {
+        label: "空對空飛彈",
+        value: "2 x AIM-9X「響尾蛇」",
+        loadoutId: "anti_ship",
+      },
+    ],
+    description: "F-35C「閃電 II」是美國洛克希德·馬丁研製的第五代艦載多用途戰鬥機，2019 年達到初始作戰能力，具備匿蹤外形、先進感測器與內置彈艙。本作按多用途戰鬥機接入：外掛 GPU-8/A 機砲莢艙（1 門 25mm GAU-22/A 機砲，220 發），可選兩種掛載。對空掛載為 4 枚 AIM-120 AMRAAM 和 2 枚 AIM-9X；對海掛載為 2 枚 AGM-154 JSOW、2 枚 AIM-120 和 2 枚 AIM-9X，後兩者用於自衛。F-35C 沒有內置機砲，遊戲以已掛載機砲莢艙表現。",
+    author: "bagera3005",
+    links: [
+      {
+        name: "DeviantArt - F-35C Lightning II VFA-103",
+        url: "https://www.deviantart.com/bagera3005/art/F-35C-Lightning-II-VFA-103-207915476",
+      },
+    ],
+  },
+  {
+    name: "FA-18E",
+    displayName: "超級大黃蜂",
+    armaments: [
+      {
+        label: "機炮（前向）",
+        value: "1 x 20mm M61A2",
+      },
+      {
+        label: "空對空飛彈",
+        value: "4 x AIM-120 AMRAAM",
+        loadoutId: "air_to_air",
+      },
+      {
+        label: "空對空飛彈",
+        value: "2 x AIM-9X「響尾蛇」",
+        loadoutId: "air_to_air",
+      },
+      {
+        label: "空對艦飛彈",
+        value: "4 x AGM-158C LRASM",
+        loadoutId: "anti_ship",
+      },
+      {
+        label: "空對空飛彈",
+        value: "2 x AIM-9X「響尾蛇」",
+        loadoutId: "anti_ship",
+      },
+    ],
+    description: "F/A-18E「超級大黃蜂」是美國波音公司在 F/A-18C/D 基礎上研製的艦載多用途戰鬥機，2001 年達到初始作戰能力。本作按多用途戰鬥機接入：內建 1 門 20mm M61A2 機炮，可選兩種掛載。對空掛載為 4 枚 AIM-120 AMRAAM 和 2 枚 AIM-9X；對海掛載為 4 枚 AGM-158C LRASM 和 2 枚 AIM-9X，後者用於自衛。",
+    author: "boggeydan",
+    links: [
+      {
+        name: "DeviantArt - F/A-18E Super Hornet - VFA-136",
+        url: "https://www.deviantart.com/boggeydan/art/FA-18E-Super-Hornet---VFA-136-144730805",
+      },
+    ],
+  },
+  {
+    name: "FA-70",
+    displayName: "黑豹",
+    armaments: [
+      {
+        label: "機炮（前向）",
+        value: "2 x 30mm GAU-40 軌道機炮",
+      },
+      {
+        label: "空對空飛彈",
+        value: "8 x AIM-120 AMRAAM",
+        loadoutId: "air_to_air",
+      },
+      {
+        label: "空對空飛彈",
+        value: "2 x AIM-9X「響尾蛇」",
+        loadoutId: "air_to_air",
+      },
+      {
+        label: "空對艦飛彈",
+        value: "6 x AGM-154",
+        loadoutId: "anti_ship",
+      },
+      {
+        label: "空對空飛彈",
+        value: "2 x AIM-120 AMRAAM",
+        loadoutId: "anti_ship",
+      },
+      {
+        label: "空對空飛彈",
+        value: "2 x AIM-9X「響尾蛇」",
+        loadoutId: "anti_ship",
+      },
+    ],
+    description: "F/A-70「黑豹」是源自 bagera3005 的 F/A-70 概念圖的架空美國海軍艦載多用途戰鬥機，遊戲設定為 2030 年隨美利堅號服役。參考數據為機長 22.1m、翼展 16.05m、最大起飛重量 29.48t，最大速度 2,926km/h，作戰半徑約1,448km。本作按多用途戰鬥機接入，有兩套可選掛載：對空掛載為兩門 30mm GAU-40 軌道機炮、8 枚 AIM-120 AMRAAM 和 2 枚 AIM-9X；對海掛載為兩門 GAU-40、6 枚 AGM-154、2 枚 AIM-120 和 2 枚 AIM-9X，可兼顧自衛對空。",
+    author: "bagera3005",
+    links: [
+      {
+        name: "DeviantArt - FA-70 panther Ordnance load out",
+        url: "https://www.deviantart.com/bagera3005/art/FA-70-panther-Ordnance-load-out-352839721",
+      },
+    ],
+  },
+  {
     name: "F8F-2",
     displayName: "熊貓",
     armaments: [
@@ -10591,6 +10749,62 @@
       {
         name: "維基百科 - Oerlikon 20 mm cannon",
         url: "https://en.wikipedia.org/wiki/Oerlikon_20_mm_cannon",
+      },
+    ],
+  },
+  {
+    name: "US/AIR/30/GAU40",
+    displayName: "30mm GAU-40 軌道加特林機砲",
+    type: "武器",
+    armaments: [],
+    description: "F/A-70「黑豹」內置的兩門 30mm GAU-40 四管軌道加特林機砲，前向射擊。本作按每門約每分鐘 4000 發表現，兩門均可對艦和對空射擊。",
+    author: "bagera3005",
+    links: [
+      {
+        name: "DeviantArt - FA-70 panther Ordnance load out",
+        url: "https://www.deviantart.com/bagera3005/art/FA-70-panther-Ordnance-load-out-352839721",
+      },
+    ],
+  },
+  {
+    name: "US/AIR/25/GAU22A",
+    displayName: "25mm GAU-22/A 加特林機砲",
+    type: "武器",
+    armaments: [],
+    description: "美國海軍/陸戰隊 GAU-22/A 25mm 四管加特林機砲，射速約每分鐘 3300 發。F-35B/C 沒有內置機砲，F-35C 的機砲能力由外掛的 GPU-8/A 機砲莢艙提供，莢艙備彈 220 發；本作以已掛載該莢艙接入，可對艦和對空射擊。",
+    author: "",
+    links: [
+      {
+        name: "維基百科 - GAU-22/A",
+        url: "https://en.wikipedia.org/wiki/GAU-22/A",
+      },
+    ],
+  },
+  {
+    name: "US/AIR/20/M61A1",
+    displayName: "20mm M61A1「火神」加特林機砲",
+    type: "武器",
+    armaments: [],
+    description: "美國空軍/海軍的 M61A1「火神」20mm 六管加特林機砲，射速約每分鐘 6000 發。本作作為 F-24「幽靈貓」機首內置的前向機砲，可對艦和對空射擊。",
+    author: "",
+    links: [
+      {
+        name: "維基百科 - M61 Vulcan",
+        url: "https://en.wikipedia.org/wiki/M61_Vulcan",
+      },
+    ],
+  },
+  {
+    name: "US/AIR/20/M61A2",
+    displayName: "20mm M61A2「火神」加特林機砲",
+    type: "武器",
+    armaments: [],
+    description: "美國海軍的 M61A2「火神」20mm 六管加特林機砲，是 M61A1 的輕量化改進型，可選擇約每分鐘 4000 或 6000 發；本作按 6000 發表現。它作為 F/A-18E「超級大黃蜂」機首內置的前向機砲，可對艦和對空射擊。",
+    author: "",
+    links: [
+      {
+        name: "通用動力 - F/A-18E/F M61A2",
+        url: "https://www.gd-ots.com/armaments/aircraft-guns-gun-systems/f18-ef/",
       },
     ],
   },
@@ -13110,11 +13324,95 @@
     ],
   },
   {
+    name: "US/MSL/1974/AIM-54",
+    displayName: "AIM-54 不死鳥",
+    type: "武器",
+    armaments: [],
+    description: "AIM-54「不死鳥」是美國海軍 1974 年服役的遠距空對空飛彈，主要裝備 F-14 雄貓。公開資料給出的射程約 190 公里，採用主動雷達終端導引和約 61 公斤級戰鬥部；本作將其掛載於 F-24，共 4 枚。",
+    author: "",
+    links: [
+      {
+        name: "維基百科 - AIM-54 Phoenix",
+        url: "https://en.wikipedia.org/wiki/AIM-54_Phoenix",
+      },
+    ],
+  },
+  {
+    name: "US/MSL/1991/AIM-7P",
+    displayName: "AIM-7P Block II「麻雀」",
+    type: "武器",
+    armaments: [],
+    description: "AIM-7P Block II「麻雀」是美國海軍在 AIM-7M 基礎上改進的半主動雷達導引中程空對空飛彈，1990年代初投入使用。Block II 增加中途資料鏈修正，並改善低空性能與抗干擾能力；本作將其掛載於 F-24，共 2 枚。",
+    author: "",
+    links: [
+      {
+        name: "維基百科 - AIM-7 Sparrow",
+        url: "https://en.wikipedia.org/wiki/AIM-7_Sparrow",
+      },
+    ],
+  },
+  {
+    name: "US/MSL/1999/AGM-154",
+    displayName: "AGM-154 JSOW",
+    type: "武器",
+    armaments: [],
+    description: "AGM-154「聯合防區外武器」JSOW 是美國 1999 年服役的無動力滑翔導引武器，可從防區外投放並對地面或水面目標實施精確打擊。本作將 F-35C 掛載的 2 枚 AGM-154 作為對艦滑翔彈使用。",
+    author: "",
+    links: [
+      {
+        name: "維基百科 - AGM-154 JSOW",
+        url: "https://en.wikipedia.org/wiki/AGM-154_JSOW",
+      },
+    ],
+  },
+  {
+    name: "US/MSL/1991/AIM-120",
+    displayName: "AIM-120 AMRAAM",
+    type: "武器",
+    armaments: [],
+    description: "AIM-120 AMRAAM 是美國 1991 年服役的中程空對空飛彈，採用主動雷達末導引，具備發射後不理能力。本作由 F-35C 攜帶 2 枚，用於自衛防空。",
+    author: "",
+    links: [
+      {
+        name: "維基百科 - AIM-120 AMRAAM",
+        url: "https://en.wikipedia.org/wiki/AIM-120_AMRAAM",
+      },
+    ],
+  },
+  {
+    name: "US/MSL/2003/AIM-9X",
+    displayName: "AIM-9X「響尾蛇」",
+    type: "武器",
+    armaments: [],
+    description: "AIM-9X「響尾蛇」是美國 2003 年服役的近距空對空飛彈，採用紅外線成像導引與推力向量，具備大離軸角發射能力。本作由 F-24、F-35C、F/A-18E 與 F/A-70 攜帶，用於近距空戰與自衛。",
+    author: "",
+    links: [
+      {
+        name: "維基百科 - AIM-9X Sidewinder",
+        url: "https://en.wikipedia.org/wiki/AIM-9X_Sidewinder",
+      },
+    ],
+  },
+  {
     name: "US/MSL/2018/AGM-158C",
-    displayName: "AGM-158C LRASM",
+    displayName: "AGM-158C LRASM（艦射型）",
     type: "武器",
     armaments: [],
     description: "AGM-158C LRASM 是美國洛克希德·馬丁公司在 JASSM-ER 基礎上研製的遠程反艦飛彈，2018 年服役。採用低可探測彈體、被動射頻/紅外線複合導引頭和 450 公斤級半穿甲戰鬥部，射程約 560 公里以上，可由 Mk41 垂發發射。",
+    author: "",
+    links: [
+      {
+        name: "維基百科 - AGM-158C LRASM",
+        url: "https://en.wikipedia.org/wiki/AGM-158C_LRASM",
+      },
+    ],
+  },
+  {
+    name: "US/MSL/2018/AGM-158C-AIR",
+    displayName: "AGM-158C LRASM（空射型）",
+    type: "武器",
+    armaments: [],
+    description: "AGM-158C LRASM 空射型是 F/A-18E「超級大黃蜂」掛載的遠程反艦飛彈，2018 年服役。此型不配備艦射型的 Mk-114 助推火箭，離架時彈翼已經展開，以低可探測構型巡航飛向目標；本作由 F/A-18E 攜帶 4 枚。",
     author: "",
     links: [
       {

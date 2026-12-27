@@ -16,6 +16,7 @@ import (
 	"github.com/narasux/jutland/pkg/config"
 	"github.com/narasux/jutland/pkg/i18n"
 	"github.com/narasux/jutland/pkg/mission/metadata"
+	"github.com/narasux/jutland/pkg/mission/object"
 	objBullet "github.com/narasux/jutland/pkg/mission/object/bullet"
 	"github.com/narasux/jutland/pkg/mission/object/combatpower"
 	ObjRef "github.com/narasux/jutland/pkg/mission/object/reference"
@@ -631,100 +632,194 @@ func initPlaneMap() {
 		if !p.Historical.IsValid() {
 			log.Fatalf("plane %q has invalid historical status %q", p.Name, p.Historical)
 		}
-		// 机关炮
-		for _, gunMD := range p.Weapon.GunsMD {
-			p.Weapon.Guns = append(p.Weapon.Guns, objUnit.NewGun(
-				gunMD.Name, gunMD.MountPos(),
-				objUnit.FiringArc{Start: gunMD.LeftFiringArc[0], End: gunMD.LeftFiringArc[1]},
-				objUnit.FiringArc{Start: gunMD.RightFiringArc[0], End: gunMD.RightFiringArc[1]},
-			))
+		if ratio := p.VariableSweep.SweptAboveSpeedRatio; ratio < 0 || ratio > 1 {
+			log.Fatalf(
+				"plane %q variable sweep speed ratio must be in [0, 1], got %v",
+				p.Name, ratio,
+			)
 		}
-		// 炸弹
-		for _, bombMD := range p.Weapon.BombsMD {
-			p.Weapon.Bombs = append(p.Weapon.Bombs, objUnit.NewReleaser(
-				bombMD.Name, bombMD.PosPercent,
-				objUnit.FiringArc{Start: bombMD.LeftFiringArc[0], End: bombMD.LeftFiringArc[1]},
-				objUnit.FiringArc{Start: bombMD.RightFiringArc[0], End: bombMD.RightFiringArc[1]},
-			))
+		if len(p.Loadouts) > 0 {
+			initPlaneLoadouts(p)
+			continue
 		}
-		// 鱼雷
-		for _, torpedoMD := range p.Weapon.TorpedoesMD {
-			p.Weapon.Torpedoes = append(p.Weapon.Torpedoes, objUnit.NewReleaser(
-				torpedoMD.Name, torpedoMD.PosPercent,
-				objUnit.FiringArc{Start: torpedoMD.LeftFiringArc[0], End: torpedoMD.LeftFiringArc[1]},
-				objUnit.FiringArc{Start: torpedoMD.RightFiringArc[0], End: torpedoMD.RightFiringArc[1]},
-			))
+		if p.Type == objUnit.PlaneTypeMultirole {
+			log.Fatalf("plane %q is multirole but has no loadouts", p.Name)
 		}
-		// 火箭弹
-		for _, rocketMD := range p.Weapon.RocketsMD {
-			p.Weapon.Rockets = append(p.Weapon.Rockets, objUnit.NewPlaneRocketLauncher(
-				rocketMD.Name, rocketMD.MountPos(),
-				objUnit.FiringArc{Start: rocketMD.LeftFiringArc[0], End: rocketMD.LeftFiringArc[1]},
-				objUnit.FiringArc{Start: rocketMD.RightFiringArc[0], End: rocketMD.RightFiringArc[1]},
-			))
+		if p.TargetType == object.TypeNone {
+			p.TargetType = p.AttackObjType()
 		}
-		// 空射导弹：模板已按空战比例尺换算，飞机只挂一仓弹，空中不再装填。
-		for _, missileMD := range p.Weapon.MissilesMD {
-			launcher, ok := objUnit.PlaneMissileLauncherMap[missileMD.Name]
-			if !ok {
-				log.Fatalf("plane %q missile launcher %s no found", p.Name, missileMD.Name)
-			}
-			if missileMD.Ammo != nil && *missileMD.Ammo != launcher.MagazineSize() {
-				log.Fatalf(
-					"plane %q missile %s ammo %d must match one magazine %d (no in-flight reload)",
-					p.Name, missileMD.Name, *missileMD.Ammo, launcher.MagazineSize(),
-				)
-			}
-			p.Weapon.Missiles = append(p.Weapon.Missiles, objUnit.NewPlaneMissileLauncher(
-				missileMD.Name, missileMD.MountPos(),
-				objUnit.FiringArc{Start: missileMD.LeftFiringArc[0], End: missileMD.LeftFiringArc[1]},
-				objUnit.FiringArc{Start: missileMD.RightFiringArc[0], End: missileMD.RightFiringArc[1]},
-			))
-		}
-		// 计算最大射程
-		for _, gun := range p.Weapon.Guns {
-			if gun.AntiShip {
-				p.Weapon.MaxToShipRange = max(p.Weapon.MaxToShipRange, gun.Range)
-			}
-			if gun.AntiAircraft {
-				p.Weapon.MaxToPlaneRange = max(p.Weapon.MaxToPlaneRange, gun.Range)
-			}
-		}
-		for _, bomb := range p.Weapon.Bombs {
-			p.Weapon.MaxToShipRange = max(p.Weapon.MaxToShipRange, bomb.Range)
-		}
-		for _, torpedo := range p.Weapon.Torpedoes {
-			p.Weapon.MaxToShipRange = max(p.Weapon.MaxToShipRange, torpedo.Range)
-		}
-		for _, rocket := range p.Weapon.Rockets {
-			if p.Type == objUnit.PlaneTypeFighter {
-				p.Weapon.MaxToPlaneRange = max(p.Weapon.MaxToPlaneRange, rocket.Range)
-			} else if p.Type.AttacksShips() {
-				p.Weapon.MaxToShipRange = max(p.Weapon.MaxToShipRange, rocket.Range)
-			}
-		}
-		for _, missile := range p.Weapon.Missiles {
-			p.Weapon.MaxToShipRange = max(p.Weapon.MaxToShipRange, missile.MaxAntiShipRange())
-			p.Weapon.MaxToPlaneRange = max(p.Weapon.MaxToPlaneRange, missile.MaxAntiAircraftRange())
-		}
-
-		// 当前生命值
-		p.CurHP = p.TotalHP
-		// 折算移动速度：与战舰低速段一致的线性折算，高速段按幂函数压缩，保证现实速度排序
-		p.MaxSpeed = objUnit.PlaneSpeedKMHToInternal(p.MaxSpeed)
-		// 折算总航程。出击与返航门槛按往返计算，系数越小续航越长。
-		p.Range /= objUnit.PlaneRangeScale
-		// 剩余航程
-		p.RemainRange = p.Range
-		p.SightRange = objUnit.ResolvePlaneSight(p.Type, p.SightRange)
-		// 折算加速度
-		p.Acceleration /= 600 * 2
-		// 折算转向速度
-		p.RotateSpeed /= 2
+		preparePlaneForRuntime(&p)
 		objUnit.PlaneMap[p.Name] = &p
 		objUnit.AllPlaneNames = append(objUnit.AllPlaneNames, p.Name)
 	}
 	log.Println("planes data loaded from json5 file")
+}
+
+// initPlaneLoadouts 为多挂载飞机生成每份挂载独立的运行时模板。
+func initPlaneLoadouts(base objUnit.Plane) {
+	if planeHasWeaponMetadata(base.Weapon) {
+		log.Fatalf("plane %q defines both weapon and loadouts", base.Name)
+	}
+	variants := make([]*objUnit.Plane, 0, len(base.Loadouts))
+	seenIds := map[string]bool{}
+	for _, loadout := range base.Loadouts {
+		if loadout.Id == "" || loadout.Name == "" {
+			log.Fatalf("plane %q has a loadout without id or name", base.Name)
+		}
+		if seenIds[loadout.Id] {
+			log.Fatalf("plane %q has duplicated loadout id %q", base.Name, loadout.Id)
+		}
+		seenIds[loadout.Id] = true
+		targetType := planeLoadoutTargetType(base.Name, loadout.Id, loadout.TargetType)
+		if !planeHasWeaponMetadata(loadout.Weapon) {
+			log.Fatalf("plane %q loadout %q has no weapons", base.Name, loadout.Id)
+		}
+		variant := base
+		variant.Loadouts = nil
+		variant.LoadoutId = loadout.Id
+		variant.TargetType = targetType
+		variant.Weapon = loadout.Weapon
+		applyPlaneLoadoutPerformance(&variant, loadout)
+		preparePlaneForRuntime(&variant)
+		variants = append(variants, &variant)
+	}
+	objUnit.PlaneLoadoutMap[base.Name] = variants
+	objUnit.PlaneMap[base.Name] = variants[0]
+	objUnit.AllPlaneNames = append(objUnit.AllPlaneNames, base.Name)
+}
+
+// planeLoadoutTargetType 将配置中的目标类型名称转换为运行时枚举。
+func planeLoadoutTargetType(planeName, loadoutId, raw string) object.Type {
+	switch raw {
+	case "plane":
+		return object.TypePlane
+	case "ship":
+		return object.TypeShip
+	default:
+		log.Fatalf("plane %q loadout %q has invalid targetType %q", planeName, loadoutId, raw)
+		return object.TypeNone
+	}
+}
+
+// applyPlaneLoadoutPerformance 在单位换算前用挂载覆盖项改写机体基准性能。
+func applyPlaneLoadoutPerformance(plane *objUnit.Plane, loadout objUnit.PlaneLoadout) {
+	perf := loadout.Performance
+	if perf.MaxSpeed != nil {
+		plane.MaxSpeed = *perf.MaxSpeed
+	}
+	if perf.Range != nil {
+		plane.Range = *perf.Range
+	}
+	if perf.Acceleration != nil {
+		plane.Acceleration = *perf.Acceleration
+	}
+	if perf.RotateSpeed != nil {
+		plane.RotateSpeed = *perf.RotateSpeed
+	}
+	if perf.FlakVulnerability != nil {
+		plane.FlakVulnerability = *perf.FlakVulnerability
+	}
+}
+
+// planeHasWeaponMetadata 判断武器配置是否至少声明了一项挂载。
+func planeHasWeaponMetadata(weapon objUnit.PlaneWeapon) bool {
+	return len(weapon.GunsMD) > 0 || len(weapon.BombsMD) > 0 ||
+		len(weapon.TorpedoesMD) > 0 || len(weapon.RocketsMD) > 0 ||
+		len(weapon.MissilesMD) > 0
+}
+
+// preparePlaneForRuntime 把一份原始飞机配置转换成可出击的运行时模板。
+func preparePlaneForRuntime(p *objUnit.Plane) {
+	// 机关炮
+	for _, gunMD := range p.Weapon.GunsMD {
+		p.Weapon.Guns = append(p.Weapon.Guns, objUnit.NewGun(
+			gunMD.Name, gunMD.MountPos(),
+			objUnit.FiringArc{Start: gunMD.LeftFiringArc[0], End: gunMD.LeftFiringArc[1]},
+			objUnit.FiringArc{Start: gunMD.RightFiringArc[0], End: gunMD.RightFiringArc[1]},
+		))
+	}
+	// 炸弹
+	for _, bombMD := range p.Weapon.BombsMD {
+		p.Weapon.Bombs = append(p.Weapon.Bombs, objUnit.NewReleaser(
+			bombMD.Name, bombMD.PosPercent,
+			objUnit.FiringArc{Start: bombMD.LeftFiringArc[0], End: bombMD.LeftFiringArc[1]},
+			objUnit.FiringArc{Start: bombMD.RightFiringArc[0], End: bombMD.RightFiringArc[1]},
+		))
+	}
+	// 鱼雷
+	for _, torpedoMD := range p.Weapon.TorpedoesMD {
+		p.Weapon.Torpedoes = append(p.Weapon.Torpedoes, objUnit.NewReleaser(
+			torpedoMD.Name, torpedoMD.PosPercent,
+			objUnit.FiringArc{Start: torpedoMD.LeftFiringArc[0], End: torpedoMD.LeftFiringArc[1]},
+			objUnit.FiringArc{Start: torpedoMD.RightFiringArc[0], End: torpedoMD.RightFiringArc[1]},
+		))
+	}
+	// 火箭弹
+	for _, rocketMD := range p.Weapon.RocketsMD {
+		p.Weapon.Rockets = append(p.Weapon.Rockets, objUnit.NewPlaneRocketLauncher(
+			rocketMD.Name, rocketMD.MountPos(),
+			objUnit.FiringArc{Start: rocketMD.LeftFiringArc[0], End: rocketMD.LeftFiringArc[1]},
+			objUnit.FiringArc{Start: rocketMD.RightFiringArc[0], End: rocketMD.RightFiringArc[1]},
+		))
+	}
+	// 空射导弹：模板已按空战比例尺换算，飞机只挂一仓弹，空中不再装填。
+	for _, missileMD := range p.Weapon.MissilesMD {
+		launcher, ok := objUnit.PlaneMissileLauncherMap[missileMD.Name]
+		if !ok {
+			log.Fatalf("plane %q missile launcher %s no found", p.Name, missileMD.Name)
+		}
+		if missileMD.Ammo != nil && *missileMD.Ammo != launcher.MagazineSize() {
+			log.Fatalf(
+				"plane %q missile %s ammo %d must match one magazine %d (no in-flight reload)",
+				p.Name, missileMD.Name, *missileMD.Ammo, launcher.MagazineSize(),
+			)
+		}
+		p.Weapon.Missiles = append(p.Weapon.Missiles, objUnit.NewPlaneMissileLauncher(
+			missileMD.Name, missileMD.MountPos(),
+			objUnit.FiringArc{Start: missileMD.LeftFiringArc[0], End: missileMD.LeftFiringArc[1]},
+			objUnit.FiringArc{Start: missileMD.RightFiringArc[0], End: missileMD.RightFiringArc[1]},
+		))
+	}
+	// 计算最大射程
+	for _, gun := range p.Weapon.Guns {
+		if gun.AntiShip {
+			p.Weapon.MaxToShipRange = max(p.Weapon.MaxToShipRange, gun.Range)
+		}
+		if gun.AntiAircraft {
+			p.Weapon.MaxToPlaneRange = max(p.Weapon.MaxToPlaneRange, gun.Range)
+		}
+	}
+	for _, bomb := range p.Weapon.Bombs {
+		p.Weapon.MaxToShipRange = max(p.Weapon.MaxToShipRange, bomb.Range)
+	}
+	for _, torpedo := range p.Weapon.Torpedoes {
+		p.Weapon.MaxToShipRange = max(p.Weapon.MaxToShipRange, torpedo.Range)
+	}
+	for _, rocket := range p.Weapon.Rockets {
+		if p.TargetType == object.TypePlane {
+			p.Weapon.MaxToPlaneRange = max(p.Weapon.MaxToPlaneRange, rocket.Range)
+		} else if p.TargetType == object.TypeShip {
+			p.Weapon.MaxToShipRange = max(p.Weapon.MaxToShipRange, rocket.Range)
+		}
+	}
+	for _, missile := range p.Weapon.Missiles {
+		p.Weapon.MaxToShipRange = max(p.Weapon.MaxToShipRange, missile.MaxAntiShipRange())
+		p.Weapon.MaxToPlaneRange = max(p.Weapon.MaxToPlaneRange, missile.MaxAntiAircraftRange())
+	}
+
+	// 当前生命值
+	p.CurHP = p.TotalHP
+	// 折算移动速度：与战舰低速段一致的线性折算，高速段按幂函数压缩，保证现实速度排序
+	p.MaxSpeed = objUnit.PlaneSpeedKMHToInternal(p.MaxSpeed)
+	// 折算总航程。出击与返航门槛按往返计算，系数越小续航越长。
+	p.Range /= objUnit.PlaneRangeScale
+	// 剩余航程
+	p.RemainRange = p.Range
+	p.SightRange = objUnit.ResolvePlaneSight(p.Type, p.SightRange)
+	// 折算加速度
+	p.Acceleration /= 600 * 2
+	// 折算转向速度
+	p.RotateSpeed /= 2
 }
 
 func initShipMap() {
@@ -1075,6 +1170,11 @@ func torpedoFastReloadRounds(md objUnit.WeaponMetadata) int {
 func initCombatPower() {
 	for _, plane := range objUnit.PlaneMap {
 		plane.CombatPower = combatpower.CalculatePlane(plane, objBullet.Map)
+	}
+	for _, variants := range objUnit.PlaneLoadoutMap {
+		for _, plane := range variants {
+			plane.CombatPower = combatpower.CalculatePlane(plane, objBullet.Map)
+		}
 	}
 	for _, ship := range objUnit.ShipMap {
 		ship.CombatPower = combatpower.CalculateShip(ship, objUnit.PlaneMap, objBullet.Map)

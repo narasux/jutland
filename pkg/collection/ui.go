@@ -91,20 +91,23 @@ var shipClassFilters = []shipClassFilter{
 type planeTypeFilter string
 
 const (
-	planeTypeAll      planeTypeFilter = "all"
-	planeTypeFighter  planeTypeFilter = "fighter"
-	planeTypeDive     planeTypeFilter = "dive_bomber"
-	planeTypeLevel    planeTypeFilter = "level_bomber"
-	planeTypeTorpedo  planeTypeFilter = "torpedo_bomber"
-	planeTypeAttacker planeTypeFilter = "attacker"
-	planeTypeScout    planeTypeFilter = "scout"
-	planeTypeOther    planeTypeFilter = "other"
+	planeTypeAll       planeTypeFilter = "all"
+	planeTypeFighter   planeTypeFilter = "fighter"
+	planeTypeMultirole planeTypeFilter = "multirole"
+	planeTypeDive      planeTypeFilter = "dive_bomber"
+	planeTypeLevel     planeTypeFilter = "level_bomber"
+	planeTypeTorpedo   planeTypeFilter = "torpedo_bomber"
+	planeTypeAttacker  planeTypeFilter = "attacker"
+	planeTypeScout     planeTypeFilter = "scout"
+	planeTypeOther     planeTypeFilter = "other"
 )
 
 func (f planeTypeFilter) display() string {
 	switch f {
 	case planeTypeFighter:
 		return i18n.Text(i18n.MsgPlaneTypeFighter)
+	case planeTypeMultirole:
+		return i18n.Text(i18n.MsgPlaneTypeMultirole)
 	case planeTypeDive:
 		return i18n.Text(i18n.MsgPlaneTypeDiveBomber)
 	case planeTypeLevel:
@@ -123,7 +126,7 @@ func (f planeTypeFilter) display() string {
 }
 
 var planeTypeFilters = []planeTypeFilter{
-	planeTypeAll, planeTypeFighter, planeTypeDive, planeTypeLevel, planeTypeTorpedo,
+	planeTypeAll, planeTypeFighter, planeTypeMultirole, planeTypeDive, planeTypeLevel, planeTypeTorpedo,
 	planeTypeAttacker, planeTypeScout, planeTypeOther,
 }
 
@@ -169,6 +172,11 @@ type collectionLink struct {
 	// Area 是图鉴中的点击命中区域，Draw 阶段根据它判断是否打开外部链接。
 	Area clickableArea
 	URL  string
+}
+
+type planeLoadoutHit struct {
+	PlaneName string
+	Area      clickableArea
 }
 
 type collectionNameOption struct {
@@ -235,17 +243,19 @@ type CollectionUI struct {
 	planeYears  yearRange
 
 	planeFirstIndex int
+	planeLoadoutIdx map[string]int
 
 	// yearAxisMin / yearAxisMax 是年份选择器的值域上限（yearAxisMax 为开区间端点）。
 	yearAxisMin int
 	yearAxisMax int
 
-	shipScales  abilityScales
-	planeScales abilityScales
-	radarHits   []radarHitArea
-	powerHits   []combatPowerHitArea
-	textHits    []truncatedTextHitArea
-	links       []collectionLink
+	shipScales       abilityScales
+	planeScales      abilityScales
+	radarHits        []radarHitArea
+	powerHits        []combatPowerHitArea
+	textHits         []truncatedTextHitArea
+	links            []collectionLink
+	planeLoadoutHits []planeLoadoutHit
 
 	planeCanvas    *ebiten.Image
 	comboButtons   []*widget.ListComboButton
@@ -276,13 +286,14 @@ func NewCollectionUI(drawers ...*Drawer) *CollectionUI {
 		drawer = drawers[0]
 	}
 	ui := &CollectionUI{
-		drawer:      drawer,
-		category:    collectionCategoryShip,
-		shipNation:  objUnit.NationAll,
-		shipClass:   shipClassAll,
-		curShip:     "lowa",
-		planeNation: objUnit.NationAll,
-		planeType:   planeTypeAll,
+		drawer:          drawer,
+		category:        collectionCategoryShip,
+		shipNation:      objUnit.NationAll,
+		shipClass:       shipClassAll,
+		curShip:         "lowa",
+		planeNation:     objUnit.NationAll,
+		planeType:       planeTypeAll,
+		planeLoadoutIdx: map[string]int{},
 	}
 	ui.yearAxisMin, ui.yearAxisMax = collectionYearBounds()
 	ui.refreshShipAbilityScales()
@@ -356,6 +367,12 @@ func (c *CollectionUI) Update() {
 	c.applyPendingRebuild()
 
 	if isMouseButtonLeftJustPressed() {
+		for _, hit := range c.planeLoadoutHits {
+			if isHoverArea(hit.Area) {
+				c.cyclePlaneLoadout(hit.PlaneName)
+				break
+			}
+		}
 		for _, link := range c.links {
 			if isHoverArea(link.Area) {
 				_ = browser.OpenURL(link.URL)
@@ -876,6 +893,7 @@ func (c *CollectionUI) Draw(screen *ebiten.Image) {
 	c.powerHits = c.powerHits[:0]
 	c.textHits = c.textHits[:0]
 	c.links = c.links[:0]
+	c.planeLoadoutHits = c.planeLoadoutHits[:0]
 
 	if c.category == collectionCategoryShip {
 		c.drawShip(screen)
@@ -2001,9 +2019,47 @@ func (c *CollectionUI) filteredPlanes() []*objUnit.Plane {
 			!matchPlaneType(plane.Type, c.planeType) || !matchYearRange(plane.Year, c.planeYears) {
 			continue
 		}
-		planes = append(planes, plane)
+		planes = append(planes, c.selectedPlaneLoadout(plane))
 	}
 	return planes
+}
+
+// selectedPlaneLoadout 返回该飞机在图鉴中当前选中的挂载模板；没有多挂载时返回机体模板。
+func (c *CollectionUI) selectedPlaneLoadout(plane *objUnit.Plane) *objUnit.Plane {
+	variants := objUnit.PlaneLoadoutMap[plane.Name]
+	if len(variants) < 2 {
+		return plane
+	}
+	idx := c.planeLoadoutIdx[plane.Name]
+	if idx < 0 || idx >= len(variants) {
+		idx = 0
+	}
+	return variants[idx]
+}
+
+// cyclePlaneLoadout 在下一次绘制前切换到下一份挂载，并重算雷达图的比较尺度。
+func (c *CollectionUI) cyclePlaneLoadout(name string) {
+	variants := objUnit.PlaneLoadoutMap[name]
+	if len(variants) < 2 {
+		return
+	}
+	if c.planeLoadoutIdx == nil {
+		c.planeLoadoutIdx = map[string]int{}
+	}
+	c.planeLoadoutIdx[name] = (c.planeLoadoutIdx[name] + 1) % len(variants)
+	c.refreshPlaneAbilityScales()
+}
+
+// planeLoadoutName 返回挂载的本地化短名，未知 ID 直接回退到 ID。
+func planeLoadoutName(id string) string {
+	switch id {
+	case "air_to_air":
+		return i18n.Text(i18n.MsgPlaneLoadoutAirToAir)
+	case "anti_ship":
+		return i18n.Text(i18n.MsgPlaneLoadoutAntiShip)
+	default:
+		return id
+	}
 }
 
 func matchPlaneType(planeType objUnit.PlaneType, filter planeTypeFilter) bool {
@@ -2690,11 +2746,65 @@ func (c *CollectionUI) drawPlaneCard(
 		screen, objUnit.GetPlaneTitle(plane.Name), float64(x)+px(20), float64(y)+px(20),
 		float64(width)-px(40), px(27), font.LocalizedUI(font.Hang), colorx.White, screenOffset, nil,
 	)
+	subtitle := plane.Nation.ToDisplay() + " · " + plane.Type.ToDisplay()
+	switchableLoadout := len(objUnit.PlaneLoadoutMap[plane.Name]) > 1
+	subtitleWidth := float64(width) - px(40)
+	var loadoutLabel string
+	var buttonFontSize, buttonWidth float64
+	if switchableLoadout {
+		// 挂载开关使用独立按钮，不能拼在机型副标题里被截断。
+		loadoutLabel = i18n.Text(i18n.MsgPlaneLoadout) + ": " + planeLoadoutName(plane.LoadoutId)
+		buttonFontSize = px(14)
+		buttonWidth = min(
+			estimateCollectionTextWidth(loadoutLabel, buttonFontSize)+px(18), px(170),
+		)
+		subtitleWidth -= buttonWidth + px(10)
+	}
 	c.drawFittedText(
-		screen, plane.Nation.ToDisplay()+" · "+plane.Type.ToDisplay(),
-		float64(x)+px(20), float64(y)+px(54), float64(width)-px(40), px(18),
+		screen, subtitle,
+		float64(x)+px(20), float64(y)+px(54), subtitleWidth, px(18),
 		font.LocalizedUI(font.Kai), color.RGBA{175, 165, 150, 255}, screenOffset, nil,
 	)
+	if switchableLoadout {
+		buttonHeight := px(18)
+		buttonX := float64(x+width) - px(20) - buttonWidth
+		buttonY := float64(y) + px(59)
+		area := clickableArea{
+			X: buttonX + float64(screenOffset.X), Y: buttonY + float64(screenOffset.Y),
+			W: buttonWidth, H: buttonHeight,
+		}
+		buttonFill := color.RGBA{52, 45, 34, 220}
+		if isHoverArea(area) {
+			buttonFill = color.RGBA{91, 76, 51, 255}
+		}
+		vector.FillRect(
+			screen,
+			float32(buttonX),
+			float32(buttonY),
+			float32(buttonWidth),
+			float32(buttonHeight),
+			buttonFill,
+			false,
+		)
+		vector.StrokeRect(
+			screen,
+			float32(buttonX),
+			float32(buttonY),
+			float32(buttonWidth),
+			float32(buttonHeight),
+			1,
+			color.RGBA{214, 201, 178, 190},
+			false,
+		)
+		c.drawFittedText(
+			screen, loadoutLabel, buttonX+px(7), buttonY+px(1), buttonWidth-px(14), buttonFontSize,
+			font.LocalizedUI(font.Kai), colorx.White, screenOffset, nil,
+		)
+		c.planeLoadoutHits = append(c.planeLoadoutHits, planeLoadoutHit{
+			PlaneName: plane.Name,
+			Area:      area,
+		})
+	}
 	if total > 0 {
 		posText := fmt.Sprintf("%d/%d", index, total)
 		posFont := font.ForText(posText, font.LocalizedUI(font.Kai))
@@ -2850,6 +2960,9 @@ func planeWeaponLines(plane *objUnit.Plane) []string {
 	if ref != nil && len(ref.Armaments) > 0 {
 		lines := make([]string, 0, len(ref.Armaments))
 		for _, item := range ref.Armaments {
+			if item.LoadoutId != "" && item.LoadoutId != plane.LoadoutId {
+				continue
+			}
 			lines = append(lines, item.Label+"  "+item.Value)
 		}
 		return lines

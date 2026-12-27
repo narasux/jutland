@@ -1661,8 +1661,12 @@
       { label: "УВП левого борта", value: "3x72 Mk41 (ESSM 288 / LRASM 72 / ASROC 72)" },
       { label: "УВП правого борта", value: "3x72 Mk41 (ESSM 288 / LRASM 72 / ASROC 72)" },
       { label: "Стратегические УВП", value: "2x16 UGM-133A Trident II D5", nuclear: true },
+      { label: "Палубные истребители", value: "5 эскадрилий × 12 F-24 «Гоусткэт»" },
+      { label: "Палубные многоцелевые истребители", value: "6 эскадрилий × 12 F-35C «Лайтнинг II»" },
+      { label: "Палубные многоцелевые истребители", value: "6 эскадрилий × 12 F/A-18E «Супер Хорнет»" },
+      { label: "Палубные многоцелевые истребители", value: "5 эскадрилий × 12 F/A-70 «Пантера»" },
     ],
-    description: "CVX-100 USS America — вымышленный перспективный тримаранный суперавианосец; в игре он настроен с термоядерной силовой установкой и вводом в строй в 2030 году.",
+    description: "CVX-100 USS America — вымышленный перспективный тримаранный суперавианосец; в игре он настроен с термоядерной силовой установкой и вводом в строй в 2030 году. Корабль оснащён шестью электромагнитными катапультами и несёт 264 самолёта в составе 22 эскадрилий: 60 F-24 «Гоусткэт», 72 F-35C «Лайтнинг II», 72 F/A-18E «Супер Хорнет» и 60 F/A-70 «Пантера».",
     author: "bagera3005",
     links: [
       { name: "DeviantArt - CVX-100 USS America", url: "https://www.deviantart.com/bagera3005/art/CVX-100-USS-America-85696387" },
@@ -2222,6 +2226,160 @@
       {
         name: "Википедия — F6F-3 Хеллкэт",
         url: "https://en.wikipedia.org/wiki/Grumman%20F6F%20Hellcat",
+      },
+    ],
+  },
+  {
+    name: "F-24",
+    displayName: "«Гоусткэт»",
+    armaments: [
+      {
+        label: "Пушки (вперёд)",
+        value: "1 x 20 мм M61A1 «Вулкан» (675 снарядов)",
+      },
+      {
+        label: "Ракеты «воздух-воздух»",
+        value: "4 x AIM-54 Phoenix",
+      },
+      {
+        label: "Ракеты «воздух-воздух»",
+        value: "2 x AIM-7P Block II Sparrow",
+      },
+      {
+        label: "Ракеты «воздух-воздух»",
+        value: "2 x AIM-9X Sidewinder",
+      },
+    ],
+    description: "F-24 «Гоусткэт» — вымышленный палубный истребитель ВМС США, основанный на концепт-арте AFX YF-24 автора bagera3005 и задуманный как преемник F-14, поступивший на борт USS America в 2030 году. Его крыло изменяемой стреловидности раскрывается на малой скорости и складывается на большой. Справочные характеристики: максимальная скорость 2 485 км/ч (Mach 2,34 на высоте), боевой радиус 926 км (500 морских миль), перегоночная дальность 2 960 км (1 600 морских миль), практический потолок 15 200 м, скороподъёмность 229 м/с, нагрузка на крыло 553,9 кг/м² и тяговооружённость 0,91. В игре самолёт несёт одну 20-мм пушку M61A1 (675 снарядов), четыре AIM-54, две AIM-7P Block II и две AIM-9X.",
+    author: "bagera3005",
+    links: [
+      {
+        name: "DeviantArt - Boeing Lockheed AFX YF-24",
+        url: "https://www.deviantart.com/bagera3005/art/Boeing-Lockheed-AFX-YF-24-129909583",
+      },
+    ],
+  },
+  {
+    name: "F-35C",
+    displayName: "«Лайтнинг II»",
+    armaments: [
+      {
+        label: "Пушка",
+        value: "1 x 25mm GAU-22/A (пушечный контейнер GPU-8/A)",
+      },
+      {
+        label: "Ракеты «воздух-воздух»",
+        value: "4 x AIM-120 AMRAAM",
+        loadoutId: "air_to_air",
+      },
+      {
+        label: "Ракеты «воздух-воздух»",
+        value: "2 x AIM-9X Sidewinder",
+        loadoutId: "air_to_air",
+      },
+      {
+        label: "Противокорабельные ракеты",
+        value: "2 x AGM-154 JSOW",
+        loadoutId: "anti_ship",
+      },
+      {
+        label: "Ракеты «воздух-воздух»",
+        value: "2 x AIM-120 AMRAAM",
+        loadoutId: "anti_ship",
+      },
+      {
+        label: "Ракеты «воздух-воздух»",
+        value: "2 x AIM-9X Sidewinder",
+        loadoutId: "anti_ship",
+      },
+    ],
+    description: "F-35C «Лайтнинг II» — американский палубный многоцелевой истребитель пятого поколения разработки Lockheed Martin, достигший начальной оперативной готовности в 2019 году. Он сочетает малозаметность, современные датчики и внутренние отсеки вооружения. В игре самолёт несёт подвесной пушечный контейнер GPU-8/A с одной 25-мм пушкой GAU-22/A и боезапасом 220 выстрелов и имеет две конфигурации: воздушную — четыре AIM-120 AMRAAM и две AIM-9X Sidewinder; ударную — две AGM-154 JSOW, две AIM-120 AMRAAM и две AIM-9X Sidewinder для самообороны. Встроенной пушки у F-35C нет: игровое пушечное вооружение изображает установленный контейнер GPU-8/A.",
+    author: "bagera3005",
+    links: [
+      {
+        name: "DeviantArt - F-35C Lightning II VFA-103",
+        url: "https://www.deviantart.com/bagera3005/art/F-35C-Lightning-II-VFA-103-207915476",
+      },
+    ],
+  },
+  {
+    name: "FA-18E",
+    displayName: "«Супер Хорнет»",
+    armaments: [
+      {
+        label: "Пушки (вперёд)",
+        value: "1 x 20 мм M61A2",
+      },
+      {
+        label: "Ракеты «воздух-воздух»",
+        value: "4 x AIM-120 AMRAAM",
+        loadoutId: "air_to_air",
+      },
+      {
+        label: "Ракеты «воздух-воздух»",
+        value: "2 x AIM-9X Sidewinder",
+        loadoutId: "air_to_air",
+      },
+      {
+        label: "Противокорабельные ракеты",
+        value: "4 x AGM-158C LRASM",
+        loadoutId: "anti_ship",
+      },
+      {
+        label: "Ракеты «воздух-воздух»",
+        value: "2 x AIM-9X Sidewinder",
+        loadoutId: "anti_ship",
+      },
+    ],
+    description: "F/A-18E «Супер Хорнет» — американский палубный многоцелевой истребитель Boeing, созданный на базе F/A-18C/D и достигший начальной боевой готовности в 2001 году. В игре он оснащён одной курсовой 20-мм пушкой M61A2 и имеет две конфигурации: воздушную — четыре AIM-120 AMRAAM и две AIM-9X Sidewinder; противокорабельную — четыре AGM-158C LRASM и две AIM-9X Sidewinder для самообороны.",
+    author: "boggeydan",
+    links: [
+      {
+        name: "DeviantArt - F/A-18E Super Hornet - VFA-136",
+        url: "https://www.deviantart.com/boggeydan/art/FA-18E-Super-Hornet---VFA-136-144730805",
+      },
+    ],
+  },
+  {
+    name: "FA-70",
+    displayName: "«Пантера»",
+    armaments: [
+      {
+        label: "Пушки (вперёд)",
+        value: "2 x 30 мм рельсовые пушки GAU-40",
+      },
+      {
+        label: "Ракеты «воздух-воздух»",
+        value: "8 x AIM-120 AMRAAM",
+        loadoutId: "air_to_air",
+      },
+      {
+        label: "Ракеты «воздух-воздух»",
+        value: "2 x AIM-9X Sidewinder",
+        loadoutId: "air_to_air",
+      },
+      {
+        label: "Противокорабельные ракеты",
+        value: "6 x AGM-154",
+        loadoutId: "anti_ship",
+      },
+      {
+        label: "Ракеты «воздух-воздух»",
+        value: "2 x AIM-120 AMRAAM",
+        loadoutId: "anti_ship",
+      },
+      {
+        label: "Ракеты «воздух-воздух»",
+        value: "2 x AIM-9X Sidewinder",
+        loadoutId: "anti_ship",
+      },
+    ],
+    description: "F/A-70 «Пантера» — вымышленный палубный многоцелевой истребитель ВМС США, основанный на концепт-арте F/A-70 автора bagera3005 и задуманный для службы на USS America в 2030 году. Справочные данные: длина 22,1 м, размах крыла 16,05 м, максимальная взлётная масса 29,48 т, максимальная скорость 2 926 км/ч, боевой радиус около 1 448 км; предусмотрены сопла с управлением вектором тяги. В игре он отнесён к многоцелевым истребителям и может нести либо две 30-мм рельсовые пушки GAU-40, восемь AIM-120 AMRAAM и две AIM-9X Sidewinder, либо две пушки GAU-40, шесть AGM-154, две AIM-120 AMRAAM и две AIM-9X Sidewinder для самообороны.",
+    author: "bagera3005",
+    links: [
+      {
+        name: "DeviantArt - FA-70 panther Ordnance load out",
+        url: "https://www.deviantart.com/bagera3005/art/FA-70-panther-Ordnance-load-out-352839721",
       },
     ],
   },
@@ -11895,6 +12053,62 @@
     ],
   },
   {
+    name: "US/AIR/30/GAU40",
+    displayName: "30-мм рельсовая пушка GAU-40 Gatling",
+    type: "Оружие",
+    armaments: [],
+    description: "Две внутренние 30-мм рельсовые четырёхствольные пушки Gatling GAU-40 истребителя F/A-70 «Пантера», стреляющие вперёд. В игре каждая представлена с темпом около 4000 выстрелов в минуту и может поражать корабли и воздушные цели.",
+    author: "bagera3005",
+    links: [
+      {
+        name: "DeviantArt - FA-70 panther Ordnance load out",
+        url: "https://www.deviantart.com/bagera3005/art/FA-70-panther-Ordnance-load-out-352839721",
+      },
+    ],
+  },
+  {
+    name: "US/AIR/25/GAU22A",
+    displayName: "25-мм пушка GAU-22/A Gatling",
+    type: "Оружие",
+    armaments: [],
+    description: "25-мм четырёхствольная пушка GAU-22/A Gatling ВМС и морской пехоты США с темпом стрельбы около 3300 выстрелов в минуту. У F-35B и F-35C нет встроенной пушки: F-35C применяет подвесной пушечный контейнер GPU-8/A с GAU-22/A и боезапасом 220 выстрелов. В игре самолёт представлен с установленным контейнером и может стрелять по кораблям и воздушным целям.",
+    author: "",
+    links: [
+      {
+        name: "Википедия - GAU-22/A",
+        url: "https://en.wikipedia.org/wiki/GAU-22/A",
+      },
+    ],
+  },
+  {
+    name: "US/AIR/20/M61A1",
+    displayName: "20-мм пушка M61A1 Vulcan Gatling",
+    type: "Оружие",
+    armaments: [],
+    description: "20-мм шестиствольная пушка M61A1 Vulcan Gatling ВВС и ВМС США с темпом стрельбы около 6000 выстрелов в минуту. В игре это курсовая пушка, встроенная в нос F-24 Ghostcat; она может обстреливать корабли и воздушные цели.",
+    author: "",
+    links: [
+      {
+        name: "Википедия - M61 Vulcan",
+        url: "https://en.wikipedia.org/wiki/M61_Vulcan",
+      },
+    ],
+  },
+  {
+    name: "US/AIR/20/M61A2",
+    displayName: "20-мм пушка M61A2 Vulcan Gatling",
+    type: "Оружие",
+    armaments: [],
+    description: "20-мм шестиствольная пушка M61A2 Vulcan Gatling ВМС США — облегчённая версия M61A1 с выбираемым темпом около 4000 или 6000 выстрелов в минуту; в игре установлен темп 6000. Она встроена в нос F/A-18E Super Hornet и может обстреливать корабли и воздушные цели.",
+    author: "",
+    links: [
+      {
+        name: "General Dynamics - F/A-18E/F M61A2",
+        url: "https://www.gd-ots.com/armaments/aircraft-guns-gun-systems/f18-ef/",
+      },
+    ],
+  },
+  {
     name: "US/AIR/20/70",
     displayName: "20-мм авиационная пушка",
     type: "Оружие",
@@ -12301,11 +12515,95 @@
     ],
   },
   {
+    name: "US/MSL/1974/AIM-54",
+    displayName: "AIM-54 Phoenix",
+    type: "Оружие",
+    armaments: [],
+    description: "AIM-54 Phoenix — американская ракета класса «воздух-воздух» большой дальности, принятая на вооружение ВМС США в 1974 году и предназначавшаяся в первую очередь для F-14 Tomcat. По открытым данным дальность около 190 км, активное радиолокационное наведение на конечном участке и БЧ массой около 61 кг; в игре на F-24 установлены 4 такие ракеты.",
+    author: "",
+    links: [
+      {
+        name: "Википедия - AIM-54 Phoenix",
+        url: "https://en.wikipedia.org/wiki/AIM-54_Phoenix",
+      },
+    ],
+  },
+  {
+    name: "US/MSL/1991/AIM-7P",
+    displayName: "AIM-7P Block II Sparrow",
+    type: "Оружие",
+    armaments: [],
+    description: "AIM-7P Block II Sparrow — американская ракета класса «воздух-воздух» средней дальности с полуактивным радиолокационным наведением, созданная ВМС США на базе AIM-7M и принятая на вооружение в начале 1990-х годов. Модификация Block II получила коррекцию по радиолинии в средней части траектории и улучшенные характеристики на малых высотах и при радиоэлектронном противодействии. В игре на F-24 установлены две такие ракеты.",
+    author: "",
+    links: [
+      {
+        name: "Википедия - AIM-7 Sparrow",
+        url: "https://en.wikipedia.org/wiki/AIM-7_Sparrow",
+      },
+    ],
+  },
+  {
+    name: "US/MSL/1999/AGM-154",
+    displayName: "AGM-154 JSOW",
+    type: "Оружие",
+    armaments: [],
+    description: "AGM-154 JSOW (Joint Standoff Weapon) — американское планирующее управляемое оружие без двигателя, принятое на вооружение в 1999 году. Оно позволяет поражать наземные или надводные цели с безопасной дистанции; в игре F-35C несёт две такие ракеты для борьбы с кораблями.",
+    author: "",
+    links: [
+      {
+        name: "Википедия - AGM-154 JSOW",
+        url: "https://en.wikipedia.org/wiki/AGM-154_JSOW",
+      },
+    ],
+  },
+  {
+    name: "US/MSL/1991/AIM-120",
+    displayName: "AIM-120 AMRAAM",
+    type: "Оружие",
+    armaments: [],
+    description: "AIM-120 AMRAAM — американская ракета «воздух-воздух» средней дальности, принятая на вооружение в 1991 году. Она использует активное радиолокационное наведение на конечном участке и принцип «выстрелил и забыл»; в игре F-35C несёт две такие ракеты для самообороны.",
+    author: "",
+    links: [
+      {
+        name: "Википедия - AIM-120 AMRAAM",
+        url: "https://en.wikipedia.org/wiki/AIM-120_AMRAAM",
+      },
+    ],
+  },
+  {
+    name: "US/MSL/2003/AIM-9X",
+    displayName: "AIM-9X Sidewinder",
+    type: "Оружие",
+    armaments: [],
+    description: "AIM-9X Sidewinder — американская ракета «воздух-воздух» малой дальности, принятая на вооружение в 2003 году. Она сочетает инфракрасную матричную головку самонаведения с управлением вектором тяги для пусков на больших углах; в игре её несут F-24, F-35C, F/A-18E и F/A-70 для ближнего боя и самообороны.",
+    author: "",
+    links: [
+      {
+        name: "Википедия - AIM-9X Sidewinder",
+        url: "https://en.wikipedia.org/wiki/AIM-9X_Sidewinder",
+      },
+    ],
+  },
+  {
     name: "US/MSL/2018/AGM-158C",
-    displayName: "AGM-158C LRASM",
+    displayName: "AGM-158C LRASM (корабельного базирования)",
     type: "Оружие",
     armaments: [],
     description: "AGM-158C LRASM — американская противокорабельная ракета большой дальности, разработанная Lockheed Martin на базе JASSM-ER и принятая на вооружение в 2018 году. Имеет малозаметный корпус, пассивную РЧ/ИК ГСН и полубронебойно-фугасную БЧ массой около 450 кг; дальность свыше 560 км, возможен пуск из УВП Mk41.",
+    author: "",
+    links: [
+      {
+        name: "Википедия - AGM-158C LRASM",
+        url: "https://en.wikipedia.org/wiki/AGM-158C_LRASM",
+      },
+    ],
+  },
+  {
+    name: "US/MSL/2018/AGM-158C-AIR",
+    displayName: "AGM-158C LRASM (воздушного базирования)",
+    type: "Оружие",
+    armaments: [],
+    description: "AGM-158C LRASM воздушного базирования — дальняя противокорабельная ракета, размещаемая на F/A-18E Super Hornet и принятая на вооружение в 2018 году. В отличие от варианта для УВП Mk41, она не несёт ускоритель Mk-114 и покидает самолёт с уже раскрытым крылом, после чего летит к цели в малозаметной конфигурации; в игре F/A-18E несёт четыре такие ракеты.",
     author: "",
     links: [
       {

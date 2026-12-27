@@ -38,6 +38,12 @@ const (
 	takeoffLiftoffSpeedRatio = 0.45
 	// takeoffAccelerationFrames 是滑跑段 S 曲线加速持续的模拟帧数。
 	takeoffAccelerationFrames = 120.0
+	// takeoffCatapultAccelerationFrames 是弹射行程近似匀加速达到全速的模拟帧数；
+	// 弹射距离通常不足这一时长就走完，因此离舰时已获得明显高于普通滑跑的速度。
+	takeoffCatapultAccelerationFrames = 30.0
+	// takeoffCatapultClimbSpeedStepRate 是弹射离舰后每帧补满剩余速度的比例，
+	// 比普通滑跑起飞更快达到巡航速度。
+	takeoffCatapultClimbSpeedStepRate = 0.04
 	// takeoffClimbSpeedStepRate 是爬升段每帧加速相对最大速度的比例，
 	// 让离舰后的剩余速度在数十帧内均匀补满。
 	takeoffClimbSpeedStepRate = 0.02
@@ -161,6 +167,8 @@ func (p *Plane) FinishTakeoff() {
 	p.Flight.Progress = 1
 	p.Flight.VisualScaleStart = 1
 	p.Flight.VisualScaleEnd = 1
+	// 记录离舰稳定飞行的起点；空射反舰导弹要等飞行姿态稳定后再放，不能出甲板就丢。
+	p.airborneAtTick = max(SimTick(), 1)
 }
 
 // IsOnGround 返回飞机是否还在跑道 / 甲板上滑跑，可被投弹等地面攻击。
@@ -187,11 +195,17 @@ func (p *Plane) UpdateTakeoff(mapCfg *mapcfg.MapCfg, base AircraftBase) bool {
 	maxSpeed := p.MaxSpeed
 	startSpeed := min(p.Flight.StartSpeed, maxSpeed)
 	if p.Takeoff.distance < p.Takeoff.runLength {
-		// 滑跑段：S 曲线起步平缓，相对甲板的加速目标为离舰速度而非全速
+		// 滑跑段：弹射器近似匀加速迅速提速；普通跑道保留平缓的 S 曲线起步。
 		p.Flight.Elapsed += 1
-		timeProgress := clamp01(p.Flight.Elapsed / takeoffAccelerationFrames)
-		runSpeed := startSpeed +
-			(maxSpeed*takeoffLiftoffSpeedRatio-startSpeed)*smoothstep(timeProgress)
+		var runSpeed float64
+		if p.Takeoff.point.Catapult {
+			timeProgress := clamp01(p.Flight.Elapsed / takeoffCatapultAccelerationFrames)
+			runSpeed = startSpeed + (maxSpeed-startSpeed)*timeProgress
+		} else {
+			timeProgress := clamp01(p.Flight.Elapsed / takeoffAccelerationFrames)
+			runSpeed = startSpeed +
+				(maxSpeed*takeoffLiftoffSpeedRatio-startSpeed)*smoothstep(timeProgress)
+		}
 		p.Takeoff.distance += runSpeed
 		if isBaseMissing(base) {
 			p.forward(mapCfg, p.CurRotation, runSpeed)
@@ -209,8 +223,12 @@ func (p *Plane) UpdateTakeoff(mapCfg *mapcfg.MapCfg, base AircraftBase) bool {
 		}
 	} else {
 		// 爬升段：沿当前航向直线爬升，剩余速度均匀补满
+		stepRate := takeoffClimbSpeedStepRate
+		if p.Takeoff.point.Catapult {
+			stepRate = takeoffCatapultClimbSpeedStepRate
+		}
 		p.CurSpeed = moveSpeedToward(
-			p.CurSpeed, maxSpeed, maxSpeed*takeoffClimbSpeedStepRate,
+			p.CurSpeed, maxSpeed, maxSpeed*stepRate,
 		)
 		p.CurRotation = rotateAngleToward(
 			p.CurRotation, p.Takeoff.climbHeading, p.RotateSpeed,
