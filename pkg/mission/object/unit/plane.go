@@ -71,10 +71,6 @@ func (t PlaneType) AttacksShips() bool {
 	}
 }
 
-// PlaneSpeedScale 是 planes.json5 中 maxSpeed（km/h）折算为内部速度的除数，
-// 图鉴档案用它把内部速度还原回配置的 km/h。
-const PlaneSpeedScale = 3000 * 1.8 * 2
-
 // PlaneRangeScale 是 planes.json5 中 range 折算为内部航程的除数。
 // 出击与返航门槛都按往返计算，所以它同时决定作战半径：
 // 内部续航 = range / PlaneRangeScale，往返可达的出击半径 = 内部续航 / 2。
@@ -170,6 +166,8 @@ type Plane struct {
 	renderPrevPos      objPos.MapPos
 	renderPrevRotation float64
 	renderPrevValid    bool
+	// 仅供绘制的滚转程度 [-1, 1]：正为向右压坡度（顺时针），由每拍实际转向量平滑得到。
+	visualBank float64
 }
 
 var _ Hurtable = (*Plane)(nil)
@@ -365,6 +363,43 @@ func (p *Plane) CaptureRenderPrev() {
 	p.renderPrevPos = p.CurPos
 	p.renderPrevRotation = p.CurRotation
 	p.renderPrevValid = true
+}
+
+// 滚转视觉参数：
+// planeBankFullTurnRate 是每拍转向达到多少度算满坡度，取典型战斗机满舵转速（配置 rotateSpeed≈12，
+// 初始化减半后 6°/tick）。按绝对角速度而不是各机自己的 RotateSpeed 归一化，慢速轰炸机即使满舵，
+// 坡度也只与它实际的转弯快慢相称。
+// planeBankAttackRate / planeBankReleaseRate 是每拍平滑系数，进入转弯比改平更快，
+// 形成压杆后机身先倾、改平后略滞后回正的重量感。
+const (
+	planeBankFullTurnRate = 6.0
+	planeBankAttackRate   = 0.22
+	planeBankReleaseRate  = 0.12
+)
+
+// UpdateVisualBank 依据上一拍以来的航向变化，推进仅供绘制的滚转状态 visualBank。
+// 目标值取本拍实际转角占参考满坡度转速 planeBankFullTurnRate 的比例，直飞时归零，
+// 达到参考转速后钳制在 ±1；三角翼 / 重型机转得慢，压出的坡度也浅。
+// 单拍转角超过 RotateSpeed 视为归位 / 换阶段的航向跳变，目标置零。
+// 每拍须在 CaptureRenderPrev 覆盖上一拍航向之前调用一次。
+func (p *Plane) UpdateVisualBank() {
+	target := 0.0
+	if p.renderPrevValid && p.RotateSpeed > 0 && !p.IsOnGround() {
+		delta := math.Mod(p.CurRotation-p.renderPrevRotation+540, 360) - 180
+		if math.Abs(delta) <= p.RotateSpeed*1.001 {
+			target = math.Max(-1, math.Min(1, delta/planeBankFullTurnRate))
+		}
+	}
+	rate := planeBankReleaseRate
+	if math.Abs(target) > math.Abs(p.visualBank) || target*p.visualBank < 0 {
+		rate = planeBankAttackRate
+	}
+	p.visualBank += (target - p.visualBank) * rate
+}
+
+// VisualBank 返回仅供绘制的滚转程度 [-1, 1]；幅度越大表示转弯越急、应压得越倾斜。
+func (p *Plane) VisualBank() float64 {
+	return p.visualBank
 }
 
 // RenderTransform 返回绘制用位姿：alpha=0 为上一拍，alpha=1 为当前拍。

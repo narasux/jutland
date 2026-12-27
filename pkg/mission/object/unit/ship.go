@@ -93,8 +93,9 @@ func (t ShipType) IsCarrierLike() bool {
 // HospitalShipEffectRange 医疗船和维修船效果范围（地图三格）
 const HospitalShipEffectRange = 3
 
-// ShipSpeedScale 是 ships.json5 中 maxSpeed（节）折算为内部速度的除数，
+// ShipSpeedScale 是 ships.json5 中 maxSpeed（节）折算为内部速度的线性除数，
 // 图鉴档案、编队补充卡与单位信息面板都用它把内部速度还原回配置的节数。
+// 所有舰船（含 waterdrop 等特殊高速单位）都沿用它；飞机的高速幂函数曲线见 speed.go。
 const ShipSpeedScale = 600 * 2
 
 // BattleShip 战舰

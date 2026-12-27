@@ -77,6 +77,16 @@ func planeResource(name string, sceneZoom int) (*ebiten.Image, float64) {
 	return planeImg.Get(name, resourceZoom), target / float64(resourceZoom)
 }
 
+// planeBankMaxWingSquash / planeBankSquashExponent 决定滚转程度到翼展压缩的映射：
+// 满坡度时缩放系数 1-0.42=0.58，约等于滚转 55° 的 cos 投影；指数大于 1 让小幅修正航向
+// 保持轻微、接近满坡度时才明显收窄。继续往 65° 以上压，顶视正交投影下翼面会被挤成
+// 细条而失去机翼细节，观感更像贴图被压扁，所以战斗机视觉上限也停在 55° 左右。
+// 滚转程度本身由实际角速度决定（见 unit.Plane.UpdateVisualBank），慢速轰炸机达不到满坡度。
+const (
+	planeBankMaxWingSquash  = 0.42
+	planeBankSquashExponent = 1.4
+)
+
 // weaponResource 返回武器状态图标和残余绘制缩放比例。
 // 它把场景 zoom 转成资源档位，避免把新的场景缩放值直接传给旧资源接口
 func weaponResource(
@@ -1480,7 +1490,10 @@ func (d *Drawer) drawFlyingPlanes(screen *ebiten.Image, ms *state.MissionState) 
 		pImg, pImgScale := planeResource(p.Name, ms.UI.GameOpts.Zoom)
 		pImgScale *= p.VisualScaleMultiplier()
 		planeX, planeY := ms.CameraPosToScreen(p.CurPos)
-		drawImageCentered(screen, pImg, planeX, planeY, p.CurRotation, pImgScale)
+		// 俯视下滚转的机翼投影会缩短：急转时沿翼展压扁贴图，改平后回弹。
+		bank := math.Abs(p.VisualBank())
+		wingSquash := 1 - planeBankMaxWingSquash*math.Pow(bank, planeBankSquashExponent)
+		drawImageCenteredSquashed(screen, pImg, planeX, planeY, p.CurRotation, pImgScale, wingSquash)
 		if ms.UI.DebugFlags.ShowHitBoxes {
 			drawUnitHitBox(screen, ms, p)
 		}

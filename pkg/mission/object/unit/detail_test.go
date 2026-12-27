@@ -15,7 +15,7 @@ import (
 // 慢档会把正常巡航显示成超过上限、快档会把超速掩盖掉。
 // 同时起降阶段（滑跑 / 待场 / 进近）的速度是世界系位移，允许高于设计上限，
 // 调试行要能一眼看出超速读数来自哪个阶段。
-// 预期：SpeedMultiplier=2 时，A6M2（MaxSpeed=533/PlaneSpeedScale）巡航行含
+// 预期：SpeedMultiplier=2 时，A6M2（MaxSpeed=PlaneSpeedKMHToInternal(533)）巡航行含
 // "Speed: <CurSpeed>/<MaxSpeed>" 与 "Phase: cruising"；切到 landing_staging、CurSpeed=0.09 后
 // 阶段标成 landing_staging 且基准仍为 MaxSpeed；akagi（31kn）的 Detail 同样按基准速度。
 // 覆盖：手动设置 config.G.SpeedMultiplier=2，构造巡航飞机、待场飞机与航母，断言 Detail 字符串内容。
@@ -27,8 +27,8 @@ func TestDetailSpeedUsesBaseSpeedRegardlessOfMode(t *testing.T) {
 	plane := &Plane{
 		Name:     "A6M2",
 		Uid:      "p",
-		MaxSpeed: 533.0 / PlaneSpeedScale,
-		CurSpeed: 533.0 / PlaneSpeedScale,
+		MaxSpeed: PlaneSpeedKMHToInternal(533.0),
+		CurSpeed: PlaneSpeedKMHToInternal(533.0),
 		CurHP:    26,
 		TotalHP:  26,
 		Flight:   FlightState{Phase: PlaneFlightPhaseCruising},

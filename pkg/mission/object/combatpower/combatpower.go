@@ -719,7 +719,9 @@ func planeMobility(plane *objUnit.Plane) float64 {
 	if plane == nil {
 		return 0.75
 	}
-	value := math.Pow(nonNegativeRatio(plane.MaxSpeed, 500.0/5400), 0.12) *
+	// 速度基准跟随非线性速度曲线：旧口径相当于 500 km/h 飞机内部速度的两倍。
+	speedReference := 2 * objUnit.PlaneSpeedKMHToInternal(500)
+	value := math.Pow(nonNegativeRatio(plane.MaxSpeed, speedReference), 0.12) *
 		math.Pow(nonNegativeRatio(plane.RotateSpeed, 12), 0.08) *
 		math.Pow(nonNegativeRatio(plane.Acceleration, 0.05), 0.03) *
 		math.Pow(nonNegativeRatio(plane.Range, 1500.0/objUnit.PlaneRangeDisplayScale), 0.05)
