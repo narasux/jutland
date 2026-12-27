@@ -12,7 +12,7 @@
   //   lateral        横向位置，舰宽比例（0=中线，正=右舷，|0.5| 为舷边，>0.5 为舰外水面）
   //   runLength      滑跑距离（舰长倍数），飞机飞过该距离后升空
   //   launchAngle    弹射航向相对舰体航向的偏转角（度），正=右舷
-  //   planeTypes     该起飞点服务机型白名单（fighter/dive_bomber/level_bomber/torpedo_bomber），空=任意
+  //   planeTypes     该起飞点服务机型白名单（fighter/multirole/dive_bomber/level_bomber/torpedo_bomber/attacker/scout），空=任意
   //   takeOffTime    该起飞点独立冷却（秒），缺省使用舰船 aircraft.takeOffTime
   //   landing.mode   着舰方式：deck 甲板回收 / sea 舷侧着水回收
   //   approachAngle  进近方向相对舰体航向的夹角（度），正=右舷偏转（斜角甲板）
@@ -45,18 +45,21 @@
         forward: 0.33,
         lateral: -0.2,
         runLength: 0.35,
+        catapult: true,
         planeTypes: ["fighter"]
       },
       {
         forward: 0.33,
         lateral: 0.2,
         runLength: 0.35,
+        catapult: true,
         planeTypes: ["fighter"]
       },
       {
         forward: 0.55,
         lateral: -0.2,
         runLength: 0.45,
+        catapult: true,
         planeTypes: ["dive_bomber", "torpedo_bomber"]
       }
     ],
@@ -68,6 +71,97 @@
       approachLength: 3
     }
   },
+  // CVX-100 美利坚号：三体电磁弹射甲板，主体与左右分舰体各 2 个起飞点，共 6 个。
+  // 同一 hull 的两条弹射轨相邻，不能同时放飞；中心、左分舰体、右分舰体互不邻接，可各选一点并行。
+  // 六个弹射点按标注页面导出像素换算到 1020×1972 俯视图，弹射方向全部朝舰艏（launchAngle: 0）。
+  // 主舰体不能着舰；回收只使用左右分舰体，从舰尾沿分舰体纵向着舰、拦阻后停在弹射位后方（更靠舰尾）。
+  {
+    name: "CVX100America",
+    adjacentTakeoffGap: 1.5,
+    takeoffPoints: [
+      {
+        // C1 主体舰艏左弹射位（标注像素 467.04, 612.94）
+        forward: 0.310822,
+        lateral: -0.042118,
+        runLength: 0.35,
+        catapult: true,
+        launchAngle: 0,
+        takeOffTime: 3,
+        hull: "center"
+      },
+      {
+        // C2 主体舰艏右弹射位（标注像素 551.96, 612.94）
+        forward: 0.310822,
+        lateral: 0.041137,
+        runLength: 0.35,
+        catapult: true,
+        launchAngle: 0,
+        takeOffTime: 3,
+        hull: "center"
+      },
+      {
+        // L1 左分舰体左舷弹射位（标注像素 113.00, 1152.82）
+        forward: 0.584594,
+        lateral: -0.389216,
+        runLength: 0.35,
+        catapult: true,
+        launchAngle: 0,
+        takeOffTime: 3,
+        hull: "port"
+      },
+      {
+        // L2 左分舰体右舷弹射位（标注像素 159.59, 1154.01）
+        forward: 0.585198,
+        lateral: -0.343539,
+        runLength: 0.35,
+        catapult: true,
+        launchAngle: 0,
+        takeOffTime: 3,
+        hull: "port"
+      },
+      {
+        // R1 右分舰体左舷弹射位（标注像素 857.73, 1152.82）
+        forward: 0.584594,
+        lateral: 0.340912,
+        runLength: 0.35,
+        catapult: true,
+        launchAngle: 0,
+        takeOffTime: 3,
+        hull: "starboard"
+      },
+      {
+        // R2 右分舰体右舷弹射位（标注像素 903.12, 1152.82）
+        forward: 0.584594,
+        lateral: 0.385412,
+        runLength: 0.35,
+        catapult: true,
+        launchAngle: 0,
+        takeOffTime: 3,
+        hull: "starboard"
+      }
+    ],
+    // 主舰体不设着舰滑道；左右分舰体各一条纵向回收滑道，位于该侧两条弹射轨中间。
+    // 飞机从舰尾朝舰艏方向进近（approachAngle: 0），通过拦阻后停在 forward=0.64、
+    // 即侧体弹射位（约0.585）后方，尚未越过弹射器；返航槽位在左右滑道之间轮换，优先分配空闲滑道。
+    landingLanes: [
+      {
+        // P 左分舰体着舰滑道（横向居中于 L1/L2，纵向停在两弹射位后方）
+        mode: "deck",
+        forward: 0.64,
+        lateral: -0.3664,
+        approachAngle: 0,
+        approachLength: 1
+      },
+      {
+        // S 右分舰体着舰滑道（横向居中于 R1/R2，纵向停在两弹射位后方）
+        mode: "deck",
+        forward: 0.64,
+        lateral: 0.3632,
+        approachAngle: 0,
+        approachLength: 1
+      }
+    ]
+  },
   // 航空战列舰（伊势级式）：后部短飞行甲板，两舷弹射器带外偏角起飞；
   // 游戏简化：短后甲板视作可着舰，舰尾直线进近，落点靠舰尾避开舰桥；
   // 两个弹射点坐标按伊势俯视图逐舰标注
@@ -78,12 +172,14 @@
         forward: 0.634,
         lateral: -0.37,
         runLength: 0.4,
+        catapult: true,
         launchAngle: -30
       },
       {
         forward: 0.633,
         lateral: 0.34,
         runLength: 0.4,
+        catapult: true,
         launchAngle: 30
       }
     ],
@@ -102,7 +198,8 @@
       {
         forward: 0.2,
         lateral: 0,
-        runLength: 0.22
+        runLength: 0.22,
+        catapult: true,
       }
     ],
     landing: {
@@ -140,6 +237,7 @@
         forward: 0.68,
         lateral: 0,
         runLength: 0.22,
+        catapult: true,
         launchAngle: 180
       }
     ],
@@ -159,12 +257,14 @@
         forward: 0.64,
         lateral: 0.18,
         runLength: 0.22,
+        catapult: true,
         launchAngle: 180
       },
       {
         forward: 0.72,
         lateral: -0.18,
         runLength: 0.22,
+        catapult: true,
         launchAngle: 180
       }
     ],
@@ -185,12 +285,14 @@
         forward: 0.889,
         lateral: -0.209,
         runLength: 0.22,
+        catapult: true,
         launchAngle: -60
       },
       {
         forward: 0.887,
         lateral: 0.212,
         runLength: 0.22,
+        catapult: true,
         launchAngle: 60
       }
     ],
@@ -211,12 +313,14 @@
         forward: 0.943,
         lateral: -0.202,
         runLength: 0.22,
+        catapult: true,
         launchAngle: -60
       },
       {
         forward: 0.941,
         lateral: 0.206,
         runLength: 0.22,
+        catapult: true,
         launchAngle: 60
       }
     ],
@@ -237,12 +341,14 @@
         forward: 0.895,
         lateral: -0.202,
         runLength: 0.22,
+        catapult: true,
         launchAngle: -60
       },
       {
         forward: 0.894,
         lateral: 0.197,
         runLength: 0.22,
+        catapult: true,
         launchAngle: 60
       }
     ],
@@ -263,6 +369,7 @@
         forward: 0.507,
         lateral: 0.026,
         runLength: 0.22,
+        catapult: true,
         launchAngle: 60
       }
     ],
@@ -283,12 +390,14 @@
         forward: 0.915,
         lateral: -0.286,
         runLength: 0.22,
+        catapult: true,
         launchAngle: -60
       },
       {
         forward: 0.915,
         lateral: 0.289,
         runLength: 0.22,
+        catapult: true,
         launchAngle: 60
       }
     ],
@@ -309,12 +418,14 @@
         forward: 0.915,
         lateral: -0.282,
         runLength: 0.22,
+        catapult: true,
         launchAngle: -60
       },
       {
         forward: 0.916,
         lateral: 0.278,
         runLength: 0.22,
+        catapult: true,
         launchAngle: 60
       }
     ],
@@ -335,12 +446,14 @@
         forward: 0.888,
         lateral: -0.210,
         runLength: 0.22,
+        catapult: true,
         launchAngle: 180
       },
       {
         forward: 0.888,
         lateral: 0.217,
         runLength: 0.22,
+        catapult: true,
         launchAngle: 180
       }
     ],
@@ -361,6 +474,7 @@
         forward: 0.886,
         lateral: -0.010,
         runLength: 0.22,
+        catapult: true,
         launchAngle: 180
       }
     ],
@@ -382,6 +496,7 @@
         forward: 0.508,
         lateral: 0.021,
         runLength: 0.22,
+        catapult: true,
         launchAngle: 90
       }
     ],
@@ -403,6 +518,7 @@
         forward: 0.499,
         lateral: 0.008,
         runLength: 0.22,
+        catapult: true,
         launchAngle: 90
       }
     ],
@@ -422,24 +538,28 @@
         forward: 0.44,
         lateral: -0.32,
         runLength: 0.18,
+        catapult: true,
         launchAngle: -90
       },
       {
         forward: 0.44,
         lateral: 0.32,
         runLength: 0.18,
+        catapult: true,
         launchAngle: 90
       },
       {
         forward: 0.58,
         lateral: -0.32,
         runLength: 0.18,
+        catapult: true,
         launchAngle: -90
       },
       {
         forward: 0.58,
         lateral: 0.32,
         runLength: 0.18,
+        catapult: true,
         launchAngle: 90
       }
     ],
@@ -459,12 +579,14 @@
         forward: 0.512,
         lateral: -0.305,
         runLength: 0.22,
+        catapult: true,
         launchAngle: -60
       },
       {
         forward: 0.51,
         lateral: 0.323,
         runLength: 0.22,
+        catapult: true,
         launchAngle: 60
       }
     ],
@@ -484,12 +606,14 @@
         forward: 0.903,
         lateral: 0.002,
         runLength: 0.22,
+        catapult: true,
         launchAngle: -60
       },
       {
         forward: 0.694,
         lateral: 0.057,
         runLength: 0.22,
+        catapult: true,
         launchAngle: 60
       }
     ],
@@ -509,6 +633,7 @@
         forward: 0.554,
         lateral: 0,
         runLength: 0.22,
+        catapult: true,
         launchAngle: -60
       }
     ],
@@ -528,12 +653,14 @@
         forward: 0.6,
         lateral: -0.287,
         runLength: 0.22,
+        catapult: true,
         launchAngle: -60
       },
       {
         forward: 0.596,
         lateral: 0.302,
         runLength: 0.22,
+        catapult: true,
         launchAngle: 60
       }
     ],
@@ -553,12 +680,14 @@
         forward: 0.891,
         lateral: -0.284,
         runLength: 0.22,
+        catapult: true,
         launchAngle: -60
       },
       {
         forward: 0.887,
         lateral: 0.318,
         runLength: 0.22,
+        catapult: true,
         launchAngle: 60
       }
     ],
@@ -578,12 +707,14 @@
         forward: 0.876,
         lateral: -0.268,
         runLength: 0.22,
+        catapult: true,
         launchAngle: -60
       },
       {
         forward: 0.876,
         lateral: 0.255,
         runLength: 0.22,
+        catapult: true,
         launchAngle: 60
       }
     ],
@@ -603,12 +734,14 @@
         forward: 0.886,
         lateral: -0.321,
         runLength: 0.22,
+        catapult: true,
         launchAngle: -60
       },
       {
         forward: 0.885,
         lateral: 0.294,
         runLength: 0.22,
+        catapult: true,
         launchAngle: 60
       }
     ],
@@ -628,6 +761,7 @@
         forward: 0.883,
         lateral: -0.354,
         runLength: 0.22,
+        catapult: true,
         launchAngle: -60
       }
     ],
@@ -647,12 +781,14 @@
         forward: 0.923,
         lateral: -0.154,
         runLength: 0.22,
+        catapult: true,
         launchAngle: -60
       },
       {
         forward: 0.919,
         lateral: 0.16,
         runLength: 0.22,
+        catapult: true,
         launchAngle: 60
       }
     ],
@@ -672,12 +808,14 @@
         forward: 0.93,
         lateral: -0.265,
         runLength: 0.22,
+        catapult: true,
         launchAngle: -60
       },
       {
         forward: 0.929,
         lateral: 0.285,
         runLength: 0.22,
+        catapult: true,
         launchAngle: 60
       }
     ],
@@ -697,6 +835,7 @@
         forward: 0.919,
         lateral: 0.005,
         runLength: 0.22,
+        catapult: true,
         launchAngle: -60
       }
     ],
@@ -716,12 +855,14 @@
         forward: 0.937,
         lateral: -0.276,
         runLength: 0.22,
+        catapult: true,
         launchAngle: -60
       },
       {
         forward: 0.935,
         lateral: 0.266,
         runLength: 0.22,
+        catapult: true,
         launchAngle: 60
       }
     ],
@@ -741,6 +882,7 @@
         forward: 0.915,
         lateral: 0.025,
         runLength: 0.22,
+        catapult: true,
         launchAngle: -60
       }
     ],
@@ -760,12 +902,14 @@
         forward: 0.915,
         lateral: 0.014,
         runLength: 0.22,
+        catapult: true,
         launchAngle: -60
       },
       {
         forward: 0.71,
         lateral: 0.025,
         runLength: 0.22,
+        catapult: true,
         launchAngle: 60
       }
     ],
@@ -785,6 +929,7 @@
         forward: 0.603,
         lateral: 0.078,
         runLength: 0.22,
+        catapult: true,
         launchAngle: -60
       }
     ],
@@ -804,12 +949,14 @@
         forward: 0.475,
         lateral: -0.285,
         runLength: 0.22,
+        catapult: true,
         launchAngle: -60
       },
       {
         forward: 0.477,
         lateral: 0.307,
         runLength: 0.22,
+        catapult: true,
         launchAngle: 60
       }
     ],
@@ -829,12 +976,14 @@
         forward: 0.908,
         lateral: -0.325,
         runLength: 0.22,
+        catapult: true,
         launchAngle: -60
       },
       {
         forward: 0.904,
         lateral: 0.298,
         runLength: 0.22,
+        catapult: true,
         launchAngle: 60
       }
     ],
@@ -854,12 +1003,14 @@
         forward: 0.916,
         lateral: 0,
         runLength: 0.22,
+        catapult: true,
         launchAngle: -60
       },
       {
         forward: 0.693,
         lateral: 0.08,
         runLength: 0.22,
+        catapult: true,
         launchAngle: 60
       }
     ],
@@ -879,12 +1030,14 @@
         forward: 0.457,
         lateral: -0.25,
         runLength: 0.22,
+        catapult: true,
         launchAngle: -60
       },
       {
         forward: 0.461,
         lateral: 0.311,
         runLength: 0.22,
+        catapult: true,
         launchAngle: 60
       }
     ],
@@ -904,12 +1057,14 @@
         forward: 0.487,
         lateral: -0.273,
         runLength: 0.22,
+        catapult: true,
         launchAngle: -60
       },
       {
         forward: 0.481,
         lateral: 0.316,
         runLength: 0.22,
+        catapult: true,
         launchAngle: 60
       }
     ],
@@ -929,12 +1084,14 @@
         forward: 0.939,
         lateral: -0.214,
         runLength: 0.22,
+        catapult: true,
         launchAngle: -60
       },
       {
         forward: 0.939,
         lateral: 0.177,
         runLength: 0.22,
+        catapult: true,
         launchAngle: 60
       }
     ],
@@ -954,12 +1111,14 @@
         forward: 0.912,
         lateral: -0.282,
         runLength: 0.22,
+        catapult: true,
         launchAngle: -60
       },
       {
         forward: 0.91,
         lateral: 0.278,
         runLength: 0.22,
+        catapult: true,
         launchAngle: 60
       }
     ],
@@ -979,12 +1138,14 @@
         forward: 0.879,
         lateral: -0.266,
         runLength: 0.22,
+        catapult: true,
         launchAngle: -60
       },
       {
         forward: 0.875,
         lateral: 0.3,
         runLength: 0.22,
+        catapult: true,
         launchAngle: 60
       }
     ],
@@ -1004,12 +1165,14 @@
         forward: 0.919,
         lateral: -0.007,
         runLength: 0.22,
+        catapult: true,
         launchAngle: -60
       },
       {
         forward: 0.706,
         lateral: 0.052,
         runLength: 0.22,
+        catapult: true,
         launchAngle: 60
       }
     ],
@@ -1029,12 +1192,14 @@
         forward: 0.893,
         lateral: -0.25,
         runLength: 0.22,
+        catapult: true,
         launchAngle: -60
       },
       {
         forward: 0.893,
         lateral: 0.25,
         runLength: 0.22,
+        catapult: true,
         launchAngle: 60
       }
     ],
@@ -1054,6 +1219,7 @@
         forward: 0.92,
         lateral: -0.015,
         runLength: 0.22,
+        catapult: true,
         launchAngle: -60
       }
     ],
@@ -1074,6 +1240,7 @@
         forward: 0.746,
         lateral: 0.016,
         runLength: 0.22,
+        catapult: true,
         launchAngle: 180
       }
     ],
@@ -1093,12 +1260,14 @@
         forward: 0.62,
         lateral: -0.37,
         runLength: 0.22,
+        catapult: true,
         launchAngle: -90
       },
       {
         forward: 0.62,
         lateral: 0.375,
         runLength: 0.22,
+        catapult: true,
         launchAngle: 90
       }
     ],
@@ -1118,12 +1287,14 @@
         forward: 0.947,
         lateral: -0.216,
         runLength: 0.22,
+        catapult: true,
         launchAngle: 180
       },
       {
         forward: 0.945,
         lateral: 0.241,
         runLength: 0.22,
+        catapult: true,
         launchAngle: 180
       }
     ],
@@ -1143,6 +1314,7 @@
         forward: 0.644,
         lateral: 0.014,
         runLength: 0.22,
+        catapult: true,
         launchAngle: 180
       }
     ],
@@ -1162,6 +1334,7 @@
         forward: 0.93,
         lateral: 0.137,
         runLength: 0.22,
+        catapult: true,
         launchAngle: 180
       }
     ],
@@ -1181,12 +1354,14 @@
         forward: 0.629,
         lateral: -0.412,
         runLength: 0.22,
+        catapult: true,
         launchAngle: -90
       },
       {
         forward: 0.628,
         lateral: 0.439,
         runLength: 0.22,
+        catapult: true,
         launchAngle: 90
       }
     ],
@@ -1206,6 +1381,7 @@
         forward: 0.72,
         lateral: 0,
         runLength: 0.22,
+        catapult: true,
         launchAngle: 180
       }
     ],
@@ -1225,6 +1401,7 @@
         forward: 0.698,
         lateral: 0.011,
         runLength: 0.22,
+        catapult: true,
         launchAngle: 180
       }
     ],
@@ -1244,12 +1421,14 @@
         forward: 0.635,
         lateral: -0.352,
         runLength: 0.22,
+        catapult: true,
         launchAngle: -90
       },
       {
         forward: 0.638,
         lateral: 0.413,
         runLength: 0.22,
+        catapult: true,
         launchAngle: 90
       }
     ],
@@ -1269,6 +1448,7 @@
         forward: 0.658,
         lateral: 0,
         runLength: 0.22,
+        catapult: true,
         launchAngle: 180
       }
     ],
@@ -1288,6 +1468,7 @@
         forward: 0.748,
         lateral: 0,
         runLength: 0.22,
+        catapult: true,
         launchAngle: 180
       }
     ],
@@ -1307,12 +1488,14 @@
         forward: 0.948,
         lateral: -0.238,
         runLength: 0.22,
+        catapult: true,
         launchAngle: 180
       },
       {
         forward: 0.945,
         lateral: 0.261,
         runLength: 0.22,
+        catapult: true,
         launchAngle: 180
       }
     ],
@@ -1332,6 +1515,7 @@
         forward: 0.819,
         lateral: 0.03,
         runLength: 0.22,
+        catapult: true,
         launchAngle: 180
       }
     ],
@@ -1351,12 +1535,14 @@
         forward: 0.635,
         lateral: -0.368,
         runLength: 0.22,
+        catapult: true,
         launchAngle: -90
       },
       {
         forward: 0.634,
         lateral: 0.375,
         runLength: 0.22,
+        catapult: true,
         launchAngle: 90
       }
     ],
@@ -1376,12 +1562,14 @@
         forward: 0.703,
         lateral: -0.347,
         runLength: 0.22,
+        catapult: true,
         launchAngle: -90
       },
       {
         forward: 0.703,
         lateral: 0.38,
         runLength: 0.22,
+        catapult: true,
         launchAngle: 90
       }
     ],
@@ -1401,6 +1589,7 @@
         forward: 0.686,
         lateral: 0.009,
         runLength: 0.22,
+        catapult: true,
         launchAngle: 180
       }
     ],
@@ -1420,12 +1609,14 @@
         forward: 0.941,
         lateral: -0.242,
         runLength: 0.22,
+        catapult: true,
         launchAngle: 180
       },
       {
         forward: 0.939,
         lateral: 0.26,
         runLength: 0.22,
+        catapult: true,
         launchAngle: 180
       }
     ],
@@ -1446,12 +1637,14 @@
         forward: 0.542,
         lateral: -0.304,
         runLength: 0.22,
+        catapult: true,
         launchAngle: -90
       },
       {
         forward: 0.541,
         lateral: 0.274,
         runLength: 0.22,
+        catapult: true,
         launchAngle: 90
       }
     ],
@@ -1471,6 +1664,7 @@
         forward: 0.636,
         lateral: 0.015,
         runLength: 0.22,
+        catapult: true,
         launchAngle: 180
       }
     ],
@@ -1490,6 +1684,7 @@
         forward: 0.57,
         lateral: 0.013,
         runLength: 0.22,
+        catapult: true,
         launchAngle: 180
       }
     ],
@@ -1509,6 +1704,7 @@
         forward: 0.524,
         lateral: 0.027,
         runLength: 0.22,
+        catapult: true,
         launchAngle: 180
       }
     ],
@@ -1528,6 +1724,7 @@
         forward: 0.383,
         lateral: 0.025,
         runLength: 0.22,
+        catapult: true,
         launchAngle: 180
       }
     ],
@@ -1547,12 +1744,14 @@
         forward: 0.543,
         lateral: -0.214,
         runLength: 0.22,
+        catapult: true,
         launchAngle: -90
       },
       {
         forward: 0.543,
         lateral: 0.194,
         runLength: 0.22,
+        catapult: true,
         launchAngle: 90
       }
     ],
@@ -1572,12 +1771,14 @@
         forward: 0.54,
         lateral: -0.142,
         runLength: 0.22,
+        catapult: true,
         launchAngle: -90
       },
       {
         forward: 0.537,
         lateral: 0.206,
         runLength: 0.22,
+        catapult: true,
         launchAngle: 90
       }
     ],
@@ -1597,12 +1798,14 @@
         forward: 0.494,
         lateral: -0.255,
         runLength: 0.22,
+        catapult: true,
         launchAngle: -90
       },
       {
         forward: 0.492,
         lateral: 0.251,
         runLength: 0.22,
+        catapult: true,
         launchAngle: 90
       }
     ],
@@ -1625,6 +1828,7 @@
         forward: 0.48,
         lateral: 0,
         runLength: 0.22,
+        catapult: true,
         launchAngle: 90
       }
     ],
@@ -1645,6 +1849,7 @@
         forward: 0.93,
         lateral: 0,
         runLength: 0.22,
+        catapult: true,
         launchAngle: 180
       }
     ],
@@ -1664,6 +1869,7 @@
         forward: 0.9,
         lateral: 0,
         runLength: 0.22,
+        catapult: true,
         launchAngle: 180
       }
     ],
@@ -1683,6 +1889,7 @@
         forward: 0.9,
         lateral: 0,
         runLength: 0.22,
+        catapult: true,
         launchAngle: 180
       }
     ],

@@ -5184,6 +5184,22 @@
         takeOffTime: 0.5,
         planeGroups: [
           {
+            name: "F-35C",
+            maxCount: 8,
+          },
+          {
+            name: "FA-18E",
+            maxCount: 8,
+          },
+          {
+            name: "F-24",
+            maxCount: 8,
+          },
+          {
+            name: "FA-70",
+            maxCount: 8,
+          },
+          {
             name: "F2A-3",
             maxCount: 8,
           },
@@ -5435,6 +5451,1102 @@
           },
           {
             name: "Yer-2",
+            maxCount: 8,
+          },
+        ],
+      },
+    ],
+    initShips: [
+      // 坐标按 256×256 midway.map 网格落位；0°=北、90°=东、180°=南、270°=西。
+      // 四个电脑编队从海面四角向中央展开：左侧日本，右侧美国，统一归 CA。
+      // 每队均为 2 航母 + 2 战列舰 + 1 巡洋舰 + 1 驱逐舰，四队共 24 艘、8 艘航母。
+
+      // === 日本电脑舰队：西北角，舰首 135°，向东南进入中央 ===
+      {
+        name: "akagi",
+        pos: [41, 39],
+        rotation: 135,
+        belongPlayer: "P2"
+      },
+      {
+        name: "soryu",
+        pos: [39, 41],
+        rotation: 135,
+        belongPlayer: "P2"
+      },
+      {
+        name: "kongo",
+        pos: [46, 39],
+        rotation: 135,
+        belongPlayer: "P2"
+      },
+      {
+        name: "fuso",
+        pos: [39, 46],
+        rotation: 135,
+        belongPlayer: "P2"
+      },
+      {
+        name: "tone",
+        pos: [42, 34],
+        rotation: 135,
+        belongPlayer: "P2"
+      },
+      {
+        name: "yugumo",
+        pos: [34, 42],
+        rotation: 135,
+        belongPlayer: "P2"
+      },
+
+      // === 日本电脑舰队：西南角，舰首 45°，向东北进入中央 ===
+      {
+        name: "kaga",
+        pos: [39, 215],
+        rotation: 45,
+        belongPlayer: "P2"
+      },
+      {
+        name: "hiryu",
+        pos: [41, 217],
+        rotation: 45,
+        belongPlayer: "P2"
+      },
+      {
+        name: "nagato",
+        pos: [39, 210],
+        rotation: 45,
+        belongPlayer: "P2"
+      },
+      {
+        name: "ise",
+        pos: [46, 217],
+        rotation: 45,
+        belongPlayer: "P2"
+      },
+      {
+        name: "haguro",
+        pos: [34, 214],
+        rotation: 45,
+        belongPlayer: "P2"
+      },
+      {
+        name: "yukikaze",
+        pos: [42, 222],
+        rotation: 45,
+        belongPlayer: "P2"
+      },
+
+      // === 美国电脑舰队：东北角，舰首 225°，向西南进入中央 ===
+      {
+        name: "yorktown",
+        pos: [217, 41],
+        rotation: 225,
+        belongPlayer: "P2"
+      },
+      {
+        name: "essex",
+        pos: [215, 39],
+        rotation: 225,
+        belongPlayer: "P2"
+      },
+      {
+        name: "south_dakota",
+        pos: [217, 46],
+        rotation: 225,
+        belongPlayer: "P2"
+      },
+      {
+        name: "tennessee",
+        pos: [210, 39],
+        rotation: 225,
+        belongPlayer: "P2"
+      },
+      {
+        name: "astoria",
+        pos: [222, 42],
+        rotation: 225,
+        belongPlayer: "P2"
+      },
+      {
+        name: "hammann",
+        pos: [214, 34],
+        rotation: 225,
+        belongPlayer: "P2"
+      },
+
+      // === 美国电脑舰队：东南角，舰首 315°，向西北进入中央 ===
+      {
+        name: "lexington",
+        pos: [215, 217],
+        rotation: 315,
+        belongPlayer: "P2"
+      },
+      {
+        name: "langley",
+        pos: [217, 215],
+        rotation: 315,
+        belongPlayer: "P2"
+      },
+      {
+        name: "maryland",
+        pos: [210, 217],
+        rotation: 315,
+        belongPlayer: "P2"
+      },
+      {
+        name: "new_mexico",
+        pos: [217, 210],
+        rotation: 315,
+        belongPlayer: "P2"
+      },
+      {
+        name: "northampton",
+        pos: [214, 222],
+        rotation: 315,
+        belongPlayer: "P2"
+      },
+      {
+        name: "porter",
+        pos: [222, 214],
+        rotation: 315,
+        belongPlayer: "P2"
+      },
+
+      // === 玩家舰队：地图正中，舰首 0°；质心为 [128, 128] ===
+      {
+        name: "lowa",
+        pos: [124, 123],
+        rotation: 0,
+        belongPlayer: "P1"
+      },
+      {
+        name: "south_dakota",
+        pos: [132, 123],
+        rotation: 0,
+        belongPlayer: "P1"
+      },
+      {
+        name: "baltimore",
+        pos: [121, 127],
+        rotation: 0,
+        belongPlayer: "P1"
+      },
+      {
+        name: "portland",
+        pos: [128, 129],
+        rotation: 0,
+        belongPlayer: "P1"
+      },
+      {
+        name: "astoria",
+        pos: [135, 127],
+        rotation: 0,
+        belongPlayer: "P1"
+      },
+      {
+        name: "hammann",
+        pos: [119, 133],
+        rotation: 0,
+        belongPlayer: "P1"
+      },
+      {
+        name: "maury",
+        pos: [124, 135],
+        rotation: 0,
+        belongPlayer: "P1"
+      },
+      {
+        name: "porter",
+        pos: [132, 135],
+        rotation: 0,
+        belongPlayer: "P1"
+      },
+      {
+        name: "dewey",
+        pos: [137, 133],
+        rotation: 0,
+        belongPlayer: "P1"
+      },
+      {
+        name: "hammann",
+        pos: [124, 119],
+        rotation: 0,
+        belongPlayer: "P1"
+      },
+      {
+        name: "maury",
+        pos: [132, 119],
+        rotation: 0,
+        belongPlayer: "P1"
+      },
+    ],
+  },
+  {
+    name: "MidwayFourCornersPropsTest",
+    category: "test",
+    displayName: "陆地机场 vs 航空母舰（螺旋桨）",
+    displayNameEn: "Land Airfields vs Aircraft Carriers (Propeller Aircraft)",
+    displayNameRu: "Наземные аэродромы против авианосцев (винтомоторные самолёты)",
+    displayNameJa: "陸上飛行場 vs 航空母艦（プロペラ機）",
+    displayNameZhHant: "陸地機場 vs 航空母艦（螺旋槳飛機）",
+    initFunds: 10000,
+    initCameraPos: [
+      // P1
+      [128, 128],
+      // P2
+      [128, 128]
+    ],
+    mapName: "midway",
+    maxShipCount: 60,
+    description: "纯测试关卡，不复原历史。这是「陆地机场 vs 航空母舰」的螺旋桨飞机副本：中途岛 256×256 地图、中央玩家舰队、四角四支电脑敌舰队及全部舰船配置均与原关卡相同，舰艇和舰载机不改。玩家仍控制左右两座陆地机场：左侧驻日本、德国和意大利螺旋桨飞机，右侧驻美国、英国、法国和苏联螺旋桨飞机，每型 8 架，共 117 型；喷气式与火箭动力飞机不收录。无增援、无油井。",
+    descriptionEn: "Pure test scenario, not a historical reconstruction. This is the propeller-aircraft copy of Land Airfields vs Aircraft Carriers: the 256×256 Midway map, the central player fleet, the four computer enemy fleets in the corners, and every ship setup are identical to the original, with ships and carrier air wings unchanged. The player still controls both land airfields: the left hosts Japanese, German, and Italian propeller aircraft and the right hosts U.S., British, French, and Soviet propeller aircraft, eight of each type (117 types total); jet- and rocket-powered aircraft are excluded. No reinforcements and no oil platforms.",
+    descriptionRu: "Чисто испытательный сценарий, а не историческая реконструкция. Это винтомоторная копия сценария «Наземные аэродромы против авианосцев»: карта Мидуэя 256×256, центральный флот игрока, четыре компьютерных вражеских соединения в углах и вся расстановка кораблей совпадают с оригиналом, корабли и авиагруппы авианосцев не изменены. Игрок по-прежнему управляет обоими наземными аэродромами: слева японские, немецкие и итальянские винтомоторные самолёты, справа американские, британские, французские и советские винтомоторные самолёты, по восемь машин каждого типа (всего 117 типов); реактивные и ракетные самолёты не включены. Подкреплений и нефтяных платформ нет.",
+    descriptionJa: "史実再現ではなく純粋な試験シナリオ。これは「陸上飛行場 vs 航空母艦」のプロペラ機版であり、256×256の中途島マップ、中央の自軍艦隊、四隅のコンピューター敵艦隊、全艦船の配置は元のシナリオと同一で、艦船と空母航空隊は変更しない。自軍は引き続き左右の陸上飛行場を管理する。左側には日本・ドイツ・イタリアのプロペラ機、右側には米国・英国・フランス・ソ連のプロペラ機を各型8機、計117型配置し、ジェット機とロケット動力機は収録しない。増援と油井はない。",
+    descriptionZhHant: "純測試關卡，不復原歷史。這是「陸地機場 vs 航空母艦」的螺旋槳飛機版本：中途島 256×256 地圖、中央玩家艦隊、四角四支電腦敵艦隊與全部艦船配置均和原關卡相同，艦艇和艦載機不改。玩家仍控制左右兩座陸地機場：左側駐日本、德國和義大利螺旋槳飛機，右側駐美國、英國、法國和蘇聯螺旋槳飛機，每型 8 架，共 117 型；噴射與火箭動力飛機不收錄。無增援、無油井。",
+    initReinforcePoints: [],
+    initOilPlatforms: [],
+    initAirfields: [
+      {
+        // 左侧中途岛机场（日本、德国与意大利的螺旋桨机群）：沿用原关卡坐标与跑道参数，
+        // 只保留螺旋桨飞机，每型 8 架。
+        pos: [103, 156],
+        rotation: 270,
+        runwayLength: 11,
+        runwayWidth: 1.0,
+        belongPlayer: "P1",
+        takeoffPoints: 4,
+        takeOffTime: 0.5,
+        planeGroups: [
+          // --------- 日本 ----------
+          {
+            name: "A5M2",
+            maxCount: 8,
+          },
+          {
+            name: "A6M2",
+            maxCount: 8,
+          },
+          {
+            name: "A6M3",
+            maxCount: 8,
+          },
+          {
+            name: "A6M5",
+            maxCount: 8,
+          },
+          {
+            name: "J2M3",
+            maxCount: 8,
+          },
+          {
+            name: "N1K2",
+            maxCount: 8,
+          },
+          {
+            name: "J7W1",
+            maxCount: 8,
+          },
+          {
+            name: "J6K1",
+            maxCount: 8,
+          },
+          {
+            name: "J4M",
+            maxCount: 8,
+          },
+          {
+            name: "S1A1",
+            maxCount: 8,
+          },
+          {
+            name: "J5N1",
+            maxCount: 8,
+          },
+          {
+            name: "A7M2",
+            maxCount: 8,
+          },
+          {
+            name: "D3A1",
+            maxCount: 8,
+          },
+          {
+            name: "D4Y3",
+            maxCount: 8,
+          },
+          {
+            name: "B5N2",
+            maxCount: 8,
+          },
+          {
+            name: "B6N2",
+            maxCount: 8,
+          },
+          {
+            name: "B7A2",
+            maxCount: 8,
+          },
+          {
+            name: "M6A1",
+            maxCount: 8,
+          },
+          {
+            name: "C6N1",
+            maxCount: 8,
+          },
+
+          // --------- 德国 ----------
+          {
+            name: "Bf109B",
+            maxCount: 8,
+          },
+          {
+            name: "Bf109E",
+            maxCount: 8,
+          },
+          {
+            name: "Bf109F",
+            maxCount: 8,
+          },
+          {
+            name: "Bf109G",
+            maxCount: 8,
+          },
+          {
+            name: "Bf109K",
+            maxCount: 8,
+          },
+          {
+            name: "Bf110G",
+            maxCount: 8,
+          },
+          {
+            name: "Me209V",
+            maxCount: 8,
+          },
+          {
+            name: "Me309V",
+            maxCount: 8,
+          },
+          {
+            name: "Do335V",
+            maxCount: 8,
+          },
+          {
+            name: "Fw190A",
+            maxCount: 8,
+          },
+          {
+            name: "Fw190D",
+            maxCount: 8,
+          },
+          {
+            name: "Ta152H",
+            maxCount: 8,
+          },
+          {
+            name: "Me410A",
+            maxCount: 8,
+          },
+          {
+            name: "He219A",
+            maxCount: 8,
+          },
+          {
+            name: "Hs123A",
+            maxCount: 8,
+          },
+          {
+            name: "Ju87B",
+            maxCount: 8,
+          },
+          {
+            name: "Hs129B",
+            maxCount: 8,
+          },
+          {
+            name: "Do17E",
+            maxCount: 8,
+          },
+          {
+            name: "Ju88A",
+            maxCount: 8,
+          },
+          {
+            name: "He111P",
+            maxCount: 8,
+          },
+          {
+            name: "BC138C",
+            maxCount: 8,
+          },
+          {
+            name: "Do217K",
+            maxCount: 8,
+          },
+          {
+            name: "Fw200C",
+            maxCount: 8,
+          },
+          {
+            name: "He177A",
+            maxCount: 8,
+          },
+
+          // --------- 意大利 ----------
+          {
+            name: "CR.42",
+            maxCount: 8,
+          },
+          {
+            name: "G.50",
+            maxCount: 8,
+          },
+          {
+            name: "C.200",
+            maxCount: 8,
+          },
+          {
+            name: "C.202",
+            maxCount: 8,
+          },
+          {
+            name: "Re.2005",
+            maxCount: 8,
+          },
+          {
+            name: "Re.2002",
+            maxCount: 8,
+          },
+          {
+            name: "BR.20",
+            maxCount: 8,
+          },
+          {
+            name: "Z.1007bis",
+            maxCount: 8,
+          },
+          {
+            name: "SM.79bis",
+            maxCount: 8,
+          },
+          {
+            name: "Ro.37bis",
+            maxCount: 8,
+          },
+          {
+            name: "Ro.43",
+            maxCount: 8,
+          },
+        ],
+      },
+      {
+        // 右侧中途岛机场（美国、英国、法国与苏联的螺旋桨机群）：沿用原关卡坐标与跑道参数，
+        // 只保留螺旋桨飞机，每型 8 架。
+        pos: [161, 166],
+        rotation: 274,
+        runwayLength: 15,
+        runwayWidth: 0.8,
+        belongPlayer: "P1",
+        takeoffPoints: 4,
+        takeOffTime: 0.5,
+        planeGroups: [
+          // --------- 美国 ----------
+          {
+            name: "F2A-3",
+            maxCount: 8,
+          },
+          {
+            name: "F4F-3",
+            maxCount: 8,
+          },
+          {
+            name: "P-40N",
+            maxCount: 8,
+          },
+          {
+            name: "P-39N",
+            maxCount: 8,
+          },
+          {
+            name: "P-38J",
+            maxCount: 8,
+          },
+          {
+            name: "P-47D-30",
+            maxCount: 8,
+          },
+          {
+            name: "P-47D-2",
+            maxCount: 8,
+          },
+          {
+            name: "P-51B-5",
+            maxCount: 8,
+          },
+          {
+            name: "P-51D-20",
+            maxCount: 8,
+          },
+          {
+            name: "F4U-4",
+            maxCount: 8,
+          },
+          {
+            name: "F8F-2",
+            maxCount: 8,
+          },
+          {
+            name: "F6F-3",
+            maxCount: 8,
+          },
+          {
+            name: "F7F-3N",
+            maxCount: 8,
+          },
+          {
+            name: "P-70",
+            maxCount: 8,
+          },
+          {
+            name: "P-61B-15",
+            maxCount: 8,
+          },
+          {
+            name: "SBD-3",
+            maxCount: 8,
+          },
+          {
+            name: "SB2C-4",
+            maxCount: 8,
+          },
+          {
+            name: "TBD-1",
+            maxCount: 8,
+          },
+          {
+            name: "TBF-1",
+            maxCount: 8,
+          },
+          {
+            name: "A-20B",
+            maxCount: 8,
+          },
+          {
+            name: "B-17G",
+            maxCount: 8,
+          },
+          {
+            name: "B-24D",
+            maxCount: 8,
+          },
+          {
+            name: "B-25C",
+            maxCount: 8,
+          },
+          {
+            name: "A-26B",
+            maxCount: 8,
+          },
+          {
+            name: "B-26B",
+            maxCount: 8,
+          },
+          {
+            name: "B-29A",
+            maxCount: 8,
+          },
+          {
+            name: "C-47A",
+            maxCount: 8,
+          },
+
+          // --------- 英国 ----------
+          {
+            name: "Fulmar",
+            maxCount: 8,
+          },
+          {
+            name: "SeaHurricane",
+            maxCount: 8,
+          },
+          {
+            name: "Seafire",
+            maxCount: 8,
+          },
+          {
+            name: "TBF-1-UK",
+            maxCount: 8,
+          },
+          {
+            name: "Swordfish",
+            maxCount: 8,
+          },
+          {
+            name: "Barracuda-II",
+            maxCount: 8,
+          },
+          {
+            name: "Mosquito",
+            maxCount: 8,
+          },
+          {
+            name: "SeaOtter",
+            maxCount: 8,
+          },
+
+          // --------- 法国 ----------
+          {
+            name: "Potez631",
+            maxCount: 8,
+          },
+          {
+            name: "LN401",
+            maxCount: 8,
+          },
+          {
+            name: "Late298",
+            maxCount: 8,
+          },
+          {
+            name: "Br810",
+            maxCount: 8,
+          },
+          {
+            name: "Loire130",
+            maxCount: 8,
+          },
+          {
+            name: "Br521",
+            maxCount: 8,
+          },
+          {
+            name: "V-156F",
+            maxCount: 8,
+          },
+          {
+            name: "Nord1500",
+            maxCount: 8,
+          },
+          {
+            name: "VB10",
+            maxCount: 8,
+          },
+
+          // --------- 苏联 ----------
+          {
+            name: "MiG-1",
+            maxCount: 8,
+          },
+          {
+            name: "MiG-3",
+            maxCount: 8,
+          },
+          {
+            name: "La-5",
+            maxCount: 8,
+          },
+          {
+            name: "La-7",
+            maxCount: 8,
+          },
+          {
+            name: "Yak-1",
+            maxCount: 8,
+          },
+          {
+            name: "Yak-3",
+            maxCount: 8,
+          },
+          {
+            name: "Yak-7",
+            maxCount: 8,
+          },
+          {
+            name: "Yak-9U",
+            maxCount: 8,
+          },
+          {
+            name: "Be-4",
+            maxCount: 8,
+          },
+          {
+            name: "MBR-2",
+            maxCount: 8,
+          },
+          {
+            name: "I-15",
+            maxCount: 8,
+          },
+          {
+            name: "I-16",
+            maxCount: 8,
+          },
+          {
+            name: "Il-2",
+            maxCount: 8,
+          },
+          {
+            name: "Il-10",
+            maxCount: 8,
+          },
+          {
+            name: "Su-2",
+            maxCount: 8,
+          },
+          {
+            name: "Pe-2",
+            maxCount: 8,
+          },
+          {
+            name: "Il-4",
+            maxCount: 8,
+          },
+          {
+            name: "Pe-8",
+            maxCount: 8,
+          },
+          {
+            name: "Yer-2",
+            maxCount: 8,
+          },
+        ],
+      },
+    ],
+    initShips: [
+      // 坐标按 256×256 midway.map 网格落位；0°=北、90°=东、180°=南、270°=西。
+      // 四个电脑编队从海面四角向中央展开：左侧日本，右侧美国，统一归 CA。
+      // 每队均为 2 航母 + 2 战列舰 + 1 巡洋舰 + 1 驱逐舰，四队共 24 艘、8 艘航母。
+
+      // === 日本电脑舰队：西北角，舰首 135°，向东南进入中央 ===
+      {
+        name: "akagi",
+        pos: [41, 39],
+        rotation: 135,
+        belongPlayer: "P2"
+      },
+      {
+        name: "soryu",
+        pos: [39, 41],
+        rotation: 135,
+        belongPlayer: "P2"
+      },
+      {
+        name: "kongo",
+        pos: [46, 39],
+        rotation: 135,
+        belongPlayer: "P2"
+      },
+      {
+        name: "fuso",
+        pos: [39, 46],
+        rotation: 135,
+        belongPlayer: "P2"
+      },
+      {
+        name: "tone",
+        pos: [42, 34],
+        rotation: 135,
+        belongPlayer: "P2"
+      },
+      {
+        name: "yugumo",
+        pos: [34, 42],
+        rotation: 135,
+        belongPlayer: "P2"
+      },
+
+      // === 日本电脑舰队：西南角，舰首 45°，向东北进入中央 ===
+      {
+        name: "kaga",
+        pos: [39, 215],
+        rotation: 45,
+        belongPlayer: "P2"
+      },
+      {
+        name: "hiryu",
+        pos: [41, 217],
+        rotation: 45,
+        belongPlayer: "P2"
+      },
+      {
+        name: "nagato",
+        pos: [39, 210],
+        rotation: 45,
+        belongPlayer: "P2"
+      },
+      {
+        name: "ise",
+        pos: [46, 217],
+        rotation: 45,
+        belongPlayer: "P2"
+      },
+      {
+        name: "haguro",
+        pos: [34, 214],
+        rotation: 45,
+        belongPlayer: "P2"
+      },
+      {
+        name: "yukikaze",
+        pos: [42, 222],
+        rotation: 45,
+        belongPlayer: "P2"
+      },
+
+      // === 美国电脑舰队：东北角，舰首 225°，向西南进入中央 ===
+      {
+        name: "yorktown",
+        pos: [217, 41],
+        rotation: 225,
+        belongPlayer: "P2"
+      },
+      {
+        name: "essex",
+        pos: [215, 39],
+        rotation: 225,
+        belongPlayer: "P2"
+      },
+      {
+        name: "south_dakota",
+        pos: [217, 46],
+        rotation: 225,
+        belongPlayer: "P2"
+      },
+      {
+        name: "tennessee",
+        pos: [210, 39],
+        rotation: 225,
+        belongPlayer: "P2"
+      },
+      {
+        name: "astoria",
+        pos: [222, 42],
+        rotation: 225,
+        belongPlayer: "P2"
+      },
+      {
+        name: "hammann",
+        pos: [214, 34],
+        rotation: 225,
+        belongPlayer: "P2"
+      },
+
+      // === 美国电脑舰队：东南角，舰首 315°，向西北进入中央 ===
+      {
+        name: "lexington",
+        pos: [215, 217],
+        rotation: 315,
+        belongPlayer: "P2"
+      },
+      {
+        name: "langley",
+        pos: [217, 215],
+        rotation: 315,
+        belongPlayer: "P2"
+      },
+      {
+        name: "maryland",
+        pos: [210, 217],
+        rotation: 315,
+        belongPlayer: "P2"
+      },
+      {
+        name: "new_mexico",
+        pos: [217, 210],
+        rotation: 315,
+        belongPlayer: "P2"
+      },
+      {
+        name: "northampton",
+        pos: [214, 222],
+        rotation: 315,
+        belongPlayer: "P2"
+      },
+      {
+        name: "porter",
+        pos: [222, 214],
+        rotation: 315,
+        belongPlayer: "P2"
+      },
+
+      // === 玩家舰队：地图正中，舰首 0°；质心为 [128, 128] ===
+      {
+        name: "lowa",
+        pos: [124, 123],
+        rotation: 0,
+        belongPlayer: "P1"
+      },
+      {
+        name: "south_dakota",
+        pos: [132, 123],
+        rotation: 0,
+        belongPlayer: "P1"
+      },
+      {
+        name: "baltimore",
+        pos: [121, 127],
+        rotation: 0,
+        belongPlayer: "P1"
+      },
+      {
+        name: "portland",
+        pos: [128, 129],
+        rotation: 0,
+        belongPlayer: "P1"
+      },
+      {
+        name: "astoria",
+        pos: [135, 127],
+        rotation: 0,
+        belongPlayer: "P1"
+      },
+      {
+        name: "hammann",
+        pos: [119, 133],
+        rotation: 0,
+        belongPlayer: "P1"
+      },
+      {
+        name: "maury",
+        pos: [124, 135],
+        rotation: 0,
+        belongPlayer: "P1"
+      },
+      {
+        name: "porter",
+        pos: [132, 135],
+        rotation: 0,
+        belongPlayer: "P1"
+      },
+      {
+        name: "dewey",
+        pos: [137, 133],
+        rotation: 0,
+        belongPlayer: "P1"
+      },
+      {
+        name: "hammann",
+        pos: [124, 119],
+        rotation: 0,
+        belongPlayer: "P1"
+      },
+      {
+        name: "maury",
+        pos: [132, 119],
+        rotation: 0,
+        belongPlayer: "P1"
+      },
+    ],
+  },
+  {
+    name: "MidwayFourCornersJetsTest",
+    category: "test",
+    displayName: "陆地机场 vs 航空母舰（喷气式）",
+    displayNameEn: "Land Airfields vs Aircraft Carriers (Jets)",
+    displayNameRu: "Наземные аэродромы против авианосцев (реактивные самолёты)",
+    displayNameJa: "陸上飛行場 vs 航空母艦（ジェット機）",
+    displayNameZhHant: "陸地機場 vs 航空母艦（噴射機）",
+    initFunds: 10000,
+    initCameraPos: [
+      // P1
+      [128, 128],
+      // P2
+      [128, 128]
+    ],
+    mapName: "midway",
+    maxShipCount: 60,
+    description: "纯测试关卡，不复原历史。这是「陆地机场 vs 航空母舰」的喷气式飞机副本：中途岛 256×256 地图、中央玩家舰队、四角四支电脑敌舰队及全部舰船配置均与原关卡相同，舰艇和舰载机不改。玩家仍控制左右两座陆地机场：左侧驻日本、德国和意大利的喷气式/火箭动力飞机，右侧驻美国的喷气式飞机，每型 8 架，共 14 型；螺旋桨飞机不收录。火箭动力截击机 Me 163B、Ba 349、J8M1 与喷气式飞机同组。无增援、无油井。",
+    descriptionEn: "Pure test scenario, not a historical reconstruction. This is the jet-aircraft copy of Land Airfields vs Aircraft Carriers: the 256×256 Midway map, the central player fleet, the four computer enemy fleets in the corners, and every ship setup are identical to the original, with ships and carrier air wings unchanged. The player still controls both land airfields: the left hosts Japanese and German jet/rocket-powered aircraft and the right hosts the U.S. jet fighters, eight of each type (14 types total); propeller aircraft are excluded. The rocket interceptors Me 163B, Ba 349, and J8M1 are grouped with the jets. No reinforcements and no oil platforms.",
+    descriptionRu: "Чисто испытательный сценарий, а не историческая реконструкция. Это реактивная версия сценария «Наземные аэродромы против авианосцев»: карта Мидуэя 256×256, центральный флот игрока, четыре компьютерных вражеских соединения в углах и вся расстановка кораблей совпадают с оригиналом, корабли и авиагруппы авианосцев не изменены. Игрок по-прежнему управляет обоими наземными аэродромами: слева японские и немецкие реактивные и ракетные самолёты, справа американские реактивные истребители, по восемь машин каждого типа (всего 14 типов); винтомоторные самолёты не включены. Ракетные перехватчики Me 163B, Ba 349 и J8M1 отнесены к той же группе. Подкреплений и нефтяных платформ нет.",
+    descriptionJa: "史実再現ではなく純粋な試験シナリオ。これは「陸上飛行場 vs 航空母艦」のジェット機版であり、256×256の中途島マップ、中央の自軍艦隊、四隅のコンピューター敵艦隊、全艦船の配置は元のシナリオと同一で、艦船と空母航空隊は変更しない。自軍は引き続き左右の陸上飛行場を管理する。左側には日本・ドイツ・イタリアのジェット／ロケット動力機、右側には米国のジェット戦闘機を各型8機、計14型配置し、プロペラ機は収録しない。ロケット迎撃機のMe 163B、Ba 349、J8M1はジェット機と同じ側に含める。増援と油井はない。",
+    descriptionZhHant: "純測試關卡，不復原歷史。這是「陸地機場 vs 航空母艦」的噴射機版本：中途島 256×256 地圖、中央玩家艦隊、四角四支電腦敵艦隊與全部艦船配置均和原關卡相同，艦艇和艦載機不改。玩家仍控制左右兩座陸地機場：左側駐日本、德國和義大利的噴射／火箭動力飛機，右側駐美國的噴射戰鬥機，每型 8 架，共 14 型；螺旋槳飛機不收錄。火箭動力截擊機 Me 163B、Ba 349、J8M1 與噴射機同組。無增援、無油井。",
+    initReinforcePoints: [],
+    initOilPlatforms: [],
+    initAirfields: [
+      {
+        // 左侧中途岛机场（日本、德国与意大利的喷气/火箭动力机群）：沿用原关卡坐标与跑道参数，
+        // 只保留喷气式与火箭动力飞机，每型 8 架；意大利在该分类下没有可选机型。
+        pos: [103, 156],
+        rotation: 270,
+        runwayLength: 11,
+        runwayWidth: 1.0,
+        belongPlayer: "P1",
+        takeoffPoints: 4,
+        takeOffTime: 0.5,
+        planeGroups: [
+          // --------- 日本 ----------
+          {
+            name: "J8M1",
+            maxCount: 8,
+          },
+          {
+            name: "J9N1",
+            maxCount: 8,
+          },
+
+          // --------- 德国 ----------
+          {
+            name: "Ho229",
+            maxCount: 8,
+          },
+          {
+            name: "Ta183",
+            maxCount: 8,
+          },
+          {
+            name: "Ba349",
+            maxCount: 8,
+          },
+          {
+            name: "He162A",
+            maxCount: 8,
+          },
+          {
+            name: "Me163B",
+            maxCount: 8,
+          },
+          {
+            name: "Me262A",
+            maxCount: 8,
+          },
+          {
+            name: "Me262B",
+            maxCount: 8,
+          },
+          {
+            name: "Ar234B",
+            maxCount: 8,
+          },
+        ],
+      },
+      {
+        // 右侧中途岛机场（美国、英国、法国与苏联的喷气式机群）：沿用原关卡坐标与跑道参数，
+        // 只保留喷气式飞机，每型 8 架；英国、法国和苏联在该分类下没有可选机型。
+        pos: [161, 166],
+        rotation: 274,
+        runwayLength: 15,
+        runwayWidth: 0.8,
+        belongPlayer: "P1",
+        takeoffPoints: 4,
+        takeOffTime: 0.5,
+        planeGroups: [
+          // --------- 美国 ----------
+          {
+            name: "F-35C",
+            maxCount: 8,
+          },
+          {
+            name: "FA-18E",
+            maxCount: 8,
+          },
+          {
+            name: "F-24",
+            maxCount: 8,
+          },
+          {
+            name: "FA-70",
             maxCount: 8,
           },
         ],
@@ -6007,6 +7119,22 @@
         takeOffTime: 0.5,
         planeGroups: [
           // --------- 美国 ----------
+          {
+            name: "F-35C",
+            maxCount: 8,
+          },
+          {
+            name: "FA-18E",
+            maxCount: 8,
+          },
+          {
+            name: "F-24",
+            maxCount: 8,
+          },
+          {
+            name: "FA-70",
+            maxCount: 8,
+          },
           {
             name: "F2A-3",
             maxCount: 8,

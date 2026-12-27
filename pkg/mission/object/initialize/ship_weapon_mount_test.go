@@ -6,7 +6,10 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/narasux/jutland/pkg/mission/object"
+	objBullet "github.com/narasux/jutland/pkg/mission/object/bullet"
 	objUnit "github.com/narasux/jutland/pkg/mission/object/unit"
+	bulletImg "github.com/narasux/jutland/pkg/resources/images/bullet"
 )
 
 // TestShipWeaponPosAppliesLateralMount 验证 pos 的横向偏移传到运行时武器挂点并覆盖 posPercent。
@@ -71,4 +74,392 @@ func TestAmericaVLSMountsUseSingleTypePerModule(t *testing.T) {
 	require.Equal(t, 8, vlsMounts)
 	require.Len(t, port, 3, "each side should have 3 Mk41 mounts")
 	require.Equal(t, port, starboard, "port and starboard Mk41 mounts must mirror each other")
+}
+
+// TestAmericaCarriesModernAirWings 验证美国号初始化后搭载 264 架舰载机并绑定六弹射点三体甲板。
+// 场景：ships.json5 的 america 航空编组依次为 F-24（60）、F-35C（72）、FA-18E（72）与 FA-70（60），deck=CVX100America。
+// 预期：HasPlane=true、Deck=CVX100America、四组库存全部初始化为满编且合计 264；F-35C、FA-18E 与 FA-70 同时具备对空和对海目标类型，F-24 仅有对空；失败意味着航母编组丢失或未按机型初始化。
+// 覆盖：从 ShipMap 取 america，检查编组数量、每组名称与库存、合计数量、各机型的可选目标类型及甲板绑定结果。
+func TestAmericaCarriesModernAirWings(t *testing.T) {
+	ship, ok := objUnit.ShipMap["america"]
+	require.True(t, ok, "america not found in ShipMap")
+	require.True(t, ship.Aircraft.HasPlane)
+	require.Equal(t, "CVX100America", ship.Aircraft.Deck)
+	require.Len(t, ship.Aircraft.Groups, 4)
+
+	f24 := ship.Aircraft.Groups[0]
+	require.Equal(t, "F-24", f24.Name)
+	require.EqualValues(t, 60, f24.MaxCount)
+	require.EqualValues(t, 60, f24.CurCount)
+	require.Equal(t, []object.Type{object.TypePlane}, objUnit.GetPlaneTargetObjTypes(f24.Name))
+
+	f35c := ship.Aircraft.Groups[1]
+	require.Equal(t, "F-35C", f35c.Name)
+	require.EqualValues(t, 72, f35c.MaxCount)
+	require.EqualValues(t, 72, f35c.CurCount)
+	require.Equal(t, []object.Type{object.TypePlane, object.TypeShip}, objUnit.GetPlaneTargetObjTypes(f35c.Name))
+
+	fa18e := ship.Aircraft.Groups[2]
+	require.Equal(t, "FA-18E", fa18e.Name)
+	require.EqualValues(t, 72, fa18e.MaxCount)
+	require.EqualValues(t, 72, fa18e.CurCount)
+	require.Equal(t, []object.Type{object.TypePlane, object.TypeShip}, objUnit.GetPlaneTargetObjTypes(fa18e.Name))
+
+	fa70 := ship.Aircraft.Groups[3]
+	require.Equal(t, "FA-70", fa70.Name)
+	require.EqualValues(t, 60, fa70.MaxCount)
+	require.EqualValues(t, 60, fa70.CurCount)
+	require.Equal(t, []object.Type{object.TypePlane, object.TypeShip}, objUnit.GetPlaneTargetObjTypes(fa70.Name))
+
+	total := 0
+	for _, group := range ship.Aircraft.Groups {
+		total += int(group.CurCount)
+	}
+	require.Equal(t, 264, total)
+}
+
+// TestAmericaDeckDefinesSixCatapultsAcrossThreeHulls 验证美国号绑定手工标注的六弹射点三体甲板与左右侧体纵向着舰滑道。
+// 场景：carrier_decks.json5 的 CVX100America 使用标注页面导出的六个位置，邻接间隔1.5s、单点冷却3s；主舰体不着舰。
+// 预期：america 引用 CVX100America；六点按 C/L/R 各2点落在标注坐标，launchAngle 全为0、catapult 全为 true 且不限制机型；两条 landingLanes 仅位于左右分舰体（|lateral|≈0.36），从舰尾朝舰艏进近（approachAngle=0），在侧体弹射位后方拦停（forward=0.64 > L/R 的≈0.585）；失败意味着标注位置、弹射朝向或降落安排未写回。
+// 覆盖：从 DeckMap 读取模板核对六点 hull/forward/lateral/冷却/滑跑/白名单，并核对两条滑道的横向位置、纵向落点、进近角与模式，再验证 ShipMap 的甲板引用。
+func TestAmericaDeckDefinesSixCatapultsAcrossThreeHulls(t *testing.T) {
+	deck, ok := objUnit.DeckMap["CVX100America"]
+	require.True(t, ok, "CVX100America deck not found in DeckMap")
+	require.Len(t, deck.TakeoffPoints, 6)
+	require.InDelta(t, 1.5, deck.AdjacentTakeoffGap, 1e-9)
+
+	hulls := map[string]int{}
+	wantPoints := []struct {
+		hull             string
+		forward, lateral float64
+	}{
+		{hull: "center", forward: 0.310822, lateral: -0.042118},
+		{hull: "center", forward: 0.310822, lateral: 0.041137},
+		{hull: "port", forward: 0.584594, lateral: -0.389216},
+		{hull: "port", forward: 0.585198, lateral: -0.343539},
+		{hull: "starboard", forward: 0.584594, lateral: 0.340912},
+		{hull: "starboard", forward: 0.584594, lateral: 0.385412},
+	}
+	for idx, point := range deck.TakeoffPoints {
+		hulls[point.Hull]++
+		require.Equal(t, wantPoints[idx].hull, point.Hull)
+		require.InDelta(t, wantPoints[idx].forward, point.Forward, 1e-6)
+		require.InDelta(t, wantPoints[idx].lateral, point.Lateral, 1e-6)
+		require.InDelta(t, 3.0, point.TakeOffTime, 1e-9)
+		require.InDelta(t, 0.35, point.RunLength, 1e-9)
+		require.Zero(t, point.LaunchAngle)
+		require.True(t, point.Catapult)
+		require.Empty(t, point.PlaneTypes)
+	}
+	require.Equal(t, map[string]int{"center": 2, "port": 2, "starboard": 2}, hulls)
+
+	require.Empty(t, deck.Landing.Mode)
+	require.Len(t, deck.LandingLanes, 2)
+	wantLanes := []struct {
+		forward float64
+		lateral float64
+		angle   float64
+	}{
+		{forward: 0.64, lateral: -0.3664, angle: 0},
+		{forward: 0.64, lateral: 0.3632, angle: 0},
+	}
+	for idx, lane := range deck.LandingLanes {
+		require.Equal(t, "deck", string(lane.Mode))
+		require.InDelta(t, wantLanes[idx].forward, lane.Forward, 1e-9)
+		require.InDelta(t, wantLanes[idx].lateral, lane.Lateral, 1e-9)
+		require.InDelta(t, wantLanes[idx].angle, lane.ApproachAngle, 1e-9)
+		require.InDelta(t, 1.0, lane.ApproachLength, 1e-9)
+	}
+	for _, point := range deck.TakeoffPoints[2:] {
+		require.Less(t, point.Forward, deck.LandingLanes[0].Forward,
+			"side-hull landing must stop aft of the side catapults")
+	}
+
+	ship, ok := objUnit.ShipMap["america"]
+	require.True(t, ok, "america not found in ShipMap")
+	require.Equal(t, "CVX100America", ship.Aircraft.Deck)
+	require.InDelta(t, 255.0, ship.HullBeam(), 1e-9)
+}
+
+// TestClemenceauPA28UsesStraightDeckWithoutCatapult 验证克莱蒙梭 PA28 改用无弹射器直通甲板直接起飞。
+// 场景：ships.json5 的 clemenceau_pa28 原引用 modernCatapult，现应绑定 StraightDeckNoCatapult，普通平甲板起飞不需要弹射器。
+// 预期：ShipMap 中 clemenceau_pa28 的 deck 名为 StraightDeckNoCatapult，模板只有1个起飞点、runLength=0.6 且 catapult=false；失败意味着仍会按弹射器快速加速或使用旧弹射甲板。
+// 覆盖：从 ShipMap 与 DeckMap 读取实际初始化结果，检查甲板引用、起飞点数量、滑跑距离和非弹射标记。
+func TestClemenceauPA28UsesStraightDeckWithoutCatapult(t *testing.T) {
+	ship, ok := objUnit.ShipMap["clemenceau_pa28"]
+	require.True(t, ok, "clemenceau_pa28 not found in ShipMap")
+	require.Equal(t, "StraightDeckNoCatapult", ship.Aircraft.Deck)
+	deck, ok := objUnit.DeckMap["StraightDeckNoCatapult"]
+	require.True(t, ok, "StraightDeckNoCatapult deck not found in DeckMap")
+	require.Len(t, deck.TakeoffPoints, 1)
+	require.InDelta(t, 0.6, deck.TakeoffPoints[0].RunLength, 1e-9)
+	require.False(t, deck.TakeoffPoints[0].Catapult)
+}
+
+// TestF24UsesMixedAirToAirMissileLoadout 验证 F-24 初始化后使用 4+2+2 的空对空导弹混合挂载且不再带对空火箭。
+// 场景：planes.json5 的 F-24 挂载 US/F-24/AIR/8，模板内含 AIM-54、AIM-7P Block II、AIM-9X 三个 loadout 条目，并内置 US/AIR/20/M61A1 机炮。
+// 预期：有一门 M61A1 前向机炮和一个导弹发射架；三种弹依次为 4/2/2 发、总容量 8，均为对空弹且不可对舰、空中不装填；武器池不包含火箭。
+// 覆盖：从 PlaneMap 取 F-24，核对机炮模板名称、实例挂载数、Loadout 顺序/数量/弹名、弹仓容量和目标能力，覆盖混装配置的初始化分支。
+func TestF24UsesMixedAirToAirMissileLoadout(t *testing.T) {
+	plane, ok := objUnit.PlaneMap["F-24"]
+	require.True(t, ok, "F-24 not found in PlaneMap")
+	require.Len(t, plane.Weapon.Guns, 1)
+	require.Equal(t, "US/AIR/20/M61A1", plane.Weapon.Guns[0].Name)
+	require.Empty(t, plane.Weapon.Rockets)
+	require.Len(t, plane.Weapon.Missiles, 1)
+
+	launcher := plane.Weapon.Missiles[0]
+	require.Equal(t, "US/F-24/AIR/8", launcher.Name)
+	require.Equal(t, 8, launcher.MagazineSize())
+	require.True(t, launcher.AntiAircraft)
+	require.False(t, launcher.AntiShip)
+	require.Zero(t, launcher.ReloadTime)
+
+	want := []struct {
+		bulletName string
+		count      int
+	}{
+		{bulletName: "US/MSL/1974/AIM-54", count: 4},
+		{bulletName: "US/MSL/1991/AIM-7P", count: 2},
+		{bulletName: "US/MSL/2003/AIM-9X", count: 2},
+	}
+	require.Len(t, launcher.Loadout, len(want))
+	for i, item := range want {
+		ammo := launcher.Loadout[i]
+		require.Equal(t, item.bulletName, ammo.BulletName)
+		require.Equal(t, item.count, ammo.Count)
+		require.Equal(t, item.count, ammo.Loaded)
+		require.True(t, ammo.AntiAircraft)
+		require.False(t, ammo.AntiShip)
+	}
+	require.Equal(t, launcher.Range, plane.Weapon.MaxToPlaneRange)
+}
+
+// TestF35CUsesMixedAntiShipAndAirDefenseLoadout 验证 F-35C 同时拥有对空与对海两套可选挂载。
+// 场景：planes.json5 的 F-35C 为 multirole，air_to_air 挂 4 枚 AIM-120 与 2 枚 AIM-9X，anti_ship 挂 2 枚 AGM-154、2 枚 AIM-120 与 2 枚 AIM-9X；两套都带 GPU-8/A 机炮吊舱。
+// 预期：两份模板 ID、目标类型与机炮一致；对空模板的 6 枚导弹全为对空、对海模板含 2 枚对舰弹，两个发射架均不空中再装填，默认挂载目标为飞机。
+// 覆盖：从 PlaneLoadoutMap 取 F-35C，核对两套挂载的发射架/弹药顺序/数量/目标标志、初始装填与射程，并检查 GetPlaneTargetObjTypes 的两个目标类型。
+func TestF35CUsesMixedAntiShipAndAirDefenseLoadout(t *testing.T) {
+	variants, ok := objUnit.PlaneLoadoutMap["F-35C"]
+	require.True(t, ok, "F-35C loadouts not found")
+	require.Len(t, variants, 2)
+	require.Equal(t, "air_to_air", variants[0].LoadoutId)
+	require.Equal(t, "anti_ship", variants[1].LoadoutId)
+	require.Equal(t, objUnit.PlaneTypeMultirole, variants[0].Type)
+	require.Equal(t, []object.Type{object.TypePlane, object.TypeShip}, objUnit.GetPlaneTargetObjTypes("F-35C"))
+	for _, plane := range variants {
+		require.Len(t, plane.Weapon.Guns, 1)
+		require.Equal(t, "US/AIR/25/GAU22A", plane.Weapon.Guns[0].Name)
+		require.True(t, plane.Weapon.Guns[0].AntiShip)
+		require.True(t, plane.Weapon.Guns[0].AntiAircraft)
+		require.Len(t, plane.Weapon.Missiles, 1)
+	}
+
+	airLauncher := variants[0].Weapon.Missiles[0]
+	require.Equal(t, "US/F-35C/AIR/6-AA", airLauncher.Name)
+	require.Equal(t, 6, airLauncher.MagazineSize())
+	require.False(t, airLauncher.AntiShip)
+	require.True(t, airLauncher.AntiAircraft)
+	require.Zero(t, airLauncher.ReloadTime)
+	for i, want := range []struct {
+		bulletName string
+		count      int
+	}{{"US/MSL/1991/AIM-120", 4}, {"US/MSL/2003/AIM-9X", 2}} {
+		ammo := airLauncher.Loadout[i]
+		require.Equal(t, want.bulletName, ammo.BulletName)
+		require.Equal(t, want.count, ammo.Count)
+		require.Equal(t, want.count, ammo.Loaded)
+		require.False(t, ammo.AntiShip)
+		require.True(t, ammo.AntiAircraft)
+	}
+	require.Greater(t, variants[0].Weapon.MaxToPlaneRange, 0.0)
+	require.True(t, variants[0].Weapon.AntiAircraftReady())
+
+	shipLauncher := variants[1].Weapon.Missiles[0]
+	require.Equal(t, "US/F-35C/AIR/6", shipLauncher.Name)
+	require.Equal(t, 6, shipLauncher.MagazineSize())
+	require.True(t, shipLauncher.AntiShip)
+	require.True(t, shipLauncher.AntiAircraft)
+	require.Zero(t, shipLauncher.ReloadTime)
+	for i, want := range []struct {
+		bulletName string
+		count      int
+		antiShip   bool
+	}{{"US/MSL/1999/AGM-154", 2, true}, {"US/MSL/1991/AIM-120", 2, false}, {"US/MSL/2003/AIM-9X", 2, false}} {
+		ammo := shipLauncher.Loadout[i]
+		require.Equal(t, want.bulletName, ammo.BulletName)
+		require.Equal(t, want.count, ammo.Count)
+		require.Equal(t, want.count, ammo.Loaded)
+		require.Equal(t, want.antiShip, ammo.AntiShip)
+	}
+	require.Greater(t, variants[1].Weapon.MaxToShipRange, 0.0)
+	require.True(t, variants[1].Weapon.AntiAircraftReady())
+	require.Equal(t, object.TypePlane, objUnit.GetPlaneTargetObjType("F-35C"))
+}
+
+// TestFA18EUsesCannonLRASMAndSidewinders 验证 F/A-18E 同时拥有对空与对海两套可选挂载。
+// 场景：planes.json5 的 FA-18E 为 multirole，air_to_air 挂 4 枚 AIM-120 与 2 枚 AIM-9X，anti_ship 挂 4 枚空射型 LRASM 与 2 枚 AIM-9X；两套都带 M61A2 机炮。
+// 预期：两份模板的 ID、目标类型与机炮一致；对空模板为 4 枚 AIM-120 与 2 枚 AIM-9X，对海模板为 4 枚 LRASM 与 2 枚 AIM-9X，初始装填且不空中再装填，默认挂载目标为飞机。
+// 覆盖：从 PlaneLoadoutMap 取 FA-18E 的两套挂载，核对机炮名称、发射架/弹药顺序数量、初始装填、射程、AntiAircraftReady 和 GetPlaneTargetObjTypes。
+func TestFA18EUsesCannonLRASMAndSidewinders(t *testing.T) {
+	variants, ok := objUnit.PlaneLoadoutMap["FA-18E"]
+	require.True(t, ok, "FA-18E loadouts not found")
+	require.Len(t, variants, 2)
+	require.Equal(t, "air_to_air", variants[0].LoadoutId)
+	require.Equal(t, "anti_ship", variants[1].LoadoutId)
+	require.Equal(t, objUnit.PlaneTypeMultirole, variants[0].Type)
+	require.Equal(t, []object.Type{object.TypePlane, object.TypeShip}, objUnit.GetPlaneTargetObjTypes("FA-18E"))
+	for _, plane := range variants {
+		require.Len(t, plane.Weapon.Guns, 1)
+		require.Equal(t, "US/AIR/20/M61A2", plane.Weapon.Guns[0].Name)
+		require.Empty(t, plane.Weapon.Rockets)
+		require.Len(t, plane.Weapon.Missiles, 1)
+	}
+
+	airLauncher := variants[0].Weapon.Missiles[0]
+	require.Equal(t, "US/FA-18E/AIR/6-AA", airLauncher.Name)
+	require.Equal(t, 6, airLauncher.MagazineSize())
+	require.False(t, airLauncher.AntiShip)
+	require.True(t, airLauncher.AntiAircraft)
+	require.Zero(t, airLauncher.ReloadTime)
+	for i, want := range []struct {
+		bulletName string
+		count      int
+	}{{"US/MSL/1991/AIM-120", 4}, {"US/MSL/2003/AIM-9X", 2}} {
+		ammo := airLauncher.Loadout[i]
+		require.Equal(t, want.bulletName, ammo.BulletName)
+		require.Equal(t, want.count, ammo.Count)
+		require.Equal(t, want.count, ammo.Loaded)
+		require.False(t, ammo.AntiShip)
+		require.True(t, ammo.AntiAircraft)
+	}
+	require.Greater(t, variants[0].Weapon.MaxToPlaneRange, 0.0)
+	require.True(t, variants[0].Weapon.AntiAircraftReady())
+
+	shipLauncher := variants[1].Weapon.Missiles[0]
+	require.Equal(t, "US/FA-18E/AIR/6", shipLauncher.Name)
+	require.Equal(t, 6, shipLauncher.MagazineSize())
+	require.True(t, shipLauncher.AntiShip)
+	require.True(t, shipLauncher.AntiAircraft)
+	require.Zero(t, shipLauncher.ReloadTime)
+	for i, want := range []struct {
+		bulletName string
+		count      int
+		antiShip   bool
+	}{{"US/MSL/2018/AGM-158C-AIR", 4, true}, {"US/MSL/2003/AIM-9X", 2, false}} {
+		ammo := shipLauncher.Loadout[i]
+		require.Equal(t, want.bulletName, ammo.BulletName)
+		require.Equal(t, want.count, ammo.Count)
+		require.Equal(t, want.count, ammo.Loaded)
+		require.Equal(t, want.antiShip, ammo.AntiShip)
+	}
+	require.Greater(t, variants[1].Weapon.MaxToShipRange, 0.0)
+	require.True(t, variants[1].Weapon.AntiAircraftReady())
+	require.Equal(t, object.TypePlane, objUnit.GetPlaneTargetObjType("FA-18E"))
+}
+
+// TestAirLaunchedLRASMHasNoBoosterAndStartsWithDeployedWings 验证 F/A-18E 使用的空射 LRASM 不带助推段，离架即直接绘制展开弹翼。
+// 场景：初始化后从 objBullet.Map 取空射型 US/MSL/2018/AGM-158C-AIR 与舰射型 US/MSL/2018/AGM-158C，前者应无 Sections/DeployedSprite。
+// 预期：舰射型仍有两段助推结构；空射型 BoosterJettisoned=false、MissileBodyRatio=1，MissileBodyImg 直接等于 AGM-158C-AIR（展开弹翼）的尺寸，且不同于舰射型带助推段和折叠弹翼的贴图。
+// 覆盖：比较两型模板的分段与换图字段，调用 BoosterJettisoned/MissileBodyRatio/MissileBodyImg 并比较 bulletImg 的 Bounds，覆盖无助推器时的整弹绘制分支。
+func TestAirLaunchedLRASMHasNoBoosterAndStartsWithDeployedWings(t *testing.T) {
+	air, ok := objBullet.Map["US/MSL/2018/AGM-158C-AIR"]
+	require.True(t, ok, "air-launched LRASM missing")
+	ship, ok := objBullet.Map["US/MSL/2018/AGM-158C"]
+	require.True(t, ok, "ship-launched LRASM missing")
+
+	require.Empty(t, air.Sections)
+	require.Empty(t, air.DeployedSprite)
+	require.NotEmpty(t, ship.Sections)
+	require.False(t, air.BoosterJettisoned())
+	require.Equal(t, 1.0, air.MissileBodyRatio())
+
+	deployed := bulletImg.GetMissile("AGM-158C-AIR")
+	require.Equal(t, bulletImg.GetMissile("AGM-158C_deployed").Bounds(), deployed.Bounds())
+	require.Equal(t, deployed.Bounds(), air.MissileBodyImg().Bounds())
+	require.NotEqual(t, bulletImg.GetMissile("AGM-158C").Bounds(), air.MissileBodyImg().Bounds())
+}
+
+// TestFA70UsesSelectableLoadouts 验证 F/A-70 的对空、对海挂载各自生成独立飞机模板。
+// 场景：planes.json5 的 FA-70 为 multirole，带 air_to_air 与 anti_ship 两个挂载；两套挂载都内置两门 GAU-40，但导弹与主要目标类型不同。
+// 预期：默认模板取第一份对空挂载，对空挂载为 8 枚 AIM-120 加 2 枚 AIM-9X 且只打飞机；对海挂载为 6 枚 AGM-154、2 枚 AIM-120、2 枚 AIM-9X 且主要打舰船。
+// 覆盖：从 PlaneLoadoutMap 取两份运行时模板，核对 ID、目标类型、双机炮、导弹架名称与容量、Loadout 顺序、初始装填、射程汇总和 AntiAircraftReady。
+func TestFA70UsesSelectableLoadouts(t *testing.T) {
+	plane, ok := objUnit.PlaneMap["FA-70"]
+	require.True(t, ok, "FA-70 not found in PlaneMap")
+	require.Equal(t, objUnit.PlaneTypeMultirole, plane.Type)
+	variants, ok := objUnit.PlaneLoadoutMap["FA-70"]
+	require.True(t, ok, "FA-70 loadouts not found")
+	require.Len(t, variants, 2)
+	require.Equal(t, "air_to_air", variants[0].LoadoutId)
+	require.Equal(t, "anti_ship", variants[1].LoadoutId)
+	require.Equal(t, object.TypePlane, variants[0].AttackObjType())
+	require.Equal(t, object.TypeShip, variants[1].AttackObjType())
+	require.Equal(t, object.TypePlane, objUnit.GetPlaneTargetObjType("FA-70"))
+	require.Equal(t, []object.Type{object.TypePlane, object.TypeShip}, objUnit.GetPlaneTargetObjTypes("FA-70"))
+
+	airToAir := variants[0]
+	require.Len(t, airToAir.Weapon.Guns, 2)
+	for _, gun := range airToAir.Weapon.Guns {
+		require.Equal(t, "US/AIR/30/GAU40", gun.Name)
+		require.True(t, gun.AntiShip)
+		require.True(t, gun.AntiAircraft)
+	}
+	require.Empty(t, airToAir.Weapon.Rockets)
+	require.Len(t, airToAir.Weapon.Missiles, 1)
+	airLauncher := airToAir.Weapon.Missiles[0]
+	require.Equal(t, "US/FA-70/AIR/10", airLauncher.Name)
+	require.Equal(t, 10, airLauncher.MagazineSize())
+	require.False(t, airLauncher.AntiShip)
+	require.True(t, airLauncher.AntiAircraft)
+	require.Zero(t, airLauncher.ReloadTime)
+	wantAir := []struct {
+		bulletName   string
+		count        int
+		antiShip     bool
+		antiAircraft bool
+	}{
+		{bulletName: "US/MSL/1991/AIM-120", count: 8, antiAircraft: true},
+		{bulletName: "US/MSL/2003/AIM-9X", count: 2, antiAircraft: true},
+	}
+	require.Len(t, airLauncher.Loadout, len(wantAir))
+	for i, item := range wantAir {
+		ammo := airLauncher.Loadout[i]
+		require.Equal(t, item.bulletName, ammo.BulletName)
+		require.Equal(t, item.count, ammo.Count)
+		require.Equal(t, item.count, ammo.Loaded)
+		require.Equal(t, item.antiShip, ammo.AntiShip)
+		require.Equal(t, item.antiAircraft, ammo.AntiAircraft)
+	}
+	require.Greater(t, airToAir.Weapon.MaxToPlaneRange, 0.0)
+	require.True(t, airToAir.Weapon.AntiAircraftReady())
+
+	antiShip := variants[1]
+	require.Len(t, antiShip.Weapon.Guns, 2)
+	require.Len(t, antiShip.Weapon.Missiles, 1)
+	shipLauncher := antiShip.Weapon.Missiles[0]
+	require.Equal(t, "US/FA-70/AIR/10-AS", shipLauncher.Name)
+	require.Equal(t, 10, shipLauncher.MagazineSize())
+	require.True(t, shipLauncher.AntiShip)
+	require.True(t, shipLauncher.AntiAircraft)
+	wantShip := []struct {
+		bulletName string
+		count      int
+		antiShip   bool
+	}{
+		{bulletName: "US/MSL/1999/AGM-154", count: 6, antiShip: true},
+		{bulletName: "US/MSL/1991/AIM-120", count: 2},
+		{bulletName: "US/MSL/2003/AIM-9X", count: 2},
+	}
+	require.Len(t, shipLauncher.Loadout, len(wantShip))
+	for i, item := range wantShip {
+		ammo := shipLauncher.Loadout[i]
+		require.Equal(t, item.bulletName, ammo.BulletName)
+		require.Equal(t, item.count, ammo.Count)
+		require.Equal(t, item.count, ammo.Loaded)
+		require.Equal(t, item.antiShip, ammo.AntiShip)
+	}
+	require.Greater(t, antiShip.Weapon.MaxToShipRange, 0.0)
+	require.True(t, antiShip.Weapon.MaxToPlaneRange > 0.0)
+	require.True(t, antiShip.Weapon.AntiAircraftReady())
 }

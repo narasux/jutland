@@ -5023,7 +5023,7 @@
   },
   // 美国海军
   // --------- 航空母舰 ----------
-  // CVX-100 美利坚号，概念超级航母；舰载机暂不编入
+  // CVX-100 美利坚号，概念超级航母；6 个电磁弹射点，22 个舰载机中队共 264 架
   {
     name: "america",
     nation: "us",
@@ -5186,6 +5186,32 @@
         // 两座 Mk 49 RAM：桅杆两侧，全向回转
         { name: "US/RAM/21/RIM-116", pos: { percent: -0.71, lateral: -0.04 }, rightFiringArc: [0, 360], leftFiringArc: [0, 360], ammo: 21 },
         { name: "US/RAM/21/RIM-116", pos: { percent: -0.71, lateral: 0.04 }, rightFiringArc: [0, 360], leftFiringArc: [0, 360], ammo: 21 }
+      ]
+    },
+    aircraft: {
+      deck: "CVX100America",
+      takeOffTime: 3,
+      groups: [
+        {
+          // 5 个中队 × 12 架：重型舰队防空与超视距拦截。
+          name: "F-24",
+          maxCount: 60
+        },
+        {
+          // 6 个中队 × 12 架：隐身突防与精确滑翔打击。
+          name: "F-35C",
+          maxCount: 72
+        },
+        {
+          // 6 个中队 × 12 架：远程反舰打击主力。
+          name: "FA-18E",
+          maxCount: 72
+        },
+        {
+          // 5 个中队 × 12 架：新一代多用途舰载机，可执行制空、护航与对海攻击。
+          name: "FA-70",
+          maxCount: 60
+        }
       ]
     }
   },
@@ -24291,7 +24317,7 @@
       rockets: []
     },
     aircraft: {
-      deck: "modernCatapult",
+      deck: "StraightDeckNoCatapult",
       takeOffTime: 3.5,
       groups: [
         {
