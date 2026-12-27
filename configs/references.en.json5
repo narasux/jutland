@@ -16,15 +16,11 @@
         value: "1 x 20mm Twin",
       },
       {
-        label: "Torpedoes",
-        value: "4 x Mk-13 570mm",
-      },
-      {
-        label: "Rockets",
-        value: "4 x HVAR",
+        label: "Anti-ship missiles",
+        value: "6 x YJ-83 (air-launched trial, 3 per wing)",
       },
     ],
-    description: "The \"Attack Aircraft\" is a fictional easter-egg aircraft original to the game — a generic torpedo bomber with a fictional 2024 design. In game it carries two 20 mm cannon, a Mark 13 aerial torpedo and four anti-ship rockets.",
+    description: "The \"Attack Aircraft\" is a fictional easter-egg aircraft original to the game — a generic attack aircraft with a fictional 2024 design. In game it carries cannon armament and six air-launched YJ-83 anti-ship missiles (three under each wing); the original Mark 13 aerial torpedo and rocket loadouts are no longer configured.",
     author: "",
     links: [
       {

@@ -341,6 +341,8 @@ type PlaneWeapon struct {
 	TorpedoesMD []WeaponMetadata `json:"torpedoes"`
 	// 火箭弹元数据
 	RocketsMD []WeaponMetadata `json:"rockets"`
+	// 机载导弹元数据
+	MissilesMD []WeaponMetadata `json:"missiles"`
 	// 最小释放间隔（秒）
 	ReleaseInterval float64 `json:"releaseInterval"`
 	// SalvoSize 单次释放动作每组最多投放的挂载数；0/1 表示每次一枚。
@@ -357,6 +359,8 @@ type PlaneWeapon struct {
 	Torpedoes []*Releaser
 	// 火箭弹
 	Rockets []*PlaneRocketLauncher
+	// 空射导弹（一仓打完即空，空中不装填）
+	Missiles []*MissileLauncher
 	// 最大射程（各类武器射程最大值）
 	MaxToShipRange  float64
 	MaxToPlaneRange float64
@@ -378,6 +382,11 @@ func (w *PlaneWeapon) AnyReloaded() bool {
 	}
 	for _, rocket := range w.Rockets {
 		if rocket != nil && rocket.Reloaded() {
+			return true
+		}
+	}
+	for _, missile := range w.Missiles {
+		if missile != nil && !missile.Disable && missile.Reloaded() {
 			return true
 		}
 	}

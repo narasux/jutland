@@ -674,6 +674,10 @@ func (m *MissileLauncher) launch(
 	)
 	// 初始朝向按发射架边缘角，而不是目标方位；制导会在出管后把弹头转过去。
 	bt.Rotation = normalizeAngle(sState.CurRotation + launchRelative)
+	if shooter.ObjType() == object.TypePlane {
+		// 空射导弹继承载机速度，避免高速载机把低速起步的导弹甩在身后。
+		bt.InheritLaunchVelocity(sState.CurSpeed, sState.CurRotation)
+	}
 	bt.Fuel = float64(life)
 	bt.WeaponName = m.Name
 	bt.TargetUID = enemy.ID()
@@ -701,6 +705,11 @@ func (m *MissileLauncher) launch(
 
 // MissileLauncherMap 保存全局导弹发射装置模板。
 var MissileLauncherMap = map[string]*MissileLauncher{}
+
+// PlaneMissileLauncherMap 保存机载空射导弹发射装置模板。
+// 它与舰载 MissileLauncherMap 分开，射程使用空战比例尺 AirRangeKMToCells；
+// 机载发射架在起飞时只装一仓弹，空中不补充备用弹。
+var PlaneMissileLauncherMap = map[string]*MissileLauncher{}
 
 // NewMissileLauncher 基于模板创建带舰体位置与射界的导弹发射装置实例。
 // ammo 是该发射架的总备弹（含初始装入的一批），必须是弹仓容量的正整数倍。
@@ -750,5 +759,35 @@ func NewMissileLauncher(
 		)
 	}
 	m.SpareAmmo = ammo - size
+	return &m
+}
+
+// NewPlaneMissileLauncher 基于机载模板创建挂在飞机上的导弹发射装置实例。
+// 只装一仓待发弹，SpareAmmo/Spare 保持 0；打空后不会在空中再装填，飞机应返航。
+func NewPlaneMissileLauncher(
+	name string, pos WeaponMountPos, leftFireArc, rightFireArc FiringArc,
+) *MissileLauncher {
+	launcher, ok := PlaneMissileLauncherMap[name]
+	if !ok {
+		log.Fatalf("plane missile launcher %s no found", name)
+	}
+	m := deepcopy.Copy(*launcher).(MissileLauncher)
+	m.PosPercent, m.PosLateral = pos.Percent, pos.Lateral
+	m.LeftFiringArc = leftFireArc
+	m.RightFiringArc = rightFireArc
+	if m.Unloaded {
+		log.Fatalf("plane missile launcher %s cannot be unloaded", name)
+	}
+	m.SpareAmmo = 0
+	m.ShotCountBeforeReload = 0
+	m.ReloadStartTick = 0
+	m.LatestFireTick = 0
+	if len(m.Loadout) > 0 {
+		for i := range m.Loadout {
+			m.Loadout[i].Loaded = m.Loadout[i].Count
+			m.Loadout[i].Spare = 0
+		}
+		m.LoadedTotal = m.cells()
+	}
 	return &m
 }

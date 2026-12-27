@@ -161,7 +161,7 @@ type Bullet struct {
 	BoosterBurnTime float64 `json:"boosterBurnTime"`
 	// TerminalSprint 末段冲刺配置；nil 表示全程按巡航速度飞行
 	TerminalSprint *TerminalSprintConfig `json:"terminalSprint"`
-	// accel 每拍速度增量（格/拍²）；0 表示匀速
+	// accel 每拍速度增量（格/拍²）；可为负（继承高速后减速回自身巡航），0 表示匀速
 	accel float64
 	// 弹道落角参数 0~1：0 平射（危险界不限制、打水平装甲带），1 垂直落下（跨射带最窄、打垂直装甲带）
 	Plunge float64
@@ -435,9 +435,11 @@ func (b *Bullet) RenderTransform(alpha float64) (objPos.MapPos, float64) {
 // 所有弹药都沿直线飞行，能否命中由危险界与舰体几何决定；
 // 越过瞄准点的吊射弹药由 PassedAim 判定落水。
 func (b *Bullet) Forward() {
-	// 导弹离架后先慢后快：逐拍加速到巡航速度，避免一发射就是最高速。
+	// 导弹离架后逐拍向自身巡航速度调整：低速时加速，继承来的高速在阻力下减速。
 	if b.accel > 0 && b.Speed < b.MaxSpeed {
 		b.Speed = min(b.MaxSpeed, b.Speed+b.accel)
+	} else if b.accel < 0 && b.Speed > b.MaxSpeed {
+		b.Speed = max(b.MaxSpeed, b.Speed+b.accel)
 	}
 	nextPos := b.CurPos.Copy()
 	nextPos.AddRx(math.Sin(b.Rotation*math.Pi/180) * b.Speed)
@@ -457,13 +459,14 @@ func (b *Bullet) Forward() {
 	b.ForwardAge++
 }
 
-// BoostDistance 返回导弹从离架低速加速到巡航速度期间飞过的距离（地图格）。
-// 没有加速段时返回 0；导弹一律配置加速段，分体导弹据此在到速的那一拍抛离。
+// BoostDistance 返回导弹从离架速度过渡到自身巡航速度期间飞过的距离（地图格）。
+// 加速与继承高速后的减速都按同一段过渡时间计算；没有过渡时返回 0。
+// 分体导弹据此在速度回到巡航的那一拍抛离。
 func (b *Bullet) BoostDistance() float64 {
-	if b.accel <= 0 || b.MaxSpeed <= b.Speed {
+	if b.accel == 0 || b.MaxSpeed == b.Speed {
 		return 0
 	}
-	ticks := (b.MaxSpeed - b.Speed) / b.accel
+	ticks := math.Abs(b.MaxSpeed-b.Speed) / math.Abs(b.accel)
 	return (b.Speed + b.MaxSpeed) / 2 * ticks
 }
 
@@ -1050,6 +1053,37 @@ func New(
 	b.HitObjType = object.TypeNone
 	b.CaptureRenderPrev()
 	return &b
+}
+
+// InheritLaunchVelocity 把发射平台的平移速度向量叠加到弹药离架初速上。
+// 只影响离架瞬间：导弹自身的 MaxSpeed 仍是最终巡航速度，初速高于巡航时按
+// AccelerationTime 减速回巡航，低于时加速。载机速度不会永久抬高导弹的巡航上限。
+// speed <= 0 或方向无速度时不做修改。
+func (b *Bullet) InheritLaunchVelocity(speed, rotation float64) {
+	if b == nil || speed <= 0 {
+		return
+	}
+	shooterRad := rotation * math.Pi / 180
+	shooterVX, shooterVY := math.Sin(shooterRad)*speed, -math.Cos(shooterRad)*speed
+	missileRad := b.Rotation * math.Pi / 180
+	dirX, dirY := math.Sin(missileRad), -math.Cos(missileRad)
+
+	launchVX, launchVY := dirX*b.Speed+shooterVX, dirY*b.Speed+shooterVY
+	newSpeed := math.Hypot(launchVX, launchVY)
+	if newSpeed <= 0 {
+		return
+	}
+
+	b.Speed = newSpeed
+	b.Rotation = math.Atan2(launchVX, -launchVY) * 180 / math.Pi
+	if b.Rotation < 0 {
+		b.Rotation += 360
+	}
+	// 初速可能因继承载机速度而高于或低于自身巡航速度；两种情况都在原加速时间内
+	// 过渡回自身巡航速度，用带符号的 accel 表示加速(+)或减速(-)。
+	if ticks := b.AccelerationTime * float64(constants.MaxTPS); ticks > 0 {
+		b.accel = (b.MaxSpeed - b.Speed) / ticks
+	}
 }
 
 // GetType 获取弹药类型

@@ -239,10 +239,15 @@ func planeArmamentItems(plane *objUnit.Plane) []objRef.InfoItem {
 	for _, rocket := range plane.Weapon.Rockets {
 		rocketNames = append(rocketNames, rocket.Name)
 	}
+	missileNames := make([]string, 0, len(plane.Weapon.Missiles))
+	for _, missile := range plane.Weapon.Missiles {
+		missileNames = append(missileNames, missile.Name)
+	}
 	appendGroup(i18n.Text(i18n.MsgWeaponGun), gunNames)
 	appendGroup(i18n.Text(i18n.MsgWeaponBomb), bombNames)
 	appendGroup(i18n.Text(i18n.MsgWeaponTorpedo), torpedoNames)
 	appendGroup(i18n.Text(i18n.MsgWeaponRocket), rocketNames)
+	appendGroup(i18n.Text(i18n.MsgWeaponMissile), missileNames)
 	if len(items) == 0 {
 		items = append(items, objRef.InfoItem{
 			Label: i18n.Text(i18n.MsgCollectionArmaments),

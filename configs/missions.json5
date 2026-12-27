@@ -7292,6 +7292,53 @@
       { name: "i_168", pos: [76, 95], rotation: 90, belongPlayer: "P2" }
     ]
   },
+  // 空射反舰导弹试射场：纯测试关卡，不复原历史。
+  {
+    name: "PlaneMissileTest",
+    category: "test",
+    displayName: "机载导弹试射场",
+    displayNameEn: "Air-Launched Missile Test Range",
+    displayNameRu: "Полигон воздушных противокорабельных ракет",
+    displayNameJa: "空射ミサイル試験場",
+    displayNameZhHant: "機載飛彈試射場",
+    initFunds: 10000,
+    initCameraPos: [
+      // P1：中途岛右侧机场；P2：正北约 76 格处的运输舰。
+      [151, 157],
+      [151, 82]
+    ],
+    mapName: "midway",
+    maxShipCount: 8,
+    description: "机载反舰导弹试射场，不复原历史。中途岛右侧机场驻 8 架特殊攻击机 A，原 Mk 13 鱼雷与对海火箭挂载改为左右机翼各 3 枚、共 6 枚鹰击-83 空射型（机炮保留）。空射导弹按空战比例尺 0.25 格/km 折算，180 km 射程为 45 格，而 A 的作战半径为 512.5 格；导弹离架初速继承载机速度，随后回到自身巡航速度。P2 的「樫野」运输舰在机场正北约 76 格；A 会先飞约 36 格进入发射线，左右挂架各自以 0.5 秒间隔发射 3 枚（共 1 秒打完），随后返航。无增援、无油井。",
+    descriptionEn: "An air-launched anti-ship missile range test, not a historical reconstruction. The right Midway airfield hosts eight special A attack aircraft; the original Mark 13 torpedo and rocket loadouts have been removed and replaced by six air-launched YJ-83s, three under each wing (guns remain). Air-launched missiles use the air-combat scale of 0.25 cells per km, so the 180 km missile has a 45-cell range while A has a 512.5-cell combat radius; launch inherits the aircraft's velocity for the missile's initial speed, then the missile returns to its own cruise speed. The P2 transport Kashino is about 76 cells due north of the airfield; A flies about 36 cells before reaching the launch line, each wing rack fires three missiles at half-second intervals (all six within one second), then A returns when they are gone. No reinforcements or oil platforms.",
+    descriptionRu: "Полигон для проверки дальности воздушных противокорабельных ракет, без исторической реконструкции. На правом аэродроме Мидуэя стоят восемь специальных штурмовиков A; исходные подвески торпед Mk 13 и ракет удалены, вместо них шесть YJ-83 воздушного базирования по три под каждым крылом (пушки сохранены). Воздушные ракеты используют масштаб 0,25 клетки на километр: дальность ракеты 180 км равна 45 клеткам, а боевой радиус A — 512,5 клетки; при пуске начальная скорость ракеты наследует скорость самолёта, затем ракета возвращается к собственной крейсерской скорости. Транспорт P2 «Касино» находится примерно в 76 клетках строго к северу от аэродрома; A летит около 36 клеток до рубежа пуска, каждое крыльевое пусковое устройство выпускает три ракеты с интервалом 0,5 секунды (все шесть за одну секунду), после чего A возвращается. Подкреплений и нефтяных платформ нет.",
+    descriptionJa: "空射対艦ミサイルの試験場で、史実再現ではない。ミッドウェー右側の飛行場には特殊攻撃機 A が 8 機あり、従来の Mk 13 航空魚雷とロケット弾の搭載を廃止して、左右の翼下に 3 発ずつ計 6 発の空射型 YJ-83 を装備する（機関砲は維持）。空射武器は空戦の 0.25 マス/km に従うため、180 km のミサイル射程は 45 マス、A の作戦半径は 512.5 マスとなり、発射時の初速は機体速度を引き継ぎ、その後ミサイルは自身の巡航速度へ戻る。P2 の輸送船「樫野」は飛行場の真北約 76 マス。A はまず約 36 マス飛んで発射線に入り、左右のラックがそれぞれ 0.5 秒間隔で 3 発を発射し（6 発を 1 秒で撃ち終える）、その後帰投する。増援と油井はない。",
+    descriptionZhHant: "機載反艦飛彈試射場，不復原歷史。中途島右側機場駐 8 架特殊攻擊機 A，原 Mk 13 魚雷與對海火箭掛載改為左右機翼各 3 枚、共 6 枚鷹擊-83 空射型（機砲保留）。空射飛彈按空戰比例尺 0.25 格/km 折算，180 km 射程為 45 格，而 A 的作戰半徑為 512.5 格；飛彈離架初速繼承載機速度，隨後回到自身巡航速度。P2 的「樫野」運輸艦在機場正北約 76 格；A 會先飛約 36 格進入發射線，左右掛架各自以 0.5 秒間隔發射 3 枚（共 1 秒打完），隨後返航。無增援、無油井。",
+    initReinforcePoints: [],
+    initOilPlatforms: [],
+    initAirfields: [
+      {
+        // 中途岛右侧机场沿用 FritzXTest 的坐标、朝向与跑道，仅驻特殊攻击机 A（左右翼各 3 枚空射导弹）。
+        pos: [161, 166],
+        rotation: 274,
+        runwayLength: 15,
+        runwayWidth: 0.8,
+        belongPlayer: "P1",
+        takeoffPoints: 2,
+        takeOffTime: 2.0,
+        planeGroups: [
+          { name: "A", maxCount: 8 },
+        ],
+      },
+    ],
+    initShips: [
+      // P1 只保留一艘角落里的医疗船，避免“玩家没有水面舰艇”被任务判定为失败；
+      // 它远离机场和靶舰，不参与导弹试射，也不吸引 P2 火力。
+      { name: "mercy", pos: [24, 24], rotation: 45, belongPlayer: "P1" },
+      // P2：机场正北约 76 格的开阔浅海，远离导弹的 45 格最大射程，确保先飞后射。
+      { name: "kashino", pos: [161, 90], rotation: 90, belongPlayer: "P2" },
+    ]
+  },
   // 弗里茨 X 专用测试场：纯测试关卡，不复原历史。
   // 中途岛右侧机场沿用 MidwayAllTypesDuelTest 的坐标、朝向和跑道长度；
   // 只驻 Do 217 K-2，海面只放一艘「樫野」运输舰作为靶舰，避免其他舰机干扰观察。

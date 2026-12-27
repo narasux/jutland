@@ -41,3 +41,18 @@ func RangeCellsToKM(cells float64) float64 {
 	}
 	return rangeCurveBaseKM * math.Pow(cells/rangeCurveBaseCells, rangeCurveInverseExp)
 }
+
+// airRangeCellsPerKM 是空战层的距离比例尺：1 公里 = 0.25 格（1 格 = 4 公里）。
+// 飞机航程按 maxSpeed/10800 的同一套时间压缩飞行；机载武器必须共用这套比例，
+// 才能保留“导弹射程小于飞机作战半径”的现实关系。舰载武器的非线性曲线不适用于空射武器。
+const airRangeCellsPerKM = 0.25
+
+// AirRangeKMToCells 把空射武器的现实公里折算为地图格数。
+// 非正数（未配置）返回 0。空射导弹射程是发射后导弹自己飞的距离，
+// 不计入飞机航程，调用方不要把它和飞机作战半径相加。
+func AirRangeKMToCells(km float64) float64 {
+	if km <= 0 || math.IsNaN(km) || math.IsInf(km, 0) {
+		return 0
+	}
+	return km * airRangeCellsPerKM
+}

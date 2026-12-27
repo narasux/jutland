@@ -406,6 +406,9 @@ func (p *Plane) Fire(enemy Hurtable) (shotBullets []*objBullet.Bullet) {
 		for i := 0; i < len(p.Weapon.Rockets); i++ {
 			shotBullets = append(shotBullets, p.Weapon.Rockets[i].Fire(p, enemy)...)
 		}
+		for i := 0; i < len(p.Weapon.Missiles); i++ {
+			shotBullets = append(shotBullets, p.Weapon.Missiles[i].Fire(p, enemy)...)
+		}
 	}
 	// 释放器类武器，有最小的释放间隔限制。
 	// 炸弹可攻击战舰与地面停放目标；鱼雷只能攻击战舰（无法在陆地使用）。
@@ -455,6 +458,11 @@ func (p *Plane) AttackLeadSpeed(targetType object.Type) float64 {
 				maxSpeed = rocket.BulletSpeed
 			}
 		}
+		for _, missile := range p.Weapon.Missiles {
+			if missile != nil && missile.AntiShip && missile.BulletSpeed > maxSpeed {
+				maxSpeed = missile.BulletSpeed
+			}
+		}
 	} else if targetType == object.TypePlane {
 		if p.Type == PlaneTypeFighter {
 			for _, gun := range p.Weapon.Guns {
@@ -465,6 +473,11 @@ func (p *Plane) AttackLeadSpeed(targetType object.Type) float64 {
 			for _, rocket := range p.Weapon.Rockets {
 				if rocket.AntiAircraft && rocket.BulletSpeed > maxSpeed {
 					maxSpeed = rocket.BulletSpeed
+				}
+			}
+			for _, missile := range p.Weapon.Missiles {
+				if missile != nil && missile.AntiAircraft && missile.BulletSpeed > maxSpeed {
+					maxSpeed = missile.BulletSpeed
 				}
 			}
 		} else {
@@ -514,6 +527,17 @@ func (p *Plane) HasUsableOrdnanceFor(enemy Hurtable) bool {
 	}
 	for _, rocket := range p.Weapon.Rockets {
 		if rocket != nil && !rocket.Exhausted() && rocket.IsAvailableAntiType(enemy.ObjType()) {
+			return true
+		}
+	}
+	for _, missile := range p.Weapon.Missiles {
+		if missile == nil {
+			continue
+		}
+		if enemy.ObjType() == object.TypeShip && missile.HasLoadedAntiShip() {
+			return true
+		}
+		if enemy.ObjType() == object.TypePlane && missile.HasLoadedAntiAircraft() {
 			return true
 		}
 	}
@@ -674,6 +698,11 @@ func (p *Plane) MustReturn() bool {
 				return false
 			}
 		}
+		for _, r := range p.Weapon.Missiles {
+			if r != nil && r.AmmoLeft() > 0 {
+				return false
+			}
+		}
 		return true
 	}
 	// 战斗机只能是到没燃油才返航
@@ -731,7 +760,8 @@ func GetPlaneTargetObjType(name string) object.Type {
 	// 侦察机等无武装飞机不应被自动派出参与攻击。
 	// FIXME 未来会有其他用途
 	if len(plane.Weapon.Guns) == 0 && len(plane.Weapon.Bombs) == 0 &&
-		len(plane.Weapon.Torpedoes) == 0 && len(plane.Weapon.Rockets) == 0 {
+		len(plane.Weapon.Torpedoes) == 0 && len(plane.Weapon.Rockets) == 0 &&
+		len(plane.Weapon.Missiles) == 0 {
 		return object.TypeNone
 	}
 	// 根据飞机类型获取目标类型

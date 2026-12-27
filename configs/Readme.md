@@ -202,6 +202,8 @@ PYTHONPYCACHEPREFIX=/tmp/jutland_pycache python3 -m py_compile \
     // 再在 accelerationTime 秒内加速到发射架配置的巡航速度。
     // 所有导弹都必须配置，哪怕加速时间非常短；不写或写 0 会在启动时报错。
     // 比例必须在 (0,1)，秒数必须为正；速度档只决定每渲染帧推进的模拟拍数，不改变单拍内的加速。
+    // 空射导弹离架时初速还会继承载机速度向量，随后在 accelerationTime 内回落到自身巡航速度
+    // （高于巡航则减速）；巡航上限不加载机速度。详见机载导弹发射器配置一节。
     // 例如弹道导弹用 0.12 / 3.3 秒慢速爬升，出管瞬间不会直接满速。
     // launchSpeedRatio: 0.12,
     // accelerationTime: 3.3,
@@ -981,6 +983,22 @@ AI 生成素材不登记素材来源链接（`author` 已写明生成模型）�
           leftFiringArc: [335, 360]
         },
       ],
+      // 空射导弹（名称需确保在 plane_missile_launchers.json5 中存在）
+      // 左右机翼各一个三联挂架；每个挂载项只装一仓弹，空中不重新装填
+      missiles: [
+        {
+          name: "CN/YJ-83/AIR/3",
+          pos: { percent: 0.3, lateral: 0.25 },
+          rightFiringArc: [0, 90],
+          leftFiringArc: [270, 360]
+        },
+        {
+          name: "CN/YJ-83/AIR/3",
+          pos: { percent: 0.3, lateral: -0.25 },
+          rightFiringArc: [0, 90],
+          leftFiringArc: [270, 360]
+        }
+      ],
       // 释放间隔（单位：秒，炸弹/鱼雷两次投放之间的最小间隔）
       releaseInterval: 5,
       // 单次释放动作每组最多投放的挂载数；0 或不写等于 1
@@ -1010,6 +1028,41 @@ AI 生成素材不登记素材来源链接（`author` 已写明生成模型）�
 - 机动因子 = `(14 / rotateSpeed) ^ 0.06`，夹取 `[0.93, 1.07]`。
 
 调平衡时直接改单个机型的数值即可，不必重算公式；新增机型按所属规则取值。该字段是唯一事实来源，代码里不再按机种回退。
+
+## 机载导弹发射器配置（plane_missile_launchers.json5）
+
+机载与舰载导弹分开建模。机载导弹模板沿用导弹发射架的字段，但射程按空战比例尺
+`0.25 格/km` 初始化（见 `pkg/mission/object/unit/range.go` 的 `AirRangeKMToCells`），
+不能套用舰载武器的非线性射程曲线：180 km 空射弹是 45 格，而不是舰载口径的 87.8 格。
+飞机模板的 `range` 在初始化时同样按 `/8` 得到单程作战半径（特殊攻击机 A 的 4100 km 对应 512.5 格），
+因此“导弹射程 < 飞机作战半径”的关系在空战层内保持一致。
+
+```json5
+[
+  {
+    name: "CN/YJ-83/AIR/3",
+    bulletName: "CN/MSL/2004/YJ-83",
+    bulletCount: 3,
+    // 同一挂架相邻两枚导弹的发射间隔（秒）；左右各三发的攻击机用 0.5 秒快速点射
+    shotInterval: 0.5,
+    // 空射型只带一仓弹，无空中再装填；该字段保留但不参与空中装填
+    reloadTime: 0,
+    // 空射有效射程（现实 km），初始化时按空战比例尺折成格
+    range: 180,
+    bulletSpeed: 300,
+    antiShip: true,
+    antiAircraft: false,
+    launchRangeRatio: 0.9,
+    fundsCost: 40
+  }
+]
+```
+
+- 飞机在 `weapon.missiles` 挂载模板；每个挂载项只装该模板的一仓待发弹，`SpareAmmo/Spare` 被清零，空中不会用备用弹重新装填。
+- 挂载项可省略 `ammo`；若填写，必须等于该模板的弹仓容量（暂不支持空中多仓装填）。
+- 空射时把载机速度向量叠加到导弹离架初速，方向按合成向量确定；之后导弹在 `AccelerationTime` 内回到自身巡航速度（初速偏高则减速，偏低则加速）。载机速度不会抬高导弹巡航上限，舰射导弹不继承舰速。
+- 空射导弹不会参与“射程内任意敌人”的机会射击，只对当前攻击指令/任务目标发射；短程机炮、炸弹和火箭仍按原规则处理。
+- 当前原型使用单型空射反舰弹；`plane_missile_launchers.json5` 复用导弹发射架的字段与 `loadout` 解析，但多型混装尚无空射专项回归用例。
 
 ## 释放器配置（releasers.json5）
 

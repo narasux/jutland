@@ -543,6 +543,8 @@ other = "Бомба"
 other = "Торпеда"
 [WeaponRocket]
 other = "Ракета"
+[WeaponMissile]
+other = "Ракета"
 [RadarAntiShip]
 other = "Против кораблей"
 [RadarAntiAir]
