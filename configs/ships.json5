@@ -610,6 +610,109 @@
       ]
     }
   },
+  // 石家庄
+  {
+    name: "shijiazhuang",
+    nation: "cn",
+    type: "destroyer",
+    typeAbbr: "DD",
+    year: 2007,
+    historical: "real",
+    totalHP: 7100,
+    horizontalDamageReduction: 0.06,
+    verticalDamageReduction: 0.04,
+    maxSpeed: 30,
+    acceleration: 0.13,
+    rotateSpeed: 1.9,
+    length: 155,
+    width: 17.1,
+    sonarThreshold: 55,
+    fundsCost: 210,
+    timeCost: 75,
+    ram: {
+      damage: 2215.2,
+      cooldown: 5,
+      selfDamageRatio: 0.2916,
+      minSpeed: 4,
+      bowArc: 60,
+    },
+    weapon: {
+      mainGuns: [
+        // 舰艏 H/PJ-87 100mm 主炮
+        {
+          name: "CN/100/55/1/PJ87",
+          pos: { percent: 0.66, lateral: 0 },
+          rightFiringArc: [0, 145],
+          leftFiringArc: [215, 360]
+        }
+      ],
+      antiAircraftGuns: [
+        // 左舷 730 型七管 30mm 近防炮
+        {
+          name: "CN/30/Type730",
+          pos: { percent: -0.13, lateral: -0.39 },
+          rightFiringArc: [0, 0],
+          leftFiringArc: [180, 360]
+        },
+        // 右舷 730 型七管 30mm 近防炮
+        {
+          name: "CN/30/Type730",
+          pos: { percent: -0.13, lateral: 0.39 },
+          rightFiringArc: [0, 180],
+          leftFiringArc: [360, 360]
+        }
+      ],
+      torpedoes: [
+        // 右舷 324mm 三联装鱼雷发射管
+        {
+          name: "CN/324/3/Yu7",
+          pos: { percent: 0.12, lateral: 0.46 },
+          rightFiringArc: [10, 170],
+          leftFiringArc: [360, 360]
+        },
+        // 左舷 324mm 三联装鱼雷发射管
+        {
+          name: "CN/324/3/Yu7",
+          pos: { percent: 0.12, lateral: -0.46 },
+          rightFiringArc: [0, 0],
+          leftFiringArc: [190, 350]
+        }
+      ],
+      missiles: [
+        // 舰桥前 2 座八联装 S-300FM 合并为一个 16 发发射架
+        {
+          name: "CN/S-300FM/16/051C/F",
+          pos: { percent: 0.5, lateral: 0 },
+          rightFiringArc: [0, 145],
+          leftFiringArc: [215, 360],
+          ammo: 16
+        },
+        // 中部交叉布置的四联装鹰击-83 反舰导弹发射箱
+        {
+          name: "CN/YJ-83/4",
+          pos: { percent: 0.04, lateral: 0 },
+          rightFiringArc: [0, 0],
+          leftFiringArc: [265, 275],
+          ammo: 4
+        },
+        {
+          name: "CN/YJ-83/4",
+          pos: { percent: 0, lateral: 0 },
+          rightFiringArc: [85, 95],
+          leftFiringArc: [360, 360],
+          ammo: 4
+        },
+        // 舰艉 4 座八联装 S-300FM 合并为一个 32 发发射架
+        {
+          name: "CN/S-300FM/32/051C/A",
+          pos: { percent: -0.63, lateral: 0 },
+          rightFiringArc: [0, 180],
+          leftFiringArc: [180, 360],
+          ammo: 32
+        }
+      ]
+    }
+  },
   // 广州
   {
     name: "guangzhou",

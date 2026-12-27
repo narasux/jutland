@@ -347,6 +347,19 @@
     launchSpeedRatio: 0.50,
     accelerationTime: 0.30
   },
+  // 中国海军 S-300FM「里夫-M」远程舰空导弹（051C 型六座八联装垂发；射程约 150 km）
+  {
+    name: "CN/MSL/2004/S-300FM",
+    type: "missile",
+    damage: 220,
+    criticalRate: 0,
+    antiAirHitChance: 0.80,
+    proximityRadius: 0.5,
+    blastRadius: 0.6,
+    guidance: { mode: "pursuit", turnRate: 260 },
+    launchSpeedRatio: 0.50,
+    accelerationTime: 0.30
+  },
   // 中国海军 海红旗-9B 远程舰空导弹（052D 型 H/HT-1 通用垂发；射程约 250 km）
   {
     name: "CN/MSL/2015/HHQ-9B",

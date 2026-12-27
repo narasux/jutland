@@ -17773,7 +17773,7 @@
       },
     ],
     description: "深圳艦（舷號 167）是 051B 型飛彈驅逐艦的唯一一艘，1999 年加入南海艦隊，曾被譽為「中華第一艦」並長期擔任艦隊旗艦。它在 1990 年代中國海軍大型水面艦艇探索中承擔驗證任務，設有可搭載兩架直升機的雙機庫；2010 年代中後期完成現代化改裝。",
-    author: "",
+    author: "Hunyuan",
     links: [
       {
         name: "維基百科 - 051B型導彈驅逐艦",
@@ -17834,6 +17834,55 @@
       {
         name: "維基百科 - 9K37飛彈",
         url: "https://zh.wikipedia.org/wiki/9K37%E5%AF%BC%E5%BC%B9",
+      },
+    ],
+  },
+  {
+    name: "shijiazhuang",
+    displayName: "石家莊",
+    type: "驅逐艦",
+    armaments: [
+      {
+        label: "主砲",
+        value: "100mm H/PJ-87",
+      },
+      {
+        label: "近防砲",
+        value: "2x1 H/PJ-12（730）",
+      },
+      {
+        label: "垂發",
+        value: "S-300FM×48（6×8單元）",
+      },
+      {
+        label: "反艦飛彈",
+        value: "2x4 鷹擊-83",
+      },
+      {
+        label: "魚雷",
+        value: "2x3 324mm 魚-7",
+      },
+    ],
+    description: "石家莊艦（舷號 116）是 051C 型飛彈驅逐艦的二號艦，2007 年入列北海艦隊。該型以 051B 型艦體為基礎，引進俄製「里夫」遠程艦空飛彈系統，因此有「中華俄式神盾」之稱；首艦為 115 艦瀋陽。",
+    author: "Hunyuan",
+    links: [
+      {
+        name: "維基百科 - 051C型導彈驅逐艦",
+        url: "https://zh.wikipedia.org/wiki/051C%E5%9E%8B%E5%AF%BC%E5%BC%B9%E9%A9%B1%E9%80%90%E8%88%B0",
+      },
+    ],
+  },
+  {
+    name: "CN/MSL/2004/S-300FM",
+    displayName: "S-300FM「里夫-M」",
+    type: "武器",
+    armaments: [],
+    description: "S-300FM（「里夫-M」，北約代號 SA-N-20）是俄羅斯研製的遠程艦空飛彈系統，裝備 051C 型驅逐艦，採用六座八聯裝旋轉垂直發射裝置。",
+    author: "",
+    links: [
+      {
+        name: "維基百科 - S-300飛彈",
+        url: "https://zh.wikipedia.org/wiki/S-300%E5%AF%BC%E5%BC%B9",
       },
     ],
   },
