@@ -129,6 +129,96 @@ func TestTakeoffUsesSmoothMonotonicAcceleration(t *testing.T) {
 	requireClose(t, plane.VisualScaleMultiplier(), 1)
 }
 
+// TestCatapultTakeoffAcceleratesFasterThanRunway 验证弹射器采用近似匀加速的短行程起飞，明显快于普通跑道滑跑。
+// 场景：同一艘493m航母、同一F-35C级速度与滑跑距离，分别用 catapult=true 与 false 从静止加速；比较首帧速度增量、离舰帧数、离舰速度与完成起飞总帧数。
+// 预期：弹射首帧增量达到最大速度约3%，15帧左右离舰且离舰速度超过最大速度的45%，40帧内完成；弹射离舰与总耗时均少于普通跑道方案的一半，且速度全程单调、结束时达到最大速度；失败意味着仍按平缓S曲线慢悠悠滑跑。
+// 覆盖：对两架参数相同的飞机调用 StartTakeoff 与逐帧 UpdateTakeoff，记录首次离开甲板的速度和帧数，并断言弹射相对跑道及绝对节拍。
+func TestCatapultTakeoffAcceleratesFasterThanRunway(t *testing.T) {
+	useDefaultSettings(t)
+	ship := &BattleShip{
+		Length: 493, Width: 54,
+		CurPos: objPos.NewR(50, 50), CurRotation: 0,
+	}
+	point := TakeoffPoint{Forward: 0.31, Lateral: 0, RunLength: 0.35}
+	maxSpeed := 1960.0 / 5400
+	cfg := &mapcfg.MapCfg{Width: 200, Height: 200}
+
+	run := func(catapult bool) (runFrames, totalFrames int, liftoffSpeed, firstStep float64) {
+		p := &Plane{
+			MaxSpeed: maxSpeed, Acceleration: 0.01, RotateSpeed: 20,
+			CurHP: 100, RemainRange: 1000,
+		}
+		startPoint := point
+		startPoint.Catapult = catapult
+		p.StartTakeoff(ship, startPoint)
+		initialSpeed := p.CurSpeed
+		previousSpeed := initialSpeed
+		for frames := 1; frames <= 200 && p.Flight.Phase != PlaneFlightPhaseCruising; frames++ {
+			p.UpdateTakeoff(cfg, ship)
+			if frames == 1 {
+				firstStep = p.CurSpeed - initialSpeed
+			}
+			if p.CurSpeed+1e-9 < previousSpeed {
+				t.Fatalf(
+					"catapult=%t speed decreased at frame %d: %v -> %v",
+					catapult,
+					frames,
+					previousSpeed,
+					p.CurSpeed,
+				)
+			}
+			previousSpeed = p.CurSpeed
+			if runFrames == 0 && !p.IsOnGround() {
+				runFrames = frames
+				liftoffSpeed = p.CurSpeed
+			}
+			totalFrames = frames
+			if p.Flight.Phase == PlaneFlightPhaseCruising {
+				break
+			}
+		}
+		if p.Flight.Phase != PlaneFlightPhaseCruising {
+			t.Fatalf("catapult=%t did not reach cruising within 200 frames", catapult)
+		}
+		if catapult {
+			requireClose(t, p.CurSpeed, maxSpeed)
+		}
+		requireClose(t, p.VisualScaleMultiplier(), 1)
+		return runFrames, totalFrames, liftoffSpeed, firstStep
+	}
+
+	catRun, catTotal, catLiftoff, catFirstStep := run(true)
+	runwayRun, runwayTotal, runwayLiftoff, runwayFirstStep := run(false)
+	if catRun <= 0 || catTotal <= 0 {
+		t.Fatalf("catapult never recorded liftoff/finish: run=%d total=%d", catRun, catTotal)
+	}
+	if catFirstStep < maxSpeed*0.028 {
+		t.Fatalf(
+			"catapult first-frame speed step = %v (%.1f%% max), want >=2.8%%",
+			catFirstStep,
+			catFirstStep/maxSpeed*100,
+		)
+	}
+	if catFirstStep <= runwayFirstStep*5 {
+		t.Fatalf("catapult first-frame step %.1f%% max not sharply above runway %.2f%%",
+			catFirstStep/maxSpeed*100, runwayFirstStep/maxSpeed*100)
+	}
+	if catRun > 18 || catTotal > 40 {
+		t.Fatalf("catapult takeoff too slow: liftoff frame=%d total=%d, want <=18 / <=40", catRun, catTotal)
+	}
+	if catLiftoff < maxSpeed*0.45 {
+		t.Fatalf("catapult liftoff speed = %.1f%% max, want >=45%%", catLiftoff/maxSpeed*100)
+	}
+	if catRun*2 >= runwayRun || float64(catTotal) >= float64(runwayTotal)*0.6 {
+		t.Fatalf("catapult not clearly faster than runway: liftoff %d vs %d frames, total %d vs %d",
+			catRun, runwayRun, catTotal, runwayTotal)
+	}
+	if catLiftoff < runwayLiftoff*2 {
+		t.Fatalf("catapult liftoff speed %.1f%% max not at least twice runway %.1f%%",
+			catLiftoff/maxSpeed*100, runwayLiftoff/maxSpeed*100)
+	}
+}
+
 // TestTakeoffRunStaysOnDeckWhileCarrierTurns 验证航母满舵转向时滑跑段仍锁定甲板弹射线，离舰速度/航向连续。
 // 场景：航母每帧 0.8° 转向，飞机从甲板中部滑跑并带 15° 弹射偏角；若按世界坐标滑跑会滑出甲板。
 // 预期：滑跑段位置/航向与 takeoffRunPos 一致；离舰速度相对末帧跳变不超过 0.03；

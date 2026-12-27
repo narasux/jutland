@@ -1,8 +1,11 @@
 package unit
 
 import (
+	"fmt"
 	"math"
 	"testing"
+
+	"github.com/stretchr/testify/require"
 
 	"github.com/narasux/jutland/pkg/mission/faction"
 	"github.com/narasux/jutland/pkg/mission/object"
@@ -518,5 +521,427 @@ func TestNewShipKeepsTakeoffDeckAfterCopy(t *testing.T) {
 	}
 	if ship.Aircraft.Groups[0].CurCount != 3 {
 		t.Fatalf("group count = %d, want 3", ship.Aircraft.Groups[0].CurCount)
+	}
+}
+
+// TestTakeOffSixCatapultsRespectAdjacencyAndKeepWaveType 验证三舰体六弹射点的邻接避让、并行上限与同型波次。
+// 场景：主体/左分舰体/右分舰体各两点，同舰体两点相邻；AdjacentTakeoffGap=1.5s、单点冷却6s，A/B 两型战斗机各有12架。
+// 预期：同一拍连续 TakeOff 最多放出3架且全为A型，分别来自三个舰体的同侧点（0/2/4）；第90拍仍全被邻接窗口挡住，第91拍另三个点再放3架A型；窗口过期且首点冷却完成后下一架才轮到B型。
+// 覆盖：逐次调用 TakeOff 检查弹名与起点、领队点的游标推进、TakeoffWaveTargetType 窗口和库存变化。
+func TestTakeOffSixCatapultsRespectAdjacencyAndKeepWaveType(t *testing.T) {
+	useDefaultSettings(t)
+	const (
+		typeA = "six-cat-type-a"
+		typeB = "six-cat-type-b"
+	)
+	registerTestPlane(t, typeA, PlaneTypeFighter)
+	registerTestPlane(t, typeB, PlaneTypeFighter)
+	oldTick := SimTick()
+	t.Cleanup(func() { SetSimTick(oldTick) })
+
+	deck := &CarrierDeck{
+		Name:               "six-cat-test",
+		AdjacentTakeoffGap: 1.5,
+		TakeoffPoints: []TakeoffPoint{
+			{Forward: 0.31, Lateral: -0.05, RunLength: 0.35, TakeOffTime: 6, Hull: "center"},
+			{Forward: 0.31, Lateral: 0.05, RunLength: 0.35, TakeOffTime: 6, Hull: "center"},
+			{Forward: 0.48, Lateral: -0.385, RunLength: 0.35, TakeOffTime: 6, Hull: "port"},
+			{Forward: 0.48, Lateral: -0.345, RunLength: 0.35, TakeOffTime: 6, Hull: "port"},
+			{Forward: 0.48, Lateral: 0.345, RunLength: 0.35, TakeOffTime: 6, Hull: "starboard"},
+			{Forward: 0.48, Lateral: 0.385, RunLength: 0.35, TakeOffTime: 6, Hull: "starboard"},
+		},
+		Landing: LandingConfig{
+			Mode:           LandingModeDeck,
+			Forward:        0.62,
+			Lateral:        -0.22,
+			ApproachAngle:  -9,
+			ApproachLength: 3,
+		},
+	}
+	ship := &BattleShip{
+		Uid: "six-cat-carrier", Length: 493, Width: 54, CurPos: objPos.NewR(50, 50),
+		HitHulls: []HitHull{{Width: 54, Front: 0.5, Back: -0.5}},
+	}
+	ship.Aircraft = ShipAircraft{
+		Groups: []PlaneGroup{
+			{Name: typeA, MaxCount: 12, CurCount: 12, TargetType: object.TypePlane},
+			{Name: typeB, MaxCount: 12, CurCount: 12, TargetType: object.TypePlane},
+		},
+	}
+	ship.Aircraft.ResolveDeck(deck)
+
+	SetSimTick(1)
+	first := make([]*Plane, 0, 4)
+	for range 6 {
+		if plane := ship.Aircraft.TakeOff(ship, object.TypePlane); plane != nil {
+			first = append(first, plane)
+		}
+	}
+	if len(first) != 3 {
+		t.Fatalf("first simultaneous takeoff = %d planes, want 3 (one per hull)", len(first))
+	}
+	for i, pointIdx := range []int{0, 2, 4} {
+		plane := first[i]
+		if plane.Name != typeA {
+			t.Fatalf("first wave plane %d = %s, want same type %s", i, plane.Name, typeA)
+		}
+		wantPos := takeoffStartPos(ship, deck.TakeoffPoints[pointIdx])
+		if plane.CurPos.Distance(wantPos) > 1e-9 {
+			t.Fatalf("plane %d start = %s, want point %d %s", i, plane.CurPos.String(), pointIdx, wantPos.String())
+		}
+	}
+	if ship.Aircraft.Groups[0].CurCount != 9 || ship.Aircraft.Groups[1].CurCount != 12 {
+		t.Fatalf(
+			"stock after first wave = %d/%d, want 9/12",
+			ship.Aircraft.Groups[0].CurCount,
+			ship.Aircraft.Groups[1].CurCount,
+		)
+	}
+	if waveType, ok := ship.Aircraft.TakeoffWaveTargetType(1); !ok || waveType != object.TypePlane {
+		t.Fatalf("wave target type at tick 1 = %v, %v; want plane", waveType, ok)
+	}
+
+	SetSimTick(90)
+	if plane := ship.Aircraft.TakeOff(ship, object.TypePlane); plane != nil {
+		t.Fatalf("adjacent point launched before 1.5s gap elapsed: %s", plane.Name)
+	}
+
+	SetSimTick(91)
+	second := make([]*Plane, 0, 4)
+	for range 6 {
+		if plane := ship.Aircraft.TakeOff(ship, object.TypePlane); plane != nil {
+			second = append(second, plane)
+		}
+	}
+	if len(second) != 3 {
+		t.Fatalf("second simultaneous takeoff = %d planes, want 3", len(second))
+	}
+	for i, pointIdx := range []int{1, 3, 5} {
+		plane := second[i]
+		if plane.Name != typeA {
+			t.Fatalf("second wave plane %d = %s, want same wave type %s", i, plane.Name, typeA)
+		}
+		wantPos := takeoffStartPos(ship, deck.TakeoffPoints[pointIdx])
+		if plane.CurPos.Distance(wantPos) > 1e-9 {
+			t.Fatalf(
+				"second wave plane %d start = %s, want point %d %s",
+				i,
+				plane.CurPos.String(),
+				pointIdx,
+				wantPos.String(),
+			)
+		}
+	}
+
+	SetSimTick(361)
+	next := ship.Aircraft.TakeOff(ship, object.TypePlane)
+	if next == nil || next.Name != typeB {
+		t.Fatalf("next wave after cooldown = %v, want type rotation to %s", next, typeB)
+	}
+}
+
+// TestContinuousThreeSecondDeckRotatesWaveGroup 验证冷却3秒、邻接1.5秒的六点甲板连续弹射时不会永久垄断同一编组。
+// 场景：三舰体各两点、单点冷却3秒、邻接避让1.5秒；A/B 两型战斗机各12架，每轮连续调用 TakeOff 补齐三个起飞点。
+// 预期：第1拍首三点放飞3架A，第91拍相邻三点再放飞3架A后本轮6点完成；第181拍下一轮改放3架B而不是继续A；
+// 失败意味着1.5秒间隔始终小于波次窗口，同型粘滞会让第一型独占整个甲板。
+// 覆盖：TakeoffWaveTargetType/markTakeoff 的轮次计数与编组游标推进，模拟 CVX-100 冷却3秒连续弹射。
+func TestContinuousThreeSecondDeckRotatesWaveGroup(t *testing.T) {
+	useDefaultSettings(t)
+	const (
+		typeA = "three-sec-wave-a"
+		typeB = "three-sec-wave-b"
+	)
+	registerTestPlane(t, typeA, PlaneTypeFighter)
+	registerTestPlane(t, typeB, PlaneTypeFighter)
+	oldTick := SimTick()
+	t.Cleanup(func() { SetSimTick(oldTick) })
+
+	deck := &CarrierDeck{
+		Name:               "three-sec-six-points",
+		AdjacentTakeoffGap: 1.5,
+		TakeoffPoints: []TakeoffPoint{
+			{Forward: 0.31, Lateral: -0.04, RunLength: 0.35, TakeOffTime: 3, Hull: "center"},
+			{Forward: 0.31, Lateral: 0.04, RunLength: 0.35, TakeOffTime: 3, Hull: "center"},
+			{Forward: 0.58, Lateral: -0.39, RunLength: 0.35, TakeOffTime: 3, Hull: "port"},
+			{Forward: 0.58, Lateral: -0.34, RunLength: 0.35, TakeOffTime: 3, Hull: "port"},
+			{Forward: 0.58, Lateral: 0.34, RunLength: 0.35, TakeOffTime: 3, Hull: "starboard"},
+			{Forward: 0.58, Lateral: 0.39, RunLength: 0.35, TakeOffTime: 3, Hull: "starboard"},
+		},
+	}
+	ship := &BattleShip{
+		Uid: "three-sec-carrier", Length: 300, Width: 54, CurPos: objPos.NewR(50, 50),
+		HitHulls: []HitHull{{Width: 54, Front: 0.5, Back: -0.5}},
+	}
+	ship.Aircraft = ShipAircraft{
+		Groups: []PlaneGroup{
+			{Name: typeA, MaxCount: 12, CurCount: 12, TargetType: object.TypePlane},
+			{Name: typeB, MaxCount: 12, CurCount: 12, TargetType: object.TypePlane},
+		},
+	}
+	ship.Aircraft.ResolveDeck(deck)
+	wave := func(tick int64) []string {
+		SetSimTick(tick)
+		names := []string{}
+		for range 6 {
+			if plane := ship.Aircraft.TakeOff(ship, object.TypePlane); plane != nil {
+				names = append(names, plane.Name)
+			}
+		}
+		return names
+	}
+
+	require.Equal(t, []string{typeA, typeA, typeA}, wave(1), "首批应由三个舰体各弹1架A")
+	require.Equal(t, []string{typeA, typeA, typeA}, wave(91), "1.5秒后相邻三点补齐本轮6架A")
+	require.Equal(t, []string{typeB, typeB, typeB}, wave(181), "3秒后新一轮应轮换到B组，不能被A组持续占满")
+}
+
+// TestCarrierDeckUsesTrimaranFullBeam 验证三体航母的起降横向比例以全舰体宽度换算。
+// 场景：America 的中央舰体 width=54m，hitHulls 整宽矩形为255m；普通单舰体宽度40m。
+// 预期：三体舰 carrierWidthInMapBlocks=255/128 格；普通舰仍按40/128格，失败会使两侧分舰体弹射坐标被压缩到中央舰体。
+// 覆盖：调用 HullBeam 与 carrierWidthInMapBlocks，对比三体舰、普通舰两种舰体输入。
+func TestCarrierDeckUsesTrimaranFullBeam(t *testing.T) {
+	trimaran := &BattleShip{
+		Width: 54,
+		HitHulls: []HitHull{
+			{Width: 54, Front: 0.5, Back: -0.5},
+			{Width: 255, Front: 0.12, Back: -0.49},
+		},
+	}
+	if got, want := carrierWidthInMapBlocks(trimaran), 255.0/128; math.Abs(got-want) > 1e-9 {
+		t.Fatalf("trimaran deck beam = %v blocks, want %v", got, want)
+	}
+	monohull := &BattleShip{Width: 40}
+	if got, want := carrierWidthInMapBlocks(monohull), 40.0/128; math.Abs(got-want) > 1e-9 {
+		t.Fatalf("monohull deck beam = %v blocks, want %v", got, want)
+	}
+	if got, want := trimaran.HullBeam(), 255.0; math.Abs(got-want) > 1e-9 {
+		t.Fatalf("trimaran HullBeam = %v, want %v", got, want)
+	}
+}
+
+// TestRequestLandingRotatesAcrossMultiLaneDeck 验证多滑道甲板的返航槽位复用会轮换着舰滑道。
+// 场景：模板配置4条可区分的 deck landingLanes；单机降落后取消再申请，以及4架同时占槽后取消中间一架再补机。
+// 预期：单机连续复用槽位0时依次使用4条滑道而不是总停在同一条；4机同时在空时槽位0..3对应4条滑道，取消槽位1后补机复用槽位1并优先填回空闲滑道1；失败意味着返航总落在同一滑道或复用槽位破坏分散。
+// 覆盖：调用 ResolveDeck、RequestLanding、CancelLanding 与 landingConfigForSlot，断言稳定槽位号、复用值和滑道 Forward 顺序。
+func TestRequestLandingRotatesAcrossMultiLaneDeck(t *testing.T) {
+	laneForward := []float64{0.10, 0.20, 0.30, 0.40}
+	lanes := make([]LandingConfig, 0, len(laneForward))
+	for _, forward := range laneForward {
+		lanes = append(lanes, LandingConfig{Mode: LandingModeDeck, Forward: forward, ApproachLength: 1})
+	}
+	deck := &CarrierDeck{
+		Name:          "multi-lane-rotation-test",
+		TakeoffPoints: []TakeoffPoint{{}},
+		LandingLanes:  lanes,
+	}
+	sa := &ShipAircraft{}
+	sa.ResolveDeck(deck)
+	for round, wantForward := range laneForward {
+		uid := fmt.Sprintf("sequential-%d", round)
+		slot := sa.RequestLanding(uid)
+		if slot != 0 {
+			t.Fatalf("sequential round %d slot = %d, want compact reused slot 0", round, slot)
+		}
+		got := sa.landingConfigForSlot(slot)
+		if math.Abs(got.Forward-wantForward) > 1e-9 {
+			t.Fatalf("sequential round %d config forward = %v, want lane %v", round, got.Forward, wantForward)
+		}
+		sa.CancelLanding(uid)
+	}
+
+	active := &ShipAircraft{}
+	active.ResolveDeck(deck)
+	for idx := range 4 {
+		slot := active.RequestLanding(fmt.Sprintf("active-%d", idx))
+		if slot != idx {
+			t.Fatalf("active plane %d slot = %d, want %d", idx, slot, idx)
+		}
+		if got := active.landingConfigForSlot(slot); math.Abs(got.Forward-laneForward[idx]) > 1e-9 {
+			t.Fatalf("active plane %d lane forward = %v, want %v", idx, got.Forward, laneForward[idx])
+		}
+	}
+	active.CancelLanding("active-1")
+	replacement := active.RequestLanding("replacement")
+	if replacement != 1 {
+		t.Fatalf("replacement slot = %d, want reused slot 1", replacement)
+	}
+	if got := active.landingConfigForSlot(replacement); math.Abs(got.Forward-laneForward[1]) > 1e-9 {
+		t.Fatalf("replacement lane forward = %v, want freed lane %v", got.Forward, laneForward[1])
+	}
+}
+
+// TestSideHullLongitudinalLandingLanesReachOutriggers 验证左右分舰体各一条纵向着舰滑道可从舰尾完成进近并停在侧体弹射位后方。
+// 场景：模拟 America 的493m×255m三体舰与两条 forward=0.64、approachAngle=0 的侧体滑道；飞机从舰尾方向的进近引导点起动，逐阶段推进到甲板减速停止。
+// 预期：两槽位分别分配到左/右分舰体滑道（|lateral|≈0.36、进近切线朝舰艏）；staging/approach/deck 全部在限定帧数内完成，最终舰体局部横向仍匹配对应侧体，纵向落点在侧体弹射位（forward≈0.585）后方，不越过弹射器；失败意味着从舰尾着舰、拦阻或滑行停止位置不正确。
+// 覆盖：调用 RequestLanding、landingConfigForSlot、landingApproachTangent、landingGateLocalOffset、buildLandingApproachArc，并用真实 UpdateLandingStaging/Approach/Deck 循环断言完成状态与最终局部坐标。
+func TestSideHullLongitudinalLandingLanesReachOutriggers(t *testing.T) {
+	useDefaultSettings(t)
+	deck := &CarrierDeck{
+		Name:          "side-hull-longitudinal-landing-test",
+		TakeoffPoints: []TakeoffPoint{{}},
+		LandingLanes: []LandingConfig{
+			{Mode: LandingModeDeck, Forward: 0.64, Lateral: -0.3664, ApproachAngle: 0, ApproachLength: 1},
+			{Mode: LandingModeDeck, Forward: 0.64, Lateral: 0.3632, ApproachAngle: 0, ApproachLength: 1},
+		},
+	}
+	ship := &BattleShip{
+		Length: 493, Width: 54, CurPos: objPos.NewR(80, 80),
+		HitHulls: []HitHull{
+			{Width: 54, Front: 0.5, Back: -0.5},
+			{Width: 255, Front: 0.12, Back: -0.49},
+		},
+	}
+	ship.Aircraft.ResolveDeck(deck)
+	length := phaseUnitInMapBlocks(ship)
+	wantLateral := []float64{-0.3664, 0.3632}
+
+	for slot, laneLateral := range wantLateral {
+		uid := fmt.Sprintf("longitudinal-sim-%d", slot)
+		if got := ship.Aircraft.RequestLanding(uid); got != slot {
+			t.Fatalf("request slot = %d, want %d", got, slot)
+		}
+		cfg := ship.Aircraft.landingConfigForSlot(slot)
+		if math.Abs(cfg.Forward-0.64) > 1e-9 || math.Abs(cfg.Lateral-laneLateral) > 1e-9 ||
+			math.Abs(cfg.ApproachAngle) > 1e-9 || cfg.Mode != LandingModeDeck {
+			t.Fatalf("slot %d lane = %+v, want forward=0.64 lateral=%v stern approach", slot, cfg, laneLateral)
+		}
+		if math.Abs(cfg.Lateral) < 0.3 {
+			t.Fatalf("slot %d landing lateral = %v, must stay on outriggers", slot, cfg.Lateral)
+		}
+		tangent := landingApproachTangent(cfg)
+		if math.Abs(tangent.forward-1) > 1e-9 || math.Abs(tangent.lateral) > 1e-9 {
+			t.Fatalf("slot %d approach tangent = %+v, want forward from stern", slot, tangent)
+		}
+		gate := landingGateLocalOffset(slot)
+		arc, ok := buildLandingApproachArc(gate, ship, 0.12, cfg)
+		if !ok {
+			t.Fatalf("slot %d stern landing gate %+v could not build approach arc", slot, gate)
+		}
+		leadIn := landingLeadInLocalOffset(arc)
+		plane := &Plane{
+			Uid: uid, MaxSpeed: 0.12, Acceleration: 0.01, RotateSpeed: 12,
+			CurHP: 100, RemainRange: 10000, CurSpeed: 0.1,
+			CurPos:      carrierRelativePos2D(ship, length*leadIn.forward, length*leadIn.lateral),
+			CurRotation: 0,
+		}
+		plane.StartLandingStaging(nil, ship, slot)
+		reachedGate := false
+		for range 1600 {
+			if plane.UpdateLandingStaging(nil, ship) {
+				reachedGate = true
+				break
+			}
+		}
+		if !reachedGate {
+			t.Fatalf("slot %d never reached stern approach gate: leg=%v local=%+v",
+				slot, plane.Landing.stagingLeg, planeCarrierLocalOffset(plane, ship))
+		}
+		plane.StartLandingApproach(ship)
+		reachedDeck := false
+		for range 1600 {
+			if plane.UpdateLandingApproach(ship) {
+				reachedDeck = true
+				break
+			}
+		}
+		if !reachedDeck {
+			t.Fatalf("slot %d never finished longitudinal approach: local=%+v heading=%.2f",
+				slot, planeCarrierLocalOffset(plane, ship), plane.CurRotation)
+		}
+		plane.StartLandingDeck(ship)
+		stopped := false
+		for range 4000 {
+			if plane.UpdateLandingDeck(ship) {
+				stopped = true
+				break
+			}
+		}
+		if !stopped {
+			t.Fatalf("slot %d never finished longitudinal landing run: local=%+v progress=%v",
+				slot, planeCarrierLocalOffset(plane, ship), plane.Flight.Progress)
+		}
+		local := planeCarrierLocalOffset(plane, ship)
+		want := takeoffLandingPos(ship, cfg)
+		if math.Abs(local.forward-want.forward) > 0.05 || math.Abs(local.lateral-want.lateral) > 0.05 {
+			t.Fatalf("slot %d stopped at %+v, want touchdown %+v", slot, local, want)
+		}
+		if local.lateral*cfg.Lateral <= 0 || math.Abs(local.lateral) < 0.3 {
+			t.Fatalf("slot %d stopped off its outrigger lane: local=%+v lane=%+v", slot, local, cfg)
+		}
+		if local.forward >= length*(0.5-0.584594) {
+			t.Fatalf("slot %d did not stop aft of side catapult: local forward=%v, catapult=%v",
+				slot, local.forward, length*(0.5-0.584594))
+		}
+	}
+}
+
+// TestTakeOffSelectsLoadoutForTargetType 验证同一机库编组可按目标选择挂载并共享库存。
+// 场景：多用途机同时登记对空/对海两份挂载，航程分别为 100 与 20 格、初始库存 2；航母同时有对空与对海需求。
+// 预期：对海 50 格任务不会误用短航程对海挂载；对空起飞生成对空挂载，随后对海起飞生成对海挂载，两次共用同一库存扣到 0，第三次起飞失败。
+// 覆盖：TakeOffWithinRange 检查按目标挂载的航程，TakeOff 检查正确 LoadoutId/TargetType 与编组 CurCount 的连续递减。
+func TestTakeOffSelectsLoadoutForTargetType(t *testing.T) {
+	useDefaultSettings(t)
+	const name = "test-loadout-multirole"
+	oldPlane, hadPlane := PlaneMap[name]
+	oldVariants, hadVariants := PlaneLoadoutMap[name]
+	t.Cleanup(func() {
+		if hadPlane {
+			PlaneMap[name] = oldPlane
+		} else {
+			delete(PlaneMap, name)
+		}
+		if hadVariants {
+			PlaneLoadoutMap[name] = oldVariants
+		} else {
+			delete(PlaneLoadoutMap, name)
+		}
+	})
+	base := Plane{Name: name, Type: PlaneTypeMultirole, MaxSpeed: 0.12, Range: 100}
+	air := base
+	air.LoadoutId = "air"
+	air.TargetType = object.TypePlane
+	shipAttack := base
+	shipAttack.LoadoutId = "ship"
+	shipAttack.TargetType = object.TypeShip
+	shipAttack.Range = 20
+	PlaneMap[name] = &air
+	PlaneLoadoutMap[name] = []*Plane{&air, &shipAttack}
+	if got := GetPlaneTargetObjTypes(name); len(got) != 2 || got[0] != object.TypePlane || got[1] != object.TypeShip {
+		t.Fatalf("target types = %v, want [plane ship]", got)
+	}
+
+	deck := &CarrierDeck{
+		Name: "loadout-test",
+		TakeoffPoints: []TakeoffPoint{
+			{Forward: 0.4, Lateral: 0, RunLength: 0.5},
+			{Forward: 0.4, Lateral: -0.3, RunLength: 0.5},
+		},
+		Landing: LandingConfig{Mode: LandingModeDeck, Forward: 0.5, ApproachLength: 3},
+	}
+	sa := &ShipAircraft{Groups: []PlaneGroup{{Name: name, MaxCount: 2, CurCount: 2, TargetType: object.TypePlane}}}
+	sa.ResolveDeck(deck)
+	ship := &BattleShip{
+		Uid: "carrier-loadout-test", Length: 256, Width: 64,
+		CurPos: objPos.NewR(50, 50), CurRotation: 0,
+	}
+	if got := sa.TakeOffWithinRange(ship, object.TypeShip, 50); got != nil {
+		t.Fatalf("short-range ship loadout took off for a 50-cell target: %+v", got)
+	}
+	airPlane := sa.TakeOffWithinRange(ship, object.TypePlane, 50)
+	if airPlane == nil || airPlane.LoadoutId != "air" || airPlane.AttackObjType() != object.TypePlane {
+		t.Fatalf("air takeoff = %+v, want air loadout", airPlane)
+	}
+	if sa.Groups[0].CurCount != 1 {
+		t.Fatalf("stock after air takeoff = %d, want 1", sa.Groups[0].CurCount)
+	}
+	shipPlane := sa.TakeOff(ship, object.TypeShip)
+	if shipPlane == nil || shipPlane.LoadoutId != "ship" || shipPlane.AttackObjType() != object.TypeShip {
+		t.Fatalf("ship takeoff = %+v, want ship loadout", shipPlane)
+	}
+	if sa.Groups[0].CurCount != 0 {
+		t.Fatalf("stock after both takeoffs = %d, want 0", sa.Groups[0].CurCount)
+	}
+	if got := sa.TakeOff(ship, object.TypePlane); got != nil {
+		t.Fatalf("third takeoff succeeded with empty shared stock: %+v", got)
 	}
 }
