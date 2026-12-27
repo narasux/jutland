@@ -28,15 +28,28 @@ type ShipAircraft struct {
 	takeoffPointTicks []int64
 	// 各目标类型的下一编组游标，避免同类型第一个机型长期抢占出击位。
 	nextGroupCursor map[object.Type]int
+	// 当前同型弹射波次最近使用的目标类型与编组；takeoffWaveGroup<0 表示无有效波次。
+	takeoffWaveTarget object.Type
+	takeoffWaveGroup  int
+	// 本轮同型波次已弹射的飞机数；一轮覆盖该编组可用的全部起飞点后结束并轮换编组，
+	// 避免连续弹射时同型窗口始终不断而独占整个甲板。
+	takeoffWaveLaunches int
 
 	// 以下字段只服务于局内回收调度，不参与配置序列化。
 	landingSlots map[string]int
+	// landingLaneBySlot 记录当前槽位实际使用的着舰滑道，nextLandingLane 让后续架次轮换。
+	landingLaneBySlot map[int]int
+	nextLandingLane   int
 }
 
 // ResolveDeck 绑定解析后的甲板模板，并初始化各起飞点的冷却计时。
 // 模板为 init 阶段加载的只读配置的拷贝，各舰实例互不影响；deck 为 nil 时清除绑定。
 func (sa *ShipAircraft) ResolveDeck(deck *CarrierDeck) {
 	sa.deck = deck
+	sa.takeoffWaveTarget = object.TypeNone
+	sa.takeoffWaveGroup = -1
+	sa.takeoffWaveLaunches = 0
+	sa.nextGroupCursor = map[object.Type]int{}
 	if deck == nil {
 		sa.takeoffPointTicks = nil
 		return
@@ -80,32 +93,214 @@ func (sa *ShipAircraft) matchingGroupIdx(
 	for offset := 0; offset < len(sa.Groups); offset++ {
 		idx := (start + offset) % len(sa.Groups)
 		g := sa.Groups[idx]
-		if g.TargetType != targetObjType || g.CurCount <= 0 {
+		if !sa.takeoffGroupMatches(g, targetObjType, requiredRange) ||
+			!takeoffGroupFitsPoint(g.Name, point) {
 			continue
-		}
-		if len(point.PlaneTypes) > 0 && !slices.Contains(point.PlaneTypes, planeTypeOf(g.Name)) {
-			continue
-		}
-		if requiredRange > 0 {
-			planeRange := planeRangeOf(g.Name)
-			if planeRange > 0 && planeRange < requiredRange {
-				continue
-			}
 		}
 		return idx
 	}
 	return -1
 }
 
-// advanceGroupCursor 记录目标类型下一次应优先检查的编组下标。
-func (sa *ShipAircraft) advanceGroupCursor(targetObjType object.Type, groupIdx int) {
-	if len(sa.Groups) == 0 {
-		return
+// takeoffGroupMatches 判断编组是否有库存、能带适合该目标的挂载并满足航程要求。
+func (sa *ShipAircraft) takeoffGroupMatches(
+	group PlaneGroup, targetObjType object.Type, requiredRange float64,
+) bool {
+	if group.CurCount <= 0 {
+		return false
 	}
-	if sa.nextGroupCursor == nil {
-		sa.nextGroupCursor = map[object.Type]int{}
+	template, ok := GetPlaneLoadoutForTarget(group.Name, targetObjType)
+	if !ok {
+		return false
 	}
-	sa.nextGroupCursor[targetObjType] = (groupIdx + 1) % len(sa.Groups)
+	if requiredRange > 0 {
+		if template.Range > 0 && template.Range < requiredRange {
+			return false
+		}
+	}
+	return true
+}
+
+// takeoffGroupFitsPoint 判断飞机机型是否在起飞点的服务白名单内。
+func takeoffGroupFitsPoint(planeName string, point TakeoffPoint) bool {
+	return len(point.PlaneTypes) == 0 || slices.Contains(point.PlaneTypes, planeTypeOf(planeName))
+}
+
+// takeoffWaveGapTicks 返回同型弹射波次与相邻起飞点避让的时间窗口（游戏拍）。
+func (sa *ShipAircraft) takeoffWaveGapTicks() int64 {
+	if sa.deck == nil || sa.deck.AdjacentTakeoffGap <= 0 {
+		return 0
+	}
+	return ReloadTicks(sa.deck.AdjacentTakeoffGap)
+}
+
+// takeoffPointsAdjacent 判断两个起飞点是否属于同一舰体上的相邻弹射位。
+// 同一 Hull 内按配置顺序相邻才视为相邻；中间隔着同 Hull 的其他点或不同 Hull 均不算。
+func (sa *ShipAircraft) takeoffPointsAdjacent(a, b int) bool {
+	if a == b || sa.deck == nil {
+		return false
+	}
+	points := sa.deck.TakeoffPoints
+	if a < 0 || b < 0 || a >= len(points) || b >= len(points) {
+		return false
+	}
+	hull := points[a].Hull
+	if hull == "" || points[b].Hull != hull {
+		return false
+	}
+	lo, hi := a, b
+	if lo > hi {
+		lo, hi = hi, lo
+	}
+	for idx := lo + 1; idx < hi; idx++ {
+		if points[idx].Hull == hull {
+			return false
+		}
+	}
+	return true
+}
+
+// takeoffPointReady 判断起飞点自身冷却与相邻弹射避让窗口是否都已结束。
+func (sa *ShipAircraft) takeoffPointReady(idx int, nowTick int64) bool {
+	point := sa.deck.TakeoffPoints[idx]
+	cooldown := sa.takeOffCooldown(point)
+	if cooldown > 0 &&
+		sa.takeoffPointTicks[idx] > 0 &&
+		sa.takeoffPointTicks[idx]+ReloadTicks(cooldown) > nowTick {
+		return false
+	}
+	gapTicks := sa.takeoffWaveGapTicks()
+	for other := range sa.deck.TakeoffPoints {
+		if !sa.takeoffPointsAdjacent(idx, other) {
+			continue
+		}
+		last := sa.takeoffPointTicks[other]
+		if last <= 0 {
+			continue
+		}
+		if gapTicks > 0 && nowTick < last+gapTicks {
+			return false
+		}
+		if gapTicks == 0 && last == nowTick {
+			return false
+		}
+	}
+	return true
+}
+
+// takeoffWaveActive 判断当前拍是否仍处于上一轮同型弹射波次内。
+func (sa *ShipAircraft) takeoffWaveActive(nowTick int64) bool {
+	gapTicks := sa.takeoffWaveGapTicks()
+	if gapTicks <= 0 || sa.LatestTakeOffTick <= 0 ||
+		sa.takeoffWaveTarget == object.TypeNone || sa.takeoffWaveGroup < 0 {
+		return false
+	}
+	return nowTick >= sa.LatestTakeOffTick && nowTick-sa.LatestTakeOffTick <= gapTicks
+}
+
+// TakeoffWaveTargetType 返回当前同型弹射波次偏好的目标类型，供基地调度在邻接波次内保持同型。
+func (sa *ShipAircraft) TakeoffWaveTargetType(nowTick int64) (object.Type, bool) {
+	if !sa.takeoffWaveActive(nowTick) ||
+		sa.takeoffWaveGroup >= len(sa.Groups) ||
+		sa.Groups[sa.takeoffWaveGroup].CurCount <= 0 {
+		return object.TypeNone, false
+	}
+	return sa.takeoffWaveTarget, true
+}
+
+// takeoffWaveCapacity 返回编组一轮同型波次能使用的起飞点数。
+func (sa *ShipAircraft) takeoffWaveCapacity(groupIdx int) int {
+	if sa.deck == nil || groupIdx < 0 || groupIdx >= len(sa.Groups) {
+		return 0
+	}
+	name := sa.Groups[groupIdx].Name
+	capacity := 0
+	for _, point := range sa.deck.TakeoffPoints {
+		if takeoffGroupFitsPoint(name, point) {
+			capacity++
+		}
+	}
+	return capacity
+}
+
+// tryTakeoffGroup 为该编组寻找第一个可用且允许其机型弹射的起飞点。
+func (sa *ShipAircraft) tryTakeoffGroup(
+	groupIdx int, targetObjType object.Type, requiredRange float64, nowTick int64,
+) (int, bool) {
+	group := sa.Groups[groupIdx]
+	if !sa.takeoffGroupMatches(group, targetObjType, requiredRange) {
+		return -1, false
+	}
+	for pointIdx := range sa.deck.TakeoffPoints {
+		point := sa.deck.TakeoffPoints[pointIdx]
+		if !takeoffGroupFitsPoint(group.Name, point) {
+			continue
+		}
+		if sa.takeoffPointReady(pointIdx, nowTick) {
+			return pointIdx, true
+		}
+	}
+	return -1, false
+}
+
+// selectTakeoffPoint 先选飞机编组再选可用弹射点：同一波次窗口内优先保持同一机型。
+func (sa *ShipAircraft) selectTakeoffPoint(
+	targetObjType object.Type, requiredRange float64, nowTick int64,
+) (pointIdx, groupIdx int) {
+	groupCount := len(sa.Groups)
+	if groupCount == 0 || sa.deck == nil || len(sa.deck.TakeoffPoints) == 0 {
+		return -1, -1
+	}
+	waveGroup := -1
+	if sa.takeoffWaveActive(nowTick) && sa.takeoffWaveTarget == targetObjType &&
+		sa.takeoffWaveGroup < groupCount {
+		waveGroup = sa.takeoffWaveGroup
+		if idx, ok := sa.tryTakeoffGroup(waveGroup, targetObjType, requiredRange, nowTick); ok {
+			return idx, waveGroup
+		}
+	}
+	start := 0
+	if sa.nextGroupCursor != nil {
+		start = sa.nextGroupCursor[targetObjType] % groupCount
+	}
+	for offset := 0; offset < groupCount; offset++ {
+		idx := (start + offset) % groupCount
+		if idx == waveGroup {
+			continue
+		}
+		if pointIdx, ok := sa.tryTakeoffGroup(idx, targetObjType, requiredRange, nowTick); ok {
+			return pointIdx, idx
+		}
+	}
+	return -1, -1
+}
+
+// markTakeoff 记录弹射点占用、当前同型波次与下一轮编组游标。
+func (sa *ShipAircraft) markTakeoff(
+	pointIdx, groupIdx int, targetObjType object.Type, nowTick int64,
+) {
+	sa.takeoffPointTicks[pointIdx] = nowTick
+	sa.LatestTakeOffTick = nowTick
+	continuedWave := sa.takeoffWaveActive(nowTick) &&
+		sa.takeoffWaveTarget == targetObjType &&
+		sa.takeoffWaveGroup == groupIdx
+	if !continuedWave {
+		if sa.nextGroupCursor == nil {
+			sa.nextGroupCursor = map[object.Type]int{}
+		}
+		sa.nextGroupCursor[targetObjType] = (groupIdx + 1) % len(sa.Groups)
+		sa.takeoffWaveLaunches = 0
+	}
+	sa.takeoffWaveTarget = targetObjType
+	sa.takeoffWaveGroup = groupIdx
+	sa.takeoffWaveLaunches++
+	if capacity := sa.takeoffWaveCapacity(groupIdx); capacity > 0 && sa.takeoffWaveLaunches >= capacity {
+		// 一轮覆盖全部可用弹射位后立即结束同型窗口；下一批（即使只隔 1.5 秒）
+		// 从下一编组开始，甲乙两型按波次轮流升空，避免先起飞机型永久占甲板。
+		sa.takeoffWaveTarget = object.TypeNone
+		sa.takeoffWaveGroup = -1
+		sa.takeoffWaveLaunches = 0
+	}
 }
 
 // planeTypeOf 查询飞机模板的机型；未知飞机返回空值（不匹配任何白名单）。
@@ -114,14 +309,6 @@ func planeTypeOf(name string) PlaneType {
 		return p.Type
 	}
 	return ""
-}
-
-// planeRangeOf 返回运行时飞机模板的单程总航程；模板缺失时返回 0。
-func planeRangeOf(name string) float64 {
-	if p, ok := PlaneMap[name]; ok {
-		return p.Range
-	}
-	return 0
 }
 
 // RequestLanding 为返航飞机分配稳定的回收槽位。
@@ -144,11 +331,39 @@ func (sa *ShipAircraft) RequestLanding(planeUID string) int {
 		sa.landingSlots = map[string]int{}
 	}
 	sa.landingSlots[planeUID] = slot
+	if laneCount := len(sa.landingConfigs()); laneCount > 1 {
+		if sa.landingLaneBySlot == nil {
+			sa.landingLaneBySlot = map[int]int{}
+		}
+		usedLanes := make([]bool, laneCount)
+		for activeSlot, lane := range sa.landingLaneBySlot {
+			if activeSlot == slot {
+				continue
+			}
+			if lane >= 0 && lane < laneCount {
+				usedLanes[lane] = true
+			}
+		}
+		startLane := sa.nextLandingLane % laneCount
+		lane := startLane
+		for offset := 0; offset < laneCount; offset++ {
+			candidate := (startLane + offset) % laneCount
+			if !usedLanes[candidate] {
+				lane = candidate
+				break
+			}
+		}
+		sa.landingLaneBySlot[slot] = lane
+		sa.nextLandingLane = (lane + 1) % laneCount
+	}
 	return slot
 }
 
 // CancelLanding 将飞机从回收槽位中移除。
 func (sa *ShipAircraft) CancelLanding(planeUID string) {
+	if slot, ok := sa.landingSlots[planeUID]; ok {
+		delete(sa.landingLaneBySlot, slot)
+	}
 	delete(sa.landingSlots, planeUID)
 }
 
@@ -167,8 +382,8 @@ func (sa *ShipAircraft) CanTakeOffWithinRange(targetObjType object.Type, require
 }
 
 // TakeOff 起飞战机（不区分飞机种类，只看打击对象类型）。
-// 多弹射器并行且独享：各起飞点独立计时冷却，同一时刻一个点只服务一架；
-// 点按配置顺序选用，planeTypes 白名单实现「长起飞点专供轰炸机 / 鱼雷机」。
+// 每个起飞点独立冷却；同舰体相邻点在同一拍及避让窗口内互斥，不同舰体可并行。
+// 同一窗口优先延续同型编组，planeTypes 白名单实现「长起飞点专供轰炸机 / 鱼雷机」。
 func (sa *ShipAircraft) TakeOff(base AircraftBase, targetObjType object.Type) *Plane {
 	return sa.takeOff(base, targetObjType, 0)
 }
@@ -185,11 +400,8 @@ func (sa *ShipAircraft) TakeOffScout(base AircraftBase) *Plane {
 	sa.ensureTakeoffPointTicks()
 	nowTick := max(SimTick(), 1)
 	for idx, point := range sa.deck.TakeoffPoints {
-		// 这个起飞点还在冷却就换下一个，避免两架挤在同一个点。
-		cooldown := sa.takeOffCooldown(point)
-		if cooldown > 0 &&
-			sa.takeoffPointTicks[idx] > 0 &&
-			sa.takeoffPointTicks[idx]+ReloadTicks(cooldown) > nowTick {
+		// 这个起飞点还在冷却或被相邻点避让窗口挡住就换下一个。
+		if !sa.takeoffPointReady(idx, nowTick) {
 			continue
 		}
 		// 只从类型为 scout 的编组里扣一架。
@@ -200,6 +412,8 @@ func (sa *ShipAircraft) TakeOffScout(base AircraftBase) *Plane {
 		sa.Groups[groupIdx].CurCount--
 		sa.takeoffPointTicks[idx] = nowTick
 		sa.LatestTakeOffTick = nowTick
+		sa.takeoffWaveTarget = object.TypeNone
+		sa.takeoffWaveGroup = -1
 		plane := NewPlane(
 			sa.Groups[groupIdx].Name,
 			base.BasePos(), base.BaseRotation(),
@@ -325,7 +539,7 @@ func (sa *ShipAircraft) TakeOffManualScout(base AircraftBase) *Plane {
 func (sa *ShipAircraft) strikeStock() int {
 	total := 0
 	for _, group := range sa.Groups {
-		if group.TargetType == object.TypeShip {
+		if _, ok := GetPlaneLoadoutForTarget(group.Name, object.TypeShip); ok {
 			total += int(group.CurCount)
 		}
 	}
@@ -362,32 +576,24 @@ func (sa *ShipAircraft) takeOff(
 	sa.ensureTakeoffPointTicks()
 
 	nowTick := max(SimTick(), 1)
-	for idx, point := range sa.deck.TakeoffPoints {
-		// 判断起飞冷却，冷却中该弹射器被占用
-		cooldown := sa.takeOffCooldown(point)
-		if cooldown > 0 &&
-			sa.takeoffPointTicks[idx] > 0 &&
-			sa.takeoffPointTicks[idx]+ReloadTicks(cooldown) > nowTick {
-			continue
-		}
-		groupIdx := sa.matchingGroupIdx(point, targetObjType, requiredRange)
-		if groupIdx < 0 {
-			continue
-		}
-		// 非指针需要通过索引修改
-		sa.advanceGroupCursor(targetObjType, groupIdx)
-		sa.Groups[groupIdx].CurCount--
-		sa.takeoffPointTicks[idx] = nowTick
-		sa.LatestTakeOffTick = nowTick
-		plane := NewPlane(
-			sa.Groups[groupIdx].Name,
-			base.BasePos(), base.BaseRotation(),
-			base.BaseUid(), base.BaseBelongPlayer(),
-		)
-		plane.StartTakeoff(base, point)
-		return plane
+	pointIdx, groupIdx := sa.selectTakeoffPoint(targetObjType, requiredRange, nowTick)
+	if pointIdx < 0 {
+		return nil
 	}
-	return nil
+	sa.markTakeoff(pointIdx, groupIdx, targetObjType, nowTick)
+	sa.Groups[groupIdx].CurCount--
+	name := sa.Groups[groupIdx].Name
+	template, ok := GetPlaneLoadoutForTarget(name, targetObjType)
+	if !ok {
+		return nil
+	}
+	plane := NewPlaneWithLoadout(
+		name, template.LoadoutId,
+		base.BasePos(), base.BaseRotation(),
+		base.BaseUid(), base.BaseBelongPlayer(),
+	)
+	plane.StartTakeoff(base, sa.deck.TakeoffPoints[pointIdx])
+	return plane
 }
 
 // Recovery 回收飞机，返回是否恢复库存（飞机血量低于 15% 时无回收价值）。

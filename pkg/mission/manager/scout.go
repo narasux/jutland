@@ -34,7 +34,7 @@ func (m *MissionManager) launchAutoScout(aircraft *objUnit.ShipAircraft, base ob
 	if plane == nil {
 		return
 	}
-	m.state.Arena.PutPlane(plane)
+	m.putLaunchedPlane(plane)
 	// 第一段飞向能新揭开格子最多、又比较近的前线点。没有前线就先停在起飞点。
 	point := plane.CurPos
 	if vision := m.state.Player.Visions[owner]; vision != nil {

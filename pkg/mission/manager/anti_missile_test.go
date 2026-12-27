@@ -390,6 +390,51 @@ func TestPlaneAntiAircraftGunInterceptsMissile(t *testing.T) {
 	}
 }
 
+// TestPlaneAntiAircraftGunSkipsAirToAirMissile 验证飞机机炮不会把瞄准本机的空对空导弹当作反导目标。
+// 场景：F6F-3 在 (10,10)，一枚 AIM-54 从正北 4 格处朝它飞来，TargetObjType=TypePlane、TargetUID 指向该机；跑一帧 updatePlaneWeaponFire。
+// 预期：不会生成 TargetObjType=TypeMissile 的机炮拦截弹，antiMissileCandidates 为空，来袭 AIM-54 仍保持未命中且未被击落；失败意味着二战机炮又能扫掉现代空对空导弹。
+// 覆盖：构造真实的 AIM-54 空对空导弹与目标飞机，调用 updatePlaneWeaponFire/rebuildAntiMissileCandidates，检查候选列表和 ForwardingBullets 中是否出现反导开火。
+func TestPlaneAntiAircraftGunSkipsAirToAirMissile(t *testing.T) {
+	oldSettings := config.G
+	config.G = config.NewDefaultGameSettings()
+	oldTick := objUnit.SimTick()
+	objUnit.SetSimTick(1)
+	t.Cleanup(func() {
+		config.G = oldSettings
+		objUnit.SetSimTick(oldTick)
+	})
+
+	fighter := objUnit.NewPlane("F6F-3", objPos.NewR(10, 10), 0, "", faction.HumanAlpha)
+	missile := objBullet.New(
+		"US/MSL/1974/AIM-54", objPos.NewR(10, 6), fighter.CurPos,
+		"enemy-fighter", object.TypePlane, faction.ComputerAlpha,
+		object.TypePlane, 0.2, 100, 0,
+	)
+	missile.TargetUID = fighter.Uid
+	missile.GuidePos = fighter.CurPos
+	m := &MissionManager{headless: true, state: &state.MissionState{
+		Arena: state.MissionArenaState{
+			Planes:            map[string]*objUnit.Plane{fighter.Uid: fighter},
+			ForwardingBullets: []*objBullet.Bullet{missile},
+		},
+		Core: state.MissionCoreState{MissionMD: metadata.MissionMetadata{MapCfg: &mapcfg.MapCfg{}}},
+	}}
+
+	m.updatePlaneWeaponFire()
+	if len(m.antiMissileCandidates) != 0 {
+		t.Fatalf("air-to-air missile entered gun anti-missile candidates: %d", len(m.antiMissileCandidates))
+	}
+	for _, bt := range m.state.Arena.ForwardingBullets {
+		if bt != missile && bt.Shooter == fighter.Uid &&
+			bt.TargetObjType == object.TypeMissile && bt.TargetMissile == missile {
+			t.Fatal("fighter should not fire an anti-aircraft gun at an air-to-air missile")
+		}
+	}
+	if missile.HitObjType != object.TypeNone || missile.CurHP <= 0 {
+		t.Fatalf("AIM-54 hit=%v HP=%v, want still in flight and not intercepted", missile.HitObjType, missile.CurHP)
+	}
+}
+
 // TestInterceptedStrategicMissileDoesNotDetonateOrRelease 验证战略核弹与 MIRV 母弹被拦截后安全销毁。
 // 场景：本舰在 (10,10)；一枚北极星核弹停在距舰 0.5 格处、一枚三叉戟母弹停在 (20,10) 且尚未到达释放点，两者各被一枚 100% 命中的拦截弹锁定；跑一拍 updateShotBullets。
 // 预期：两枚战略弹都被击落且不再留在 ForwardingBullets；本舰 HP 保持 1000；Explosions 中没有 KindNuclearBlast；场上不出现 MIRV 分弹头。

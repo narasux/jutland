@@ -232,19 +232,21 @@ func snapshotPlaneTargetType(plane *objUnit.Plane) object.Type {
 func snapshotPlaneGroups(groups []objUnit.PlaneGroup) []targeting.Group {
 	result := make([]targeting.Group, 0, len(groups))
 	for _, group := range groups {
-		if group.TargetType == object.TypeNone {
+		if group.CurCount <= 0 {
 			continue
 		}
-		planeRange := 0.0
-		if plane, ok := objUnit.PlaneMap[group.Name]; ok {
-			planeRange = plane.Range
+		for _, targetType := range objUnit.GetPlaneTargetObjTypes(group.Name) {
+			plane, ok := objUnit.GetPlaneLoadoutForTarget(group.Name, targetType)
+			if !ok {
+				continue
+			}
+			result = append(result, targeting.Group{
+				Name:       group.Name,
+				TargetType: targetType,
+				Available:  group.CurCount,
+				Range:      plane.Range,
+			})
 		}
-		result = append(result, targeting.Group{
-			Name:       group.Name,
-			TargetType: group.TargetType,
-			Available:  group.CurCount,
-			Range:      planeRange,
-		})
 	}
 	return result
 }
@@ -284,6 +286,23 @@ func payloadDamage(plane *objUnit.Plane) float64 {
 			total += bulletDamage(torpedo.BulletName)
 		}
 	}
+	for _, missile := range plane.Weapon.Missiles {
+		if missile == nil || missile.Unloaded {
+			continue
+		}
+		if len(missile.Loadout) > 0 {
+			for i := range missile.Loadout {
+				ammo := &missile.Loadout[i]
+				if ammo.AntiShip {
+					total += float64(ammo.Loaded+ammo.Spare) * bulletDamage(ammo.BulletName)
+				}
+			}
+			continue
+		}
+		if missile.AntiShip {
+			total += float64(missile.AmmoLeft()) * bulletDamage(missile.BulletName)
+		}
+	}
 	return total
 }
 
@@ -294,10 +313,10 @@ func maxGroupPayloadDamage(aircraft *objUnit.ShipAircraft, targetType object.Typ
 	}
 	best := 0.0
 	for _, group := range aircraft.Groups {
-		if group.CurCount <= 0 || group.TargetType != targetType {
+		if group.CurCount <= 0 {
 			continue
 		}
-		if plane, ok := objUnit.PlaneMap[group.Name]; ok {
+		if plane, ok := objUnit.GetPlaneLoadoutForTarget(group.Name, targetType); ok {
 			best = max(best, payloadDamage(plane))
 		}
 	}
@@ -499,7 +518,8 @@ func (m *MissionManager) findTargetAtCursorWhere(
 	return 0, "", false
 }
 
-// targetReachableByPlane 判断飞机的剩余航程是否够飞抵目标并返航（作战半径检查）。
+// targetReachableByPlane 判断飞机的剩余航程是否够飞抵目标并返航（作战半径检查），
+// 并排除剩余反舰导弹已全部进入最近发射距离的过近舰船目标。
 // 基地已不存在（航母被击沉等）时退回单程可达判定：飞机本就无处可返，
 // 返航段交给消亡与着陆流程处理。
 func (m *MissionManager) targetReachableByPlane(plane *objUnit.Plane, uid string, targetType object.Type) bool {
@@ -508,6 +528,9 @@ func (m *MissionManager) targetReachableByPlane(plane *objUnit.Plane, uid string
 	}
 	targetDistance, ok := m.targetDistanceFrom(plane.CurPos, uid, targetType)
 	if !ok {
+		return false
+	}
+	if targetType == object.TypeShip && plane.Weapon.AntiShipMissilesTooClose(targetDistance) {
 		return false
 	}
 	base, ok := m.state.FindAircraftBase(plane.BelongShip)
@@ -639,11 +662,16 @@ func takeoffTargetTypes(aircraft *objUnit.ShipAircraft) []object.Type {
 	result := make([]object.Type, 0, len(aircraft.Groups))
 	seen := map[object.Type]bool{}
 	for _, group := range aircraft.Groups {
-		if group.CurCount <= 0 || group.TargetType == object.TypeNone || seen[group.TargetType] {
+		if group.CurCount <= 0 {
 			continue
 		}
-		seen[group.TargetType] = true
-		result = append(result, group.TargetType)
+		for _, targetType := range objUnit.GetPlaneTargetObjTypes(group.Name) {
+			if targetType == object.TypeNone || seen[targetType] {
+				continue
+			}
+			seen[targetType] = true
+			result = append(result, targetType)
+		}
 	}
 	return result
 }
@@ -667,6 +695,17 @@ func (m *MissionManager) takeOffFromBase(
 		m.takeoffTypeCursors = map[string]int{}
 	}
 	start := m.takeoffTypeCursors[baseUID] % len(targetTypes)
+	// 航母弹射波次窗口内优先延续上一架的目标类型，让相邻分舰体同时放飞同型飞机；
+	// 机场或没有波次约束的基地保持原有的目标类型轮转。
+	nowTick := max(objUnit.SimTick(), 1)
+	if waveType, ok := base.BaseAircraft().TakeoffWaveTargetType(nowTick); ok {
+		for idx, targetType := range targetTypes {
+			if targetType == waveType {
+				start = idx
+				break
+			}
+		}
+	}
 	for offset := 0; offset < len(targetTypes); offset++ {
 		idx := (start + offset) % len(targetTypes)
 		targetType := targetTypes[idx]

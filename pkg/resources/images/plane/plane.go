@@ -19,10 +19,15 @@ import (
 
 // 战机图片（各类缩放尺寸）
 var (
-	planeZoomImgMaps     map[int]map[string]*ebiten.Image
-	planeOriginalImgMap  map[string]*ebiten.Image
-	planeDisplayScaleMap map[string]float64
+	planeZoomImgMaps      map[int]map[string]*ebiten.Image
+	planeSweptZoomImgMaps map[int]map[string]*ebiten.Image
+	planeOriginalImgMap   map[string]*ebiten.Image
+	planeDisplayScaleMap  map[string]float64
 )
+
+// sweptPlaneImageSuffix 是可变后掠翼高速构型贴图的后缀；贴图与展开构型同目录，
+// 文件名前缀仍是飞机 name，只作为运行时备选图，不单独算作一架飞机。
+const sweptPlaneImageSuffix = "_swept"
 
 type planeImageSize struct {
 	Length float64 `json:"length"`
@@ -35,6 +40,14 @@ func Get(name string, zoom int) *ebiten.Image {
 		return cache[name]
 	}
 	return planeZoomImgMaps[10][name]
+}
+
+// GetSwept 获取可变后掠翼高速构型贴图；没有独立贴图时返回 nil，由调用方回退到 Get。
+func GetSwept(name string, zoom int) *ebiten.Image {
+	if cache, ok := planeSweptZoomImgMaps[zoom]; ok {
+		return cache[name]
+	}
+	return planeSweptZoomImgMaps[10][name]
 }
 
 // GetOriginal 获取未归一化尺寸的原始战机图片，用于图鉴等高清展示场景。
@@ -54,6 +67,7 @@ func GetDisplayScale(name string) float64 {
 // 新增机型时这里和资源目录要一起加，否则图鉴和绘制会取不到图片。
 var planeTypes = []string{
 	"fighter",
+	"multirole",
 	"dive_bomber",
 	"level_bomber",
 	"torpedo_bomber",
@@ -68,7 +82,8 @@ func init() {
 	planeOriginalImgMap = map[string]*ebiten.Image{}
 	planeDisplayScaleMap = map[string]float64{}
 	basePlaneImgMap := map[string]*ebiten.Image{}
-	loadPlaneImages(basePlaneImgMap, planeTypes)
+	baseSweptPlaneImgMap := map[string]*ebiten.Image{}
+	loadPlaneImages(basePlaneImgMap, baseSweptPlaneImgMap, planeTypes)
 	planeZoomImgMaps = map[int]map[string]*ebiten.Image{
 		10: basePlaneImgMap,
 		8:  utils.GenZoomImages(basePlaneImgMap, 1.25),
@@ -76,11 +91,20 @@ func init() {
 		2:  utils.GenZoomImages(basePlaneImgMap, 5),
 		1:  utils.GenZoomImages(basePlaneImgMap, 10),
 	}
+	planeSweptZoomImgMaps = map[int]map[string]*ebiten.Image{
+		10: baseSweptPlaneImgMap,
+		8:  utils.GenZoomImages(baseSweptPlaneImgMap, 1.25),
+		4:  utils.GenZoomImages(baseSweptPlaneImgMap, 2.5),
+		2:  utils.GenZoomImages(baseSweptPlaneImgMap, 5),
+		1:  utils.GenZoomImages(baseSweptPlaneImgMap, 10),
+	}
 
 	log.Println("plane image resources loaded")
 }
 
-func loadPlaneImages(cache map[string]*ebiten.Image, planeTypes []string) {
+func loadPlaneImages(
+	cache, sweptCache map[string]*ebiten.Image, planeTypes []string,
+) {
 	sizeByName := loadConfiguredPlaneImageSizes()
 	for _, planeType := range planeTypes {
 		entries, err := os.ReadDir(filepath.Join(config.ImgResBaseDir, "planes", planeType))
@@ -98,9 +122,18 @@ func loadPlaneImages(cache map[string]*ebiten.Image, planeTypes []string) {
 				log.Fatalf("missing %s: %s", imgPath, loadImgErr)
 			}
 			name := strings.TrimSuffix(entry.Name(), ".png")
-			planeOriginalImgMap[name] = shipImg
-			planeDisplayScaleMap[name] = configuredPlaneDisplayScale(name, shipImg, sizeByName)
-			cache[name] = normalizePlaneImageSize(shipImg, planeDisplayScaleMap[name])
+			targetCache := cache
+			isSwept := strings.HasSuffix(name, sweptPlaneImageSuffix)
+			if isSwept {
+				name = strings.TrimSuffix(name, sweptPlaneImageSuffix)
+				targetCache = sweptCache
+			}
+			displayScale := configuredPlaneDisplayScale(name, shipImg, sizeByName)
+			targetCache[name] = normalizePlaneImageSize(shipImg, displayScale)
+			if !isSwept {
+				planeOriginalImgMap[name] = shipImg
+				planeDisplayScaleMap[name] = displayScale
+			}
 		}
 	}
 }

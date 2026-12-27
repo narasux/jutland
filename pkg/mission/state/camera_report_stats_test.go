@@ -7,6 +7,7 @@ import (
 
 	"github.com/narasux/jutland/pkg/mission/faction"
 	objPos "github.com/narasux/jutland/pkg/mission/object/position"
+	objUnit "github.com/narasux/jutland/pkg/mission/object/unit"
 )
 
 // TestCameraContainsClosedBounds 验证相机命中测试包含四边，越界一格即返回 false。
@@ -68,6 +69,26 @@ func TestRecordPlaneBuiltAggregatesBySideAndType(t *testing.T) {
 	computer := stats.Sides[faction.ComputerAlpha]
 	require.Equal(t, 1, computer.PlanesBuilt)
 	require.Equal(t, 1, computer.PlanesBuiltByType["Zero"])
+}
+
+// TestRecordPlaneSortieAggregatesBySideAndType 验证飞机出击按阵营累计总数与机型计数，回收后再次出击继续累加。
+// 场景：同一架 HumanAlpha F-35C 起飞两次、ComputerAlpha Zero 起飞一次，另传入 nil 防御空指针；战报按机型展示出击次数。
+// 预期：HumanAlpha PlanesSortied=2 且 F-35C=2，ComputerAlpha PlanesSortied=1 且 Zero=1；失败意味着漏记、串阵营或重复启动初始化清零。
+// 覆盖：空 BattleStats 逐次调用 RecordPlaneSortie；空指针不改变计数。
+func TestRecordPlaneSortieAggregatesBySideAndType(t *testing.T) {
+	stats := &BattleStats{}
+	f35c := &objUnit.Plane{Name: "F-35C", BelongPlayer: faction.HumanAlpha}
+	stats.RecordPlaneSortie(f35c)
+	stats.RecordPlaneSortie(f35c)
+	stats.RecordPlaneSortie(&objUnit.Plane{Name: "Zero", BelongPlayer: faction.ComputerAlpha})
+	stats.RecordPlaneSortie(nil)
+
+	human := stats.Sides[faction.HumanAlpha]
+	require.Equal(t, 2, human.PlanesSortied)
+	require.Equal(t, 2, human.PlanesSortiedByType["F-35C"])
+	computer := stats.Sides[faction.ComputerAlpha]
+	require.Equal(t, 1, computer.PlanesSortied)
+	require.Equal(t, 1, computer.PlanesSortiedByType["Zero"])
 }
 
 // TestBattleReportEventScrollbarClampsAndMovesThumb 验证战况滚动条在记录多一行时出现，并把滑块从顶移到底。

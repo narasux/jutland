@@ -861,3 +861,46 @@ func TestCollectionScaleBarGeometryMatchesHundredMeterScale(t *testing.T) {
 	require.InDelta(t, margin, float64(rect.Max.Y)-(y+barH), 1e-9)
 	require.Less(t, barH, 5.0)
 }
+
+// TestFA70LoadoutSwitchShowsOnlyCurrentArmament 验证图鉴切换挂载后只显示当前挂载的导弹条目，且每种导弹单独一行。
+// 场景：F/A-70 的 references 同时登记对空与对海挂载，并用 loadoutId 区分；直接显示全部条目会让切换开关名不副实。
+// 预期：对空模板为机炮加 AIM-120、AIM-9X 两枚导弹的各一行，对海模板再加 AGM-154 一行；不同导弹不共用一行。
+// 覆盖：取实际 PlaneLoadoutMap["FA-70"] 的两份模板，调用 planeWeaponLines 断言行数、当前挂载专有条目和互相排除的条目。
+func TestFA70LoadoutSwitchShowsOnlyCurrentArmament(t *testing.T) {
+	variants := objUnit.PlaneLoadoutMap["FA-70"]
+	require.Len(t, variants, 2)
+	airLines := planeWeaponLines(variants[0])
+	shipLines := planeWeaponLines(variants[1])
+	require.Len(t, airLines, 3)
+	require.Len(t, shipLines, 4)
+	airLine := strings.Join(airLines, "\n")
+	shipLine := strings.Join(shipLines, "\n")
+	require.Contains(t, airLine, "AIM-120 AMRAAM")
+	require.Contains(t, airLine, "AIM-9X")
+	require.NotContains(t, airLine, "AGM-154")
+	require.Contains(t, shipLine, "AGM-154")
+	require.Contains(t, shipLine, "AIM-120 AMRAAM")
+	require.Contains(t, shipLine, "AIM-9X")
+	require.Contains(t, shipLines[1], "AGM-154")
+	require.NotContains(t, shipLines[1], "AIM-120")
+	require.NotContains(t, shipLines[1], "AIM-9X")
+}
+
+// TestCyclePlaneLoadoutChangesPreview 验证图鉴的挂载切换会改变当前预览模板并支持循环。
+// 场景：F/A-70 有两份挂载，初始显示第一份；点击图鉴开关应切到对海模板，再点回到对空模板。
+// 预期：selectedPlaneLoadout 的 LoadoutId 在对空与对海之间切换，不改变 PlaneMap 的默认模板。
+// 覆盖：构造最小 CollectionUI 状态并调用 cyclePlaneLoadout 两次，断言 selectedPlaneLoadout 所选模板。
+func TestCyclePlaneLoadoutChangesPreview(t *testing.T) {
+	ui := &CollectionUI{
+		planeNation:     objUnit.NationAll,
+		planeType:       planeTypeAll,
+		planeLoadoutIdx: map[string]int{},
+	}
+	defaultPlane := objUnit.PlaneMap["FA-70"]
+	require.Equal(t, "air_to_air", ui.selectedPlaneLoadout(defaultPlane).LoadoutId)
+	ui.cyclePlaneLoadout("FA-70")
+	require.Equal(t, "anti_ship", ui.selectedPlaneLoadout(defaultPlane).LoadoutId)
+	ui.cyclePlaneLoadout("FA-70")
+	require.Equal(t, "air_to_air", ui.selectedPlaneLoadout(defaultPlane).LoadoutId)
+	require.Equal(t, "air_to_air", objUnit.PlaneMap["FA-70"].LoadoutId)
+}

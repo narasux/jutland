@@ -125,6 +125,112 @@ func TestPlaneMissileFireConsumesMagazineWithoutAirReload(t *testing.T) {
 	}
 }
 
+// TestPlaneMixedAirToAirLoadoutFiresInPriorityOrder 验证空射混装按 loadout 顺序打完远程、中距和近距对空弹。
+// 场景：F-24 式单发射架混装一仓 AIM-54/AIM-7P Block II/AIM-9X 各 1 发，射程 15/10/6 格，目标飞机在正北 3 格；三型弹的发射间隔共用 1 秒。
+// 预期：第 100 拍先发 AIM-54，159 拍仍在间隔内不发；160 拍发 AIM-7P Block II，220 拍发 AIM-9X，280 拍弹仓已空不发射且不空中装填。
+// 覆盖：构造三型防空弹与混装模板，逐次调用 Plane.Fire，核对弹名顺序、间隔、待发数从 3 降到 0，以及 LoadedTotal 清零后的 Reloaded 分支。
+func TestPlaneMixedAirToAirLoadoutFiresInPriorityOrder(t *testing.T) {
+	oldSettings := config.G
+	config.G = config.NewDefaultGameSettings()
+	t.Cleanup(func() { config.G = oldSettings })
+	oldTick := SimTick()
+	t.Cleanup(func() { SetSimTick(oldTick) })
+
+	const launcherName = "test-air-mixed-aa"
+	bulletNames := []string{"test-air-aim-54", "test-air-aim-7p", "test-air-aim-9x"}
+	ammoRanges := []float64{15, 10, 6}
+	for i, name := range bulletNames {
+		oldBullet, hadBullet := objBullet.Map[name]
+		objBullet.Map[name] = &objBullet.Bullet{
+			Name:             name,
+			Type:             objBullet.TypeMissile,
+			Damage:           100 + float64(i),
+			Guidance:         &objBullet.Guidance{Mode: objBullet.GuidanceModePursuit, TurnRate: 180},
+			LaunchSpeedRatio: 0.99,
+			AccelerationTime: 0.01,
+		}
+		t.Cleanup(func() {
+			if hadBullet {
+				objBullet.Map[name] = oldBullet
+			} else {
+				delete(objBullet.Map, name)
+			}
+		})
+	}
+
+	oldLauncher, hadLauncher := PlaneMissileLauncherMap[launcherName]
+	PlaneMissileLauncherMap[launcherName] = &MissileLauncher{
+		Name: launcherName, ShotInterval: 1, ReloadTime: 0, AntiAircraft: true,
+		LeftFiringArc:  FiringArc{Start: 180, End: 360},
+		RightFiringArc: FiringArc{Start: 0, End: 180},
+		Loadout: []MissileAmmo{
+			{BulletName: bulletNames[0], Count: 1, Range: ammoRanges[0], BulletSpeed: 0.2, AntiAircraft: true},
+			{BulletName: bulletNames[1], Count: 1, Range: ammoRanges[1], BulletSpeed: 0.2, AntiAircraft: true},
+			{BulletName: bulletNames[2], Count: 1, Range: ammoRanges[2], BulletSpeed: 0.2, AntiAircraft: true},
+		},
+	}
+	t.Cleanup(func() {
+		if hadLauncher {
+			PlaneMissileLauncherMap[launcherName] = oldLauncher
+		} else {
+			delete(PlaneMissileLauncherMap, launcherName)
+		}
+	})
+
+	launcher := NewPlaneMissileLauncher(
+		launcherName, WeaponMountPos{},
+		FiringArc{Start: 180, End: 360}, FiringArc{Start: 0, End: 180},
+	)
+	plane := &Plane{
+		Uid: "air-mixed-aa-shooter", Type: PlaneTypeFighter, CurHP: 100,
+		CurPos: objPos.NewR(10, 80), CurRotation: 0,
+		BelongPlayer: faction.HumanAlpha, Length: 10, Width: 10,
+		Weapon: PlaneWeapon{Missiles: []*MissileLauncher{launcher}},
+	}
+	target := &Plane{
+		Uid: "air-mixed-aa-target", Type: PlaneTypeFighter, CurHP: 100, TotalHP: 100,
+		CurPos: objPos.NewR(10, 77), BelongPlayer: faction.ComputerAlpha,
+	}
+
+	SetSimTick(100)
+	shot := plane.Fire(target)
+	if len(shot) != 1 || shot[0].Name != bulletNames[0] {
+		t.Fatalf("first shot = %v, want %s", bulletNamesOf(shot), bulletNames[0])
+	}
+	SetSimTick(159)
+	if shot := plane.Fire(target); len(shot) != 0 {
+		t.Fatalf("shot before interval elapsed = %v, want none", bulletNamesOf(shot))
+	}
+	SetSimTick(160)
+	shot = plane.Fire(target)
+	if len(shot) != 1 || shot[0].Name != bulletNames[1] {
+		t.Fatalf("second shot = %v, want %s", bulletNamesOf(shot), bulletNames[1])
+	}
+	SetSimTick(220)
+	shot = plane.Fire(target)
+	if len(shot) != 1 || shot[0].Name != bulletNames[2] {
+		t.Fatalf("third shot = %v, want %s", bulletNamesOf(shot), bulletNames[2])
+	}
+	if launcher.LoadedTotal != 0 || launcher.AmmoLeft() != 0 {
+		t.Fatalf("remaining missile count = %d, want 0", launcher.AmmoLeft())
+	}
+	SetSimTick(280)
+	if shot := plane.Fire(target); len(shot) != 0 {
+		t.Fatalf("shot after magazine exhausted = %v, want none", bulletNamesOf(shot))
+	}
+	if launcher.Reloaded() {
+		t.Fatal("air launcher must not reload after mixed loadout is exhausted")
+	}
+}
+
+func bulletNamesOf(bullets []*objBullet.Bullet) []string {
+	names := make([]string, 0, len(bullets))
+	for _, bullet := range bullets {
+		names = append(names, bullet.Name)
+	}
+	return names
+}
+
 // TestPlaneMissileInheritsAircraftVelocity 验证空射导弹只继承载机初速并回到自身巡航速度。
 // 场景：导弹自身 cruise=0.075、离架 50%，载机朝北 0.2 格/拍；再用朝东 0.1 格/拍的载机向正北发射，
 // 检查速度矢量不是只把标量加到导弹朝向上。

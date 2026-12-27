@@ -32,7 +32,8 @@ type antiMissileThreat struct {
 	timeToImpact float64
 }
 
-// rebuildAntiMissileCandidates 每拍收集仍在飞行的导弹并计算在飞拦截期望伤害。
+// rebuildAntiMissileCandidates 每拍收集仍在飞行的对舰/对地导弹并计算在飞拦截期望伤害。
+// 空对空导弹不进入炮射反导：否则小口径机炮也能以默认 1 点拦截 HP 扫掉 AIM-54/AIM-9X。
 // 只扫描一次 ForwardingBullets，逐舰/逐机择敌时复用小列表。
 func (m *MissionManager) rebuildAntiMissileCandidates() {
 	m.antiMissileCandidates = m.antiMissileCandidates[:0]
@@ -43,7 +44,8 @@ func (m *MissionManager) rebuildAntiMissileCandidates() {
 	}
 	for _, bt := range m.state.Arena.ForwardingBullets {
 		if bt.Type == objBullet.TypeMissile &&
-			bt.HitObjType == object.TypeNone && bt.Life > 0 {
+			bt.HitObjType == object.TypeNone && bt.Life > 0 &&
+			bt.TargetObjType != object.TypePlane {
 			m.antiMissileCandidates = append(m.antiMissileCandidates, bt)
 		}
 		if bt.TargetMissile == nil || bt.TargetObjType != object.TypeMissile {

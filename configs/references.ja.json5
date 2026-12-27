@@ -1661,8 +1661,12 @@
       { label: "左舷VLS", value: "3x72 Mk41（ESSM 288 / LRASM 72 / ASROC 72）" },
       { label: "右舷VLS", value: "3x72 Mk41（ESSM 288 / LRASM 72 / ASROC 72）" },
       { label: "戦略垂直発射", value: "2x16 UGM-133A トライデント II D5", nuclear: true },
+      { label: "艦上戦闘機", value: "5個中隊 × 12機 F-24「ゴーストキャット」" },
+      { label: "艦上多用途戦闘機", value: "6個中隊 × 12機 F-35C「ライトニング II」" },
+      { label: "艦上多用途戦闘機", value: "6個中隊 × 12機 F/A-18E「スーパーホーネット」" },
+      { label: "艦上多用途戦闘機", value: "5個中隊 × 12機 F/A-70「パンサー」" },
     ],
-    description: "CVX-100 アメリカは架空の未来型三胴スーパーキャリアで、ゲームでは核融合動力、2030年就役の設定となっている。",
+    description: "CVX-100 アメリカは架空の未来型三胴スーパーキャリアで、ゲームでは核融合動力、2030年就役の設定となっている。6基の電磁カタパルトを持ち、22個中隊・計264機を運用する。内訳は F-24「ゴーストキャット」60機、F-35C「ライトニング II」72機、F/A-18E「スーパーホーネット」72機、F/A-70「パンサー」60機である。",
     author: "bagera3005",
     links: [
       { name: "DeviantArt - CVX-100 USS America", url: "https://www.deviantart.com/bagera3005/art/CVX-100-USS-America-85696387" },
@@ -2222,6 +2226,160 @@
       {
         name: "ウィキペディア — F6F-3 ヘルキャット",
         url: "https://en.wikipedia.org/wiki/Grumman%20F6F%20Hellcat",
+      },
+    ],
+  },
+  {
+    name: "F-24",
+    displayName: "ゴーストキャット",
+    armaments: [
+      {
+        label: "機関砲（前方）",
+        value: "1 x 20mm M61A1「バルカン」6 砲身機関砲（675 発）",
+      },
+      {
+        label: "空対空ミサイル",
+        value: "4 x AIM-54 フェニックス",
+      },
+      {
+        label: "空対空ミサイル",
+        value: "2 x AIM-7P Block II スパロー",
+      },
+      {
+        label: "空対空ミサイル",
+        value: "2 x AIM-9X サイドワインダー",
+      },
+    ],
+    description: "F-24「ゴーストキャット」は、bagera3005 の AFX YF-24 コンセプトアートを基にした架空の米海軍艦上戦闘機で、ゲームでは F-14 の後継改修機として 2030 年に空母アメリカへ配備された設定である。可変後掠翼を持ち、低速時は翼を広げ、高速時は後掠させる。参考性能は最大速度 2,485 km/h（高空マッハ 2.34）、作戦半径 926 km（500 海里）、航続距離 2,960 km（1,600 海里）、実用上昇限度 15,200 m、上昇率 229 m/s、翼面荷重 553.9 kg/m²、推力重量比 0.91。ゲーム内では 20mm M61A1 機関砲 1 門（675 発）と AIM-54 4 発、AIM-7P Block II 2 発、AIM-9X 2 発の空対空ミサイルを装備する。",
+    author: "bagera3005",
+    links: [
+      {
+        name: "DeviantArt - Boeing Lockheed AFX YF-24",
+        url: "https://www.deviantart.com/bagera3005/art/Boeing-Lockheed-AFX-YF-24-129909583",
+      },
+    ],
+  },
+  {
+    name: "F-35C",
+    displayName: "ライトニング II",
+    armaments: [
+      {
+        label: "機関砲",
+        value: "1 x 25mm GAU-22/A（GPU-8/A 機関砲ポッド）",
+      },
+      {
+        label: "空対空ミサイル",
+        value: "4 x AIM-120 AMRAAM",
+        loadoutId: "air_to_air",
+      },
+      {
+        label: "空対空ミサイル",
+        value: "2 x AIM-9X サイドワインダー",
+        loadoutId: "air_to_air",
+      },
+      {
+        label: "対艦ミサイル",
+        value: "2 x AGM-154 JSOW",
+        loadoutId: "anti_ship",
+      },
+      {
+        label: "空対空ミサイル",
+        value: "2 x AIM-120 AMRAAM",
+        loadoutId: "anti_ship",
+      },
+      {
+        label: "空対空ミサイル",
+        value: "2 x AIM-9X サイドワインダー",
+        loadoutId: "anti_ship",
+      },
+    ],
+    description: "F-35C「ライトニング II」はロッキード・マーティン製の第5世代艦上多用途戦闘機で、2019年に初期作戦能力を達成した。ステルス性、先進センサー、内部兵装庫を備える。本作では多用途戦闘機として扱い、外部の GPU-8/A 機関砲ポッド（25mm GAU-22/A、220 発）を装備し、空対空と対艦の 2 種類の搭載を選べる。空対空搭載は AIM-120 AMRAAM 4 発と AIM-9X サイドワインダー 2 発。対艦搭載は AGM-154 JSOW 2 発、AIM-120 AMRAAM 2 発、AIM-9X サイドワインダー 2 発を備え、空対空ミサイルは自衛用。F-35C は固定機関砲を持たず、ゲーム内の機関砲は装着した GPU-8/A ポッドを表す。",
+    author: "bagera3005",
+    links: [
+      {
+        name: "DeviantArt - F-35C Lightning II VFA-103",
+        url: "https://www.deviantart.com/bagera3005/art/F-35C-Lightning-II-VFA-103-207915476",
+      },
+    ],
+  },
+  {
+    name: "FA-18E",
+    displayName: "スーパーホーネット",
+    armaments: [
+      {
+        label: "機関砲（前方）",
+        value: "1 x 20mm M61A2",
+      },
+      {
+        label: "空対空ミサイル",
+        value: "4 x AIM-120 AMRAAM",
+        loadoutId: "air_to_air",
+      },
+      {
+        label: "空対空ミサイル",
+        value: "2 x AIM-9X サイドワインダー",
+        loadoutId: "air_to_air",
+      },
+      {
+        label: "対艦ミサイル",
+        value: "4 x AGM-158C LRASM",
+        loadoutId: "anti_ship",
+      },
+      {
+        label: "空対空ミサイル",
+        value: "2 x AIM-9X サイドワインダー",
+        loadoutId: "anti_ship",
+      },
+    ],
+    description: "F/A-18E「スーパーホーネット」は、ボーイングが F/A-18C/D を基に開発した米海軍の艦上多用途戦闘機で、2001 年に初期作戦能力を獲得した。本作では多用途戦闘機として扱い、前方 20mm M61A2 機関砲 1 門と 2 種類の搭載を備える。空対空搭載は AIM-120 AMRAAM 4 発と AIM-9X サイドワインダー 2 発。対艦搭載は AGM-158C LRASM 4 発と自衛用の AIM-9X サイドワインダー 2 発。",
+    author: "boggeydan",
+    links: [
+      {
+        name: "DeviantArt - F/A-18E Super Hornet - VFA-136",
+        url: "https://www.deviantart.com/boggeydan/art/FA-18E-Super-Hornet---VFA-136-144730805",
+      },
+    ],
+  },
+  {
+    name: "FA-70",
+    displayName: "パンサー",
+    armaments: [
+      {
+        label: "機関砲（前方）",
+        value: "2 x 30mm GAU-40 レールキャノン",
+      },
+      {
+        label: "空対空ミサイル",
+        value: "8 x AIM-120 AMRAAM",
+        loadoutId: "air_to_air",
+      },
+      {
+        label: "空対空ミサイル",
+        value: "2 x AIM-9X サイドワインダー",
+        loadoutId: "air_to_air",
+      },
+      {
+        label: "対艦ミサイル",
+        value: "6 x AGM-154",
+        loadoutId: "anti_ship",
+      },
+      {
+        label: "空対空ミサイル",
+        value: "2 x AIM-120 AMRAAM",
+        loadoutId: "anti_ship",
+      },
+      {
+        label: "空対空ミサイル",
+        value: "2 x AIM-9X サイドワインダー",
+        loadoutId: "anti_ship",
+      },
+    ],
+    description: "F/A-70「パンサー」は bagera3005 の F/A-70 コンセプトアートを基にした架空の米海軍艦上多用途戦闘機で、ゲームでは 2030 年にアメリカへ配備された設定である。参考値は全長 22.1m、翼幅 16.05m、最大離陸重量 29.48t、最大速度 2,926km/h、戦闘半径約1,448km。本作では多用途戦闘機として扱い、空対空と対艦の 2 種類の搭載を選べる。空対空搭載は 30mm GAU-40 レールキャノン 2 門、AIM-120 8 発、AIM-9X 2 発。対艦搭載は同 2 門に AGM-154 6 発、AIM-120 2 発、AIM-9X 2 発を組み合わせ、自衛用の対空火力も備える。",
+    author: "bagera3005",
+    links: [
+      {
+        name: "DeviantArt - FA-70 panther Ordnance load out",
+        url: "https://www.deviantart.com/bagera3005/art/FA-70-panther-Ordnance-load-out-352839721",
       },
     ],
   },
@@ -11895,6 +12053,62 @@
     ],
   },
   {
+    name: "US/AIR/30/GAU40",
+    displayName: "30mm GAU-40 レールガトリング砲",
+    type: "兵器",
+    armaments: [],
+    description: "F/A-70「パンサー」に内蔵された 2 門の 30mm GAU-40 4 銃身レールガトリング砲。前方固定で、本作では 1 門あたり毎分約 4000 発として扱い、対艦・対空の両方を攻撃できる。",
+    author: "bagera3005",
+    links: [
+      {
+        name: "DeviantArt - FA-70 panther Ordnance load out",
+        url: "https://www.deviantart.com/bagera3005/art/FA-70-panther-Ordnance-load-out-352839721",
+      },
+    ],
+  },
+  {
+    name: "US/AIR/25/GAU22A",
+    displayName: "25mm GAU-22/A ガトリング砲",
+    type: "兵器",
+    armaments: [],
+    description: "米海軍・米海兵隊の GAU-22/A は 4 銃身 25mm ガトリング砲で、約毎分 3300 発を発射する。F-35B/C には固定機関砲がなく、F-35C は外部の GPU-8/A 機関砲ポッドに GAU-22/A と 220 発の弾薬を搭載する。本作では同ポッドを装着した状態で扱い、対艦・対空の両方を攻撃できる。",
+    author: "",
+    links: [
+      {
+        name: "ウィキペディア - GAU-22/A",
+        url: "https://en.wikipedia.org/wiki/GAU-22/A",
+      },
+    ],
+  },
+  {
+    name: "US/AIR/20/M61A1",
+    displayName: "20mm M61A1 バルカン ガトリング砲",
+    type: "兵器",
+    armaments: [],
+    description: "米空軍・米海軍の M61A1 バルカンは 6 銃身 20mm ガトリング砲で、射速は約毎分 6000 発。本作では F-24「ゴーストキャット」の機首に内蔵された前方固定機銃として扱い、対艦・対空の両方を攻撃できる。",
+    author: "",
+    links: [
+      {
+        name: "ウィキペディア - M61 Vulcan",
+        url: "https://en.wikipedia.org/wiki/M61_Vulcan",
+      },
+    ],
+  },
+  {
+    name: "US/AIR/20/M61A2",
+    displayName: "20mm M61A2 バルカン ガトリング砲",
+    type: "兵器",
+    armaments: [],
+    description: "米海軍の M61A2 バルカンは M61A1 を軽量化した 6 銃身 20mm ガトリング砲で、約毎分 4000 発または 6000 発を選択できる。本作では 6000 発として扱う。F/A-18E「スーパーホーネット」の機首に内蔵された前方固定機銃であり、対艦・対空の両方を攻撃できる。",
+    author: "",
+    links: [
+      {
+        name: "General Dynamics - F/A-18E/F M61A2",
+        url: "https://www.gd-ots.com/armaments/aircraft-guns-gun-systems/f18-ef/",
+      },
+    ],
+  },
+  {
     name: "US/AIR/20/70",
     displayName: "20mm 航空機関砲",
     type: "兵器",
@@ -12301,11 +12515,95 @@
     ],
   },
   {
+    name: "US/MSL/1974/AIM-54",
+    displayName: "AIM-54 フェニックス",
+    type: "兵器",
+    armaments: [],
+    description: "AIM-54 フェニックスは、1974 年に米海軍へ導入された長距離空対空ミサイルで、主に F-14 トムキャットに搭載された。公開資料では射程約 190 km、アクティブレーダー終末誘導、約 61 kg 級の弾頭とされ、作中では F-24 に 4 発搭載する。",
+    author: "",
+    links: [
+      {
+        name: "ウィキペディア - AIM-54 Phoenix",
+        url: "https://en.wikipedia.org/wiki/AIM-54_Phoenix",
+      },
+    ],
+  },
+  {
+    name: "US/MSL/1991/AIM-7P",
+    displayName: "AIM-7P ブロック II スパロー",
+    type: "兵器",
+    armaments: [],
+    description: "AIM-7P ブロック II スパローは、AIM-7M を基に米海軍が改良した半アクティブレーダー誘導の中距離空対空ミサイルで、1990年代初頭に就役した。ブロック II では中間航程のデータリンク補正が加わり、低空性能と電子防護能力が向上している。本作では F-24 に 2 発搭載する。",
+    author: "",
+    links: [
+      {
+        name: "ウィキペディア - AIM-7 Sparrow",
+        url: "https://en.wikipedia.org/wiki/AIM-7_Sparrow",
+      },
+    ],
+  },
+  {
+    name: "US/MSL/1999/AGM-154",
+    displayName: "AGM-154 JSOW",
+    type: "兵器",
+    armaments: [],
+    description: "AGM-154 JSOW（統合スタンドオフ・ウェポン）は、1999 年に米国で就役した無動力の滑空誘導兵器である。防衛圏外から地上・海上目標へ精密攻撃を行うもので、本作では F-35C が対艦滑空弾として 2 発を搭載する。",
+    author: "",
+    links: [
+      {
+        name: "ウィキペディア - AGM-154 JSOW",
+        url: "https://en.wikipedia.org/wiki/AGM-154_JSOW",
+      },
+    ],
+  },
+  {
+    name: "US/MSL/1991/AIM-120",
+    displayName: "AIM-120 AMRAAM",
+    type: "兵器",
+    armaments: [],
+    description: "AIM-120 AMRAAM は、1991 年に米国で就役した中距離空対空ミサイルである。アクティブレーダー終末誘導による撃ちっ放し能力を持ち、本作では F-35C が自衛防空用に 2 発を搭載する。",
+    author: "",
+    links: [
+      {
+        name: "ウィキペディア - AIM-120 AMRAAM",
+        url: "https://en.wikipedia.org/wiki/AIM-120_AMRAAM",
+      },
+    ],
+  },
+  {
+    name: "US/MSL/2003/AIM-9X",
+    displayName: "AIM-9X サイドワインダー",
+    type: "兵器",
+    armaments: [],
+    description: "AIM-9X サイドワインダーは、2003 年に米国で就役した近距離空対空ミサイルである。赤外線画像シーカーと推力偏向制御により大きなオフボアサイト角から発射でき、本作では F-24、F-35C、F/A-18E、F/A-70 が近距離空戦・自衛用に搭載する。",
+    author: "",
+    links: [
+      {
+        name: "ウィキペディア - AIM-9X Sidewinder",
+        url: "https://en.wikipedia.org/wiki/AIM-9X_Sidewinder",
+      },
+    ],
+  },
+  {
     name: "US/MSL/2018/AGM-158C",
-    displayName: "AGM-158C LRASM",
+    displayName: "AGM-158C LRASM（艦発射型）",
     type: "兵器",
     armaments: [],
     description: "AGM-158C LRASM はロッキード・マーティンが JASSM-ER を基に開発した長距離対艦ミサイルで、2018 年に就役した。低観測性の弾体、パッシブ RF / 赤外線複合シーカー、450 kg 級の半徹甲 / 破片弾頭を備え、射程は 560 km 以上。Mk41 垂直発射システムから発射できる。",
+    author: "",
+    links: [
+      {
+        name: "ウィキペディア - AGM-158C LRASM",
+        url: "https://en.wikipedia.org/wiki/AGM-158C_LRASM",
+      },
+    ],
+  },
+  {
+    name: "US/MSL/2018/AGM-158C-AIR",
+    displayName: "AGM-158C LRASM（航空機発射型）",
+    type: "兵器",
+    armaments: [],
+    description: "AGM-158C LRASM の航空機発射型は、F/A-18E「スーパーホーネット」が搭載する長距離対艦ミサイルで、2018 年に就役した。Mk41 垂直発射型のような Mk-114 助推ロケットを持たず、投下時点で主翼が展開された低観測性の形態のまま巡航して目標へ向かう。本作では F/A-18E に 4 発を搭載する。",
     author: "",
     links: [
       {

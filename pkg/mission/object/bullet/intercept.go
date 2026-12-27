@@ -7,8 +7,8 @@ import (
 )
 
 // MaxInterceptHP 返回导弹的拦截生命上限。
-// 反舰导弹按配置 hp；未配置 hp 的导弹（防空弹、反潜弹等）按 1 发即毁处理，
-// 返回 1 让任意正伤害就能击毁，同时避免 CurHP 为 0 被误判为已击毁。
+// 对舰/对地导弹按配置 hp；空对空导弹不进入炮射反导目标列表，不会被普通机炮扫掉。
+// 未配置 hp 的导弹仍按 1 发即毁处理，返回 1 同时避免 CurHP 为 0 被误判为已击毁。
 func (b *Bullet) MaxInterceptHP() float64 {
 	if b == nil || b.Type != TypeMissile {
 		return 0

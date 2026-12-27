@@ -268,6 +268,8 @@ other = "舰级"
 other = "机型"
 [BattleReportReplenished]
 other = "补充"
+[BattleReportSorties]
+other = "出击"
 [BattleReportNoRecords]
 other = "暂无记录"
 [BattleReportTrendTitle]
@@ -416,6 +418,14 @@ other = "上浮中"
 other = "水面"
 [PlaneTypeFighter]
 other = "战斗机"
+[PlaneTypeMultirole]
+other = "多用途战斗机"
+[PlaneLoadout]
+other = "挂载"
+[PlaneLoadoutAirToAir]
+other = "对空"
+[PlaneLoadoutAntiShip]
+other = "对海"
 [PlaneTypeDiveBomber]
 other = "俯冲轰炸机"
 [PlaneTypeLevelBomber]

@@ -950,6 +950,53 @@
   // 美国海军 & 陆航
   // --------- 战斗机 ----------
   {
+    // 幽灵猫 F-24（美国海军，可变后掠翼舰载战斗机）
+    name: "F-24",
+    nation: "us",
+    type: "fighter",
+    typeAbbr: "F",
+    year: 2030,
+    historical: "fictional",
+    totalHP: 220,
+    maxSpeed: 2485,
+    acceleration: 60,
+    rotateSpeed: 14,
+    length: 19.1,
+    width: 19.55,
+    fundsCost: 30,
+    timeCost: 10,
+    tonnage: 33.7,
+    range: 2960,
+    flakVulnerability: 0.98,
+    // 机首加特林只做近距自卫点射，打完空对空导弹即返航。
+    defensiveCannons: true,
+    // 低速时展开机翼，达到最大速度的 75% 后切换为高速后掠构型。
+    variableSweep: {
+      sweptAboveSpeedRatio: 0.75,
+    },
+    weapon: {
+      guns: [
+        // 机首 M61A1 Vulcan 20mm 六管加特林机炮（前向）
+        {
+          name: "US/AIR/20/M61A1",
+          posPercent: 0.9,
+          rightFiringArc: [0, 20],
+          leftFiringArc: [340, 360]
+        }
+      ],
+      missiles: [
+        // 10 个外挂点中的空对空挂载：4 枚 AIM-54、2 枚 AIM-7P Block II、2 枚 AIM-9X；
+        // 同一混合弹仓按列表顺序优先发射远程弹，弹尽后不会空中再装填。
+        {
+          name: "US/F-24/AIR/8",
+          posPercent: 0.1,
+          rightFiringArc: [0, 180],
+          leftFiringArc: [180, 360]
+        }
+      ],
+    }
+  },
+  {
     // 熊猫 F8F-2（美国海军）
     name: "F8F-2",
     nation: "us",
@@ -2600,6 +2647,243 @@
         }
       ]
     }
+  },
+  // --------- 多用途战斗机 ----------
+  {
+    // F-35C「闪电 II」（美国海军舰载多用途战斗机，可选对空与对海挂载）
+    name: "F-35C",
+    nation: "us",
+    type: "multirole",
+    typeAbbr: "FA",
+    year: 2019,
+    historical: "real",
+    totalHP: 180,
+    maxSpeed: 1960,
+    acceleration: 55,
+    rotateSpeed: 14,
+    length: 15.7,
+    width: 13.1,
+    fundsCost: 30,
+    timeCost: 10,
+    tonnage: 31.75,
+    range: 2200,
+    flakVulnerability: 0.95,
+    // 机腹加特林只做近距自卫点射，打完导弹即返航。
+    defensiveCannons: true,
+    loadouts: [
+      {
+        id: "air_to_air",
+        name: "对空",
+        targetType: "plane",
+        weapon: {
+          guns: [
+            // 机腹 GPU-8/A 机炮吊舱：GAU-22/A 25mm 四管加特林机炮（前向）
+            {
+              name: "US/AIR/25/GAU22A",
+              posPercent: 0.5,
+              rightFiringArc: [0, 20],
+              leftFiringArc: [340, 360]
+            }
+          ],
+          missiles: [
+            // 对空挂载：4 枚 AIM-120 中距弹与 2 枚 AIM-9X 近距弹。
+            {
+              name: "US/F-35C/AIR/6-AA",
+              posPercent: 0.1,
+              rightFiringArc: [0, 180],
+              leftFiringArc: [180, 360]
+            }
+          ],
+        }
+      },
+      {
+        id: "anti_ship",
+        name: "对海",
+        targetType: "ship",
+        weapon: {
+          guns: [
+            // 机腹 GPU-8/A 机炮吊舱：GAU-22/A 25mm 四管加特林机炮（前向）
+            {
+              name: "US/AIR/25/GAU22A",
+              posPercent: 0.5,
+              rightFiringArc: [0, 20],
+              leftFiringArc: [340, 360]
+            }
+          ],
+          missiles: [
+            // 对海自卫挂载：2 枚 AGM-154 对舰，2 枚 AIM-120 与 2 枚 AIM-9X 对空自卫。
+            {
+              name: "US/F-35C/AIR/6",
+              posPercent: 0.1,
+              rightFiringArc: [0, 180],
+              leftFiringArc: [180, 360]
+            }
+          ],
+        }
+      }
+    ]
+  },
+  {
+    // F/A-18E「超级大黄蜂」（美国海军舰载多用途战斗机，可选对空与对海挂载）
+    name: "FA-18E",
+    nation: "us",
+    type: "multirole",
+    typeAbbr: "FA",
+    year: 2001,
+    historical: "real",
+    totalHP: 180,
+    maxSpeed: 1915,
+    acceleration: 55,
+    rotateSpeed: 14,
+    length: 18.3,
+    width: 13.62,
+    fundsCost: 30,
+    timeCost: 10,
+    tonnage: 29.94,
+    range: 2346,
+    flakVulnerability: 0.96,
+    // 机首加特林只做近距自卫点射，打完导弹即返航。
+    defensiveCannons: true,
+    loadouts: [
+      {
+        id: "air_to_air",
+        name: "对空",
+        targetType: "plane",
+        weapon: {
+          guns: [
+            // 机首 M61A2 Vulcan 20mm 六管加特林机炮（前向）
+            {
+              name: "US/AIR/20/M61A2",
+              posPercent: 0.9,
+              rightFiringArc: [0, 20],
+              leftFiringArc: [340, 360]
+            }
+          ],
+          missiles: [
+            // 对空挂载：4 枚 AIM-120 中距弹与 2 枚 AIM-9X 近距弹。
+            {
+              name: "US/FA-18E/AIR/6-AA",
+              posPercent: 0.1,
+              rightFiringArc: [0, 180],
+              leftFiringArc: [180, 360]
+            }
+          ],
+        }
+      },
+      {
+        id: "anti_ship",
+        name: "对海",
+        targetType: "ship",
+        weapon: {
+          guns: [
+            // 机首 M61A2 Vulcan 20mm 六管加特林机炮（前向）
+            {
+              name: "US/AIR/20/M61A2",
+              posPercent: 0.9,
+              rightFiringArc: [0, 20],
+              leftFiringArc: [340, 360]
+            }
+          ],
+          missiles: [
+            // 对海自卫挂载：4 枚 AGM-158C LRASM 对舰，2 枚 AIM-9X 对空自卫。
+            {
+              name: "US/FA-18E/AIR/6",
+              posPercent: 0.1,
+              rightFiringArc: [0, 180],
+              leftFiringArc: [180, 360]
+            }
+          ],
+        }
+      }
+    ]
+  },
+  {
+    // F/A-70「黑豹」（美国海军舰载多用途战斗机，可选对空与对海挂载）
+    name: "FA-70",
+    nation: "us",
+    type: "multirole",
+    typeAbbr: "FA",
+    year: 2030,
+    historical: "fictional",
+    totalHP: 210,
+    maxSpeed: 2926,
+    acceleration: 70,
+    rotateSpeed: 18,
+    length: 22.1,
+    width: 16.05,
+    fundsCost: 30,
+    timeCost: 10,
+    tonnage: 29.48,
+    range: 2897,
+    flakVulnerability: 0.96,
+    // 两门加特林只做近距自卫点射，打完导弹即返航。
+    defensiveCannons: true,
+    loadouts: [
+      {
+        id: "air_to_air",
+        name: "对空",
+        targetType: "plane",
+        weapon: {
+          guns: [
+            // 内置左侧 GAU-40 30mm 四管轨道加特林机炮（前向）
+            {
+              name: "US/AIR/30/GAU40",
+              posPercent: 0.5,
+              rightFiringArc: [0, 20],
+              leftFiringArc: [340, 360]
+            },
+            // 内置右侧 GAU-40 30mm 四管轨道加特林机炮（前向）
+            {
+              name: "US/AIR/30/GAU40",
+              posPercent: 0.5,
+              rightFiringArc: [0, 20],
+              leftFiringArc: [340, 360]
+            }
+          ],
+          missiles: [
+            // 内置弹舱对空挂载：8 枚 AIM-120 中距弹与 2 枚 AIM-9X 近距弹，共 10 枚。
+            {
+              name: "US/FA-70/AIR/10",
+              posPercent: 0.1,
+              rightFiringArc: [0, 180],
+              leftFiringArc: [180, 360]
+            }
+          ],
+        }
+      },
+      {
+        id: "anti_ship",
+        name: "对海",
+        targetType: "ship",
+        weapon: {
+          guns: [
+            // 内置左侧 GAU-40 30mm 四管轨道加特林机炮（前向）
+            {
+              name: "US/AIR/30/GAU40",
+              posPercent: 0.5,
+              rightFiringArc: [0, 20],
+              leftFiringArc: [340, 360]
+            },
+            // 内置右侧 GAU-40 30mm 四管轨道加特林机炮（前向）
+            {
+              name: "US/AIR/30/GAU40",
+              posPercent: 0.5,
+              rightFiringArc: [0, 20],
+              leftFiringArc: [340, 360]
+            }
+          ],
+          missiles: [
+            // 对海挂载：6 枚 AGM-154、2 枚 AIM-120、2 枚 AIM-9X，共 10 枚。
+            {
+              name: "US/FA-70/AIR/10-AS",
+              posPercent: 0.1,
+              rightFiringArc: [0, 180],
+              leftFiringArc: [180, 360]
+            }
+          ],
+        }
+      }
+    ]
   },
   // --------- 侦察机 ----------
   {

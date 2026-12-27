@@ -1556,6 +1556,38 @@
     antiShip: true,
     antiAircraft: false
   },
+  // 美国海军/空军 GAU-40 30mm 四管轨道加特林机炮，F/A-70 内置两门，前向射击
+  // 约 4000 发/分：40 发点射、间隔 0.015 秒，0.6 秒一轮。
+  {
+    name: "US/AIR/30/GAU40",
+    bulletName: "US/GB/30/2030",
+    bulletCount: 1,
+    burstRounds: 40,
+    burstInterval: 0.015,
+    reloadTime: 0.6,
+    range: 5,
+    bulletSpread: 16,
+    bulletSpeed: 1500,
+    fundsCost: 2,
+    antiShip: true,
+    antiAircraft: true
+  },
+  // 美国海军/陆战队 GAU-22/A 25mm 四管加特林机炮（F-35C 的 GPU-8/A 机炮吊舱）
+  // 约 3300 发/分：22 发点射、间隔 0.018 秒，0.4 秒一轮。
+  {
+    name: "US/AIR/25/GAU22A",
+    bulletName: "US/GB/25/2014",
+    bulletCount: 1,
+    burstRounds: 22,
+    burstInterval: 0.018,
+    reloadTime: 0.4,
+    range: 4,
+    bulletSpread: 16,
+    bulletSpeed: 1085,
+    fundsCost: 3,
+    antiShip: true,
+    antiAircraft: true
+  },
   // 美国海军 1.1 英寸/75 Mark 1 四联装高炮
   {
     name: "US/28/75/4/MK1",
@@ -1639,6 +1671,38 @@
     bulletSpread: 20,
     bulletSpeed: 910,
     fundsCost: 1,
+    antiShip: true,
+    antiAircraft: true
+  },
+  // 美国海军/空军 M61A1 Vulcan 20mm 六管加特林机炮（F-24 机首内置）
+  // 约 6000 发/分：60 发点射、间隔 0.01 秒，0.6 秒一轮。
+  {
+    name: "US/AIR/20/M61A1",
+    bulletName: "US/GB/20/1959",
+    bulletCount: 1,
+    burstRounds: 60,
+    burstInterval: 0.01,
+    reloadTime: 0.6,
+    range: 4,
+    bulletSpread: 20,
+    bulletSpeed: 1030,
+    fundsCost: 2,
+    antiShip: true,
+    antiAircraft: true
+  },
+  // 美国海军 M61A2 Vulcan 20mm 六管加特林机炮（F/A-18E 机首内置）
+  // 约 6000 发/分：60 发点射、间隔 0.01 秒，0.6 秒一轮。
+  {
+    name: "US/AIR/20/M61A2",
+    bulletName: "US/GB/20/1959",
+    bulletCount: 1,
+    burstRounds: 60,
+    burstInterval: 0.01,
+    reloadTime: 0.6,
+    range: 4,
+    bulletSpread: 20,
+    bulletSpeed: 1030,
+    fundsCost: 2,
     antiShip: true,
     antiAircraft: true
   },

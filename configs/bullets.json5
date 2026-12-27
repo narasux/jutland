@@ -952,6 +952,22 @@
     damage: 3,
     criticalRate: 0.0003
   },
+  // 美国海军/空军 GAU-40 30mm 轨道加特林炮弹（F/A-70 内埋四管机炮，2030 年架空弹）
+  {
+    name: "US/GB/30/2030",
+    type: "shell",
+    diameter: 30,
+    damage: 1.2,
+    criticalRate: 0.0005
+  },
+  // 美国海军/陆战队 GAU-22/A 25mm 加特林机炮炮弹（F-35C 的 GPU-8/A 机炮吊舱）
+  {
+    name: "US/GB/25/2014",
+    type: "shell",
+    diameter: 25,
+    damage: 1,
+    criticalRate: 0.0003
+  },
   {
     name: "US/GB/28/1928",
     type: "shell",
@@ -966,6 +982,14 @@
     diameter: 20,
     // 20mm 弹丸，质量小于 30mm 弹。
     damage: 2.8,
+    criticalRate: 0.0001
+  },
+  // 美国空军/海军 M61「火神」20mm 加特林机炮炮弹（M61A1 / M61A2）
+  {
+    name: "US/GB/20/1959",
+    type: "shell",
+    diameter: 20,
+    damage: 0.8,
     criticalRate: 0.0001
   },
   {
@@ -1200,6 +1224,38 @@
     launchSpeedRatio: 0.40,
     accelerationTime: 4.5
   },
+  // 美国海军 AGM-158C LRASM 远程反舰导弹（2018 年服役；F/A-18E 空射型）
+  // 空射型没有 Mk-114 助推器，离架时弹翼已经展开，以低可探测构型巡航飞向目标。
+  {
+    name: "US/MSL/2018/AGM-158C-AIR",
+    type: "missile",
+    hp: 80,
+    stealth: 0.5,
+    damage: 4500,
+    criticalRate: 0.08,
+    blastRadius: 0.55,
+    guidance: { mode: "pursuit", turnRate: 90 },
+    launchSpeedRatio: 0.80,
+    accelerationTime: 1.2
+  },
+  // 美国海军/空军 AGM-154「联合防区外武器」JSOW（1999 年服役；滑翔制导武器）
+  // 无动力滑翔弹，低可探测；本作作为 F-35C 的 2 枚对舰滑翔弹使用。
+  {
+    name: "US/MSL/1999/AGM-154",
+    type: "missile",
+    // 轻防护滑翔弹：高炮与近防炮可拦截。
+    hp: 30,
+    // 低可探测：被发现距离为常规导弹的 0.7 倍。
+    stealth: 0.7,
+    damage: 2200,
+    criticalRate: 0.04,
+    // 近失时的小范围爆炸伤害（地图格）
+    blastRadius: 0.55,
+    guidance: { mode: "pursuit", turnRate: 100 },
+    // 弹体离架后很快达到滑翔巡航速度。
+    launchSpeedRatio: 0.85,
+    accelerationTime: 0.4
+  },
   // 美国海军 RIM-162「改进型海麻雀」ESSM 舰空导弹（2004 年服役；Mk41 一坑四弹）
   // 中近程舰空导弹，四弹共架；本作按 8 格 Mk41 模块装 32 发使用。
   {
@@ -1217,6 +1273,66 @@
     guidance: { mode: "pursuit", turnRate: 360 },
     launchSpeedRatio: 0.55,
     accelerationTime: 0.25
+  },
+  // 美国海军 AIM-9X「响尾蛇」近距空对空导弹（2003 年服役）
+  // 红外成像制导、推力矢量高机动；本作作为 F-24、F-35C、F/A-18E 与 F/A-70 的近距空对空导弹使用。
+  {
+    name: "US/MSL/2003/AIM-9X",
+    type: "missile",
+    damage: 140,
+    hp: 16,
+    criticalRate: 0,
+    antiAirHitChance: 0.85,
+    proximityRadius: 0.25,
+    blastRadius: 0.38,
+    guidance: { mode: "pursuit", turnRate: 480 },
+    launchSpeedRatio: 0.60,
+    accelerationTime: 0.25
+  },
+  // 美国海军/空军 AIM-120 AMRAAM 中距空对空导弹（1991 年服役）
+  // 主动雷达末制导，发射后不管；本作作为 F-35C 的 2 枚中距自卫弹使用。
+  {
+    name: "US/MSL/1991/AIM-120",
+    type: "missile",
+    damage: 200,
+    hp: 24,
+    criticalRate: 0,
+    antiAirHitChance: 0.82,
+    proximityRadius: 0.4,
+    blastRadius: 0.5,
+    guidance: { mode: "pursuit", turnRate: 360 },
+    launchSpeedRatio: 0.55,
+    accelerationTime: 0.5
+  },
+  // 美国海军 AIM-54「不死鸟」远距空对空导弹（1974 年服役；F-14 主力远程弹）
+  // 主动雷达末制导，高速重弹体；本作作为 F-24 的 4 枚外挂远程弹使用。
+  {
+    name: "US/MSL/1974/AIM-54",
+    type: "missile",
+    damage: 240,
+    hp: 40,
+    criticalRate: 0,
+    antiAirHitChance: 0.78,
+    proximityRadius: 0.5,
+    blastRadius: 0.65,
+    guidance: { mode: "pursuit", turnRate: 180 },
+    launchSpeedRatio: 0.50,
+    accelerationTime: 2.0
+  },
+  // 美国海军 AIM-7P Block II「麻雀」中程空对空导弹（1990年代初服役）
+  // 半主动雷达制导；本作作为 F-24 的 2 枚中距弹使用。
+  {
+    name: "US/MSL/1991/AIM-7P",
+    type: "missile",
+    damage: 190,
+    hp: 24,
+    criticalRate: 0,
+    antiAirHitChance: 0.80,
+    proximityRadius: 0.4,
+    blastRadius: 0.5,
+    guidance: { mode: "pursuit", turnRate: 300 },
+    launchSpeedRatio: 0.55,
+    accelerationTime: 0.7
   },
   // 美国海军 RUR-5 ASROC 反潜导弹（1961 年；Mk 16 八联装发射箱）
   // 只反潜，不反舰；前段是 324mm 反潜鱼雷，末端入水后按普通鱼雷追踪

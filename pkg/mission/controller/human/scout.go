@@ -62,6 +62,7 @@ func (h *HumanInputHandler) flushPendingScouts(ms *state.MissionState) map[strin
 		}
 		plane.ScoutManual = true
 		ms.Arena.PutPlane(plane)
+		ms.Stats.RecordPlaneSortie(plane)
 		instruction := instr.NewPlaneScout(plane.Uid, order.target, true)
 		out[instruction.Uid()] = instruction
 	}
@@ -92,6 +93,7 @@ func (h *HumanInputHandler) scoutAt(
 		if plane := candidate.aircraft.TakeOffManualScout(candidate.base); plane != nil {
 			plane.ScoutManual = true
 			ms.Arena.PutPlane(plane)
+			ms.Stats.RecordPlaneSortie(plane)
 			order := instr.NewPlaneScout(plane.Uid, target, true)
 			out[order.Uid()] = order
 			return out, true

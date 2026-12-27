@@ -74,7 +74,7 @@ func ResolvePlaneSight(planeType PlaneType, configured float64) float64 {
 	switch planeType {
 	case PlaneTypeScout:
 		return SightRangeScout
-	case PlaneTypeFighter:
+	case PlaneTypeFighter, PlaneTypeMultirole:
 		return SightRangeFighter
 	case PlaneTypeDiveBomber, PlaneTypeLevelBomber, PlaneTypeTorpedoBomber, PlaneTypeAttacker:
 		return SightRangeBomber
