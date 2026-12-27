@@ -94,7 +94,7 @@ type MissionManager struct {
 	antiTorpedoCandidates []*objBullet.Bullet
 	// antiTorpedoTarget 逐舰复用的鱼雷目标包装，避免每帧每舰堆分配。
 	antiTorpedoTarget objUnit.TorpedoTarget
-	// antiMissileCandidates 本拍仍在航行的敌方导弹，逐舰/逐机择敌时复用。
+	// antiMissileCandidates 本拍仍在航行的敌方对舰/对地导弹，逐舰/逐机择敌时复用；不含空对空导弹。
 	antiMissileCandidates []*objBullet.Bullet
 	// antiMissileScratch / antiMissileSelected 逐次构建反导目标列表的复用缓冲区。
 	antiMissileScratch  []antiMissileThreat
@@ -451,6 +451,11 @@ func (m *MissionManager) Update() (state.MissionStatus, error) {
 			if !missionStatusRunsSimulation(m.state.Core.MissionStatus) {
 				break
 			}
+		}
+		// 慢档可能出现本帧 0 拍；模式快捷键（Esc/M/B/终端）只在渲染帧内为 JustPressed，
+		// 必须在整帧模拟结束后统一处理一次，既不能漏掉 0 拍帧，也不能在快档处理两遍。
+		if missionStatusRunsSimulation(m.state.Core.MissionStatus) {
+			m.updateMissionStatus()
 		}
 	} else {
 		m.updateMissionStatus()

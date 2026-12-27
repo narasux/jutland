@@ -10,6 +10,12 @@ import (
 	audioRes "github.com/narasux/jutland/pkg/resources/audio"
 )
 
+// 状态快捷键的输入源；测试可替换为确定性实现，结束时必须恢复。
+var (
+	isMissionStatusKeyJustPressed = inpututil.IsKeyJustPressed
+	isMissionStatusKeyPressed     = ebiten.IsKeyPressed
+)
+
 // calcNextStatusByShips 根据双方存活舰船计算下一帧状态；沉没动画未结束时保持当前状态。
 func (m *MissionManager) calcNextStatusByShips(curStatus state.MissionStatus) state.MissionStatus {
 	// 还有战舰在沉没，游戏继续
@@ -36,7 +42,24 @@ func (m *MissionManager) calcNextStatusByShips(curStatus state.MissionStatus) st
 	return curStatus
 }
 
-// 计算下一帧任务状态
+// updateMissionStatusAfterSimulationTick 只按舰船存亡结算一个模拟拍的胜负，不读取键盘输入。
+// 模式输入由 Update 在每个渲染帧末尾统一处理：速度档可能让一帧执行 0/1/2 个模拟拍，
+// 若把 IsKeyJustPressed 留在模拟拍里，慢档会漏帧、快档会重复触发。
+func (m *MissionManager) updateMissionStatusAfterSimulationTick() {
+	if m.headless {
+		m.updateMissionStatus()
+		return
+	}
+	if m.tutorial != nil {
+		return
+	}
+	switch m.state.Core.MissionStatus {
+	case state.MissionRunning, state.MissionInMap:
+		m.state.Core.MissionStatus = m.calcNextStatusByShips(m.state.Core.MissionStatus)
+	}
+}
+
+// updateMissionStatus 在每个渲染帧处理一次模式快捷键并结算任务状态。
 func (m *MissionManager) updateMissionStatus() {
 	if m.headless {
 		if m.tutorial == nil {
@@ -50,7 +73,7 @@ func (m *MissionManager) updateMissionStatus() {
 	switch m.state.Core.MissionStatus {
 	case state.MissionRunning:
 		// 暂停游戏
-		if inpututil.IsKeyJustPressed(ebiten.KeyEscape) {
+		if isMissionStatusKeyJustPressed(ebiten.KeyEscape) {
 			m.state.Core.MissionStatus = state.MissionPaused
 			m.state.Core.ConfirmQuitMission = false
 			m.state.UI.PauseStats = false
@@ -62,7 +85,7 @@ func (m *MissionManager) updateMissionStatus() {
 		if m.state.UI.DebugFlags.IsActive() {
 			// debug 模式下不展示暂停面板与实时战报，Q 直接退出，Esc 直接继续
 			m.state.UI.PauseStats = false
-			if inpututil.IsKeyJustPressed(ebiten.KeyQ) {
+			if isMissionStatusKeyJustPressed(ebiten.KeyQ) {
 				if m.tutorial != nil {
 					m.tutorial.Abort()
 					m.state.Core.MissionStatus = state.MissionRunning
@@ -73,7 +96,7 @@ func (m *MissionManager) updateMissionStatus() {
 				m.state.Core.ConfirmQuitMission = true
 				return
 			}
-			if inpututil.IsKeyJustPressed(ebiten.KeyEscape) {
+			if isMissionStatusKeyJustPressed(ebiten.KeyEscape) {
 				m.state.Core.MissionStatus = state.MissionRunning
 				m.state.Core.ConfirmQuitMission = false
 				return
@@ -83,15 +106,15 @@ func (m *MissionManager) updateMissionStatus() {
 
 		// 实时战报页独立处理输入，避免点击到被遮住的暂停按钮。
 		if m.state.UI.PauseStats {
-			if inpututil.IsKeyJustPressed(ebiten.KeyTab) {
+			if isMissionStatusKeyJustPressed(ebiten.KeyTab) {
 				step := 1
-				if ebiten.IsKeyPressed(ebiten.KeyShift) {
+				if isMissionStatusKeyPressed(ebiten.KeyShift) {
 					step = -1
 				}
 				m.CycleBattleReportPage(step)
 				return
 			}
-			if inpututil.IsKeyJustPressed(ebiten.KeyEscape) {
+			if isMissionStatusKeyJustPressed(ebiten.KeyEscape) {
 				m.state.UI.PauseStats = false
 				m.state.UI.BattleReportScrollDrag = state.BattleReportScrollDragNone
 				m.state.UI.BattleReportScrollDragOffset = 0
@@ -125,15 +148,15 @@ func (m *MissionManager) updateMissionStatus() {
 			return
 		}
 		// 确认放弃期间不允许打开实时战报，避免与退出确认互相遮挡。
-		if m.tutorial == nil && inpututil.IsKeyJustPressed(ebiten.KeyTab) && !m.state.Core.ConfirmQuitMission {
+		if m.tutorial == nil && isMissionStatusKeyJustPressed(ebiten.KeyTab) && !m.state.Core.ConfirmQuitMission {
 			m.openBattleReport()
 			return
 		}
 
 		input := state.PauseInputNone
-		if inpututil.IsKeyJustPressed(ebiten.KeyQ) {
+		if isMissionStatusKeyJustPressed(ebiten.KeyQ) {
 			input = state.PauseInputQuit
-		} else if inpututil.IsKeyJustPressed(ebiten.KeyEscape) {
+		} else if isMissionStatusKeyJustPressed(ebiten.KeyEscape) {
 			input = state.PauseInputResume
 		} else if inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft) {
 			sx, sy := ebiten.CursorPosition()
@@ -171,7 +194,7 @@ func (m *MissionManager) updateMissionStatus() {
 		return
 	case state.MissionInMap:
 		// 退出全屏地图模式
-		if inpututil.IsKeyJustPressed(ebiten.KeyEscape) {
+		if isMissionStatusKeyJustPressed(ebiten.KeyEscape) {
 			m.state.Core.MissionStatus = state.MissionRunning
 		}
 		if m.tutorial == nil {
@@ -179,13 +202,13 @@ func (m *MissionManager) updateMissionStatus() {
 		}
 	case state.MissionInTerminal:
 		// 退出终端模式
-		if inpututil.IsKeyJustPressed(ebiten.KeyEscape) {
+		if isMissionStatusKeyJustPressed(ebiten.KeyEscape) {
 			m.state.Core.MissionStatus = state.MissionRunning
 		}
 		return
 	case state.MissionInBuilding:
 		// 退出建筑物交互模式
-		if inpututil.IsKeyJustPressed(ebiten.KeyEscape) {
+		if isMissionStatusKeyJustPressed(ebiten.KeyEscape) {
 			m.state.Core.MissionStatus = state.MissionRunning
 		}
 	default:
@@ -193,7 +216,7 @@ func (m *MissionManager) updateMissionStatus() {
 	}
 
 	// 按下 m 键，切换地图展示模式
-	if inpututil.IsKeyJustPressed(ebiten.KeyM) {
+	if isMissionStatusKeyJustPressed(ebiten.KeyM) {
 		m.state.Core.MissionStatus = lo.Ternary(
 			m.state.Core.MissionStatus != state.MissionInMap,
 			state.MissionInMap,
@@ -202,7 +225,7 @@ func (m *MissionManager) updateMissionStatus() {
 	}
 
 	// 按下 b 键，开启查看增援点模式
-	if inpututil.IsKeyJustPressed(ebiten.KeyB) {
+	if isMissionStatusKeyJustPressed(ebiten.KeyB) {
 		m.state.Core.MissionStatus = lo.Ternary(
 			m.state.Core.MissionStatus != state.MissionInBuilding,
 			state.MissionInBuilding,
@@ -212,9 +235,9 @@ func (m *MissionManager) updateMissionStatus() {
 
 	// 按下 LeftCtrl，LeftShift 的同时按下 ` 键开启终端；教学任务禁用秘籍。
 	if m.tutorial == nil &&
-		ebiten.IsKeyPressed(ebiten.KeyControlLeft) &&
-		ebiten.IsKeyPressed(ebiten.KeyShiftLeft) &&
-		inpututil.IsKeyJustPressed(ebiten.KeyBackquote) {
+		isMissionStatusKeyPressed(ebiten.KeyControlLeft) &&
+		isMissionStatusKeyPressed(ebiten.KeyShiftLeft) &&
+		isMissionStatusKeyJustPressed(ebiten.KeyBackquote) {
 		m.state.Core.MissionStatus = state.MissionInTerminal
 		audio.PlayAudioToEnd(audioRes.NewCheating())
 		// 进入终端会按下 ctrl，此时会导致进入编组模式，需要强制退出下
