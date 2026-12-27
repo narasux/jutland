@@ -132,6 +132,34 @@
     launchRangeRatio: 0.9,
     fundsCost: 15
   },
+  // 中国海军 S-300FM「里夫-M」旋转垂直发射装置 · 051C 前部（2 座八联装合并为一个 16 发发射架）
+  {
+    name: "CN/S-300FM/16/051C/F",
+    bulletName: "CN/MSL/2004/S-300FM",
+    bulletCount: 16,
+    shotInterval: 2,
+    reloadTime: 24,
+    range: 150,
+    bulletSpeed: 1800,
+    antiShip: false,
+    antiAircraft: true,
+    launchRangeRatio: 0.9,
+    fundsCost: 30
+  },
+  // 中国海军 S-300FM「里夫-M」旋转垂直发射装置 · 051C 后部（4 座八联装合并为一个 32 发发射架）
+  {
+    name: "CN/S-300FM/32/051C/A",
+    bulletName: "CN/MSL/2004/S-300FM",
+    bulletCount: 32,
+    shotInterval: 2,
+    reloadTime: 24,
+    range: 150,
+    bulletSpeed: 1800,
+    antiShip: false,
+    antiAircraft: true,
+    launchRangeRatio: 0.9,
+    fundsCost: 60
+  },
   // 中国海军 鹰击-62 四联装反舰导弹发射箱（052C 型两座）
   {
     name: "CN/YJ-62/4",

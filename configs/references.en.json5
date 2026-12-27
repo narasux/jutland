@@ -17795,7 +17795,7 @@
       },
     ],
     description: "Shenzhen (167) is the sole Type 051B guided-missile destroyer. Commissioned into the South Sea Fleet in 1999, she was once called China's 'first ship of the divine land' and served as a fleet flagship. The ship was an experimental step toward larger, stealthier Chinese surface combatants and had a two-helicopter hangar. She completed a major modernization in the late 2010s.",
-    author: "",
+    author: "Hunyuan",
     links: [
       {
         name: "Wikipedia - Chinese destroyer Shenzhen",
@@ -17856,6 +17856,55 @@
       {
         name: "Wikipedia - Buk missile system",
         url: "https://en.wikipedia.org/wiki/Buk_missile_system",
+      },
+    ],
+  },
+  {
+    name: "shijiazhuang",
+    displayName: "Shijiazhuang",
+    type: "Destroyer",
+    armaments: [
+      {
+        label: "Main Battery",
+        value: "100mm H/PJ-87",
+      },
+      {
+        label: "Close-In Weapon System",
+        value: "2x1 H/PJ-12 (730)",
+      },
+      {
+        label: "VLS",
+        value: "48-cell S-300FM (6 x 8-cell modules)",
+      },
+      {
+        label: "Anti-Ship Missiles",
+        value: "2x4 YJ-83",
+      },
+      {
+        label: "Torpedoes",
+        value: "2x3 324mm Yu-7",
+      },
+    ],
+    description: "Shijiazhuang (pennant 116) is the second Type 051C guided-missile destroyer, commissioned into the North Sea Fleet in 2007. She combines the Type 051B hull with the Russian Rif long-range surface-to-air missile system, earning the class the nickname China's Russian-style Aegis. Her sister ship is Shenyang (115).",
+    author: "Hunyuan",
+    links: [
+      {
+        name: "Wikipedia - Type 051C destroyer",
+        url: "https://en.wikipedia.org/wiki/Type_051C_destroyer",
+      },
+    ],
+  },
+  {
+    name: "CN/MSL/2004/S-300FM",
+    displayName: "S-300FM (Rif-M)",
+    type: "Weapon",
+    armaments: [],
+    description: "The S-300FM (Rif-M; NATO reporting name SA-N-20) is a Russian long-range naval surface-to-air missile system. China's Type 051C destroyers carry it in six eight-cell revolving vertical launch modules.",
+    author: "",
+    links: [
+      {
+        name: "Wikipedia - S-300 missile system",
+        url: "https://en.wikipedia.org/wiki/S-300_missile_system",
       },
     ],
   },

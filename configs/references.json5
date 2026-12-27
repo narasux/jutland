@@ -17773,7 +17773,7 @@
       },
     ],
     description: "深圳舰（舷号 167）是 051B 型导弹驱逐舰的唯一一艘，1999 年加入南海舰队，曾被誉为「中华第一舰」并长期担任舰队旗舰。它在 1990 年代中国海军大型水面舰艇探索中承担验证任务，设有可搭载两架直升机的双机库；2010 年代中后期完成现代化改装。",
-    author: "",
+    author: "Hunyuan",
     links: [
       {
         name: "维基百科 - 051B型导弹驱逐舰",
@@ -17834,6 +17834,55 @@
       {
         name: "维基百科 - 9K37导弹",
         url: "https://zh.wikipedia.org/wiki/9K37%E5%AF%BC%E5%BC%B9",
+      },
+    ],
+  },
+  {
+    name: "shijiazhuang",
+    displayName: "石家庄",
+    type: "驱逐舰",
+    armaments: [
+      {
+        label: "主炮",
+        value: "100mm H/PJ-87",
+      },
+      {
+        label: "近防炮",
+        value: "2x1 H/PJ-12（730）",
+      },
+      {
+        label: "垂发",
+        value: "S-300FM×48（6×8单元）",
+      },
+      {
+        label: "反舰导弹",
+        value: "2x4 鹰击-83",
+      },
+      {
+        label: "鱼雷",
+        value: "2x3 324mm 鱼-7",
+      },
+    ],
+    description: "石家庄舰（舷号 116）是 051C 型导弹驱逐舰的二号舰，2007 年入列北海舰队。该型以 051B 型舰体为基础，引进俄制「里夫」远程舰空导弹系统，因此有「中华俄式神盾」之称；首舰为 115 舰沈阳。",
+    author: "Hunyuan",
+    links: [
+      {
+        name: "维基百科 - 051C型导弹驱逐舰",
+        url: "https://zh.wikipedia.org/wiki/051C%E5%9E%8B%E5%AF%BC%E5%BC%B9%E9%A9%B1%E9%80%90%E8%88%B0",
+      },
+    ],
+  },
+  {
+    name: "CN/MSL/2004/S-300FM",
+    displayName: "S-300FM「里夫-M」",
+    type: "武器",
+    armaments: [],
+    description: "S-300FM（「里夫-M」，北约代号 SA-N-20）是俄罗斯研制的远程舰空导弹系统，装备 051C 型驱逐舰，采用六座八联装旋转垂直发射装置。",
+    author: "",
+    links: [
+      {
+        name: "维基百科 - S-300导弹",
+        url: "https://zh.wikipedia.org/wiki/S-300%E5%AF%BC%E5%BC%B9",
       },
     ],
   },
