@@ -27,12 +27,22 @@ func drawImageAtScale(screen *ebiten.Image, img *ebiten.Image, x, y, scale float
 func drawImageCentered(
 	screen *ebiten.Image, img *ebiten.Image, centerX, centerY, rotation, scale float64,
 ) {
+	drawImageCenteredSquashed(screen, img, centerX, centerY, rotation, scale, 1)
+}
+
+// drawImageCenteredSquashed 同 drawImageCentered，但沿贴图局部 X 轴额外压缩 wingSquash 倍。
+// 压缩放在旋转之前，所以压缩方向跟随贴图自身（飞机贴图机头朝上时 X 轴即翼展方向），
+// 而不是屏幕横向；用于俯视视角下表现飞机转弯时的滚转投影。
+func drawImageCenteredSquashed(
+	screen *ebiten.Image, img *ebiten.Image, centerX, centerY, rotation, scale, wingSquash float64,
+) {
 	if img == nil {
 		return
 	}
 	w, h := img.Bounds().Dx(), img.Bounds().Dy()
 	opts := &ebiten.DrawImageOptions{Filter: ebiten.FilterLinear}
 	opts.GeoM.Translate(-float64(w)/2, -float64(h)/2)
+	opts.GeoM.Scale(wingSquash, 1)
 	opts.GeoM.Rotate(rotation * degToRad)
 	opts.GeoM.Scale(scale, scale)
 	opts.GeoM.Translate(centerX, centerY)

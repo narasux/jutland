@@ -2729,7 +2729,7 @@ func (c *CollectionUI) drawPlaneCard(
 		),
 		i18n.Format(
 			i18n.MsgCollectionPlaneSpeed,
-			map[string]any{"Value": fmt.Sprintf("%.0f", plane.MaxSpeed*objUnit.PlaneSpeedScale)},
+			map[string]any{"Value": fmt.Sprintf("%.0f", objUnit.PlaneSpeedInternalToKMH(plane.MaxSpeed))},
 		),
 		i18n.Format(
 			i18n.MsgCollectionRange,

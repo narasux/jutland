@@ -710,8 +710,8 @@ func initPlaneMap() {
 
 		// 当前生命值
 		p.CurHP = p.TotalHP
-		// 折算移动速度（公里换成节）
-		p.MaxSpeed /= objUnit.PlaneSpeedScale
+		// 折算移动速度：与战舰低速段一致的线性折算，高速段按幂函数压缩，保证现实速度排序
+		p.MaxSpeed = objUnit.PlaneSpeedKMHToInternal(p.MaxSpeed)
 		// 折算总航程。出击与返航门槛按往返计算，系数越小续航越长。
 		p.Range /= objUnit.PlaneRangeScale
 		// 剩余航程

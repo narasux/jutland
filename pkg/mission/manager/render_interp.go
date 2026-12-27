@@ -63,6 +63,7 @@ func (m *MissionManager) captureRenderPrev() {
 	}
 	for _, plane := range arena.Planes {
 		if plane != nil {
+			plane.UpdateVisualBank()
 			plane.CaptureRenderPrev()
 		}
 	}
