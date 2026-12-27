@@ -75,6 +75,7 @@ func TestBuildBattlePlaneDetailRowsDropsZeroCountRows(t *testing.T) {
 	stats := state.BattleSideStats{
 		PlanesInitialByType: map[string]int{"Real": 1, "Empty": 0},
 		PlanesBuiltByType:   map[string]int{"BuiltZero": 0},
+		PlanesSortiedByType: map[string]int{"SortieZero": 0},
 		PlanesLostByType:    map[string]int{"LostZero": 0},
 	}
 	rows := buildBattlePlaneDetailRows(stats)
@@ -130,6 +131,41 @@ func TestDetailRowsMergeInitialBuiltAndLost(t *testing.T) {
 	require.Equal(t, 4, byName["All"].Built)
 	require.Equal(t, 1, byName["All"].Lost)
 	require.Equal(t, 5, byName["All"].Remaining)
+}
+
+// TestBattlePlaneDetailRowsIncludeSortiesAndTotals 验证飞机明细合并出击次数、合计行同步新增字段，且不改变在役数量公式。
+// 场景：F-35C 初始72、出击20、损失1；F-24 初始60、补充1、出击5；ScoutOnly 仅出击3次；战报飞机页需显示各机型及总计出击次数。
+// 预期：F-35C 行 Remaining=71、Sorties=20；F-24 行 Remaining=61、Sorties=5；仅出击的 ScoutOnly 也保留一行 Sorties=3；合计行 Sorties=28 且 Initial/Built/Lost/Remaining 不受出击数影响。
+// 覆盖：构造含 PlanesSortiedByType 的 BattleSideStats，调用 buildBattlePlaneDetailRows 与 battlePlaneDetailTotals，逐字段断言合并和合计。
+func TestBattlePlaneDetailRowsIncludeSortiesAndTotals(t *testing.T) {
+	stats := state.BattleSideStats{
+		PlanesInitial:       132,
+		PlanesBuilt:         1,
+		PlanesSortied:       28,
+		PlanesLost:          1,
+		PlanesInitialByType: map[string]int{"F-35C": 72, "F-24": 60},
+		PlanesBuiltByType:   map[string]int{"F-24": 1},
+		PlanesSortiedByType: map[string]int{"F-35C": 20, "F-24": 5, "ScoutOnly": 3},
+		PlanesLostByType:    map[string]int{"F-35C": 1},
+	}
+	rows := buildBattlePlaneDetailRows(stats)
+	require.Len(t, rows, 3)
+	byName := map[string]battleReportDetailRow{}
+	for _, row := range rows {
+		byName[row.Name] = row
+	}
+	require.Equal(t, 71, byName["F-35C"].Remaining)
+	require.Equal(t, 20, byName["F-35C"].Sorties)
+	require.Equal(t, 61, byName["F-24"].Remaining)
+	require.Equal(t, 5, byName["F-24"].Sorties)
+	require.Equal(t, 3, byName["ScoutOnly"].Sorties)
+
+	totals := battlePlaneDetailTotals(stats)
+	require.Equal(t, 132, totals.Initial)
+	require.Equal(t, 1, totals.Built)
+	require.Equal(t, 28, totals.Sorties)
+	require.Equal(t, 1, totals.Lost)
+	require.Equal(t, 132, totals.Remaining)
 }
 
 // TestBuildBattleShipDetailRowsKeepsAllClasses 验证 15 个舰级全部出现在明细中，不因面板高度被截断。

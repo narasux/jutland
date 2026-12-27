@@ -21,6 +21,7 @@ type battleReportDetailRow struct {
 	Name      string
 	Initial   int
 	Built     int
+	Sorties   int
 	Lost      int
 	Remaining int
 }
@@ -78,11 +79,12 @@ func buildBattleShipDetailRows(stats state.BattleSideStats) []battleReportDetail
 func buildBattlePlaneDetailRows(stats state.BattleSideStats) []battleReportDetailRow {
 	byName := detailRowsByName(
 		stats.PlanesInitialByType, stats.PlanesBuiltByType, stats.PlanesLostByType,
+		stats.PlanesSortiedByType,
 	)
 	rows := make([]battleReportDetailRow, 0, len(byName))
 	for _, row := range byName {
 		// 没有初始 / 建造 / 损失记录的空行不占表格行。
-		if row.Initial+row.Built+row.Lost+row.Remaining == 0 {
+		if row.Initial+row.Built+row.Lost+row.Remaining+row.Sorties == 0 {
 			continue
 		}
 		rows = append(rows, *row)
@@ -99,9 +101,10 @@ func buildBattlePlaneDetailRows(stats state.BattleSideStats) []battleReportDetai
 	return rows
 }
 
-// detailRowsByName 合并初始 / 建造 / 损失三张表，并计算在役数量。
+// detailRowsByName 合并初始 / 建造 / 损失（及可选的出击）表，并计算在役数量。
 func detailRowsByName(
 	initial, built, lost map[string]int,
+	sortieTables ...map[string]int,
 ) map[string]*battleReportDetailRow {
 	byName := map[string]*battleReportDetailRow{}
 	ensure := func(name string) *battleReportDetailRow {
@@ -120,6 +123,11 @@ func detailRowsByName(
 	}
 	for name, count := range lost {
 		ensure(name).Lost += count
+	}
+	for _, sorties := range sortieTables {
+		for name, count := range sorties {
+			ensure(name).Sorties += count
+		}
 	}
 	for _, row := range byName {
 		row.Remaining = max(0, row.Initial+row.Built-row.Lost)
@@ -142,6 +150,7 @@ func battlePlaneDetailTotals(stats state.BattleSideStats) battleReportDetailRow 
 	return battleReportDetailRow{
 		Initial:   stats.PlanesInitial,
 		Built:     stats.PlanesBuilt,
+		Sorties:   stats.PlanesSortied,
 		Lost:      stats.PlanesLost,
 		Remaining: stats.RemainingPlanes(),
 	}
@@ -162,6 +171,7 @@ func (d *Drawer) drawBattleReportShipDetails(
 		i18n.Text(i18n.MsgBattleReportOwnShips),
 		i18n.Text(i18n.MsgBattleReportShipClass),
 		i18n.Text(i18n.MsgBattleReportBuilt),
+		"",
 		buildBattleShipDetailRows(own),
 		battleShipDetailTotals(own),
 		objUnit.GetShipDisplayName,
@@ -177,6 +187,7 @@ func (d *Drawer) drawBattleReportShipDetails(
 		i18n.Text(i18n.MsgBattleReportEnemyShips),
 		i18n.Text(i18n.MsgBattleReportShipClass),
 		i18n.Text(i18n.MsgBattleReportBuilt),
+		"",
 		buildBattleShipDetailRows(enemy),
 		battleShipDetailTotals(enemy),
 		objUnit.GetShipDisplayName,
@@ -204,6 +215,7 @@ func (d *Drawer) drawBattleReportPlaneDetails(
 		i18n.Text(i18n.MsgBattleReportOwnPlanes),
 		i18n.Text(i18n.MsgBattleReportPlaneType),
 		i18n.Text(i18n.MsgBattleReportReplenished),
+		i18n.Text(i18n.MsgBattleReportSorties),
 		buildBattlePlaneDetailRows(own),
 		battlePlaneDetailTotals(own),
 		objUnit.GetPlaneDisplayName,
@@ -220,6 +232,7 @@ func (d *Drawer) drawBattleReportPlaneDetails(
 		i18n.Text(i18n.MsgBattleReportEnemyPlanes),
 		i18n.Text(i18n.MsgBattleReportPlaneType),
 		i18n.Text(i18n.MsgBattleReportReplenished),
+		i18n.Text(i18n.MsgBattleReportSorties),
 		buildBattlePlaneDetailRows(enemy),
 		battlePlaneDetailTotals(enemy),
 		objUnit.GetPlaneDisplayName,
@@ -318,7 +331,7 @@ func (d *Drawer) drawBattleReportTypeTag(
 func (d *Drawer) drawBattleReportDetailPanel(
 	screen *ebiten.Image,
 	rect state.BattleReportRect,
-	title, nameHeader, builtHeader string,
+	title, nameHeader, builtHeader, sortiesHeader string,
 	rows []battleReportDetailRow,
 	totals battleReportDetailRow,
 	nameOf func(string) string,
@@ -375,15 +388,23 @@ func (d *Drawer) drawBattleReportDetailPanel(
 	if hasScrollbar {
 		contentW -= 14 * scale
 	}
-	nameW := contentW * 0.34
-	numW := (contentW - nameW) / 4
-	headerSize := 14 * scale
-	headers := [4]string{
+	columnCount := 4
+	headers := []string{
 		i18n.Text(i18n.MsgBattleReportInitial),
 		builtHeader,
 		i18n.Text(i18n.MsgBattleReportLost),
 		i18n.Text(i18n.MsgBattleReportRemaining),
 	}
+	if sortiesHeader != "" {
+		columnCount = 5
+		headers = append(headers, sortiesHeader)
+	}
+	nameW := contentW * 0.34
+	if columnCount == 5 {
+		nameW = contentW * 0.30
+	}
+	numW := (contentW - nameW) / float64(columnCount)
+	headerSize := 14 * scale
 	d.drawReportText(
 		screen, nameHeader,
 		state.BattleReportRect{X: contentX, Y: headerY, W: nameW, H: headerH},
@@ -459,7 +480,10 @@ func (d *Drawer) drawBattleReportDetailPanel(
 				fitReportFontSize(name, rowNameW-6*scale, 16*scale, bodyFont),
 				bodyFont, battleReportValueClr, reportAlignLeft,
 			)
-			values := [4]int{row.Initial, row.Built, row.Lost, row.Remaining}
+			values := []int{row.Initial, row.Built, row.Lost, row.Remaining}
+			if columnCount == 5 {
+				values = append(values, row.Sorties)
+			}
 			for col, value := range values {
 				clr := battleReportValueClr
 				if col == 2 && value > 0 {
@@ -500,7 +524,10 @@ func (d *Drawer) drawBattleReportDetailPanel(
 		fitReportFontSize(i18n.Text(i18n.MsgBattleReportTotal), nameW-6*scale, 16*scale, bodyFont),
 		bodyFont, battleReportTitleClr, reportAlignLeft,
 	)
-	totalValues := [4]int{totals.Initial, totals.Built, totals.Lost, totals.Remaining}
+	totalValues := []int{totals.Initial, totals.Built, totals.Lost, totals.Remaining}
+	if columnCount == 5 {
+		totalValues = append(totalValues, totals.Sorties)
+	}
 	for col, value := range totalValues {
 		clr := battleReportTitleClr
 		if col == 2 && value > 0 {
