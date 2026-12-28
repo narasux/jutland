@@ -37,7 +37,7 @@ func TestMissileLoadoutPicksAmmoByTargetType(t *testing.T) {
 				AntiSubmarine: true, Loaded: 1,
 			},
 		},
-		LoadedTotal: 3, ShotInterval: 0, ReloadTime: 5, LaunchRangeRatio: [2]float64{0, 0.9},
+		LoadedTotal: 3, ShotInterval: 0, ReloadTime: 5, LaunchRangeRatio: 0.9,
 		LeftFiringArc: FiringArc{Start: 0, End: 360}, RightFiringArc: FiringArc{Start: 0, End: 360},
 	}
 	shooter := &BattleShip{
@@ -95,7 +95,7 @@ func TestMissileLoadoutSingleTypeReloadsFromSpare(t *testing.T) {
 				AntiAircraft: true, Loaded: 2, Spare: 2,
 			},
 		},
-		LoadedTotal: 2, ShotInterval: 0, ReloadTime: 1, LaunchRangeRatio: [2]float64{0, 0.9},
+		LoadedTotal: 2, ShotInterval: 0, ReloadTime: 1, LaunchRangeRatio: 0.9,
 		LeftFiringArc: FiringArc{Start: 0, End: 360}, RightFiringArc: FiringArc{Start: 0, End: 360},
 	}
 	shooter := &BattleShip{
@@ -195,7 +195,7 @@ func TestDualRoleMissileLauncherFiresAntiShipRound(t *testing.T) {
 			},
 		},
 		LoadedTotal: 4, AntiAircraft: true, AntiShip: true, Range: 60,
-		ReloadTime: 1, LaunchRangeRatio: [2]float64{0, 0.9},
+		ReloadTime: 1, LaunchRangeRatio: 0.9,
 		LeftFiringArc: FiringArc{Start: 0, End: 360}, RightFiringArc: FiringArc{Start: 0, End: 360},
 	}
 	shooter := &BattleShip{
@@ -238,7 +238,7 @@ func newOrderTestLauncher() *MissileLauncher {
 			},
 		},
 		LoadedTotal: 6, Range: 30, AntiSubmarine: true, AntiShip: true, AntiAircraft: true,
-		ReloadTime: 1, LaunchRangeRatio: [2]float64{0, 0.9},
+		ReloadTime: 1, LaunchRangeRatio: 0.9,
 		LeftFiringArc: FiringArc{Start: 0, End: 360}, RightFiringArc: FiringArc{Start: 0, End: 360},
 	}
 }
@@ -360,7 +360,7 @@ func TestMixedLauncherHonorsReverseLoadoutOrder(t *testing.T) {
 			},
 		},
 		LoadedTotal: 4, Range: 30, AntiAircraft: true, AntiShip: true,
-		ReloadTime: 1, LaunchRangeRatio: [2]float64{0, 0.9},
+		ReloadTime: 1, LaunchRangeRatio: 0.9,
 		LeftFiringArc: FiringArc{Start: 0, End: 360}, RightFiringArc: FiringArc{Start: 0, End: 360},
 	}
 	shooter := newOrderTestShooter(launcher)
@@ -407,7 +407,7 @@ func TestPureAntiAircraftLauncherKeepsAirPriority(t *testing.T) {
 			},
 		},
 		LoadedTotal: 2, Range: 20, AntiAircraft: true,
-		ReloadTime: 1, LaunchRangeRatio: [2]float64{0, 0.9},
+		ReloadTime: 1, LaunchRangeRatio: 0.9,
 		LeftFiringArc: FiringArc{Start: 0, End: 360}, RightFiringArc: FiringArc{Start: 0, End: 360},
 	}
 	shooter := newOrderTestShooter(launcher)
@@ -451,7 +451,7 @@ func newASWSurfaceTestLauncher(aswLoaded, asmLoaded int) *MissileLauncher {
 		},
 		LoadedTotal: aswLoaded + asmLoaded + 16,
 		Range:       100, AntiSubmarine: true, AntiShip: true, AntiAircraft: true,
-		ReloadTime: 1, LaunchRangeRatio: [2]float64{0, 0.9},
+		ReloadTime: 1, LaunchRangeRatio: 0.9,
 		LeftFiringArc: FiringArc{Start: 0, End: 360}, RightFiringArc: FiringArc{Start: 0, End: 360},
 	}
 }

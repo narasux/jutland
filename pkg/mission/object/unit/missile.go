@@ -59,9 +59,9 @@ type MissileLauncher struct {
 	Range float64 `json:"range"`
 	// 导弹巡航速度；离架初速与起飞加速由弹药配置决定
 	BulletSpeed float64 `json:"bulletSpeed"`
-	// LaunchRangeRatio 是 [最近, 最远] 发射距离占标称射程的比例。
-	// 只限制最远发射距离；目标进入最远比例以内后就正常发射，不会因低于最近比例而拒射或返航。
-	LaunchRangeRatio [2]float64 `json:"launchRangeRatio"`
+	// 最远发射距离占标称射程的比例；0 表示用默认值 0.9。
+	// 留出末段机动余量，避免追到最大射程时燃料已经见底。
+	LaunchRangeRatio float64 `json:"launchRangeRatio"`
 	// 能否反舰
 	AntiShip bool `json:"antiShip"`
 	// 能否防空
@@ -643,7 +643,7 @@ func (m *MissileLauncher) launch(
 	if !ok {
 		return nil
 	}
-	launchRatio := m.LaunchRangeRatio[1]
+	launchRatio := m.LaunchRangeRatio
 	if launchRatio <= 0 {
 		launchRatio = defaultMissileLaunchRangeRatio
 	}
