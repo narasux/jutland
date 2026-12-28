@@ -8801,7 +8801,7 @@
       },
       {
         label: "空对空导弹",
-        value: "4 x AIM-120 AMRAAM",
+        value: "6 x AIM-120 AMRAAM",
         loadoutId: "air_to_air",
       },
       {
@@ -8820,7 +8820,7 @@
         loadoutId: "anti_ship",
       },
     ],
-    description: "F/A-18E「超级大黄蜂」是美国波音公司在 F/A-18C/D 基础上研制的舰载多用途战斗机，2001 年达到初始作战能力。本作按多用途战斗机接入：内置 1 门 20mm M61A2 机炮，可选两种挂载。对空挂载为 4 枚 AIM-120 AMRAAM 和 2 枚 AIM-9X；对海挂载为 4 枚 AGM-158C LRASM 和 2 枚 AIM-9X，后者用于自卫。",
+    description: "F/A-18E「超级大黄蜂」是美国波音公司在 F/A-18C/D 基础上研制的舰载多用途战斗机，2001 年达到初始作战能力。本作按多用途战斗机接入：内置 1 门 20mm M61A2 机炮，可选两种挂载。对空挂载为 6 枚 AIM-120 AMRAAM 和 2 枚 AIM-9X；对海挂载为 4 枚 AGM-158C LRASM 和 2 枚 AIM-9X，后者用于自卫。",
     author: "boggeydan",
     links: [
       {

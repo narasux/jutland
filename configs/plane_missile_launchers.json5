@@ -150,10 +150,10 @@
       }
     ]
   },
-  // 美国海军 F/A-18E「超级大黄蜂」对空挂载（4 枚 AIM-120、2 枚 AIM-9X）
+  // 美国海军 F/A-18E「超级大黄蜂」对空挂载（6 枚 AIM-120、2 枚 AIM-9X）
   // 只带空对空导弹，先发射 AIM-120，再用 AIM-9X；空射只带这一仓，打空后不重新装填。
   {
-    name: "US/FA-18E/AIR/6-AA",
+    name: "US/FA-18E/AIR/8-AA",
     shotInterval: 1.0,
     reloadTime: 0,
     antiAircraft: true,
@@ -163,7 +163,7 @@
     loadout: [
       {
         bulletName: "US/MSL/1991/AIM-120",
-        count: 4,
+        count: 6,
         range: 105,
         bulletSpeed: 1400,
         antiAircraft: true

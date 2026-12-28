@@ -298,8 +298,8 @@ func TestF35CUsesMixedAntiShipAndAirDefenseLoadout(t *testing.T) {
 }
 
 // TestFA18EUsesCannonLRASMAndSidewinders 验证 F/A-18E 同时拥有对空与对海两套可选挂载。
-// 场景：planes.json5 的 FA-18E 为 multirole，air_to_air 挂 4 枚 AIM-120 与 2 枚 AIM-9X，anti_ship 挂 4 枚空射型 LRASM 与 2 枚 AIM-9X；两套都带 M61A2 机炮。
-// 预期：两份模板的 ID、目标类型与机炮一致；对空模板为 4 枚 AIM-120 与 2 枚 AIM-9X，对海模板为 4 枚 LRASM 与 2 枚 AIM-9X，初始装填且不空中再装填，默认挂载目标为飞机。
+// 场景：planes.json5 的 FA-18E 为 multirole，air_to_air 挂 6 枚 AIM-120 与 2 枚 AIM-9X，anti_ship 挂 4 枚空射型 LRASM 与 2 枚 AIM-9X；两套都带 M61A2 机炮。
+// 预期：两份模板的 ID、目标类型与机炮一致；对空模板为 6 枚 AIM-120 与 2 枚 AIM-9X，对海模板为 4 枚 LRASM 与 2 枚 AIM-9X，初始装填且不空中再装填，默认挂载目标为飞机。
 // 覆盖：从 PlaneLoadoutMap 取 FA-18E 的两套挂载，核对机炮名称、发射架/弹药顺序数量、初始装填、射程、AntiAircraftReady 和 GetPlaneTargetObjTypes。
 func TestFA18EUsesCannonLRASMAndSidewinders(t *testing.T) {
 	variants, ok := objUnit.PlaneLoadoutMap["FA-18E"]
@@ -317,15 +317,15 @@ func TestFA18EUsesCannonLRASMAndSidewinders(t *testing.T) {
 	}
 
 	airLauncher := variants[0].Weapon.Missiles[0]
-	require.Equal(t, "US/FA-18E/AIR/6-AA", airLauncher.Name)
-	require.Equal(t, 6, airLauncher.MagazineSize())
+	require.Equal(t, "US/FA-18E/AIR/8-AA", airLauncher.Name)
+	require.Equal(t, 8, airLauncher.MagazineSize())
 	require.False(t, airLauncher.AntiShip)
 	require.True(t, airLauncher.AntiAircraft)
 	require.Zero(t, airLauncher.ReloadTime)
 	for i, want := range []struct {
 		bulletName string
 		count      int
-	}{{"US/MSL/1991/AIM-120", 4}, {"US/MSL/2003/AIM-9X", 2}} {
+	}{{"US/MSL/1991/AIM-120", 6}, {"US/MSL/2003/AIM-9X", 2}} {
 		ammo := airLauncher.Loadout[i]
 		require.Equal(t, want.bulletName, ammo.BulletName)
 		require.Equal(t, want.count, ammo.Count)

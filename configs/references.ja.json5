@@ -2312,7 +2312,7 @@
       },
       {
         label: "空対空ミサイル",
-        value: "4 x AIM-120 AMRAAM",
+        value: "6 x AIM-120 AMRAAM",
         loadoutId: "air_to_air",
       },
       {
@@ -2331,7 +2331,7 @@
         loadoutId: "anti_ship",
       },
     ],
-    description: "F/A-18E「スーパーホーネット」は、ボーイングが F/A-18C/D を基に開発した米海軍の艦上多用途戦闘機で、2001 年に初期作戦能力を獲得した。本作では多用途戦闘機として扱い、前方 20mm M61A2 機関砲 1 門と 2 種類の搭載を備える。空対空搭載は AIM-120 AMRAAM 4 発と AIM-9X サイドワインダー 2 発。対艦搭載は AGM-158C LRASM 4 発と自衛用の AIM-9X サイドワインダー 2 発。",
+    description: "F/A-18E「スーパーホーネット」は、ボーイングが F/A-18C/D を基に開発した米海軍の艦上多用途戦闘機で、2001 年に初期作戦能力を獲得した。本作では多用途戦闘機として扱い、前方 20mm M61A2 機関砲 1 門と 2 種類の搭載を備える。空対空搭載は AIM-120 AMRAAM 6 発と AIM-9X サイドワインダー 2 発。対艦搭載は AGM-158C LRASM 4 発と自衛用の AIM-9X サイドワインダー 2 発。",
     author: "boggeydan",
     links: [
       {
