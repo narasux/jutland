@@ -2760,9 +2760,9 @@
             }
           ],
           missiles: [
-            // 对空挂载：4 枚 AIM-120 中距弹与 2 枚 AIM-9X 近距弹。
+            // 对空挂载：6 枚 AIM-120 中距弹与 2 枚 AIM-9X 近距弹。
             {
-              name: "US/FA-18E/AIR/6-AA",
+              name: "US/FA-18E/AIR/8-AA",
               posPercent: 0.1,
               rightFiringArc: [0, 180],
               leftFiringArc: [180, 360]

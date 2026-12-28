@@ -2312,7 +2312,7 @@
       },
       {
         label: "Air-to-Air Missiles",
-        value: "4 x AIM-120 AMRAAM",
+        value: "6 x AIM-120 AMRAAM",
         loadoutId: "air_to_air",
       },
       {
@@ -2331,7 +2331,7 @@
         loadoutId: "anti_ship",
       },
     ],
-    description: "The Boeing F/A-18E Super Hornet is a US Navy carrier-based multirole fighter developed from the F/A-18C/D and reaching initial operational capability in 2001. In game it has one forward-firing 20mm M61A2 cannon and two loadouts: air-to-air with four AIM-120 AMRAAMs and two AIM-9X Sidewinders, or anti-ship with four AGM-158C LRASM long-range anti-ship missiles and two AIM-9X Sidewinders for self-defence.",
+    description: "The Boeing F/A-18E Super Hornet is a US Navy carrier-based multirole fighter developed from the F/A-18C/D and reaching initial operational capability in 2001. In game it has one forward-firing 20mm M61A2 cannon and two loadouts: air-to-air with six AIM-120 AMRAAMs and two AIM-9X Sidewinders, or anti-ship with four AGM-158C LRASM long-range anti-ship missiles and two AIM-9X Sidewinders for self-defence.",
     author: "boggeydan",
     links: [
       {
