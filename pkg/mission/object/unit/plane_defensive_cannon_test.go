@@ -123,11 +123,11 @@ func TestDefensiveCannonJetsWithdrawWhenMissilesAreGone(t *testing.T) {
 }
 
 // TestAirToShipMissileReleaseRangeAndAirborneDelay 验证空射反舰弹按最远射程比例限制发射，并受离舰稳定期约束。
-// 场景：40 格射程、发射比例数组 [0.4, 0.9] 的合成反舰弹挂机；飞机先对 10/20/38 格目标发射，
+// 场景：40 格射程、最大发射比例 90% 的合成反舰弹挂机；飞机先对 10/20/38 格目标发射，
 // 再用经 FinishTakeoff 进入巡航的飞机在稳定期结束前一拍与结束拍向 20 格目标发射。
-// 预期：10 格虽低于数组下限仍正常发射且扣弹，20 格正常发射，38 格（超过 36 格）拒绝；
+// 预期：10 格近距仍正常发射且扣弹，20 格正常发射，38 格（超过 36 格）拒绝；
 // 离舰后 2 秒前为 0 发，到第 2 秒才发射 1 发；失败意味着又因距离过近拒射或刚起飞就丢反舰弹。
-// 覆盖：LaunchRangeRatio 数组的上限门槛与下限不禁射、Plane.Fire 的 airborneShipMissileLaunchReady 门槛与 FinishTakeoff 记录。
+// 覆盖：LaunchRangeRatio 最远发射门槛、近距不拒射、Plane.Fire 的 airborneShipMissileLaunchReady 门槛与 FinishTakeoff 记录。
 func TestAirToShipMissileReleaseRangeAndAirborneDelay(t *testing.T) {
 	oldSettings := config.G
 	config.G = config.NewDefaultGameSettings()
@@ -158,7 +158,7 @@ func TestAirToShipMissileReleaseRangeAndAirborneDelay(t *testing.T) {
 		return &MissileLauncher{
 			Name: "test-standoff-launcher", BulletName: bulletName, BulletCount: 10,
 			ReloadTime: 0, Range: 40, BulletSpeed: 0.1, AntiShip: true,
-			LaunchRangeRatio: [2]float64{0.4, 0.9},
+			LaunchRangeRatio: 0.9,
 			LeftFiringArc:    FiringArc{Start: 180, End: 360},
 			RightFiringArc:   FiringArc{Start: 0, End: 180},
 		}
@@ -178,8 +178,8 @@ func TestAirToShipMissileReleaseRangeAndAirborneDelay(t *testing.T) {
 	launcher := newLauncher()
 	plane := newPlane(launcher)
 	SetSimTick(100)
-	target.CurPos = objPos.NewR(10, 70) // 距离 10，低于数组下限 16，但仍应发射
-	require.Len(t, plane.Fire(target), 1, "低于数组下限也应正常发射，不能拒射或返航")
+	target.CurPos = objPos.NewR(10, 70) // 距离 10，近距仍应正常发射
+	require.Len(t, plane.Fire(target), 1, "进入最远发射距离后，近距也应正常发射，不能拒射或返航")
 	require.Equal(t, 1, launcher.ShotCountBeforeReload, "近距发射应正常消耗弹药")
 
 	target.CurPos = objPos.NewR(10, 60) // 距离 20，处于发射窗口内
