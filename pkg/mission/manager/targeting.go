@@ -518,8 +518,7 @@ func (m *MissionManager) findTargetAtCursorWhere(
 	return 0, "", false
 }
 
-// targetReachableByPlane 判断飞机的剩余航程是否够飞抵目标并返航（作战半径检查），
-// 并排除剩余反舰导弹已全部进入最近发射距离的过近舰船目标。
+// targetReachableByPlane 判断飞机的剩余航程是否够飞抵目标并返航（作战半径检查）。
 // 基地已不存在（航母被击沉等）时退回单程可达判定：飞机本就无处可返，
 // 返航段交给消亡与着陆流程处理。
 func (m *MissionManager) targetReachableByPlane(plane *objUnit.Plane, uid string, targetType object.Type) bool {
@@ -528,9 +527,6 @@ func (m *MissionManager) targetReachableByPlane(plane *objUnit.Plane, uid string
 	}
 	targetDistance, ok := m.targetDistanceFrom(plane.CurPos, uid, targetType)
 	if !ok {
-		return false
-	}
-	if targetType == object.TypeShip && plane.Weapon.AntiShipMissilesTooClose(targetDistance) {
 		return false
 	}
 	base, ok := m.state.FindAircraftBase(plane.BelongShip)

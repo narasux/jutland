@@ -185,14 +185,6 @@ func (i *PlaneAttack) Exec(missionState *state.MissionState) error {
 
 	// 如果目标存在，则战机应该冲上去贴贴
 	eState := enemy.MovementState()
-	// 现代反舰机不冲到舰艏前投弹：剩余反舰导弹全部低于最近发射距离时放弃本次攻击，
-	// 由调度器改派更远目标或直接返航，避免贴脸才放导弹后继续送进近防炮。
-	if i.targetObjType == object.TypeShip &&
-		attacker.Weapon.AntiShipMissilesTooClose(attacker.CurPos.Distance(eState.CurPos)) {
-		attacker.CurAttackTarget = ""
-		i.status = Executed
-		return nil
-	}
 	// 用实际机载武器弹速计算提前点；追击航向与开火判定共用同一落点。
 	leadSpeed := attacker.AttackLeadSpeed(i.targetObjType)
 	_, targetRx, targetRY := geometry.CalcWeaponFireAngle(

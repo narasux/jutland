@@ -59,12 +59,9 @@ type MissileLauncher struct {
 	Range float64 `json:"range"`
 	// 导弹巡航速度；离架初速与起飞加速由弹药配置决定
 	BulletSpeed float64 `json:"bulletSpeed"`
-	// 最远发射距离占标称射程的比例；0 表示用默认值 0.9。
-	// 留出末段机动余量，避免追到最大射程时燃料已经见底。
-	LaunchRangeRatio float64 `json:"launchRangeRatio"`
-	// MinLaunchRangeRatio 最近发射距离占标称射程的比例；0 表示不设下限。
-	// 仅空射反舰导弹启用：迫使飞机在进入近距防空圈前完成投放，不能贴脸才打。
-	MinLaunchRangeRatio float64 `json:"minLaunchRangeRatio"`
+	// LaunchRangeRatio 是 [最近, 最远] 发射距离占标称射程的比例。
+	// 只限制最远发射距离；目标进入最远比例以内后就正常发射，不会因低于最近比例而拒射或返航。
+	LaunchRangeRatio [2]float64 `json:"launchRangeRatio"`
 	// 能否反舰
 	AntiShip bool `json:"antiShip"`
 	// 能否防空
@@ -449,33 +446,6 @@ func (m *MissileLauncher) HasLoadedAntiAircraft() bool {
 	return m.AntiAircraft && m.hasLoadedAmmo(func(ammo *MissileAmmo) bool { return ammo.AntiAircraft })
 }
 
-// loadedAntiShipLaunchStatus 返回是否还有待发反舰弹，以及按最近发射距离检查后
-// 至少一型待发反舰弹是否能在当前距离发射。混装时逐型使用各自的射程。
-func (m *MissileLauncher) loadedAntiShipLaunchStatus(distance float64) (loaded, launchable bool) {
-	if m == nil || m.Disable || m.Unloaded {
-		return false, false
-	}
-	ratio := min(max(m.MinLaunchRangeRatio, 0), 1)
-	if len(m.Loadout) > 0 {
-		for i := range m.Loadout {
-			ammo := &m.Loadout[i]
-			if ammo.Loaded <= 0 || !ammo.AntiShip {
-				continue
-			}
-			loaded = true
-			if distance >= ammo.Range*ratio {
-				launchable = true
-			}
-		}
-		return loaded, launchable
-	}
-	if m.AntiShip && m.AmmoLeft() > 0 {
-		loaded = true
-		launchable = distance >= m.Range*ratio
-	}
-	return loaded, launchable
-}
-
 // HasLoadedAntiSubmarine 返回弹仓内是否还有待发的反潜弹。
 func (m *MissileLauncher) HasLoadedAntiSubmarine() bool {
 	return m.AntiSubmarine && m.hasLoadedAmmo(func(ammo *MissileAmmo) bool { return ammo.AntiSubmarine })
@@ -673,7 +643,7 @@ func (m *MissileLauncher) launch(
 	if !ok {
 		return nil
 	}
-	launchRatio := m.LaunchRangeRatio
+	launchRatio := m.LaunchRangeRatio[1]
 	if launchRatio <= 0 {
 		launchRatio = defaultMissileLaunchRangeRatio
 	}
@@ -685,13 +655,6 @@ func (m *MissileLauncher) launch(
 	distance := sState.CurPos.Distance(eState.CurPos)
 	if distance > missileRange {
 		return nil
-	}
-	// 空射反舰弹有最近发射距离：低于该距离说明已冲进近防圈，宁可脱靶返航也不能贴脸投放。
-	if enemy.ObjType() == object.TypeShip && m.MinLaunchRangeRatio > 0 {
-		minRatio := min(m.MinLaunchRangeRatio, 1.0)
-		if distance < missileRange*minRatio {
-			return nil
-		}
 	}
 	if offBoresight > maxMissileOffBoresight &&
 		distance > missileRange*closeMissileLaunchRangeRatio {
