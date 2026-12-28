@@ -1309,7 +1309,7 @@
   {
     name: "US/MSL/1974/AIM-54",
     type: "missile",
-    damage: 240,
+    damage: 280,
     hp: 40,
     criticalRate: 0,
     antiAirHitChance: 0.78,
