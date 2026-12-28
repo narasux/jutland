@@ -17,9 +17,8 @@
     bulletSpeed: 300,
     antiShip: true,
     antiAircraft: false,
-    launchRangeRatio: 0.9,
-    // 进入 35% 射程后不再贴脸投放。
-    minLaunchRangeRatio: 0.35,
+    // [最近, 最远] 发射距离比例；进入最远比例内就会发射，不会因低于最近比例返航。
+    launchRangeRatio: [0.35, 0.9],
     fundsCost: 40
   },
   // 美国海军 F-24「幽灵猫」空对空混合挂载（4 枚 AIM-54、2 枚 AIM-7P Block II、2 枚 AIM-9X）
@@ -31,7 +30,7 @@
     reloadTime: 0,
     antiAircraft: true,
     antiShip: false,
-    launchRangeRatio: 0.9,
+    launchRangeRatio: [0, 0.9],
     fundsCost: 60,
     loadout: [
       {
@@ -67,9 +66,8 @@
     reloadTime: 0,
     antiAircraft: true,
     antiShip: true,
-    launchRangeRatio: 0.9,
-    // 最远 90%、最近 40% 射程之间投放；低于 13 格直接放弃攻击并返航。
-    minLaunchRangeRatio: 0.4,
+    // [最近, 最远] 发射距离比例；进入最远比例内就会发射，不会因低于最近比例返航。
+    launchRangeRatio: [0.4, 0.9],
     fundsCost: 60,
     loadout: [
       {
@@ -104,7 +102,7 @@
     reloadTime: 0,
     antiAircraft: true,
     antiShip: false,
-    launchRangeRatio: 0.9,
+    launchRangeRatio: [0, 0.9],
     fundsCost: 60,
     loadout: [
       {
@@ -132,9 +130,8 @@
     reloadTime: 0,
     antiAircraft: true,
     antiShip: true,
-    launchRangeRatio: 0.9,
-    // 最远 90%、最近 10% 射程之间投放；低于 14 格直接放弃攻击并返航。
-    minLaunchRangeRatio: 0.1,
+    // [最近, 最远] 发射距离比例；进入最远比例内就会发射，不会因低于最近比例返航。
+    launchRangeRatio: [0.1, 0.9],
     fundsCost: 60,
     loadout: [
       {
@@ -161,7 +158,7 @@
     reloadTime: 0,
     antiAircraft: true,
     antiShip: false,
-    launchRangeRatio: 0.9,
+    launchRangeRatio: [0, 0.9],
     fundsCost: 60,
     loadout: [
       {
@@ -188,7 +185,7 @@
     reloadTime: 0,
     antiAircraft: true,
     antiShip: false,
-    launchRangeRatio: 0.9,
+    launchRangeRatio: [0, 0.9],
     fundsCost: 60,
     loadout: [
       {
@@ -216,9 +213,8 @@
     reloadTime: 0,
     antiAircraft: true,
     antiShip: true,
-    launchRangeRatio: 0.9,
-    // 最远 90%、最近 40% 射程之间投放；低于 13 格直接放弃攻击并返航。
-    minLaunchRangeRatio: 0.4,
+    // [最近, 最远] 发射距离比例；进入最远比例内就会发射，不会因低于最近比例返航。
+    launchRangeRatio: [0.4, 0.9],
     fundsCost: 60,
     loadout: [
       {

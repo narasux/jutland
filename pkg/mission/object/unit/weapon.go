@@ -452,23 +452,6 @@ func (w *PlaneWeapon) HasLoadedAntiShipMissile() bool {
 	return false
 }
 
-// AntiShipMissilesTooClose 返回剩余已装填反舰导弹是否全部低于各自最近发射距离。
-// 没有任何待发反舰导弹时返回 false（交给常规返航/换目标流程）。
-func (w *PlaneWeapon) AntiShipMissilesTooClose(distance float64) bool {
-	hasLoaded := false
-	for _, missile := range w.Missiles {
-		loaded, launchable := missile.loadedAntiShipLaunchStatus(distance)
-		if !loaded {
-			continue
-		}
-		hasLoaded = true
-		if launchable {
-			return false
-		}
-	}
-	return hasLoaded
-}
-
 func (w *PlaneWeapon) hasUnreleasedOrdnance() bool {
 	for _, bomb := range w.Bombs {
 		if bomb != nil && !bomb.Released {
