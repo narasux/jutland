@@ -957,7 +957,7 @@
     name: "US/GB/30/2030",
     type: "shell",
     diameter: 30,
-    damage: 1.2,
+    damage: 2.6,
     criticalRate: 0.0005
   },
   // 美国海军/陆战队 GAU-22/A 25mm 加特林机炮炮弹（F-35C 的 GPU-8/A 机炮吊舱）
@@ -965,7 +965,7 @@
     name: "US/GB/25/2014",
     type: "shell",
     diameter: 25,
-    damage: 1,
+    damage: 2,
     criticalRate: 0.0003
   },
   {
