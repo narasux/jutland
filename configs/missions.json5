@@ -2910,6 +2910,7 @@
         belongPlayer: "P1",
         maxOncomingShip: 10,
         providedShipNames: [
+          "fujian",
           "america",
           "midway",
           "illinois",
@@ -3334,22 +3335,27 @@
         belongPlayer: "P1"
       },
       // === Chinese ===
-      // 其余三舰（海南、逸仙、宁海）留在左侧，不参与驱逐舰 / 护卫舰排序。
+      {
+        name: "fujian",
+        pos: [34, 33],
+        rotation: 90,
+        belongPlayer: "P1"
+      },
       {
         name: "hainan",
-        pos: [34, 36],
+        pos: [34, 34],
         rotation: 90,
         belongPlayer: "P1"
       },
       {
         name: "yat_sen",
-        pos: [36, 36],
+        pos: [36, 33],
         rotation: 90,
         belongPlayer: "P1"
       },
       {
         name: "ning_hai",
-        pos: [36, 37],
+        pos: [36, 34],
         rotation: 90,
         belongPlayer: "P1"
       },
@@ -3357,49 +3363,49 @@
       // 南昌（2020）→ 昆明（2014）→ 石家庄（2007）→ 泰州（2006）→ 兰州（2005）→ 广州（2004）→ 杭州（2000）→ 深圳（1999）
       {
         name: "nanchang",
-        pos: [38, 36],
+        pos: [38, 33],
         rotation: 90,
         belongPlayer: "P1"
       },
       {
         name: "kunming",
-        pos: [38, 37],
+        pos: [38, 34],
         rotation: 90,
         belongPlayer: "P1"
       },
       {
         name: "shijiazhuang",
-        pos: [38, 38],
+        pos: [38, 35],
         rotation: 90,
         belongPlayer: "P1"
       },
       {
         name: "taizhou",
-        pos: [38, 39],
+        pos: [38, 36],
         rotation: 90,
         belongPlayer: "P1"
       },
       {
         name: "lanzhou",
-        pos: [38, 40],
+        pos: [38, 37],
         rotation: 90,
         belongPlayer: "P1"
       },
       {
         name: "guangzhou",
-        pos: [38, 41],
+        pos: [38, 38],
         rotation: 90,
         belongPlayer: "P1"
       },
       {
         name: "hangzhou",
-        pos: [38, 42],
+        pos: [38, 39],
         rotation: 90,
         belongPlayer: "P1"
       },
       {
         name: "shenzhen",
-        pos: [38, 43],
+        pos: [38, 40],
         rotation: 90,
         belongPlayer: "P1"
       },
@@ -3407,31 +3413,31 @@
       // 漯河（2025）→ 湘潭（2018）→ 潮州（2014）→ 黄山（2012）→ 九江（1975）
       {
         name: "luohe",
-        pos: [40, 36],
+        pos: [40, 33],
         rotation: 90,
         belongPlayer: "P1"
       },
       {
         name: "xiangtan",
-        pos: [40, 37],
+        pos: [40, 34],
         rotation: 90,
         belongPlayer: "P1"
       },
       {
         name: "chaozhou",
-        pos: [40, 38],
+        pos: [40, 35],
         rotation: 90,
         belongPlayer: "P1"
       },
       {
         name: "huangshan",
-        pos: [40, 39],
+        pos: [40, 36],
         rotation: 90,
         belongPlayer: "P1"
       },
       {
         name: "jiujiang",
-        pos: [40, 40],
+        pos: [40, 37],
         rotation: 90,
         belongPlayer: "P1"
       },

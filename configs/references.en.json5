@@ -5665,6 +5665,29 @@
     ],
   },
   {
+    name: "fujian",
+    displayName: "Fujian",
+    type: "Aircraft Carrier",
+    armaments: [
+      {
+        label: "Close-In Weapon System",
+        value: "4x1 H/PJ-11 (1130)",
+      },
+      {
+        label: "Anti-air Missiles",
+        value: "4x24 HHQ-10",
+      },
+    ],
+    description: "Fujian (18) is the lead ship of the Type 003 class and the Chinese navy's first carrier designed for catapult-assisted take-off and arrested recovery. Launched on 17 June 2022 and commissioned on 5 November 2025, she is conventionally powered and became the third aircraft carrier in PLAN service; three electromagnetic catapults replace the ski-jump used by earlier Chinese carriers.",
+    author: "Gemini",
+    links: [
+      {
+        name: "Wikipedia - Chinese aircraft carrier Fujian",
+        url: "https://en.wikipedia.org/wiki/Chinese_aircraft_carrier_Fujian",
+      },
+    ],
+  },
+  {
     name: "hainan",
     displayName: "Hainan",
     type: "Amphibious assault ship",

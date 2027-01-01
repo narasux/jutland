@@ -5665,6 +5665,29 @@
     ],
   },
   {
+    name: "fujian",
+    displayName: "福建",
+    type: "空母",
+    armaments: [
+      {
+        label: "対空砲",
+        value: "4x1 H/PJ-11 (1130)",
+      },
+      {
+        label: "対空ミサイル",
+        value: "4x24 HHQ-10",
+      },
+    ],
+    description: "福建（ふっけん、18）は003型航空母艦の一番艦で、中国海軍初の電磁カタパルトを備えた航空母艦である。2022年6月17日に進水・命名され、2025年11月5日に就役した。通常動力で、空母3番艦として就役している。",
+    author: "Gemini",
+    links: [
+      {
+        name: "ウィキペディア - 福建 (空母)",
+        url: "https://ja.wikipedia.org/wiki/%E7%A6%8F%E5%BB%BA_(%E7%A9%BA%E6%AF%8D)",
+      },
+    ],
+  },
+  {
     name: "hainan",
     displayName: "海南",
     type: "強襲揚陸艦",

@@ -1,5 +1,92 @@
 [
   // 中国海军
+  // --------- 航空母舰 ----------
+  // 福建
+  {
+    name: "fujian",
+    nation: "cn",
+    type: "aircraft_carrier",
+    typeAbbr: "CV",
+    year: 2025,
+    historical: "real",
+    totalHP: 85000,
+    horizontalDamageReduction: 0.35,
+    verticalDamageReduction: 0.22,
+    maxSpeed: 32,
+    acceleration: 0.065,
+    rotateSpeed: 0.67,
+    length: 316,
+    width: 40,
+    sonarThreshold: 67.36,
+    fundsCost: 380,
+    timeCost: 130,
+    weapon: {
+      antiAircraftGuns: [
+        // 舰艏右舷 1130 型十一管 30mm 近防炮
+        {
+          name: "CN/30/70/11/PJ11",
+          pos: { percent: 0.61, lateral: 0.25 },
+          rightFiringArc: [0, 170],
+          leftFiringArc: [180, 360]
+        },
+        // 舰艏左舷 1130 型十一管 30mm 近防炮
+        {
+          name: "CN/30/70/11/PJ11",
+          pos: { percent: 0.59, lateral: -0.2 },
+          rightFiringArc: [0, 150],
+          leftFiringArc: [165, 360]
+        },
+        // 舰艉右舷 1130 型十一管 30mm 近防炮
+        {
+          name: "CN/30/70/11/PJ11",
+          pos: { percent: -0.94, lateral: 0.31 },
+          rightFiringArc: [5, 180],
+          leftFiringArc: [180, 355]
+        },
+        // 舰艉左舷 1130 型十一管 30mm 近防炮
+        {
+          name: "CN/30/70/11/PJ11",
+          pos: { percent: -0.94, lateral: -0.23 },
+          rightFiringArc: [0, 15],
+          leftFiringArc: [30, 360]
+        }
+      ],
+      missiles: [
+        // 舰艏右舷 海红旗-10 二十四联装发射装置
+        {
+          name: "CN/HQ-10/24",
+          pos: { percent: 0.56, lateral: 0.26 },
+          rightFiringArc: [0, 135],
+          leftFiringArc: [355, 360],
+          ammo: 24
+        },
+        // 舰艏左舷 海红旗-10 二十四联装发射装置
+        {
+          name: "CN/HQ-10/24",
+          pos: { percent: 0.53, lateral: -0.21 },
+          rightFiringArc: [0, 5],
+          leftFiringArc: [235, 360],
+          ammo: 24
+        },
+        // 舰艉右舷 海红旗-10 二十四联装发射装置
+        {
+          name: "CN/HQ-10/24",
+          pos: { percent: -0.89, lateral: 0.33 },
+          rightFiringArc: [30, 180],
+          leftFiringArc: [180, 225],
+          ammo: 24
+        },
+        // 舰艉左舷 海红旗-10 二十四联装发射装置
+        {
+          name: "CN/HQ-10/24",
+          pos: { percent: -0.89, lateral: -0.26 },
+          rightFiringArc: [165, 180],
+          leftFiringArc: [180, 320],
+          ammo: 24
+        }
+      ]
+    }
+  },
   // --------- 两栖战舰 ----------
   // 海南
   {

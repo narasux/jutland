@@ -1,5 +1,5 @@
 [
-  // 注：USCatapult_<舰名> / JPCatapult_<舰名> / DECatapult_<舰名> / UKCatapult_<舰名> / SUCatapult_<舰名>
+  // 注：USCatapult_<舰名> / JPCatapult_<舰名> / DECatapult_<舰名> / UKCatapult_<舰名> / SUCatapult_<舰名> / CNCatapult_<舰名>
   // 这些模板的弹射点坐标是逐舰在战舰俯视图上标注出来的（工具见 tools/turret_marker，清单
   // catapult_batch.json（美军）/ catapult_batch_jp.json（日军）/ catapult_batch_eu.json（德军 + 英军）
   // / catapult_batch_su.json（苏军）），所以每艘主力舰一个模板、不共用；
@@ -286,6 +286,38 @@
       forward: 0.5,
       lateral: 1.1,
       approachAngle: 0,
+      approachLength: 3
+    }
+  },
+  // 福建舰：舰艏两舷与舰体中后部左舷共 3 部电磁弹射器，弹射点坐标按俯视图逐舰标注；
+  // 右舷舰艏弹射轨向中线收拢约 3°，另两部与中线平行
+  {
+    name: "CNCatapult_fujian",
+    takeoffPoints: [
+      {
+        forward: 0.375,
+        lateral: -0.07,
+        runLength: 0.35,
+        launchAngle: 0
+      },
+      {
+        forward: 0.37,
+        lateral: 0.18,
+        runLength: 0.35,
+        launchAngle: -3
+      },
+      {
+        forward: 0.645,
+        lateral: -0.32,
+        runLength: 0.45,
+        launchAngle: 0
+      }
+    ],
+    landing: {
+      mode: "deck",
+      forward: 0.62,
+      lateral: -0.22,
+      approachAngle: -9,
       approachLength: 3
     }
   },
