@@ -92,15 +92,11 @@
       groups: [
         {
           name: "J-35",
-          maxCount: 12
+          maxCount: 24
         },
         {
           name: "J-15T",
-          maxCount: 12
-        },
-        {
-          name: "J-15",
-          maxCount: 12
+          maxCount: 24
         }
       ]
     }
