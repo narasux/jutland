@@ -117,7 +117,8 @@ func describeBullets(bullets []*objBullet.Bullet) string {
 }
 
 // TestShipFireTargetsLayerByWeaponClass 验证开火目标按武器类别分层，不再共用一个随机目标。
-// 场景：测试舰在 (50,50) 带 200mm 主炮/副炮与 40mm 防空炮各一门、射程 30；敌舰为满血战列舰 big（评分 0）、残血巡洋舰 hurt（0.6×0.9=0.54）、满血驱逐舰 near（最近），另有敌机在 (52,50)，跑一帧 updateShipWeaponFire。
+// 场景：测试舰在 (50,50) 带 200mm 主炮/副炮与 40mm 防空炮各一门、射程 30；敌舰为满血战列舰 big（评分 0）、残血巡洋舰 hurt（0.6×0.9=0.54）、满血驱逐舰 near（最近），另有敌机在
+// (52,50)，跑一帧 updateShipWeaponFire。
 // 预期：主炮 1 发 200mm 打 hurt，副炮 1 发 200mm 打 near，防空炮 1 发 40mm 打敌机；big 不被任何炮选中。
 // 覆盖：shipFireTargets 的 primaryTargetScore/betterPrimaryTarget 集火评分、副炮最近敌舰、防空炮最近敌机三层择敌。
 func TestShipFireTargetsLayerByWeaponClass(t *testing.T) {

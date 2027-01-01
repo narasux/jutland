@@ -1,6 +1,7 @@
 //go:build manual
 
-// 手工截图验收：JUTLAND_UNITPANEL_CAPTURE_DIR=... go test -tags manual -run TestCaptureUnitPanelScenarios ./pkg/mission/unitpanel
+// 手工截图验收：JUTLAND_UNITPANEL_CAPTURE_DIR=... go test -tags manual -run TestCaptureUnitPanelScenarios
+// ./pkg/mission/unitpanel
 package unitpanel
 
 import (

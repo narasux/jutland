@@ -77,7 +77,8 @@ func TestRevealSubmarinesToggleDoesNotDrawForVisibleSub(t *testing.T) {
 }
 
 // TestOwnSubmarineDiveRenderingDoesNotPanic 验证己方潜艇的潜航表现与状态图标在常显开关两态下都能绘制。
-// 场景：把 revealTestState 的 u_96 改为己方、位置 (5,5)，StartDive() 从水面进入 DiveStateDiving；200×200 屏幕、相机 10×10，ForceDisplayState 先 true 后 false 各画一帧。
+// 场景：把 revealTestState 的 u_96 改为己方、位置 (5,5)，StartDive() 从水面进入 DiveStateDiving；200×200 屏幕、相机 10×10，ForceDisplayState 先
+// true 后 false 各画一帧。
 // 预期：drawBattleShips 两次都正常返回，覆盖己方潜艇的潜航淡出、潜航状态牌，以及状态行在 ForceDisplayState 开/关下的两种分支；失败意味着下潜过渡表现让绘制崩溃。
 // 覆盖：revealTestState + StartDive 断言成功，再调 drawRevealScene（Drawer.drawBattleShips 外包 require.NotPanics）两遍，不做像素校验。
 func TestOwnSubmarineDiveRenderingDoesNotPanic(t *testing.T) {

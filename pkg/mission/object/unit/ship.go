@@ -719,9 +719,7 @@ func (s *BattleShip) FireAt(targets FireTargets) (shotBullets []*objBullet.Bulle
 
 	// 鱼雷只能对舰，没有舰目标时整类跳过。
 	if targets.Primary != nil {
-		for _, tp := range s.Weapon.Torpedoes {
-			shotBullets = append(shotBullets, tp.Fire(s, targets.Primary)...)
-		}
+		shotBullets = s.fireTorpedoes(targets.Primary, shotBullets)
 	}
 	// 纯反潜火箭优先打被声呐点亮的潜艇：舰船对舰交火时深弹架不该闲着。
 	// 混装火箭（既反舰又反潜）仍跟随 Primary，避免抢走对舰目标。
@@ -738,6 +736,92 @@ func (s *BattleShip) FireAt(targets FireTargets) (shotBullets []*objBullet.Bulle
 		}
 	}
 	return shotBullets
+}
+
+// fireTorpedoes 发射鱼雷。TorpedoSalvo.Size=0 时保持旧行为：所有就绪发射管同拍开火。
+// 配置上限后每次只发一枚，按 torpedoSalvoFireOrder 的顺序轮转；同一轮内按
+// TorpedoSalvo.Interval 逐枚补发，达到上限后等待本轮首管装填完成再开始下一轮。
+func (s *BattleShip) fireTorpedoes(
+	target Hurtable, bullets []*objBullet.Bullet,
+) []*objBullet.Bullet {
+	limit := s.Weapon.TorpedoSalvo.Size
+	if limit <= 0 {
+		for _, tp := range s.Weapon.Torpedoes {
+			bullets = append(bullets, tp.Fire(s, target)...)
+		}
+		return bullets
+	}
+
+	now := max(SimTick(), int64(1))
+	salvo := &s.Weapon.salvo
+	if salvo.shots > 0 {
+		if now >= salvo.cooldownTick {
+			salvo.shots = 0
+		} else if now < salvo.nextShotTick || salvo.shots >= limit {
+			return bullets
+		}
+	}
+
+	order := s.torpedoSalvoFireOrder()
+	mountCount := len(order)
+	for offset := 0; offset < mountCount; offset++ {
+		pos := (salvo.cursor + offset) % mountCount
+		idx := order[pos]
+		tp := s.Weapon.Torpedoes[idx]
+		fired := tp.Fire(s, target)
+		if len(fired) == 0 {
+			continue
+		}
+		salvo.cursor = (pos + 1) % mountCount
+		salvo.shots++
+		if salvo.shots == 1 {
+			cooldown := max(tp.reloadSeconds(), s.Weapon.TorpedoSalvo.Interval)
+			salvo.cooldownTick = now + ReloadTicks(cooldown)
+		}
+		if salvo.shots < limit {
+			salvo.nextShotTick = now + ReloadTicks(s.Weapon.TorpedoSalvo.Interval)
+		} else {
+			salvo.nextShotTick = salvo.cooldownTick
+		}
+		return append(bullets, fired...)
+	}
+	return bullets
+}
+
+// torpedoSalvoFireOrder 返回现代潜艇的逐管轮转顺序并缓存。
+// 同型号鱼雷按配置顺序成组；每组拆成前后两半，偶数管正好一轮一半，
+// 下一轮用另一半。这样 4×533 + 4×650 的混合艇每轮是 2+2，
+// 而不是先连续打完 4 根 533 再换 650。顺序只随发射管配置变化，首次齐射时构建一次。
+func (s *BattleShip) torpedoSalvoFireOrder() []int {
+	mounts := s.Weapon.Torpedoes
+	salvo := &s.Weapon.salvo
+	if len(salvo.order) == len(mounts) {
+		return salvo.order
+	}
+	order := make([]int, 0, len(mounts))
+	groups := make([][]int, 0, len(mounts))
+	groupByBullet := make(map[string]int, len(mounts))
+	for idx, tp := range mounts {
+		key := tp.BulletName
+		groupIdx, found := groupByBullet[key]
+		if !found {
+			groupIdx = len(groups)
+			groupByBullet[key] = groupIdx
+			groups = append(groups, nil)
+		}
+		groups[groupIdx] = append(groups[groupIdx], idx)
+	}
+	for round := 0; round < 2; round++ {
+		for _, group := range groups {
+			start, end := 0, (len(group)+1)/2
+			if round == 1 {
+				start, end = end, len(group)
+			}
+			order = append(order, group[start:end]...)
+		}
+	}
+	salvo.order = order
+	return order
 }
 
 // HurtBy 受到伤害
@@ -1484,6 +1568,10 @@ func NewShip(
 	s.BelongPlayer = player
 	// 战舰默认不编组
 	s.GroupID = object.GroupIDNone
+	// deepcopy 不复制未导出字段，新舰的鱼雷齐射状态必须从零开始。
+	s.Weapon.salvo = torpedoSalvoState{}
+	s.Submarine.TorpedoDecoyChargesLeft = s.Submarine.TorpedoDecoyCharges
+	s.Submarine.torpedoDecoyReadyTick = 0
 	// deepcopy 不会拷贝未导出字段，复制后的舰船需要重新绑定起降甲板模板；
 	// 模板在 init 阶段已校验过 deck 引用，这里查不到时保持未绑定即可
 	if s.Aircraft.HasPlane {

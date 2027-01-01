@@ -87,7 +87,8 @@ func TestSonarCoverageOverlappingDisks(t *testing.T) {
 
 // TestSonarCoverageDifferentRadii 验证不同半径的圆相交时，各圆剩余弧角按余弦定理算出。
 // 场景：(0,0,r100) 与 (90,0,r20) 圆心距 90，小圆未被大圆完全包含（90 > |100-20|=80）；大圆只被小圆盖住 2·bigBeta≈20.9°，小圆则大半被大圆盖住。
-// 预期：剩余弧角 = (2π-2·bigBeta) + (2π-2·smallBeta)，其中 bigBeta=acos((90²+100²-20²)/(2·90·100))、smallBeta=acos((90²+20²-100²)/(2·90·20))；失败意味着半径差参与了距离判定却算错。
+// 预期：剩余弧角 = (2π-2·bigBeta) + (2π-2·smallBeta)，其中 bigBeta=acos((90²+100²-20²)/(2·90·100))、
+// smallBeta=acos((90²+20²-100²)/(2·90·20))；失败意味着半径差参与了距离判定却算错。
 // 覆盖：sonarCoverageArcs 返回非空后，测试内复算两个 beta 拼出期望值，用 totalArcAngle 按 1e-9 容差比较。
 func TestSonarCoverageDifferentRadii(t *testing.T) {
 	arcs := sonarCoverageArcs([]sonarDisk{
@@ -102,7 +103,8 @@ func TestSonarCoverageDifferentRadii(t *testing.T) {
 }
 
 // TestSonarCoverageKeepsHoleBoundary 验证三圆围合时中心空洞的内边界也要输出，不能只画外轮廓。
-// 场景：半径 95 的三个圆圆心为 (100,0)、(-50,86.6025)、(-50,-86.6025)，构成外接圆半径 100 的正三角形（边长 173.2）；三圆两两相交并围住原点，中心留有未被覆盖的空洞，内边界距原点最近约 5 像素。
+// 场景：半径 95 的三个圆圆心为 (100,0)、(-50,86.6025)、(-50,-86.6025)，构成外接圆半径 100 的正三角形（边长 173.2）；三圆两两相交并围住原点，中心留有未被覆盖的空洞，内边界距原点最近约
+// 5 像素。
 // 预期：arcs 非空，且存在弧段中点落在半径 95 以内（math.Hypot(px,py)<95），说明朝内的圆弧被画到；失败意味着只描外圈，空洞边界漏画。
 // 覆盖：sonarCoverageArcs 后遍历每段弧，取 (start+end)/2 角度算中点坐标，foundInner 为真则断言通过。
 func TestSonarCoverageKeepsHoleBoundary(t *testing.T) {

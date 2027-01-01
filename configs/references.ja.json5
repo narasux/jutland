@@ -8387,6 +8387,29 @@
     ],
   },
   {
+    name: "su_akula_class",
+    displayName: "アクラ級（971型）",
+    type: "原子力攻撃型潜水艦",
+    armaments: [
+      {
+        label: "魚雷",
+        value: "4x1 533mm 53-65K + 4x1 650mm 65-76",
+      }
+    ],
+    description: "アクラ級は、1984年に就役したソ連の971型「シュチュカB」原子力攻撃型潜水艦に対するNATOの呼称。二重殻構造と優れた静粛性を持ち、対艦・対潜・対地攻撃能力を兼ね備える。ソ連崩壊後もロシア海軍が運用を継続し、一部は近代化改装を受けている。",
+    author: "bagera3005",
+    links: [
+      {
+        name: "DeviantArt - Akula class submarine",
+        url: "https://www.deviantart.com/bagera3005/art/Akula-class-submarine-154039068",
+      },
+      {
+        name: "ウィキペディア - アクラ型原子力潜水艦",
+        url: "https://ja.wikipedia.org/wiki/%E3%82%A2%E3%82%AF%E3%83%A9%E5%9E%8B%E5%8E%9F%E5%AD%90%E5%8A%9B%E6%BD%9C%E6%B0%B4%E8%89%A6",
+      }
+    ],
+  },
+  {
     name: "su_k_class",
     displayName: "K型（XIV系列）",
     type: "潜水艦",
@@ -17442,6 +17465,29 @@
     ],
   },
   {
+    name: "uss_los_angeles",
+    displayName: "ロサンゼルス (SSN-688)",
+    type: "原子力攻撃型潜水艦",
+    armaments: [
+      {
+        label: "魚雷",
+        value: "4x1 533mm Mk 48",
+      }
+    ],
+    description: "ロサンゼルス（USS Los Angeles, SSN-688）は1976年に就役したアメリカ海軍のロサンゼルス級原子力攻撃型潜水艦のネームシップ。同級は対潜戦や空母戦闘群の護衛を主務とし、本艦は1978年に太平洋艦隊へ転属して17回の作戦展開を行った。1999年にドライデッキシェルターを装備し、2011年に退役した。",
+    author: "bagera3005",
+    links: [
+      {
+        name: "DeviantArt - USS Dallas (SSN-700) LA class",
+        url: "https://www.deviantart.com/bagera3005/art/USS-Dallas-SSN-700-LA-class-154056332",
+      },
+      {
+        name: "ウィキペディア - ロサンゼルス (原子力潜水艦)",
+        url: "https://ja.wikipedia.org/wiki/%E3%83%AD%E3%82%B5%E3%83%B3%E3%82%BC%E3%83%AB%E3%82%B9_(%E5%8E%9F%E5%AD%90%E5%8A%9B%E6%BD%9C%E6%B0%B4%E8%89%A6)",
+      }
+    ],
+  },
+  {
     name: "uss_barb",
     displayName: "バーブ",
     type: "潜水艦",
@@ -18203,6 +18249,105 @@
       {
         name: "ウィキペディア - S-300 (ミサイル)",
         url: "https://ja.wikipedia.org/wiki/S-300_%28%E3%83%9F%E3%82%B5%E3%82%A4%E3%83%AB%29",
+      },
+    ],
+  },
+
+  {
+    name: "US/TB/324/1957/Mk44",
+    displayName: "Mk44 魚雷",
+    type: "魚雷",
+    armaments: [],
+    description: "Mk 44は1957年にアメリカ海軍へ就役した324mm軽量音響追尾式対潜魚雷。電動推進とアクティブソナーによる螺旋探索を用い、航空機・水上艦・対潜ミサイルから発射できた。1960年代からMk 46に置き換えられた。",
+    author: "",
+    links: [
+      {
+        name: "ウィキペディア - Mk44 (魚雷)",
+        url: "https://ja.wikipedia.org/wiki/Mk44_(%E9%AD%9A%E9%9B%B7)",
+      },
+    ],
+  },
+  {
+    name: "US/TB/324/1963/Mk46",
+    displayName: "Mk46 魚雷",
+    type: "魚雷",
+    armaments: [],
+    description: "Mk 46は1963年にアメリカ海軍へ就役した324mm軽量対潜魚雷。オットー・フューエルIIのレシプロ機関とアクティブ／パッシブ音響追尾を備え、水上艦・対潜機・ASROCから運用される。冷戦後期から現代にかけて西側諸国の代表的な軽量魚雷となった。",
+    author: "",
+    links: [
+      {
+        name: "ウィキペディア - Mk46 (魚雷)",
+        url: "https://ja.wikipedia.org/wiki/Mk46_(%E9%AD%9A%E9%9B%B7)",
+      },
+    ],
+  },
+  {
+    name: "US/TB/324/1991/Mk50",
+    displayName: "Mk50 魚雷",
+    type: "魚雷",
+    armaments: [],
+    description: "Mk 50は1991年にアメリカ海軍へ就役した324mm先進軽量対潜魚雷。閉式化学エネルギー推進とポンプジェットを用い、高速で深く潜航する原子力潜水艦への対処を目的とした。高価だったため、Mk 46の構成と組み合わせたMk 54が開発された。",
+    author: "",
+    links: [
+      {
+        name: "ウィキペディア - Mk50 (魚雷)",
+        url: "https://ja.wikipedia.org/wiki/Mk50_(%E9%AD%9A%E9%9B%B7)",
+      },
+    ],
+  },
+  {
+    name: "US/TB/324/2004/Mk54",
+    displayName: "Mk54 魚雷",
+    type: "魚雷",
+    armaments: [],
+    description: "Mk 54は2004年にアメリカ海軍へ就役した324mm軽量ハイブリッド対潜魚雷。Mk 50の音響シーカーとMk 46の弾頭・推進部を組み合わせ、浅海域での運用に最適化した。水上艦・対潜機・対潜ミサイルから発射できる。",
+    author: "",
+    links: [
+      {
+        name: "ウィキペディア - Mk54 (魚雷)",
+        url: "https://ja.wikipedia.org/wiki/Mk54_(%E9%AD%9A%E9%9B%B7)",
+      },
+    ],
+  },
+  {
+    name: "US/TB/533/1972/Mk48",
+    displayName: "Mk48 魚雷",
+    type: "魚雷",
+    armaments: [],
+    description: "Mk 48は1972年にアメリカ海軍へ就役した533mm重量級潜水艦魚雷。オットー・フューエルIIの斜板機関とポンプジェットを備え、対潜・対艦の両任務に対応する。潜水艦の魚雷発射管から線導または音響追尾で運用される。",
+    author: "",
+    links: [
+      {
+        name: "ウィキペディア - Mk48 (魚雷)",
+        url: "https://ja.wikipedia.org/wiki/Mk48_(%E9%AD%9A%E9%9B%B7)",
+      },
+    ],
+  },
+  {
+    name: "SU/TB/533/1969/53-65K",
+    displayName: "53-65K 魚雷",
+    type: "魚雷",
+    armaments: [],
+    description: "53-65Kは1969年に就役したソ連の533mm航跡追尾式対艦魚雷。ケロシンと酸素を用いるタービンで駆動され、約308kgの弾頭を搭載して約45ノット・約19kmの航続性能を持つ。艦艇の航跡を追うソ連潜水艦の主力魚雷の一つとなった。",
+    author: "",
+    links: [
+      {
+        name: "ウィキペディア - 53-61 (魚雷)",
+        url: "https://ja.wikipedia.org/wiki/53-61_(%E9%AD%9A%E9%9B%B7)",
+      },
+    ],
+  },
+  {
+    name: "SU/TB/650/1976/65-76",
+    displayName: "65-76 魚雷",
+    type: "魚雷",
+    armaments: [],
+    description: "65-76「キット」は1976年に就役したソ連の650mm航跡追尾式重量級対艦魚雷。過酸化水素とケロシンのタービンにより、約50ノットで約50kmの航続性能と450kg級の弾頭を備えた。アクラ級などの大型潜水艦に搭載され、2000年のクルスク沈没事故では65-76Aの爆発が原因の一つとされた。",
+    author: "",
+    links: [
+      {
+        name: "ウィキペディア - 65型魚雷",
+        url: "https://en.wikipedia.org/wiki/Type_65_torpedo",
       },
     ],
   },

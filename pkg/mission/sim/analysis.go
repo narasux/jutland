@@ -286,7 +286,10 @@ func analysisMarkdown(brief AnalysisBrief) string {
 	} else {
 		b.WriteString("| count | severity | id | title | first | last | fixed |\n|---|---|---|---|---|---|---|\n")
 		for _, f := range brief.RecurringFindings {
-			fmt.Fprintf(&b, "| %d | %s | `%s` | %s | %s | %s | %t |\n", f.Count, f.Severity, f.ID, f.Title, f.FirstSeen, f.LastSeen, f.Fixed)
+			fmt.Fprintf(
+				&b, "| %d | %s | `%s` | %s | %s | %s | %t |\n",
+				f.Count, f.Severity, f.ID, f.Title, f.FirstSeen, f.LastSeen, f.Fixed,
+			)
 		}
 		b.WriteString("\n")
 	}

@@ -72,10 +72,10 @@ func TestUpdateRenderInterpolationOnlyEnablesSlowRunningMission(t *testing.T) {
 }
 
 // TestRenderInterpolationTemporarilySwapsAndRestoresPoses 验证绘制插值只临时替换位姿，绘制后恢复模拟值。
-// 场景：慢档绘制时，渲染层把舰船、飞机、弹丸和助推段临时画成两拍中点；
+// 场景：慢档绘制时，渲染层把舰船、飞机、弹丸、助推段和自航声诱饵临时画成两拍中点；
 // 若绘制后不还原，下一次 Update 的碰撞、命中和寻路会读到被改过的位置。
 // 预期：begin 后各对象为上一拍与当前拍的中点，end 后全部恢复为 begin 前的当前位姿。
-// 覆盖：活动/已毁灭舰船与飞机、正在飞行的弹药与助推段各一组，断言换入与还原。
+// 覆盖：活动/已毁灭舰船与飞机、正在飞行的弹药、助推段和自航声诱饵各一组，断言换入与还原。
 func TestRenderInterpolationTemporarilySwapsAndRestoresPoses(t *testing.T) {
 	ship := &objUnit.BattleShip{CurPos: objPos.NewR(2, 2), CurRotation: 90}
 	destroyedShip := &objUnit.BattleShip{CurPos: objPos.NewR(6, 6)}
@@ -83,6 +83,7 @@ func TestRenderInterpolationTemporarilySwapsAndRestoresPoses(t *testing.T) {
 	destroyedPlane := &objUnit.Plane{CurPos: objPos.NewR(14, 14)}
 	bullet := &objBullet.Bullet{CurPos: objPos.NewR(20, 20)}
 	booster := &objBullet.Booster{Pos: objPos.NewR(30, 30)}
+	decoy := &objBullet.SubmarineDecoy{Pos: objPos.NewR(34, 34)}
 
 	ms := &state.MissionState{Arena: state.MissionArenaState{
 		Ships:             map[string]*objUnit.BattleShip{"ship": ship},
@@ -91,6 +92,7 @@ func TestRenderInterpolationTemporarilySwapsAndRestoresPoses(t *testing.T) {
 		DestroyedPlanes:   []*objUnit.Plane{destroyedPlane},
 		ForwardingBullets: []*objBullet.Bullet{bullet},
 		Boosters:          []*objBullet.Booster{booster},
+		Decoys:            []*objBullet.SubmarineDecoy{decoy},
 	}}
 	m := &MissionManager{state: ms}
 	m.captureRenderPrev()
@@ -100,6 +102,7 @@ func TestRenderInterpolationTemporarilySwapsAndRestoresPoses(t *testing.T) {
 	destroyedPlane.CurPos = objPos.NewR(16, 16)
 	bullet.CurPos = objPos.NewR(22, 22)
 	booster.Pos = objPos.NewR(32, 32)
+	decoy.Pos = objPos.NewR(36, 36)
 	m.renderInterp.active = true
 	m.renderInterp.alpha = 0.5
 
@@ -110,6 +113,7 @@ func TestRenderInterpolationTemporarilySwapsAndRestoresPoses(t *testing.T) {
 	require.Equal(t, objPos.NewR(15, 15), destroyedPlane.CurPos)
 	require.Equal(t, objPos.NewR(21, 21), bullet.CurPos)
 	require.Equal(t, objPos.NewR(31, 31), booster.Pos)
+	require.Equal(t, objPos.NewR(35, 35), decoy.Pos)
 
 	m.renderInterp.end()
 	require.Equal(t, objPos.NewR(4, 4), ship.CurPos)
@@ -118,4 +122,5 @@ func TestRenderInterpolationTemporarilySwapsAndRestoresPoses(t *testing.T) {
 	require.Equal(t, objPos.NewR(16, 16), destroyedPlane.CurPos)
 	require.Equal(t, objPos.NewR(22, 22), bullet.CurPos)
 	require.Equal(t, objPos.NewR(32, 32), booster.Pos)
+	require.Equal(t, objPos.NewR(36, 36), decoy.Pos)
 }

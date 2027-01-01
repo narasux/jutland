@@ -102,6 +102,46 @@ func inFiringArc(
 	return left.Contains(rotation) || right.Contains(rotation)
 }
 
+// nearestFiringArcAngle 把目标相对方位夹到最近的可发射射界边缘。
+// 返回夹紧后的相对角、离轴角（度）以及是否存在可用射界。
+func nearestFiringArcAngle(
+	relative float64, left, right FiringArc,
+) (float64, float64, bool) {
+	relative = normalizeAngle(relative)
+	bestAngle, bestGap, found := 0.0, math.MaxFloat64, false
+	check := func(arc FiringArc) {
+		if arc.Start == arc.End {
+			return
+		}
+		angle := relative
+		gap := 0.0
+		if !arc.Contains(relative) {
+			gapStart := angleGap(relative, arc.Start)
+			gapEnd := angleGap(relative, arc.End)
+			if gapStart <= gapEnd {
+				angle, gap = arc.Start, gapStart
+			} else {
+				angle, gap = arc.End, gapEnd
+			}
+		}
+		if gap < bestGap {
+			bestAngle, bestGap, found = angle, gap, true
+		}
+	}
+	check(left)
+	check(right)
+	return normalizeAngle(bestAngle), bestGap, found
+}
+
+// angleGap 两个方位角之间的最小夹角（0~180）。
+func angleGap(a, b float64) float64 {
+	gap := math.Mod(math.Abs(a-b), 360)
+	if gap > 180 {
+		gap = 360 - gap
+	}
+	return gap
+}
+
 // shooterHullBeam 返回攻击者用于横向挂点的舰体/机体总宽。
 // 舰船优先用 hitHulls 覆盖的全宽，飞机直接用自身 width。
 func shooterHullBeam(shooter Attacker) float64 {
@@ -109,6 +149,29 @@ func shooterHullBeam(shooter Attacker) float64 {
 		return ship.HullBeam()
 	}
 	return shooter.GeometricSize().Width
+}
+
+// TorpedoSalvoConfig 现代潜艇的鱼雷齐射节拍配置。
+type TorpedoSalvoConfig struct {
+	// Size 单轮鱼雷齐射最多发射数量；0 表示不限制（旧行为）。
+	Size int `json:"size"`
+	// Interval 同一轮齐射内相邻两枚鱼雷的补发间隔（秒）。
+	Interval float64 `json:"interval"`
+}
+
+// torpedoSalvoState 单舰鱼雷齐射的运行时状态。它属于武器系统，与潜艇下潜状态无关，
+// 因此挂在 ShipWeapon 下而不是 SubmarineState 里。
+type torpedoSalvoState struct {
+	// shots 本轮已发射数量
+	shots int
+	// nextShotTick 本轮下一枚补发的最早拍
+	nextShotTick int64
+	// cooldownTick 本轮首管装填完成、可开始下一轮的拍
+	cooldownTick int64
+	// cursor 下一次轮转在 order 中的位置
+	cursor int
+	// order 按鱼雷型号分组后的发射顺序；每组拆成前后两半，分属相邻两轮
+	order []int
 }
 
 // ShipWeapon 战舰武器系统
@@ -121,6 +184,8 @@ type ShipWeapon struct {
 	AntiAircraftGunsMD []WeaponMetadata `json:"antiAircraftGuns"`
 	// 鱼雷元数据
 	TorpedoesMD []WeaponMetadata `json:"torpedoes"`
+	// TorpedoSalvo 现代潜艇的鱼雷齐射节拍配置。
+	TorpedoSalvo TorpedoSalvoConfig `json:"torpedoSalvo"`
 	// 火箭炮元数据
 	RocketsMD []WeaponMetadata `json:"rockets"`
 	// 导弹元数据
@@ -164,6 +229,8 @@ type ShipWeapon struct {
 	TorpedoDisabled         bool
 	RocketDisabled          bool
 	MissileDisabled         bool
+	// salvo 运行时鱼雷齐射节拍；只在本舰内使用，不参与配置序列化
+	salvo torpedoSalvoState
 }
 
 // MainGunReloaded 主炮是否已装填

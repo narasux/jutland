@@ -3036,6 +3036,8 @@
           "uss_sealion",
           "uss_tarpon",
           "uss_nautilus",
+          "uss_los_angeles",
+          "su_akula_class",
           "su_k_class",
           "su_l_class",
           "su_shch_class",
@@ -3808,6 +3810,12 @@
       },
       // Soviet SS
       {
+        name: "su_akula_class",
+        pos: [43, 25],
+        rotation: 90,
+        belongPlayer: "P1"
+      },
+      {
         name: "su_k_class",
         pos: [42, 26],
         rotation: 90,
@@ -4279,6 +4287,12 @@
       {
         name: "uss_nautilus",
         pos: [44, 50],
+        rotation: 90,
+        belongPlayer: "P1"
+      },
+      {
+        name: "uss_los_angeles",
+        pos: [43, 53],
         rotation: 90,
         belongPlayer: "P1"
       },
@@ -7973,6 +7987,45 @@
         rotation: 270,
         belongPlayer: "P2"
       }
+    ],
+  },
+  // 美苏潜艇对抗：达尔文港外海，P1 为美国（1 艘现代 + 2 艘二战），P2 为苏联（1 艘现代 + 2 艘二战）。
+  // 双方在 y=48/51/54 三条平行横列上相隔 88 格（约 11.3km），全部水下开场、舰首朝对方。
+  // 开局镜头按引擎的视野左上角语义，取各自编队左侧 4 格、上方 7 格。
+  {
+    name: "SubmarineEraDuel",
+    category: "test",
+    displayName: "美苏潜艇对抗-达尔文港",
+    displayNameEn: "US-Soviet Submarine Duel - Darwin Harbour",
+    displayNameRu: "Дуэль подлодок США и СССР — Порт-Дарвин",
+    displayNameJa: "米ソ潜水艦対決―ダーウィン港",
+    displayNameZhHant: "美蘇潛艇對抗-達爾文港",
+    initFunds: 10000,
+    initCameraPos: [
+      // P1 三艇在 x=20、y=48/51/54；镜头取视野左上角。
+      [16, 44],
+      // P2 三艇在 x=108、y=48/51/54；镜头取视野左上角。
+      [104, 44]
+    ],
+    mapName: "darwin",
+    maxShipCount: 8,
+    description: "纯测试关卡，不复原历史。P1 为美国潜艇：现代核潜艇洛杉矶号（USS Los Angeles, SSN-688）与二战潜艇巴伯号（USS Barb）、鹦鹉螺号（USS Nautilus）；P2 为苏联潜艇：现代核潜艇阿库拉级（971 型）与二战潜艇 K 级、梭子鱼级。双方各 3 艘，在达尔文港外海东西相隔 88 格（约 11.3km），全部以水下状态开场、舰首相对。现代潜艇低速时比二战潜艇更安静，但高速航行会更快暴露；按 V 查看声呐圈，按 D 切换潜深。无增援点、油井和机场，击沉对方全部潜艇即可获胜。",
+    descriptionEn: "A pure test scenario, not a historical reconstruction. P1 fields US submarines: the modern nuclear boat USS Los Angeles (SSN-688) with the WWII boats USS Barb and USS Nautilus; P2 fields Soviet submarines: the modern Akula class (Project 971) with the WWII K class and Shch class. Three boats per side start submerged and bow-on 88 cells (about 11.3 km) apart in the open water off Darwin. Modern submarines are quieter than WWII boats at low speed but expose themselves sooner at high speed; hold V for sonar rings and press D to change depth. No reinforcements, oil platforms or airfields; sinking all enemy submarines wins.",
+    descriptionRu: "Чисто испытательный сценарий без исторической реконструкции. За P1 выступают американские подлодки: современная атомная «Лос-Анджелес» (USS Los Angeles, SSN-688) и две подлодки Второй мировой — «Барб» (USS Barb) и «Наутилус» (USS Nautilus). За P2 — советские подлодки: современная «Акула» (проект 971) и две подлодки Второй мировой — тип К и тип «Щука». По три лодки с каждой стороны начинают в подводном положении, носом друг к другу, в 88 клетках (около 11,3 км) в открытых водах у Дарвина. На малом ходу современные лодки тише старых, но на высокой скорости быстрее обнаруживают себя; удерживайте V для кругов гидролокатора и нажимайте D для смены глубины. Подкреплений, нефтяных платформ и аэродромов нет; для победы нужно потопить все подлодки противника.",
+    descriptionJa: "史実再現ではなく純粋な試験シナリオ。P1 はアメリカの潜水艦：現代の原子力潜水艦ロサンゼルス（USS Los Angeles, SSN-688）と第二次大戦のバーブ（USS Barb）、ノーティラス（USS Nautilus）。P2 はソ連の潜水艦：現代のアクラ級（971型）と第二次大戦のK級、シュチュカ（Shch）級。両軍3隻ずつ、ダーウィン港外の開けた海で東西に88マス（約11.3km）離れ、すべて潜航状態・艦首を向かい合わせて開始する。現代の潜水艦は低速では大戦型より静かだが、高速では逆に発見されやすい。Vでソナー圏、Dで深度を切り替えられる。増援・油田・飛行場はなく、敵潜水艦を全滅させれば勝利。",
+    descriptionZhHant: "純測試關卡，不復原歷史。P1 為美國潛艇：現代核潛艦洛杉磯號（USS Los Angeles, SSN-688）與二戰潛艇巴伯號（USS Barb）、鸚鵡螺號（USS Nautilus）；P2 為蘇聯潛艇：現代核潛艦阿庫拉級（971 型）與二戰潛艇 K 級、梭子魚級。雙方各 3 艘，在達爾文港外海東西相隔 88 格（約 11.3 公里），全部以水下狀態開場、艦首相對。現代潛艇低速時比二戰潛艇更安靜，但高速航行會更快暴露；按 V 查看聲納圈，按 D 切換潛深。無增援點、油井和機場，擊沉對方全部潛艇即可獲勝。",
+    initReinforcePoints: [],
+    initOilPlatforms: [],
+    initAirfields: [],
+    initShips: [
+      // P1 美国潜艇：现代艇在上，两艘二战艇依次排开，均朝东。
+      { name: "uss_los_angeles", pos: [20, 48], rotation: 90, belongPlayer: "P1" },
+      { name: "uss_barb", pos: [20, 51], rotation: 90, belongPlayer: "P1" },
+      { name: "uss_nautilus", pos: [20, 54], rotation: 90, belongPlayer: "P1" },
+      // P2 苏联潜艇：现代艇在上，两艘二战艇依次排开，均朝西。
+      { name: "su_akula_class", pos: [108, 48], rotation: 270, belongPlayer: "P2" },
+      { name: "su_k_class", pos: [108, 51], rotation: 270, belongPlayer: "P2" },
+      { name: "su_shch_class", pos: [108, 54], rotation: 270, belongPlayer: "P2" },
     ],
   },
   // 导弹综合测试：防空、反舰、反潜、对陆导弹都在威克岛测试，击沉运输船结束

@@ -8387,6 +8387,29 @@
     ],
   },
   {
+    name: "su_akula_class",
+    displayName: "Akula-class (Project 971)",
+    type: "Nuclear Attack Submarine",
+    armaments: [
+      {
+        label: "Torpedoes",
+        value: "4x1 533mm 53-65K + 4x1 650mm 65-76",
+      }
+    ],
+    description: "The Akula class is NATO's designation for the Soviet Project 971 Shchuka-B nuclear attack submarines, which entered service in 1984. The double-hulled boats were significantly quieter than their predecessors and combined anti-ship, anti-submarine and land-attack weapons. Russia retained the class after the collapse of the Soviet Union; several boats remain in service after modernization.",
+    author: "bagera3005",
+    links: [
+      {
+        name: "DeviantArt - Akula class submarine",
+        url: "https://www.deviantart.com/bagera3005/art/Akula-class-submarine-154039068",
+      },
+      {
+        name: "Wikipedia - Akula-class submarine",
+        url: "https://en.wikipedia.org/wiki/Akula-class_submarine",
+      }
+    ],
+  },
+  {
     name: "su_k_class",
     displayName: "K-class (Series XIV)",
     type: "Submarine",
@@ -17442,6 +17465,29 @@
     ],
   },
   {
+    name: "uss_los_angeles",
+    displayName: "USS Los Angeles (SSN-688)",
+    type: "Nuclear Attack Submarine",
+    armaments: [
+      {
+        label: "Torpedoes",
+        value: "4x1 533mm Mk 48",
+      }
+    ],
+    description: "USS Los Angeles (SSN-688) was the lead boat of the Los Angeles-class nuclear attack submarines, commissioned in 1976. Designed for anti-submarine warfare and carrier battle group escort, she transferred to the Pacific Fleet in 1978 and completed 17 deployments. Los Angeles was fitted with a dry deck shelter in 1999 and decommissioned in 2011.",
+    author: "bagera3005",
+    links: [
+      {
+        name: "DeviantArt - USS Dallas (SSN-700) LA class",
+        url: "https://www.deviantart.com/bagera3005/art/USS-Dallas-SSN-700-LA-class-154056332",
+      },
+      {
+        name: "Wikipedia - USS Los Angeles (SSN-688)",
+        url: "https://en.wikipedia.org/wiki/USS_Los_Angeles_(SSN-688)",
+      }
+    ],
+  },
+  {
     name: "uss_barb",
     displayName: "Barb",
     type: "Submarine",
@@ -18203,6 +18249,105 @@
       {
         name: "Wikipedia - S-300 missile system",
         url: "https://en.wikipedia.org/wiki/S-300_missile_system",
+      },
+    ],
+  },
+
+  {
+    name: "US/TB/324/1957/Mk44",
+    displayName: "Mk 44 Torpedo",
+    type: "Torpedo",
+    armaments: [],
+    description: "The Mark 44 is a 324 mm light acoustic-homing anti-submarine torpedo that entered US Navy service in 1957. It used electric propulsion and an active sonar search pattern and could be launched from aircraft, surface ships and anti-submarine missiles. The Mk 46 began replacing it in the 1960s.",
+    author: "",
+    links: [
+      {
+        name: "Wikipedia - Mark 44 torpedo",
+        url: "https://en.wikipedia.org/wiki/Mark_44_torpedo",
+      },
+    ],
+  },
+  {
+    name: "US/TB/324/1963/Mk46",
+    displayName: "Mk 46 Torpedo",
+    type: "Torpedo",
+    armaments: [],
+    description: "The Mark 46 is a 324 mm lightweight anti-submarine torpedo that entered US Navy service in 1963. Powered by an Otto Fuel II reciprocating engine, it uses active or passive acoustic homing and can be launched from surface ships, ASW aircraft and ASROC. It became the backbone of Western lightweight torpedo inventories.",
+    author: "",
+    links: [
+      {
+        name: "Wikipedia - Mark 46 torpedo",
+        url: "https://en.wikipedia.org/wiki/Mark_46_torpedo",
+      },
+    ],
+  },
+  {
+    name: "US/TB/324/1991/Mk50",
+    displayName: "Mk 50 Torpedo",
+    type: "Torpedo",
+    armaments: [],
+    description: "The Mark 50 is a 324 mm advanced lightweight anti-submarine torpedo that entered US Navy service in 1991. It uses a stored chemical energy propulsion system and pump-jet for deep-water performance against fast nuclear submarines. Its high cost led to the hybrid Mk 54, which combines its seeker with Mk 46 sections.",
+    author: "",
+    links: [
+      {
+        name: "Wikipedia - Mark 50 torpedo",
+        url: "https://en.wikipedia.org/wiki/Mark_50_torpedo",
+      },
+    ],
+  },
+  {
+    name: "US/TB/324/2004/Mk54",
+    displayName: "Mk 54 Torpedo",
+    type: "Torpedo",
+    armaments: [],
+    description: "The Mark 54 is a 324 mm lightweight hybrid anti-submarine torpedo that entered US Navy service in 2004. It combines the Mk 50 acoustic seeker with the Mk 46 warhead and propulsion section and was optimized for shallow-water operations. It can be fired from surface ships, ASW aircraft and anti-submarine missiles.",
+    author: "",
+    links: [
+      {
+        name: "Wikipedia - Mark 54 lightweight torpedo",
+        url: "https://en.wikipedia.org/wiki/Mark_54_lightweight_torpedo",
+      },
+    ],
+  },
+  {
+    name: "US/TB/533/1972/Mk48",
+    displayName: "Mk 48 Torpedo",
+    type: "Torpedo",
+    armaments: [],
+    description: "The Mark 48 is a 533 mm heavyweight submarine-launched torpedo that entered US Navy service in 1972. It uses an Otto Fuel II swashplate engine and pump-jet and is designed for both anti-submarine and anti-surface warfare. Submarines launch it from torpedo tubes with wire or acoustic guidance.",
+    author: "",
+    links: [
+      {
+        name: "Wikipedia - Mark 48 torpedo",
+        url: "https://en.wikipedia.org/wiki/Mark_48_torpedo",
+      },
+    ],
+  },
+  {
+    name: "SU/TB/533/1969/53-65K",
+    displayName: "53-65K Torpedo",
+    type: "Torpedo",
+    armaments: [],
+    description: "The 53-65K is a Soviet 533 mm wake-homing anti-ship torpedo that entered service in 1969. It is powered by a kerosene-oxygen turbine and carries a roughly 308 kg warhead at about 45 knots to a range of some 19 km. It follows a target's wake and became a standard weapon of Soviet submarines.",
+    author: "",
+    links: [
+      {
+        name: "Wikipedia - Type 53 torpedo",
+        url: "https://en.wikipedia.org/wiki/Type_53_torpedo",
+      },
+    ],
+  },
+  {
+    name: "SU/TB/650/1976/65-76",
+    displayName: "65-76 Torpedo",
+    type: "Torpedo",
+    armaments: [],
+    description: "The 65-76 Kit is a Soviet 650 mm wake-homing heavyweight anti-ship torpedo that entered service in 1976. Its hydrogen-peroxide and kerosene turbine gave it a range of about 50 km at 50 knots with a 450 kg class warhead. It armed Akula-class and other large submarines; a 65-76A explosion contributed to the loss of Kursk in 2000.",
+    author: "",
+    links: [
+      {
+        name: "Wikipedia - Type 65 torpedo",
+        url: "https://en.wikipedia.org/wiki/Type_65_torpedo",
       },
     ],
   },

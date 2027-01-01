@@ -110,7 +110,8 @@ func TestAirTargetCapSendsSurplusFightersOnPatrol(t *testing.T) {
 }
 
 // TestUpdatePlaneAttackOrReturnReleasesSurplusAttackers 验证已经围在同一架敌机上的超编飞机要拆开重新分配。
-// 场景：5 架战斗机全部 CurAttackTarget=enemy 且已挂 PlaneAttack 指令（模拟旧存档 20+ 架围殴一架侦察机的围攻，此处用 5 架触发上限），跑一帧 updatePlaneAttackOrReturn。
+// 场景：5 架战斗机全部 CurAttackTarget=enemy 且已挂 PlaneAttack 指令（模拟旧存档 20+ 架围殴一架侦察机的围攻，此处用 5 架触发上限），跑一帧
+// updatePlaneAttackOrReturn。
 // 预期：attackers 回落到 maxAirAttackersPerTarget=4，patrolling=1（多出那架转巡逻）。
 // 覆盖：releaseSurplusAirAttackers 按 targetAttackerLoads 回收名额，Remove 指令并清空 CurAttackTarget 后重新分配。
 func TestUpdatePlaneAttackOrReturnReleasesSurplusAttackers(t *testing.T) {
@@ -157,7 +158,8 @@ func TestPatrollingFighterLeavesPatrolForNewTarget(t *testing.T) {
 }
 
 // TestSurplusAirAttackerReleaseKeepsTakingOffFightersMoving 验证名额回收不会拆掉滑跑中飞机的攻击指令，否则它们永远停在跑道/舰尾。
-// 场景：机场与航母各放飞 maxAirAttackersPerTarget+2=6 架仍处 PlaneFlightPhaseTakingOff 的战斗机，全部认领同一架敌机；先调 releaseSurplusAirAttackers，再执行 900 帧 instructionSet.ExecAll + updatePlaneAttackOrReturn。
+// 场景：机场与航母各放飞 maxAirAttackersPerTarget+2=6 架仍处 PlaneFlightPhaseTakingOff 的战斗机，全部认领同一架敌机；先调 releaseSurplusAirAttackers，
+// 再执行 900 帧 instructionSet.ExecAll + updatePlaneAttackOrReturn。
 // 预期：回收后每架滑跑机仍保留 PlaneAttack 指令；900 帧后没有飞机仍处于 TakingOff（全部离地转巡航）。
 // 覆盖：releaseSurplusAirAttackers 跳过 !IsCruising 的飞机，以及攻击指令的 UpdateTakeoff 分支持续推滑跑（机场停跑道、航母卡舰尾的回归）。
 func TestSurplusAirAttackerReleaseKeepsTakingOffFightersMoving(t *testing.T) {

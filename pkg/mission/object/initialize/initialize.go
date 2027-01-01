@@ -211,10 +211,10 @@ func validateTerminalTorpedo(b objBullet.Bullet) {
 			b.Name, b.TerminalTorpedo,
 		)
 	}
-	if bulletImg.GetTorpedo(tpl.Diameter) == bulletImg.NotFount {
+	if bulletImg.GetTorpedo(tpl.Name, tpl.Diameter) == bulletImg.NotFount {
 		log.Fatalf(
-			"terminal torpedo %q missing sprite bullets/torpedoes/%d.png",
-			b.TerminalTorpedo, tpl.Diameter,
+			"terminal torpedo %q missing sprite bullets/torpedoes/%s.png or %d.png",
+			b.TerminalTorpedo, path.Base(tpl.Name), tpl.Diameter,
 		)
 	}
 }
@@ -888,6 +888,16 @@ func initShipMap() {
 		// 侧舷齐射不会有一半鱼雷打到反侧。
 		s.Weapon.Torpedoes = newTorpedoLaunchers(s.Weapon.TorpedoesMD)
 		s.Weapon.HasTorpedo = len(s.Weapon.Torpedoes) > 0
+		if s.Weapon.TorpedoSalvo.Size < 0 {
+			log.Fatalf("ship %q torpedoSalvo.size must be >= 0", s.Name)
+		}
+		if s.Weapon.TorpedoSalvo.Interval < 0 ||
+			(s.Weapon.TorpedoSalvo.Size > 1 && s.Weapon.TorpedoSalvo.Interval <= 0) {
+			log.Fatalf(
+				"ship %q torpedoSalvo.interval must be >= 0 and > 0 when torpedoSalvo.size > 1",
+				s.Name,
+			)
+		}
 		// 火箭炮
 		for _, rocketMD := range s.Weapon.RocketsMD {
 			s.Weapon.Rockets = append(s.Weapon.Rockets, objUnit.NewRocketLauncher(
@@ -1002,6 +1012,9 @@ func initShipMap() {
 		}
 		// 声呐门限换算成缓存距离，并校验潜艇噪声配置。
 		if err := s.ResolveSonarConfig(); err != nil {
+			log.Fatal(err)
+		}
+		if err := s.ResolveTorpedoDefenseConfig(); err != nil {
 			log.Fatal(err)
 		}
 		// 飞机相关状态

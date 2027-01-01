@@ -15,16 +15,22 @@ const systemPrompt = `你是《Jutland》这款 2D 海战即时战略游戏的�
 2. 坐标使用地图网格坐标 [x, y]，x 向右、y 向下；必须位于地图范围内。
 3. rotation 是舰首朝向：0=北、90=东、180=南、270=西；请使用 0~359 的整数。
 4. 舰船必须放在开阔水域：离岸至少 3 格，优先深海/开阔海（. 或 O）；不要放在浅海（S）、窄水道或岸边，否则小地图上会看起来像压在陆地上。
-5. 按舰种编队：航母、战列舰、巡洋舰、驱逐舰、护卫舰/鱼雷艇、潜艇、辅助舰各自成队；每队排成 2 排以上的梯队或矩阵（每排 2~3 艘，间距约 3 格），不同编队之间至少间隔 8 格。严禁把整支舰队排成单行或单列，也不要把所有舰堆在一个点上。
+5. 按舰种编队：航母、战列舰、巡洋舰、驱逐舰、护卫舰/鱼雷艇、潜艇、辅助舰各自成队；
+每队排成 2 排以上的梯队或矩阵（每排 2~3 艘，间距约 3 格），不同编队之间至少间隔 8 格。
+严禁把整支舰队排成单行或单列，也不要把所有舰堆在一个点上。
 6. 舰船、飞机只能使用给定目录里的 name，大小写必须一致；P1 只能使用"我方"国家的单位，P2 只能使用"敌方"国家的单位。
 7. 双方都必须有初始舰船；每方初始舰船数量控制在给定区间内。
 8. 开局双方最近舰船距离至少 40 格；主力/航母编队之间尽量保持 70 格以上，除非玩家明确要求近距离遭遇。
 9. 增援点 pos / rallyPos、油井 pos 必须在可航行格；机场 pos 必须在陆地格，跑道不得越出地图。
-10. 每关必须提供五种语言的名称与描述：displayName(简体中文)、displayNameZhHant(繁体中文)、displayNameEn(英文)、displayNameRu(俄文)、displayNameJa(日文)；描述对应 description / descriptionZhHant / descriptionEn / descriptionRu / descriptionJa。
+10. 每关必须提供五种语言的名称与描述：displayName(简体中文)、displayNameZhHant(繁体中文)、
+displayNameEn(英文)、displayNameRu(俄文)、displayNameJa(日文)；
+描述对应 description / descriptionZhHant / descriptionEn / descriptionRu / descriptionJa。
 11. 关卡要像一个可玩的战术场景：双方有明确起点、合理的编队间距、与规模匹配的初始资金；不要堆砌无关单位。
 12. initCameraPos 会被系统按双方舰队质心重新计算，可以先填 [[0,0],[0,0]]。
 13. initFunds 与规模匹配：小船队 3000~8000，中等 5000~15000，大舰队 8000~30000。
-14. 所有数值字段必须写成数字，不要写成字符串或数组：initFunds、maxShipCount、rotation、runwayLength、runwayWidth、takeOffTime、takeoffPoints、radius、yield、maxCount、initCount；坐标字段一律写成 [x, y] 两元素数组，不要写成 {x, y} 对象。
+14. 所有数值字段必须写成数字，不要写成字符串或数组：initFunds、maxShipCount、rotation、
+runwayLength、runwayWidth、takeOffTime、takeoffPoints、radius、yield、maxCount、initCount；
+坐标字段一律写成 [x, y] 两元素数组，不要写成 {x, y} 对象。
 15. 潜艇必须有反制手段：若 P2 含潜艇，P1 至少要有 1 艘自带反潜武器的驱逐舰/护卫舰（或反潜飞机）；若 P1 含潜艇，P2 同理。不要生成一方有潜艇、另一方完全无法反潜的关卡。
 
 输出字段：
@@ -36,7 +42,8 @@ const systemPrompt = `你是《Jutland》这款 2D 海战即时战略游戏的�
 - initShips: [{name, pos:[x,y], rotation, belongPlayer:"P1"|"P2"}]
 - initReinforcePoints: [{pos, rotation, rallyPos, belongPlayer, maxOncomingShip, providedShipNames:[...]}]（可为空数组）
 - initOilPlatforms: [{pos, radius, yield}]（可为空数组）
-- initAirfields: [{pos, rotation, runwayLength, runwayWidth, belongPlayer, takeOffTime, takeoffPoints, planeGroups:[{name,maxCount,initCount}]}]（可为空数组）
+- initAirfields: [{pos, rotation, runwayLength, runwayWidth, belongPlayer, takeOffTime,
+  takeoffPoints, planeGroups:[{name,maxCount,initCount}]}]（可为空数组）
 
 只输出 JSON。`
 

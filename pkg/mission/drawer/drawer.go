@@ -87,6 +87,7 @@ func (d *Drawer) Draw(
 		// 导弹和助推段画在舰体之上，否则从垂发出管时会被舰体完全盖住，
 		// 看起来像从船底冒出来；飞机仍在导弹之上，保持空袭目标的可见性。
 		d.drawShotBullets(screen, misState)
+		d.drawSubmarineDecoys(screen, misState)
 		d.drawBoosters(screen, misState)
 		d.drawFlyingPlanes(screen, misState)
 		d.drawDestroyedPlanes(screen, misState)

@@ -82,9 +82,13 @@ func TestOoiTorpedoFanSurvivesNewShipCopy(t *testing.T) {
 }
 
 // TestFirstTorpedoVolleyCoversTheAimLine 验证所有带鱼雷模板的首发齐射都覆盖瞄准线且不越过最内侧航迹。
-// 场景：遍历 AllShipNames 中有鱼雷的舰船，在艏/右舷/艉/左舷 0°、90°、180°、270° 四个方位向 0.4×射程处的 104m×11m 驱逐舰开火；旧实现按 (槽位-(管数-1)/2) 排扇形，porter 2×4 首发为 −12°/+1.71°、maury 右舷为 −12.03°/+0.8°，正中那根永远空缺。
-// 预期：每轮齐射至少一根偏移 <1e-6° 压在瞄准线上，且所有偏移不超过 4.0°×ceil(齐射根数/2)；艏艉鱼雷管方向相反，也必须各自覆盖。
-// 覆盖：对每个模板、每个方位调用 NewShip + Fire(target)，按射界筛选后逐根收集鱼雷偏移并断言。
+// 场景：遍历 AllShipNames 中有鱼雷的舰船，在艏/右舷/艉/左舷 0°、90°、180°、270° 四个方位向 0.4×射程处的
+// 104m×11m 驱逐舰开火；只检查至少有一座鱼雷管射界覆盖目标方位的船位，管射界外的潜艇前半球制导发射由 unit
+// 包单独测试。旧实现按 (槽位-(管数-1)/2) 排扇形，porter 2×4 首发为 −12°/+1.71°、maury 右舷为
+// −12.03°/+0.8°，正中那根永远空缺。
+// 预期：对射界内的齐射，每轮至少一根偏移 <1e-6° 压在瞄准线上，且所有偏移不超过 4.0°×ceil(齐射根数/2)；艏艉鱼雷管方向相反，也必须各自覆盖。
+// 覆盖：对每个模板、每个方位调用 NewShip 并过滤无射界覆盖的船位后 Fire(target)，逐根收集鱼雷偏移并断言；
+// 潜艇制导鱼雷的离轴前半球发射由 TestSubmarineGuidedTorpedoAttacksFrontHemisphere 覆盖。
 func TestFirstTorpedoVolleyCoversTheAimLine(t *testing.T) {
 	oldSettings := config.G
 	config.G = config.NewDefaultGameSettings()
@@ -107,6 +111,17 @@ func TestFirstTorpedoVolleyCoversTheAimLine(t *testing.T) {
 				CurHP: 100, TotalHP: 100, Length: 104, Width: 11,
 				CurPos:       objPos.NewR(math.Sin(rad)*distance, -math.Cos(rad)*distance),
 				BelongPlayer: faction.ComputerAlpha,
+			}
+			relative := math.Mod(shooter.CurPos.Angle(target.CurPos)-shooter.CurRotation+360, 360)
+			inArc := false
+			for _, launcher := range shooter.Weapon.Torpedoes {
+				if launcher.RightFiringArc.Contains(relative) || launcher.LeftFiringArc.Contains(relative) {
+					inArc = true
+					break
+				}
+			}
+			if !inArc {
+				continue
 			}
 
 			var offsets []float64
@@ -145,7 +160,8 @@ func TestFirstTorpedoVolleyCoversTheAimLine(t *testing.T) {
 }
 
 // TestMissionInitShipsStayOnWater 验证所有任务初始舰中心点在水面，舰体压岸只允许出现在珍珠港系泊位。
-// 场景：遍历 metadata.AllMissions() 的 InitShips，用 MapCfg.Map.IsLand 检查中心格，并用 HullLandOverlapSamples 采样舰体；与启动期 validateMissionShipPlacement 的硬校验保持一致。
+// 场景：遍历 metadata.AllMissions() 的 InitShips，用 MapCfg.Map.IsLand 检查中心格，
+// 并用 HullLandOverlapSamples 采样舰体；与启动期 validateMissionShipPlacement 的硬校验保持一致。
 // 预期：每个任务都有地图配置、每艘初始舰都有模板，中心点不得为 ChrCoast/ChrLand；舰体压岸集合只允许 PearlHarbor1941，其余任务出现即失败并打印舰名。
 // 覆盖：逐任务逐舰断言模板与中心格，累计 moored 映射后按任务名校验，最后 t.Logf 输出系泊位。
 func TestMissionInitShipsStayOnWater(t *testing.T) {
@@ -217,7 +233,8 @@ func TestAllDestroyersHaveAntiSubWeapon(t *testing.T) {
 
 // TestSubmarineTemplatesDefaultSubmerged 验证所有潜艇模板默认入场即水下。
 // 场景：遍历 ShipMap 中 Type=ShipTypeSubmarine 的模板；水面开局必须在配置里显式写 surface。
-// 预期：每艘潜艇 DiveState=DiveStateSubmerged，且至少加载到一艘潜艇；失败意味着某艘潜艇未配置 submarine.defaultDiveState 而 ResolveDiveConfig 没有补成水下，或配置误写了 surface。
+// 预期：每艘潜艇 DiveState=DiveStateSubmerged，且至少加载到一艘潜艇；
+// 失败意味着某艘潜艇未配置 submarine.defaultDiveState 而 ResolveDiveConfig 没有补成水下，或配置误写了 surface。
 // 覆盖：按类型过滤全量模板计数，逐艘比较 DiveState 并在末尾检查 count>0。
 func TestSubmarineTemplatesDefaultSubmerged(t *testing.T) {
 	count := 0
@@ -495,6 +512,33 @@ func TestMissileDisplayNamesComeFromReferences(t *testing.T) {
 	}
 }
 
+// TestNamedTorpedoDisplayNamesComeFromReferences 验证具名鱼雷在界面中显示本地化型号名。
+// 场景：Mk 48、53-65K、65-76 与 Mk 46 已配置为独立鱼雷弹药，单位面板按弹药名读取展示名。
+// 预期：zh-Hans 显示中文型号名，en/ja/ru 显示对应语言名称，而不是空白或纯口径文本；
+// 失败意味着具名鱼雷缺少图鉴条目，面板仍只能显示口径或空行。
+// 覆盖：表驱动 zh-Hans、en、ja、ru 四种语言与四型弹药，逐项调用 DisplayName 比较。
+func TestNamedTorpedoDisplayNamesComeFromReferences(t *testing.T) {
+	t.Cleanup(func() { i18n.SetLanguage(string(i18n.LanguageZhHans)) })
+
+	cases := []struct {
+		name string
+		lang i18n.Language
+		want string
+	}{
+		{"US/TB/533/1972/Mk48", i18n.LanguageZhHans, "Mk 48型鱼雷"},
+		{"US/TB/533/1972/Mk48", i18n.LanguageEnglish, "Mk 48 Torpedo"},
+		{"US/TB/324/1963/Mk46", i18n.LanguageEnglish, "Mk 46 Torpedo"},
+		{"SU/TB/533/1969/53-65K", i18n.LanguageRussian, "53-65K"},
+		{"SU/TB/650/1976/65-76", i18n.LanguageJapanese, "65-76 魚雷"},
+	}
+	for _, tc := range cases {
+		i18n.SetLanguage(string(tc.lang))
+		if got := objBullet.DisplayName(tc.name); got != tc.want {
+			t.Fatalf("torpedo DisplayName(%q) in %s = %q, want %q", tc.name, tc.lang, got, tc.want)
+		}
+	}
+}
+
 // TestBulletDisplayNameOnlyLivesInReferences 验证弹药展示名只存在于 references 图鉴。
 // 场景：展示名曾被允许写在 bullets.json5 的 displayNames 里，同一份名称要在弹药配置和图鉴各维护一遍；
 // 现在只允许图鉴登记，弹药配置写回会静默失效，必须有测试拦住。
@@ -629,7 +673,7 @@ func TestAllMissilesHaveLaunchSpeedRamp(t *testing.T) {
 // 场景：ASROC 是火箭助飞鱼雷，助推段分离后前段必须入水变成普通反潜鱼雷；
 // 若 terminalTorpedo 漏写或引用错型号，实战里会继续按导弹飞完剩余航程。
 // 预期：ASROC 的 terminalTorpedo 非空，指向 type=torpedo、antiSubmarine=true、
-// diameter=324 的弹药，且 GetTorpedo(324) 有贴图；失败说明末端鱼雷引用链断了。
+// diameter=324 的弹药，且 GetTorpedo(name, 324) 有贴图；失败说明末端鱼雷引用链断了。
 // 覆盖：初始化后的 BulletMap 配置、末端鱼雷引用存在性、反潜标记、口径与贴图资源。
 func TestASROCTerminalTorpedoConfigured(t *testing.T) {
 	asroc := objBullet.Map["US/MSL/1961/ASROC"]
@@ -652,7 +696,7 @@ func TestASROCTerminalTorpedoConfigured(t *testing.T) {
 	if tpl.Diameter != 324 {
 		t.Fatalf("ASROC terminalTorpedo diameter = %d, want 324", tpl.Diameter)
 	}
-	if bulletImg.GetTorpedo(tpl.Diameter) == bulletImg.NotFount {
+	if bulletImg.GetTorpedo(tpl.Name, tpl.Diameter) == bulletImg.NotFount {
 		t.Fatalf("ASROC terminalTorpedo %dmm has no image asset", tpl.Diameter)
 	}
 }

@@ -135,7 +135,8 @@ func TestDetailRowsMergeInitialBuiltAndLost(t *testing.T) {
 
 // TestBattlePlaneDetailRowsIncludeSortiesAndTotals 验证飞机明细合并出击次数、合计行同步新增字段，且不改变在役数量公式。
 // 场景：F-35C 初始72、出击20、损失1；F-24 初始60、补充1、出击5；ScoutOnly 仅出击3次；战报飞机页需显示各机型及总计出击次数。
-// 预期：F-35C 行 Remaining=71、Sorties=20；F-24 行 Remaining=61、Sorties=5；仅出击的 ScoutOnly 也保留一行 Sorties=3；合计行 Sorties=28 且 Initial/Built/Lost/Remaining 不受出击数影响。
+// 预期：F-35C 行 Remaining=71、Sorties=20；F-24 行 Remaining=61、Sorties=5；仅出击的 ScoutOnly 也保留一行 Sorties=3；合计行 Sorties=28 且
+// Initial/Built/Lost/Remaining 不受出击数影响。
 // 覆盖：构造含 PlanesSortiedByType 的 BattleSideStats，调用 buildBattlePlaneDetailRows 与 battlePlaneDetailTotals，逐字段断言合并和合计。
 func TestBattlePlaneDetailRowsIncludeSortiesAndTotals(t *testing.T) {
 	stats := state.BattleSideStats{

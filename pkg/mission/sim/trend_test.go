@@ -17,9 +17,11 @@ import (
 // 覆盖：临时 reports 目录写 JSONL，调用 LoadHistory/BuildTrend/WriteTrend，断言汇总和文件内容。
 func TestWriteTrendBuildsHistoryViews(t *testing.T) {
 	dir := t.TempDir()
-	history := `{"runId":"r1","startedAt":"2026-11-19 10:00:00","fidelity":"F1","scorecard":{"green":3,"red":1},"findings":{"new":2},"runtimeMs":10}
-not-json
-{"runId":"r2","startedAt":"2026-11-19 11:00:00","fidelity":"F3","scorecard":{"green":5,"red":0},"findings":{"new":1},"runtimeMs":30}
+	history := `{"runId":"r1","startedAt":"2026-11-19 10:00:00","fidelity":"F1",` +
+		`"scorecard":{"green":3,"red":1},"findings":{"new":2},"runtimeMs":10}` + "\n" +
+		`not-json
+{"runId":"r2","startedAt":"2026-11-19 11:00:00","fidelity":"F3",` +
+		`"scorecard":{"green":5,"red":0},"findings":{"new":1},"runtimeMs":30}
 `
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "history.jsonl"), []byte(history), 0o644))
 	entries, err := LoadHistory(dir)
@@ -56,8 +58,8 @@ not-json
 // 覆盖：写 history.jsonl + AppendFrameHistory 后调用 WriteTrend，分别读 md/html/json 断言。
 func TestWriteTrendIncludesFrameGate(t *testing.T) {
 	dir := t.TempDir()
-	history := `{"runId":"r1","startedAt":"2026-11-19 10:00:00","fidelity":"F1","scorecard":{"green":3,"red":1},"findings":{"new":0},"runtimeMs":10}
-`
+	history := `{"runId":"r1","startedAt":"2026-11-19 10:00:00","fidelity":"F1",` +
+		`"scorecard":{"green":3,"red":1},"findings":{"new":0},"runtimeMs":10}` + "\n"
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "history.jsonl"), []byte(history), 0o644))
 	entry := NewFrameHistoryEntry(
 		FrameReport{Frames: 60, P99MS: 15, Budget: 16.7, Pass: true},

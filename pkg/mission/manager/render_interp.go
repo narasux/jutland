@@ -31,6 +31,12 @@ type renderBoosterBackup struct {
 	rotation float64
 }
 
+type renderDecoyBackup struct {
+	decoy    *objBullet.SubmarineDecoy
+	pos      objPos.MapPos
+	rotation float64
+}
+
 // renderInterpolationState 是慢档绘制插值的帧级状态。
 // 速度只在这里影响渲染：任务以 0.5x 运行时，模拟每两帧才推进一拍，
 // 就用上一拍与当前拍之间的中间位姿补足中间帧；碰撞和伤害仍读当前模拟值。
@@ -42,6 +48,7 @@ type renderInterpolationState struct {
 	planeBackups   []renderPlaneBackup
 	bulletBackups  []renderBulletBackup
 	boosterBackups []renderBoosterBackup
+	decoyBackups   []renderDecoyBackup
 }
 
 // captureRenderPrev 在每个模拟拍开始前记录可绘制单位的当前位姿，作为下一帧插值的起点。
@@ -82,6 +89,11 @@ func (m *MissionManager) captureRenderPrev() {
 			booster.CaptureRenderPrev()
 		}
 	}
+	for _, decoy := range arena.Decoys {
+		if decoy != nil {
+			decoy.CaptureRenderPrev()
+		}
+	}
 }
 
 // updateRenderInterpolation 根据任务状态和速度预算决定本帧是否补帧。
@@ -105,6 +117,7 @@ func (r *renderInterpolationState) begin(ms *state.MissionState) {
 	r.planeBackups = r.planeBackups[:0]
 	r.bulletBackups = r.bulletBackups[:0]
 	r.boosterBackups = r.boosterBackups[:0]
+	r.decoyBackups = r.decoyBackups[:0]
 
 	arena := &ms.Arena
 	for _, ship := range arena.Ships {
@@ -124,6 +137,9 @@ func (r *renderInterpolationState) begin(ms *state.MissionState) {
 	}
 	for _, booster := range arena.Boosters {
 		r.backupBooster(booster)
+	}
+	for _, decoy := range arena.Decoys {
+		r.backupDecoy(decoy)
 	}
 }
 
@@ -171,6 +187,17 @@ func (r *renderInterpolationState) backupBooster(booster *objBullet.Booster) {
 	booster.Pos, booster.Rotation = pos, rotation
 }
 
+func (r *renderInterpolationState) backupDecoy(decoy *objBullet.SubmarineDecoy) {
+	if decoy == nil {
+		return
+	}
+	pos, rotation := decoy.RenderTransform(r.alpha)
+	r.decoyBackups = append(r.decoyBackups, renderDecoyBackup{
+		decoy: decoy, pos: decoy.Pos, rotation: decoy.Rotation,
+	})
+	decoy.Pos, decoy.Rotation = pos, rotation
+}
+
 // end 把 begin 临时替换的模拟位姿全部还原；逆序恢复可容忍同一对象重复出现在列表中。
 func (r *renderInterpolationState) end() {
 	for i := len(r.shipBackups) - 1; i >= 0; i-- {
@@ -189,12 +216,18 @@ func (r *renderInterpolationState) end() {
 		b := r.boosterBackups[i]
 		b.booster.Pos, b.booster.Rotation = b.pos, b.rotation
 	}
+	for i := len(r.decoyBackups) - 1; i >= 0; i-- {
+		b := r.decoyBackups[i]
+		b.decoy.Pos, b.decoy.Rotation = b.pos, b.rotation
+	}
 	clear(r.shipBackups)
 	clear(r.planeBackups)
 	clear(r.bulletBackups)
 	clear(r.boosterBackups)
+	clear(r.decoyBackups)
 	r.shipBackups = r.shipBackups[:0]
 	r.planeBackups = r.planeBackups[:0]
 	r.bulletBackups = r.bulletBackups[:0]
 	r.boosterBackups = r.boosterBackups[:0]
+	r.decoyBackups = r.decoyBackups[:0]
 }

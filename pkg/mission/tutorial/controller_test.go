@@ -295,7 +295,8 @@ func TestControllerStuckHintAppearsForSlowSteps(t *testing.T) {
 
 // TestScriptLookup 验证教学任务能查到脚本、步骤数固定，且机场步骤的目标点与机场图标中心重合。
 // 场景：configs/missions.json5 与 configs/tutorials.json5 已加载，检查六个教学章节；航空章机场中心在 66.2，target 曾按整数格写成 66，提示圈因此比图标高一截。
-// 预期：六个任务都有脚本，步骤数依次为 8/6/5/6/6/6；航空机场步骤的 target 两轴都等于 TutorialAviation 的 initAirfields[0] 中心；失败意味着脚本漏配、任务改名或提示圈重新偏离机场图标。
+// 预期：六个任务都有脚本，步骤数依次为 8/6/5/6/6/6；航空机场步骤的 target 两轴都等于 TutorialAviation 的 initAirfields[0] 中心；失败意味着脚本漏配、
+// 任务改名或提示圈重新偏离机场图标。
 // 覆盖：ScriptForMission 六次、StepCount 五次、脚本 ID、基础/航空目标点坐标，以及机场 target 与 metadata 机场中心的双轴 InDelta 断言。
 func TestScriptLookup(t *testing.T) {
 	basic, ok := ScriptForMission("TutorialBasicControls")

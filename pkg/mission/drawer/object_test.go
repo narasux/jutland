@@ -46,7 +46,8 @@ func TestTrailHiddenByFog(t *testing.T) {
 // TestSonarRangesHiddenByDefault 验证按住 V 才显示的声呐圈在默认关闭时立即返回，不绘制也不崩。
 // 场景：空 MissionState 的 UI.ShowSonarRanges 为 false（该开关只在按住 V 时置 true），相机 10×10 内有一艘选中的驱逐舰 dd，绘制入口收到 nil 屏幕。
 // 预期：drawSonarRanges 在第一道 !ShowSonarRanges 判断处返回，不读取 nil 屏幕与选中舰；失败意味着松开 V 后仍在画圈，或空绘制状态下崩溃。
-// 覆盖：手搓 ms（Arena.PutShip 一艘 ShipTypeDestroyer/CurHP=100 的 dd + SelectedShips=[dd]），assert.NotPanics 调用 (&Drawer{}).drawSonarRanges(nil, ms)。
+// 覆盖：手搓 ms（Arena.PutShip 一艘 ShipTypeDestroyer/CurHP=100 的 dd + SelectedShips=[dd]），assert.NotPanics 调用
+// (&Drawer{}).drawSonarRanges(nil, ms)。
 func TestSonarRangesHiddenByDefault(t *testing.T) {
 	ms := &state.MissionState{}
 	ms.View.Camera.Width = 10
@@ -115,8 +116,10 @@ func TestRotatedRectangleCorners(t *testing.T) {
 }
 
 // TestPlaneIconStatus 验证舰载机图标的绿/黄/灰三态由甲板备机、空中数与起飞开关共同决定。
-// 场景：planeIconStatus 依次看 ShipAircraft.Disable、StandbyCount()（各机组 CurCount 之和）与空中飞机数；表驱动覆盖甲板备机 3 架、甲板空但空中 6 架、甲板空且全灭、关闭但甲板 12 架且空中 4 架。
-// 预期：分别得到 WeaponStatusLoaded（绿，可起飞）、WeaponStatusReloading（黄，已出击或返航）、WeaponStatusDisabled（灰，无机可用）；Disable 优先于备机数，满甲板也显示禁用。
+// 场景：planeIconStatus 依次看 ShipAircraft.Disable、StandbyCount()（各机组 CurCount 之和）与空中飞机数；表驱动覆盖甲板备机 3 架、甲板空但空中 6 架、甲板空且全灭、
+// 关闭但甲板 12 架且空中 4 架。
+// 预期：分别得到 WeaponStatusLoaded（绿，可起飞）、WeaponStatusReloading（黄，已出击或返航）、WeaponStatusDisabled（灰，无机可用）；Disable 优先于备机数，
+// 满甲板也显示禁用。
 // 覆盖：4 行表驱动调用 planeIconStatus(&aircraft, airborne)，用 assert.Equal 比对 weaponImg.WeaponStatus 枚举。
 func TestPlaneIconStatus(t *testing.T) {
 	tests := []struct {
@@ -177,7 +180,8 @@ func TestAirbornePlaneCounts(t *testing.T) {
 
 // TestSubmarineDepthVisualEndpoints 验证潜航淡出的两端取值：水面全不透明，下潜完成用固定透明度与缩放。
 // 场景：submarineDepthVisual 按 ship.DiveProgress() 线性插值，水面状态 progress=0、Submerged 状态 progress=1。
-// 预期：水面 alpha=1.0、scale=1.0；水下 alpha=submarineSubmergedAlpha(0.55)、scale=submarineSubmergedScale(0.86)；失败意味着潜航时舰体不变淡或缩放过量。
+// 预期：水面 alpha=1.0、scale=1.0；水下 alpha=submarineSubmergedAlpha(0.55)、scale=submarineSubmergedScale(0.86)；
+// 失败意味着潜航时舰体不变淡或缩放过量。
 // 覆盖：一艘 BattleShip 依次把 Submarine.DiveState 改为 Surface/Submerged，两次调用后各用 1e-9 容差断言 alpha 与 scale。
 func TestSubmarineDepthVisualEndpoints(t *testing.T) {
 	ship := &objUnit.BattleShip{
@@ -194,8 +198,10 @@ func TestSubmarineDepthVisualEndpoints(t *testing.T) {
 }
 
 // TestDiveBadgeLayoutStates 验证潜航状态牌：潜艇四种深度各有对应图标，非潜艇不显示，尺寸随缩放。
-// 场景：newDiveBadgeLayout 同时供绘制与武器图标行使用；表驱动覆盖 Surface/Diving/Submerged/Surfacing 四种 DiveState，另加一艘驱逐舰作反例，ms 使用 DefaultZoom。
-// 预期：潜艇 visible=true 且 state 依次为 diveImg.Surface/Diving/Submerged/Surfacing；驱逐舰 visible=false 直接返回；可见时 width = weaponIconBaseSize(16) * ms.ZoomScale()。
+// 场景：newDiveBadgeLayout 同时供绘制与武器图标行使用；表驱动覆盖 Surface/Diving/Submerged/Surfacing 四种 DiveState，另加一艘驱逐舰作反例，ms 使用
+// DefaultZoom。
+// 预期：潜艇 visible=true 且 state 依次为 diveImg.Surface/Diving/Submerged/Surfacing；驱逐舰 visible=false 直接返回；可见时 width =
+// weaponIconBaseSize(16) * ms.ZoomScale()。
 // 覆盖：5 行表驱动构造 BattleShip（CurHP=100）调用 newDiveBadgeLayout，断言 visible/state/width，非可见行提前 return。
 func TestDiveBadgeLayoutStates(t *testing.T) {
 	ms := &state.MissionState{
@@ -245,7 +251,8 @@ func TestDiveBadgeLayoutStates(t *testing.T) {
 
 // TestDrawDiveOverlays 验证下潜/上浮覆盖层在空、半满、满进度下都能绘制且不崩溃。
 // 场景：下潜用青色 diveImg.GetUnderwater(Diving,2) 从底部往上贴，上浮用绿色 diveImg.Get(Surfacing,2) 从顶部往下贴；进度取 0、0.1、0.5、1。
-// 预期：drawDiveOverlayBottom/drawDiveOverlayTop 对 80×80 屏幕、偏移 (10,10)、scale 0.5 均正常返回；progress=0 时 fillRows=0 提前返回，1 时铺满图标高度。
+// 预期：drawDiveOverlayBottom/drawDiveOverlayTop 对 80×80 屏幕、偏移 (10,10)、scale 0.5 均正常返回；progress=0 时 fillRows=0 提前返回，1
+// 时铺满图标高度。
 // 覆盖：ebiten.NewImage(80,80) + 双层循环（progress × bottom/top）包在 assert.NotPanics 中；只验证绘制路径，不做像素断言。
 func TestDrawDiveOverlays(t *testing.T) {
 	screen := ebiten.NewImage(80, 80)

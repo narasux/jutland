@@ -120,7 +120,8 @@ func TestGuidedTorpedoKeepsLastKnownPointWhenTargetLost(t *testing.T) {
 }
 
 // TestHomingTurnPerTickUsesBaseTickRate 验证导弹每拍转角只由配置度/秒和基准拍率决定，速度档不改变单拍转角。
-// 场景：config.G 设为默认设置，SpeedMultiplier 分别为 SpeedStandardMultiplier=1.0 与 SpeedFastMultiplier=2.0，调用 homingTurnPerTick(180)。
+// 场景：config.G 设为默认设置，SpeedMultiplier 分别为 SpeedStandardMultiplier=1.0 与 SpeedFastMultiplier=2.0，调用
+// homingTurnPerTick(180)。
 // 预期：两档都返回 180/60=3°/拍（容差 1e-9）；速度档只改变每帧推进拍数，不应放大单拍转角。
 // 覆盖：homingTurnPerTick 中 constants.MaxTPS=60 的换算，测试结束恢复 config.G。
 func TestHomingTurnPerTickUsesBaseTickRate(t *testing.T) {
@@ -162,7 +163,8 @@ func TestGuidedTorpedoHitsMovingTarget(t *testing.T) {
 }
 
 // TestLongBeachGuidedTorpedoHitsCrossingTarget 验证真实配置端到端：长滩的 Mk44 制导鱼雷能命中横穿目标。
-// 场景：pearl_harbor 地图上，long_beach 在 (60,150)，maury 在 (63,150) 以 90° 航向驶向 (103,150)（40 格）；长滩禁用主炮/副炮/防空炮，仅靠 324mm Mk32 发射管（射程 16、Mk44 turnRate=150°/s、伤害 1400）开火，跑 600 拍。
+// 场景：pearl_harbor 地图上，long_beach 在 (60,150)，maury 在 (63,150) 以 90° 航向驶向 (103,150)（40 格）；长滩禁用主炮/副炮/防空炮，仅靠 324mm Mk32
+// 发射管（射程 16、Mk44 turnRate=150°/s、伤害 1400）开火，跑 600 拍。
 // 预期：至少发射 1 条鱼雷，每条 IsGuided 且 TargetShipUid 指向 maury；maury.CurHP 低于开局值。
 // 覆盖：shipFireTargets→FireAt 的发射链路把目标 uid、初始 GuidePos 写入实弹，并对制导鱼雷按 homingLifeRatio=1.5 放宽寿命。
 func TestLongBeachGuidedTorpedoHitsCrossingTarget(t *testing.T) {

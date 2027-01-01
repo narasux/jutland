@@ -251,6 +251,12 @@ type Bullet struct {
 	AntiTorpedoChance float64 `json:"-"`
 	// 最后一次已知的目标位置；目标消失后按它继续飞行
 	GuidePos objPos.MapPos `json:"-"`
+	// Decoyed 是否已被潜艇声诱饵吸走，转去追踪自航诱饵
+	Decoyed bool `json:"-"`
+	// DecoyTargetUID 投放诱饵的潜艇 UID；鱼雷虽改追诱饵，也不应再命中这艘潜艇
+	DecoyTargetUID string `json:"-"`
+	// Decoy 被诱走鱼雷追踪的自航诱饵；诱饵消失后保留最后记录的位置
+	Decoy *SubmarineDecoy `json:"-"`
 	// 离上次留下炮弹或鱼雷尾迹又飞过的距离，单位是地图格
 	trailCarry float64
 	// 导弹尾迹下一次画尾焰还是灰烟
@@ -1110,7 +1116,7 @@ func GetImg(btType Type, btName string, diameter int) *ebiten.Image {
 	case TypeShell:
 		return bulletImg.GetShell(diameter)
 	case TypeTorpedo:
-		return bulletImg.GetTorpedo(diameter)
+		return bulletImg.GetTorpedo(btName, diameter)
 	case TypeBomb:
 		return bulletImg.GetBomb(diameter)
 	case TypeRocket:

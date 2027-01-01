@@ -9,6 +9,7 @@ import (
 	instr "github.com/narasux/jutland/pkg/mission/instruction"
 	objUnit "github.com/narasux/jutland/pkg/mission/object/unit"
 	"github.com/narasux/jutland/pkg/mission/state"
+	"github.com/narasux/jutland/pkg/resources/mapcfg"
 )
 
 // TestSnapshotSeparatesSubmarines 验证潜艇不进水面编队与水面择敌，走独立潜艇通道。
@@ -301,4 +302,37 @@ func TestSubmarineAISearchesWhenFogHidesEveryEnemy(t *testing.T) {
 	require.Contains(t, out, instr.GenInstrUid(instr.NameShipMovePath, sub.Uid),
 		"看不见敌人时应向未探索海面搜索")
 	require.NotContains(t, out, instr.GenInstrUid(instr.NameShipSurface, sub.Uid))
+}
+
+// TestSubmarineAIPatrolsWithoutFogOrVisibleEnemies 验证关闭迷雾且没有可见敌舰时 AI 潜艇仍会巡逻。
+// 场景：达尔文港地图、ComputerAlpha 潜艇下潜于 (100,50)，无任何敌方单位、无视野图（关闭迷雾）；
+// 先取一个搜索点，再把潜艇放到该点并推进过缓存有效期后重新取点。
+// 预期：第一次下发移动航路，第二次返回的新航点与当前点保持至少 searchMinAdvance 的距离；
+// 失败意味着 AI 潜艇会原地蹲守，玩家只能盲搜。
+// 覆盖：无 vision 分支、subPatrolTarget 的四点轮转、缓存过期重置与 ShipMovePath 指令生成。
+func TestSubmarineAIPatrolsWithoutFogOrVisibleEnemies(t *testing.T) {
+	sub := makeShip("sub", faction.ComputerAlpha, objUnit.ShipTypeSubmarine, 100, 50)
+	sub.Submarine.DiveState = objUnit.DiveStateSubmerged
+	sub.Weapon.HasTorpedo = true
+	ms := newMission(0, []*objUnit.BattleShip{sub}, nil)
+	ms.Core.MissionMD.MapCfg = mapcfg.GetByName("darwin")
+
+	handler := NewHandler(faction.ComputerAlpha)
+	snap := handler.snapshot(ms)
+	out := handler.submarineInstructions(snap, 0)
+	require.Contains(t, out, instr.GenInstrUid(instr.NameShipMovePath, sub.Uid),
+		"没有视野时潜艇也必须巡逻，而不是原地待机")
+
+	first, ok := handler.subSearchTarget(snap, sub, 0)
+	require.True(t, ok, "无视野时也应返回巡逻航点")
+	require.Greater(t, sub.CurPos.Distance(first), searchMinAdvance,
+		"首个巡逻点必须在当前位置之外")
+
+	sub.CurPos = first
+	nextTick := subSearchCacheTicks + 1
+	ms.Core.SimTick = nextTick
+	next, ok := handler.subSearchTarget(handler.snapshot(ms), sub, nextTick)
+	require.True(t, ok, "到达巡逻点后应继续选择下一个航点")
+	require.Greater(t, first.Distance(next), searchMinAdvance,
+		"到达后不能继续停在同一个巡逻点")
 }

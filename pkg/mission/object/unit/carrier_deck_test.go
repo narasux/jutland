@@ -772,8 +772,10 @@ func TestRequestLandingRotatesAcrossMultiLaneDeck(t *testing.T) {
 
 // TestSideHullLongitudinalLandingLanesReachOutriggers 验证左右分舰体各一条纵向着舰滑道可从舰尾完成进近并停在侧体弹射位后方。
 // 场景：模拟 America 的493m×255m三体舰与两条 forward=0.64、approachAngle=0 的侧体滑道；飞机从舰尾方向的进近引导点起动，逐阶段推进到甲板减速停止。
-// 预期：两槽位分别分配到左/右分舰体滑道（|lateral|≈0.36、进近切线朝舰艏）；staging/approach/deck 全部在限定帧数内完成，最终舰体局部横向仍匹配对应侧体，纵向落点在侧体弹射位（forward≈0.585）后方，不越过弹射器；失败意味着从舰尾着舰、拦阻或滑行停止位置不正确。
-// 覆盖：调用 RequestLanding、landingConfigForSlot、landingApproachTangent、landingGateLocalOffset、buildLandingApproachArc，并用真实 UpdateLandingStaging/Approach/Deck 循环断言完成状态与最终局部坐标。
+// 预期：两槽位分别分配到左/右分舰体滑道（|lateral|≈0.36、进近切线朝舰艏）；staging/approach/deck 全部在限定帧数内完成，最终舰体局部横向仍匹配对应侧体，
+// 纵向落点在侧体弹射位（forward≈0.585）后方，不越过弹射器；失败意味着从舰尾着舰、拦阻或滑行停止位置不正确。
+// 覆盖：调用 RequestLanding、landingConfigForSlot、landingApproachTangent、landingGateLocalOffset、buildLandingApproachArc，并用真实
+// UpdateLandingStaging/Approach/Deck 循环断言完成状态与最终局部坐标。
 func TestSideHullLongitudinalLandingLanesReachOutriggers(t *testing.T) {
 	useDefaultSettings(t)
 	deck := &CarrierDeck{

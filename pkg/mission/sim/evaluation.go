@@ -81,17 +81,34 @@ a{color:#155eef;text-decoration:none}
 </style></head><body>
 <h1>Jutland 仿真评估</h1>
 <p class="small">suite <code>{{.Report.Suite}}</code> · {{.Report.Runs}} runs · generated {{.GeneratedAt}}</p>
-<section><h2>总览</h2><table><tr><th>绿</th><th>黄</th><th>红</th><th>红(smoke/balance)</th><th>Findings</th><th>Diagnostics</th></tr>
-<tr><td class="green">{{index .Report.Status "green"}}</td><td class="yellow">{{index .Report.Status "yellow"}}</td><td class="red">{{index .Report.Status "red"}}</td><td>{{.Report.SmokeRed}} / {{.Report.BalanceRed}}</td><td>{{.Findings}} <span class="small">(bug {{.Report.BugFindings}} / data {{.Report.DataFindings}} / balance {{.Report.BalanceFindings}})</span></td><td>{{.Diagnostics}}</td></tr></table>
+<section><h2>总览</h2><table><tr><th>绿</th><th>黄</th><th>红</th><th>红(smoke/balance)</th>
+<th>Findings</th><th>Diagnostics</th></tr>
+<tr><td class="green">{{index .Report.Status "green"}}</td><td class="yellow">{{index .Report.Status "yellow"}}</td>
+<td class="red">{{index .Report.Status "red"}}</td><td>{{.Report.SmokeRed}} / {{.Report.BalanceRed}}</td>
+<td>{{.Findings}} <span class="small">(bug {{.Report.BugFindings}} /
+data {{.Report.DataFindings}} / balance {{.Report.BalanceFindings}})</span></td>
+<td>{{.Diagnostics}}</td></tr></table>
 <p class="small">Fidelity: {{range $k,$v := .Report.Fidelity}}{{$k}}={{$v}} {{end}}</p></section>
-<section><h2>Runs</h2><table><thead><tr><th>run</th><th>scenario</th><th>fidelity</th><th>mode</th><th>green</th><th>yellow</th><th>red</th><th>findings</th><th>diag</th><th>shots</th><th>hit%</th><th>success</th><th>enemy sunk</th><th>p99ms</th></tr></thead><tbody>
-{{range .Report.Rows}}<tr><td><a href="../runs/{{.RunID}}/report.html">{{.RunID}}</a></td><td>{{.Scenario}}</td><td>{{.Fidelity}}</td><td>{{.Mode}}</td><td class="green">{{.Green}}</td><td class="yellow">{{.Yellow}}</td><td class="red">{{.Red}}</td><td>{{.Findings}}</td><td>{{.Diagnostics}}</td><td>{{index .Metrics "shots"}}</td><td>{{index .Metrics "hit_rate"}}</td><td>{{index .Metrics "kill_rate"}}</td><td>{{index .Metrics "tick_p99_ms"}}</td></tr>{{end}}
+<section><h2>Runs</h2><table><thead><tr><th>run</th><th>scenario</th><th>fidelity</th>
+<th>mode</th><th>green</th><th>yellow</th><th>red</th><th>findings</th><th>diag</th><th>shots</th>
+<th>hit%</th><th>success</th><th>enemy sunk</th><th>p99ms</th></tr></thead><tbody>
+{{range .Report.Rows}}<tr><td><a href="../runs/{{.RunID}}/report.html">{{.RunID}}</a></td>
+<td>{{.Scenario}}</td><td>{{.Fidelity}}</td><td>{{.Mode}}</td><td class="green">{{.Green}}</td>
+<td class="yellow">{{.Yellow}}</td><td class="red">{{.Red}}</td><td>{{.Findings}}</td>
+<td>{{.Diagnostics}}</td><td>{{index .Metrics "shots"}}</td><td>{{index .Metrics "hit_rate"}}</td>
+<td>{{index .Metrics "kill_rate"}}</td><td>{{index .Metrics "tick_p99_ms"}}</td></tr>{{end}}
 </tbody></table></section>
-{{if .Report.Penetration}}<section><h2>穿甲矩阵</h2><table><thead><tr><th>scenario</th><th>穿深 mm</th><th>参考装甲 mm</th><th>参考比值</th><th>最大可穿装甲 mm</th><th>AP 穿透点</th></tr></thead><tbody>
-{{range .Report.Penetration}}<tr><td><a href="../runs/{{.RunID}}/report.html">{{.Scenario}}</a></td><td>{{printf "%.1f" .PenetrationMM}}</td><td>{{printf "%.1f" .ReferenceArmor}}</td><td>{{printf "%.2f" .ReferenceRatio}}</td><td>{{printf "%.1f" .MaxPenetratedArmor}}</td><td>{{.APPenetrated}}</td></tr>{{end}}
+{{if .Report.Penetration}}<section><h2>穿甲矩阵</h2><table><thead><tr><th>scenario</th>
+<th>穿深 mm</th><th>参考装甲 mm</th><th>参考比值</th><th>最大可穿装甲 mm</th>
+<th>AP 穿透点</th></tr></thead><tbody>
+{{range .Report.Penetration}}<tr><td><a href="../runs/{{.RunID}}/report.html">{{.Scenario}}</a></td>
+<td>{{printf "%.1f" .PenetrationMM}}</td><td>{{printf "%.1f" .ReferenceArmor}}</td>
+<td>{{printf "%.2f" .ReferenceRatio}}</td><td>{{printf "%.1f" .MaxPenetratedArmor}}</td>
+<td>{{.APPenetrated}}</td></tr>{{end}}
 </tbody></table></section>{{end}}
 <section><h2>红项与 Finding</h2><ul>
-{{range .Report.Rows}}{{if .RedItems}}<li><a href="../runs/{{.RunID}}/report.html">{{.RunID}}</a><ul>{{range .RedItems}}<li class="red">{{.}}</li>{{end}}</ul></li>{{end}}{{end}}
+{{range .Report.Rows}}{{if .RedItems}}<li><a href="../runs/{{.RunID}}/report.html">{{.RunID}}</a><ul>
+{{range .RedItems}}<li class="red">{{.}}</li>{{end}}</ul></li>{{end}}{{end}}
 {{range .Report.Rows}}{{range .FindingIDs}}<li>{{.}}</li>{{end}}{{end}}
 </ul></section>
 {{if .Report.Missing}}<section><h2>Missing</h2><ul>{{range .Report.Missing}}<li>{{.}}</li>{{end}}</ul></section>{{end}}
@@ -263,7 +280,8 @@ func writeEvaluationMarkdown(path string, report EvaluationReport, findings, dia
 		diagnostics,
 	)
 	b.WriteString(
-		"| run | scenario | fidelity | mode | green | yellow | red | findings | diag | shots | hit% | success | enemy sunk | p99ms |\n",
+		"| run | scenario | fidelity | mode | green | yellow | red | findings | diag | shots | hit% | " +
+			"success | enemy sunk | p99ms |\n",
 	)
 	b.WriteString("|---|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|\n")
 	for _, row := range report.Rows {

@@ -708,6 +708,26 @@
     criticalRate: 0
   },
   // --------- 鱼雷 ----------
+  // 苏联 650mm 65-76「鲸鱼」尾流自导重型鱼雷（1976 年服役；阿库拉级 650mm 鱼雷管）
+  // 战斗部约 450–557 kg，明显重于 533mm 重型鱼雷，单发伤害按重雷定为 9500。
+  {
+    name: "SU/TB/650/1976/65-76",
+    type: "torpedo",
+    diameter: 650,
+    damage: 9500,
+    criticalRate: 0.12,
+    guidance: { mode: "pursuit", turnRate: 80 }
+  },
+  // 苏联 533mm 53-65K 尾流自导鱼雷（1969 年服役；阿库拉级 533mm 鱼雷管）
+  // 战斗部约 300–308 kg，与 Mk48 的约 293 kg 同级且略重，伤害略高于 Mk48。
+  {
+    name: "SU/TB/533/1969/53-65K",
+    type: "torpedo",
+    diameter: 533,
+    damage: 6300,
+    criticalRate: 0.09,
+    guidance: { mode: "pursuit", turnRate: 90 }
+  },
   // 苏联 533mm 53-27 鱼雷（1927 年服役；53-36 设计年为 1932，53-38 服役 1938）
   {
     name: "SU/TB/533/1932/53-27",
@@ -1022,6 +1042,16 @@
     damage: 4800,
     criticalRate: 0.075
   },
+  // 美国海军 21 英寸 Mk 48 重型鱼雷（1972 年服役；潜艇用，反潜与反舰两用，有声自导）
+  {
+    name: "US/TB/533/1972/Mk48",
+    type: "torpedo",
+    diameter: 533,
+    damage: 6200,
+    criticalRate: 0.1,
+    antiSubmarine: true,
+    guidance: { mode: "pursuit", turnRate: 110 }
+  },
   // 美国海军 21 英寸 Mk 15 鱼雷（1935 年服役，驱逐舰/巡洋舰用；1931 年的 Mk 14 是潜艇鱼雷）
   {
     name: "US/TB/533/1935/Mk15",
@@ -1038,7 +1068,37 @@
     damage: 4300,
     criticalRate: 0.05
   },
-  // 美国海军 12.75 英寸（324mm）Mk 44 反潜鱼雷（Mk 46 为 1966 年）
+  // 美国海军 12.75 英寸（324mm）Mk 54 轻型混合反潜鱼雷（2004 年服役）
+  {
+    name: "US/TB/324/2004/Mk54",
+    type: "torpedo",
+    diameter: 324,
+    damage: 2600,
+    criticalRate: 0.04,
+    antiSubmarine: true,
+    guidance: { mode: "pursuit", turnRate: 210 }
+  },
+  // 美国海军 12.75 英寸（324mm）Mk 50 先进轻型反潜鱼雷（1991 年服役）
+  {
+    name: "US/TB/324/1991/Mk50",
+    type: "torpedo",
+    diameter: 324,
+    damage: 2400,
+    criticalRate: 0.035,
+    antiSubmarine: true,
+    guidance: { mode: "pursuit", turnRate: 190 }
+  },
+  // 美国海军 12.75 英寸（324mm）Mk 46 轻型反潜鱼雷（1963 年服役）
+  {
+    name: "US/TB/324/1963/Mk46",
+    type: "torpedo",
+    diameter: 324,
+    damage: 1800,
+    criticalRate: 0.03,
+    antiSubmarine: true,
+    guidance: { mode: "pursuit", turnRate: 170 }
+  },
+  // 美国海军 12.75 英寸（324mm）Mk 44 反潜鱼雷（1957 年服役）
   // 声自导鱼雷：纯追踪，转向约 2.5°/拍。
   {
     name: "US/TB/324/1957/Mk44",
