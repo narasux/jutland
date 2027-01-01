@@ -132,7 +132,8 @@ func TestShipFireAtSplitsAntiMissileTargetsAcrossMounts(t *testing.T) {
 
 // TestResolveMissileInterceptionsKillsTargetAndLogs 验证防空导弹命中即毁、目标退出飞行并写战报。
 // 场景：HP 40 的来袭导弹在 (10,10) 朝北，海红旗-10 拦截弹在其 0.1 格内、命中率 100%、正处于同一拍结算前。
-// 预期：导弹 CurHP=0、HitObjType=TypeMissile，拦截弹 HitObjType=TypeMissile；战报一条 MissileShotDown、TargetIsMissile=true、ActorName 为发射舰名；特效包含击落空中爆炸。
+// 预期：导弹 CurHP=0、HitObjType=TypeMissile，拦截弹 HitObjType=TypeMissile；战报一条 MissileShotDown、TargetIsMissile=true、ActorName
+// 为发射舰名；特效包含击落空中爆炸。
 // 覆盖：resolveMissileInterceptions 的近炸分支、TakeInterceptDamage 的一发击毁、hurtMissile 的战报与战果特效。
 func TestResolveMissileInterceptionsKillsTargetAndLogs(t *testing.T) {
 	oldSettings := config.G

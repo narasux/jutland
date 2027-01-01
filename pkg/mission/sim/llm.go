@@ -83,7 +83,10 @@ func WriteLLMPackage(paths Paths, runArg string) (string, error) {
 		return "", err
 	}
 	readme := fmt.Sprintf(
-		"# LLM package\n\n- run: `%s`\n- scenario: %s\n- fidelity: %s\n- files: %s\n- estimated tokens: %d\n\nUse `analysis-context.md`, `findings.json`, `metrics.json`, `diagnostics.json`, `changes.json` and `llm-prompt.md`. Do not read HTML/CSV; they are intentionally excluded.\n",
+		"# LLM package\n\n- run: `%s`\n- scenario: %s\n- fidelity: %s\n- files: %s\n"+
+			"- estimated tokens: %d\n\nUse `analysis-context.md`, `findings.json`, "+
+			"`metrics.json`, `diagnostics.json`, `changes.json` and `llm-prompt.md`. "+
+			"Do not read HTML/CSV; they are intentionally excluded.\n",
 		runID,
 		result.Scenario.Name,
 		result.Fidelity,

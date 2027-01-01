@@ -14,7 +14,8 @@ import (
 )
 
 // TestShipAttackPlaneReturnsFireAtAirborneEnemy 验证对舰机型飞行途中会用机炮/炮塔还击射程内的空中敌机。
-// 场景：B-17G 在 (10,10)、CurAttackTarget="enemy-ship"，咬尾的 F6F-3 在正后方 (10,11) 且速度归零；对空机枪射程 1.25 格，FriendlyFire=false，跑一帧 updatePlaneWeaponFire。
+// 场景：B-17G 在 (10,10)、CurAttackTarget="enemy-ship"，咬尾的 F6F-3 在正后方 (10,11) 且速度归零；对空机枪射程 1.25 格，FriendlyFire=false，跑一帧
+// updatePlaneWeaponFire。
 // 预期：ForwardingBullets 中至少 1 发 Shooter=bomber.Uid 且 TargetObjType=TypePlane；B-17G 的炸弹与鱼雷均未 Released。
 // 覆盖：updatePlaneDefensiveFire 的空中敌机扫描与还击，以及炸弹/鱼雷释放器不会对空投放（修复轰炸机纯挨打）。
 func TestShipAttackPlaneReturnsFireAtAirborneEnemy(t *testing.T) {

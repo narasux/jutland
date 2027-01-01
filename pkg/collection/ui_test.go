@@ -535,7 +535,8 @@ func TestShipArchiveSpeedShowsConfiguredKnots(t *testing.T) {
 
 // TestFormatCollectionYearAnnotatesOnlyNonReal 验证年份文本只对图纸与架空追加括号备注。
 // 场景：史实舰不标注，未建成方案标“图纸”，架空单位标“架空”，缺年份则用 -- 占位。
-// 预期：1945/real → “1945”；0/real → “--”；1939/incomplete → “1939（未完工）”；1945/prototype → “1945（仅试验机）”；1943/limited → “1943（少量生产）”；1939/paper → “1939（图纸）”；2030/fictional → “2030（架空）”。
+// 预期：1945/real → “1945”；0/real → “--”；1939/incomplete → “1939（未完工）”；1945/prototype → “1945（仅试验机）”；1943/limited →
+// “1943（少量生产）”；1939/paper → “1939（图纸）”；2030/fictional → “2030（架空）”。
 // 覆盖：表驱动 real、incomplete、prototype、limited、paper、fictional 与 0 年七组输入，切 zh-Hans 后比较 formatCollectionYear 返回值。
 func TestFormatCollectionYearAnnotatesOnlyNonReal(t *testing.T) {
 	previousLanguage := i18n.CurrentLanguage()

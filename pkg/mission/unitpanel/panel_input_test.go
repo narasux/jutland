@@ -124,7 +124,8 @@ func TestSubmarineDiveButtonProducesToggleAction(t *testing.T) {
 // TestSubmarineDiveButtonWorksDuringTransition 验证潜航过渡中「下潜/上浮」按钮仍可点，以最后一次指令为准。
 // 场景：潜艇 sub 处于 DiveStateDiving，选中并聚焦；NextDiveState 对 Diving 返回 Surface，面板仍应注册 hitDiveToggle。
 // 预期：computeDiveRect 宽>0（过渡中不禁用按钮）；点击按钮中心只产生 1 条 ActionToggleDive；失败意味着过渡期间按钮消失或点击被吞。
-// 覆盖：panelInteractionState + sub（Diving），testRegion(0,0,280,480) 下 updateWithPointer，取 computeDiveRect 中心 JustPressed 点击并断言动作。
+// 覆盖：panelInteractionState + sub（Diving），testRegion(0,0,280,480) 下 updateWithPointer，取 computeDiveRect 中心 JustPressed
+// 点击并断言动作。
 func TestSubmarineDiveButtonWorksDuringTransition(t *testing.T) {
 	missionState := panelInteractionState()
 	sub := &objUnit.BattleShip{

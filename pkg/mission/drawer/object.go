@@ -1556,6 +1556,23 @@ func (d *Drawer) drawBoosters(screen *ebiten.Image, ms *state.MissionState) {
 	}
 }
 
+// drawSubmarineDecoys 绘制现代潜艇释放的自航式声诱饵。
+// 诱饵复用 324mm 鱼雷的小尺寸轮廓并染成醒目的琥珀色，让玩家能看清它从艇尾离开。
+func (d *Drawer) drawSubmarineDecoys(screen *ebiten.Image, ms *state.MissionState) {
+	for _, decoy := range ms.Arena.Decoys {
+		if decoy == nil ||
+			!ms.View.Camera.ContainsMargin(decoy.Pos, shotBulletViewMargin) ||
+			ms.ConcealsEnemy(decoy.BelongPlayer, decoy.Pos.MX, decoy.Pos.MY) {
+			continue
+		}
+		x, y := ms.CameraPosToScreen(decoy.Pos)
+		drawImageCenteredColored(
+			screen, decoy.Img(), x, y, decoy.Rotation, ms.ZoomScale(),
+			1.0, 0.78, 0.28, 1.0,
+		)
+	}
+}
+
 const (
 	// 炮弹贴图小于一格，外扩一格避免贴边被切掉。
 	shotBulletViewMargin = 1

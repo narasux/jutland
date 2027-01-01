@@ -163,7 +163,8 @@ func TestUpdatePlaneAttackOrReturnReturnsPlaneWithoutPayload(t *testing.T) {
 // 场景：机场 (50,50) 库存 1 架 500 伤害测试轰炸机；wounded 100/3000 在 (60,50)、healthy 9000/9000 在 (70,50)，队列 [healthy, wounded]。
 // 预期：takeOffFromBase 返回飞机且目标为 wounded，而不是游标在前的 healthy；伤害按基地可出机型的最大单机载弹估算；
 // 游标停在 wounded（下一架继续打同一目标），不会像旧实现那样每架飞机轮换目标。
-// 覆盖：maxGroupPayloadDamage(aircraft, TypeShip) 配合 oneSalvoKillablePrefer 注入 peekTargetUIDWhere，使用真实 Airfield/StockPlane，并断言 targetCursor 未推进。
+// 覆盖：maxGroupPayloadDamage(aircraft, TypeShip) 配合 oneSalvoKillablePrefer 注入 peekTargetUIDWhere，使用真实
+// Airfield/StockPlane，并断言 targetCursor 未推进。
 func TestTakeOffFromBasePrefersOneSalvoKillableShip(t *testing.T) {
 	oldSettings := config.G
 	config.G = config.NewDefaultGameSettings()

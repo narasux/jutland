@@ -47,6 +47,28 @@
   },
   // 苏联
   // --------- 鱼雷 ----------
+  // 苏联海军 650mm 单装潜艇鱼雷发射管（阿库拉级 650mm 管，发射 65-76 重型鱼雷）
+  {
+    name: "SU/650/1/65-76",
+    bulletName: "SU/TB/650/1976/65-76",
+    bulletCount: 1,
+    shotInterval: 1,
+    reloadTime: 34,
+    range: 22,
+    bulletSpeed: 52,
+    fundsCost: 40
+  },
+  // 苏联海军 533mm 单装潜艇鱼雷发射管（阿库拉级 533mm 管，发射 53-65K 鱼雷）
+  {
+    name: "SU/533/1/53-65K",
+    bulletName: "SU/TB/533/1969/53-65K",
+    bulletCount: 1,
+    shotInterval: 1,
+    reloadTime: 24,
+    range: 18,
+    bulletSpeed: 50,
+    fundsCost: 40
+  },
   // 苏联海军 533mm 五联装鱼雷发射管（30-бис 型实装型号 ПТА-53-30БИС；同族方案期型号 2-Н，2+3 上下叠放）
   {
     name: "SU/533/5/PTA53-30BIS",
@@ -104,6 +126,17 @@
   },
   // 美国
   // --------- 鱼雷 ----------
+  // 美国海军 21 英寸（533mm）单装潜艇鱼雷发射管（洛杉矶级，发射 Mk 48）
+  {
+    name: "US/533/1/Mk48",
+    bulletName: "US/TB/533/1972/Mk48",
+    bulletCount: 1,
+    shotInterval: 1,
+    reloadTime: 30,
+    range: 20,
+    bulletSpeed: 55,
+    fundsCost: 45
+  },
   // 美国海军 21 英寸（533mm）五联装甲板式鱼雷发射管（Mk 15，弗莱彻/萨姆纳/基林级标准；较早的五联装为 Mk 14）
   {
     name: "US/533/5/Mk15",

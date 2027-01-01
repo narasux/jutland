@@ -361,7 +361,8 @@ func addWarnings(report *profileReport, focusRequested bool) {
 
 func printReport(report profileReport) {
 	fmt.Printf(
-		"mission=%s mode=%s size=%dx%d fog=%t aiControl=%t gcPercent=%d startZoom=%d warmup=%d recordedUpdates=%d recordedDraws=%d focus=%t\n",
+		"mission=%s mode=%s size=%dx%d fog=%t aiControl=%t gcPercent=%d startZoom=%d "+
+			"warmup=%d recordedUpdates=%d recordedDraws=%d focus=%t\n",
 		report.Mission,
 		report.Mode,
 		report.Width,

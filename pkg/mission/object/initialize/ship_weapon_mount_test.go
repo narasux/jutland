@@ -78,7 +78,8 @@ func TestAmericaVLSMountsUseSingleTypePerModule(t *testing.T) {
 
 // TestAmericaCarriesModernAirWings 验证美国号初始化后搭载 264 架舰载机并绑定六弹射点三体甲板。
 // 场景：ships.json5 的 america 航空编组依次为 F-24（60）、F-35C（72）、FA-18E（72）与 FA-70（60），deck=CVX100America。
-// 预期：HasPlane=true、Deck=CVX100America、四组库存全部初始化为满编且合计 264；F-35C、FA-18E 与 FA-70 同时具备对空和对海目标类型，F-24 仅有对空；失败意味着航母编组丢失或未按机型初始化。
+// 预期：HasPlane=true、Deck=CVX100America、四组库存全部初始化为满编且合计 264；F-35C、FA-18E 与 FA-70 同时具备对空和对海目标类型，F-24 仅有对空；
+// 失败意味着航母编组丢失或未按机型初始化。
 // 覆盖：从 ShipMap 取 america，检查编组数量、每组名称与库存、合计数量、各机型的可选目标类型及甲板绑定结果。
 func TestAmericaCarriesModernAirWings(t *testing.T) {
 	ship, ok := objUnit.ShipMap["america"]
@@ -120,7 +121,8 @@ func TestAmericaCarriesModernAirWings(t *testing.T) {
 
 // TestAmericaDeckDefinesSixCatapultsAcrossThreeHulls 验证美国号绑定手工标注的六弹射点三体甲板与左右侧体纵向着舰滑道。
 // 场景：carrier_decks.json5 的 CVX100America 使用标注页面导出的六个位置，邻接间隔1.5s、单点冷却3s；主舰体不着舰。
-// 预期：america 引用 CVX100America；六点按 C/L/R 各2点落在标注坐标，launchAngle 全为0、catapult 全为 true 且不限制机型；两条 landingLanes 仅位于左右分舰体（|lateral|≈0.36），从舰尾朝舰艏进近（approachAngle=0），在侧体弹射位后方拦停（forward=0.64 > L/R 的≈0.585）；失败意味着标注位置、弹射朝向或降落安排未写回。
+// 预期：america 引用 CVX100America；六点按 C/L/R 各2点落在标注坐标，launchAngle 全为0、catapult 全为 true 且不限制机型；两条 landingLanes
+// 仅位于左右分舰体（|lateral|≈0.36），从舰尾朝舰艏进近（approachAngle=0），在侧体弹射位后方拦停（forward=0.64 > L/R 的≈0.585）；失败意味着标注位置、弹射朝向或降落安排未写回。
 // 覆盖：从 DeckMap 读取模板核对六点 hull/forward/lateral/冷却/滑跑/白名单，并核对两条滑道的横向位置、纵向落点、进近角与模式，再验证 ShipMap 的甲板引用。
 func TestAmericaDeckDefinesSixCatapultsAcrossThreeHulls(t *testing.T) {
 	deck, ok := objUnit.DeckMap["CVX100America"]
@@ -183,7 +185,8 @@ func TestAmericaDeckDefinesSixCatapultsAcrossThreeHulls(t *testing.T) {
 
 // TestClemenceauPA28UsesStraightDeckWithoutCatapult 验证克莱蒙梭 PA28 改用无弹射器直通甲板直接起飞。
 // 场景：ships.json5 的 clemenceau_pa28 原引用 modernCatapult，现应绑定 StraightDeckNoCatapult，普通平甲板起飞不需要弹射器。
-// 预期：ShipMap 中 clemenceau_pa28 的 deck 名为 StraightDeckNoCatapult，模板只有1个起飞点、runLength=0.6 且 catapult=false；失败意味着仍会按弹射器快速加速或使用旧弹射甲板。
+// 预期：ShipMap 中 clemenceau_pa28 的 deck 名为 StraightDeckNoCatapult，模板只有1个起飞点、runLength=0.6 且 catapult=false；
+// 失败意味着仍会按弹射器快速加速或使用旧弹射甲板。
 // 覆盖：从 ShipMap 与 DeckMap 读取实际初始化结果，检查甲板引用、起飞点数量、滑跑距离和非弹射标记。
 func TestClemenceauPA28UsesStraightDeckWithoutCatapult(t *testing.T) {
 	ship, ok := objUnit.ShipMap["clemenceau_pa28"]
@@ -236,7 +239,8 @@ func TestF24UsesMixedAirToAirMissileLoadout(t *testing.T) {
 }
 
 // TestF35CUsesMixedAntiShipAndAirDefenseLoadout 验证 F-35C 同时拥有对空与对海两套可选挂载。
-// 场景：planes.json5 的 F-35C 为 multirole，air_to_air 挂 4 枚 AIM-120 与 2 枚 AIM-9X，anti_ship 挂 2 枚 AGM-154、2 枚 AIM-120 与 2 枚 AIM-9X；两套都带 GPU-8/A 机炮吊舱。
+// 场景：planes.json5 的 F-35C 为 multirole，air_to_air 挂 4 枚 AIM-120 与 2 枚 AIM-9X，anti_ship 挂 2 枚 AGM-154、2 枚 AIM-120 与 2 枚
+// AIM-9X；两套都带 GPU-8/A 机炮吊舱。
 // 预期：两份模板 ID、目标类型与机炮一致；对空模板的 6 枚导弹全为对空、对海模板含 2 枚对舰弹，两个发射架均不空中再装填，默认挂载目标为飞机。
 // 覆盖：从 PlaneLoadoutMap 取 F-35C，核对两套挂载的发射架/弹药顺序/数量/目标标志、初始装填与射程，并检查 GetPlaneTargetObjTypes 的两个目标类型。
 func TestF35CUsesMixedAntiShipAndAirDefenseLoadout(t *testing.T) {
@@ -298,7 +302,8 @@ func TestF35CUsesMixedAntiShipAndAirDefenseLoadout(t *testing.T) {
 }
 
 // TestFA18EUsesCannonLRASMAndSidewinders 验证 F/A-18E 同时拥有对空与对海两套可选挂载。
-// 场景：planes.json5 的 FA-18E 为 multirole，air_to_air 挂 6 枚 AIM-120 与 2 枚 AIM-9X，anti_ship 挂 4 枚空射型 LRASM 与 2 枚 AIM-9X；两套都带 M61A2 机炮。
+// 场景：planes.json5 的 FA-18E 为 multirole，air_to_air 挂 6 枚 AIM-120 与 2 枚 AIM-9X，anti_ship 挂 4 枚空射型 LRASM 与 2 枚 AIM-9X；
+// 两套都带 M61A2 机炮。
 // 预期：两份模板的 ID、目标类型与机炮一致；对空模板为 6 枚 AIM-120 与 2 枚 AIM-9X，对海模板为 4 枚 LRASM 与 2 枚 AIM-9X，初始装填且不空中再装填，默认挂载目标为飞机。
 // 覆盖：从 PlaneLoadoutMap 取 FA-18E 的两套挂载，核对机炮名称、发射架/弹药顺序数量、初始装填、射程、AntiAircraftReady 和 GetPlaneTargetObjTypes。
 func TestFA18EUsesCannonLRASMAndSidewinders(t *testing.T) {
@@ -360,7 +365,8 @@ func TestFA18EUsesCannonLRASMAndSidewinders(t *testing.T) {
 
 // TestAirLaunchedLRASMHasNoBoosterAndStartsWithDeployedWings 验证 F/A-18E 使用的空射 LRASM 不带助推段，离架即直接绘制展开弹翼。
 // 场景：初始化后从 objBullet.Map 取空射型 US/MSL/2018/AGM-158C-AIR 与舰射型 US/MSL/2018/AGM-158C，前者应无 Sections/DeployedSprite。
-// 预期：舰射型仍有两段助推结构；空射型 BoosterJettisoned=false、MissileBodyRatio=1，MissileBodyImg 直接等于 AGM-158C-AIR（展开弹翼）的尺寸，且不同于舰射型带助推段和折叠弹翼的贴图。
+// 预期：舰射型仍有两段助推结构；空射型 BoosterJettisoned=false、MissileBodyRatio=1，MissileBodyImg 直接等于 AGM-158C-AIR（展开弹翼）的尺寸，
+// 且不同于舰射型带助推段和折叠弹翼的贴图。
 // 覆盖：比较两型模板的分段与换图字段，调用 BoosterJettisoned/MissileBodyRatio/MissileBodyImg 并比较 bulletImg 的 Bounds，覆盖无助推器时的整弹绘制分支。
 func TestAirLaunchedLRASMHasNoBoosterAndStartsWithDeployedWings(t *testing.T) {
 	air, ok := objBullet.Map["US/MSL/2018/AGM-158C-AIR"]

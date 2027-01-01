@@ -196,7 +196,8 @@ func heatmapSVG(title string, rows, cols []string, values map[string]float64, wi
 			yy := top + cellH*float64(j)
 			fmt.Fprintf(
 				&b,
-				`<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" fill="%s" stroke="#ffffff" stroke-width="2"><title>%s vs %s: %.2f</title></rect>`,
+				`<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" fill="%s" stroke="#ffffff" stroke-width="2">`+
+					`<title>%s vs %s: %.2f</title></rect>`,
 				x,
 				yy,
 				cellW,

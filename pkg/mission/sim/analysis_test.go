@@ -51,8 +51,11 @@ func TestWriteAnalysisBriefAggregatesHistory(t *testing.T) {
 	r2Data, err := json.Marshal(r2)
 	require.NoError(t, err)
 	require.NoError(t, os.WriteFile(filepath.Join(r2Dir, "result.json"), r2Data, 0o644))
-	history := `{"runId":"r1","startedAt":"2026-11-19 10:00:00","fidelity":"F3","scorecard":{"green":1,"red":1},"findings":{"new":1},"runtimeMs":10,"report":"runs/r1/report.html"}
-{"runId":"r2","startedAt":"2026-11-19 11:00:00","fidelity":"F3","scorecard":{"green":1},"findings":{},"runtimeMs":10,"report":"runs/r2/report.html"}
+	history := `{"runId":"r1","startedAt":"2026-11-19 10:00:00","fidelity":"F3",` +
+		`"scorecard":{"green":1,"red":1},"findings":{"new":1},"runtimeMs":10,` +
+		`"report":"runs/r1/report.html"}` + "\n" +
+		`{"runId":"r2","startedAt":"2026-11-19 11:00:00","fidelity":"F3",` +
+		`"scorecard":{"green":1},"findings":{},"runtimeMs":10,"report":"runs/r2/report.html"}
 `
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "history.jsonl"), []byte(history), 0o644))
 	frameEntry := NewFrameHistoryEntry(

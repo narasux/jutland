@@ -2,7 +2,6 @@ package unit
 
 import (
 	"log"
-	"math"
 
 	"github.com/mohae/deepcopy"
 
@@ -465,39 +464,7 @@ func (m *MissileLauncher) InShotRange(shipCurRotation float64, curPos, targetPos
 // nearestArcAngle 把目标相对方位夹到最近的可发射射界边缘。
 // 返回夹紧后的相对角、离轴角（度）以及是否存在可用射界。
 func (m *MissileLauncher) nearestArcAngle(relative float64) (float64, float64, bool) {
-	relative = normalizeAngle(relative)
-	bestAngle, bestGap, found := 0.0, math.MaxFloat64, false
-	check := func(arc FiringArc) {
-		if arc.Start == arc.End {
-			return
-		}
-		angle := relative
-		gap := 0.0
-		if !arc.Contains(relative) {
-			gapStart := angleGap(relative, arc.Start)
-			gapEnd := angleGap(relative, arc.End)
-			if gapStart <= gapEnd {
-				angle, gap = arc.Start, gapStart
-			} else {
-				angle, gap = arc.End, gapEnd
-			}
-		}
-		if gap < bestGap {
-			bestAngle, bestGap, found = angle, gap, true
-		}
-	}
-	check(m.LeftFiringArc)
-	check(m.RightFiringArc)
-	return normalizeAngle(bestAngle), bestGap, found
-}
-
-// angleGap 两个方位角之间的最小夹角（0~180）。
-func angleGap(a, b float64) float64 {
-	gap := math.Mod(math.Abs(a-b), 360)
-	if gap > 180 {
-		gap = 360 - gap
-	}
-	return gap
+	return nearestFiringArcAngle(relative, m.LeftFiringArc, m.RightFiringArc)
 }
 
 // Fire 发射一枚导弹；目标可以是飞机或舰船，离架后由弹体追踪目标。

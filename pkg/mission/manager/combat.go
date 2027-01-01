@@ -1336,6 +1336,8 @@ func (m *MissionManager) resolveNuclearDamage(bt *objBullet.Bullet) {
 
 // 更新弹药状态
 func (m *MissionManager) updateShotBullets() {
+	m.updateSubmarineDecoys()
+	m.updateSubmarineTorpedoDefense()
 	releasedWarheads := []*objBullet.Bullet{}
 	for i := 0; i < len(m.state.Arena.ForwardingBullets); i++ {
 		bt := m.state.Arena.ForwardingBullets[i]
@@ -1389,6 +1391,10 @@ func (m *MissionManager) updateShotBullets() {
 				if bt.Shooter == ship.Uid {
 					return false
 				}
+				// 被这艘潜艇的声诱饵吸走的鱼雷只追自航诱饵，不再命中原艇。
+				if bt.DecoyTargetUID == ship.Uid {
+					return false
+				}
 				if !m.state.UI.GameOpts.FriendlyFire && bt.BelongPlayer == ship.BelongPlayer {
 					return false
 				}
@@ -1417,6 +1423,12 @@ func (m *MissionManager) updateShotBullets() {
 					bt.CurPos.RX, bt.CurPos.RY,
 				) {
 					return false
+				}
+				// 现代潜艇的末段闪避：已经撞上舰体时也要先过一次概率门。
+				if bt.Type == objBullet.TypeTorpedo && ship.TryEvadeTorpedo() {
+					bt.HitKind = torpedoEvadedHitKind
+					bt.HitObjType = object.TypeWater
+					return true
 				}
 				m.hurtShip(ship, bt)
 				bt.HitObjType = object.TypeShip
@@ -1649,6 +1661,16 @@ func (m *MissionManager) updateShotBullets() {
 			}
 			continue
 		}
+		// 被声诱饵骗走的鱼雷追到自航诱饵或它的最后位置后自毁，不进入普通舰体命中。
+		if bt.Decoyed && bt.CurPos.Distance(bt.GuidePos) <= max(0.35, bt.Speed) {
+			if bt.Decoy != nil {
+				bt.Decoy.Life = 0
+			}
+			bt.HitKind = torpedoDecoyHitKind
+			bt.HitObjType = object.TypeWater
+			arrivedBullets = append(arrivedBullets, bt)
+			continue
+		}
 		// 深水炸弹 / 火箭深弹：独立引爆分支，不走通用命中结算（只伤潜艇）
 		if bt.Type == objBullet.TypeDepthCharge || bt.IsASWRocket() {
 			if m.depthChargeShouldExplode(bt) {
@@ -1813,10 +1835,13 @@ func (m *MissionManager) spawnTorpedoEntrySplash(bt *objBullet.Bullet) {
 func (m *MissionManager) guideBullet(bt *objBullet.Bullet) {
 	// 无制导参数或没有记录目标（如尚未接入的机载制导）时保持直线飞行。
 	if !bt.IsGuided() ||
-		(bt.TargetShipUid == "" && bt.TargetPlaneUid == "" && bt.TargetMissile == nil) {
+		(bt.TargetShipUid == "" && bt.TargetPlaneUid == "" && bt.TargetMissile == nil && !bt.Decoyed) {
 		return
 	}
 	switch {
+	case bt.Decoy != nil && bt.Decoy.Life > 0:
+		// 自航声诱饵持续移动，被诱走的鱼雷逐拍刷新追踪点；诱饵消失后留在最后位置。
+		bt.GuidePos = bt.Decoy.Pos
 	case bt.TargetMissile != nil:
 		target := bt.TargetMissile
 		// 目标还活着且仍被发现时持续更新追踪点；被击落后飞向最后已知点。
@@ -2009,6 +2034,11 @@ func hitEffect(bt *objBullet.Bullet) (objExplosion.Kind, float64, int, bool) {
 	// 核爆：不论命中舰船、飞机还是落水 / 落陆都要出专属多层特效。
 	if bt.HitKind == "nuclear_blast" {
 		return objExplosion.KindNuclearBlast, bt.BlastRadius*2 + nuclearBlastPaddingCells, nuclearBlastLife, true
+	}
+	// 现代潜艇的声诱饵 / 末段闪避：鱼雷在自航诱饵或规避点落水，出小水花。
+	if bt.Type == objBullet.TypeTorpedo &&
+		(bt.HitKind == torpedoEvadedHitKind || bt.HitKind == torpedoDecoyHitKind) {
+		return objExplosion.KindSplash, interceptSplashCells, interceptSplashLife, true
 	}
 	// VT 引信炮弹在空爆点已经生成了专门的破片硝烟，不再补落水 / 落陆水花，
 	// 否则同一个空爆点会同时出现“灰烟 + 白色水花”，仍然显得杂乱。

@@ -302,7 +302,8 @@ func buildAIContext(result *Result, manifest Manifest) string {
 	return b.String()
 }
 
-const llmPrompt = `你是 Jutland 的平衡/质量分析助手。只使用提供的 analysis-context.md、findings.json、metrics.json、diagnostics.json、changes.json。
+const llmPrompt = `你是 Jutland 的平衡/质量分析助手。只使用提供的 analysis-context.md、findings.json、
+metrics.json、diagnostics.json、changes.json。
 
 任务：
 1. 把每个 finding 分类为 bug / perf / balance / design / noise；

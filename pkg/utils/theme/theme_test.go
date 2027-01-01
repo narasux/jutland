@@ -55,8 +55,10 @@ func dist(a, b [2]float64) float64 {
 }
 
 // TestPanelTokensAreDistinct 验证共享色板中语义不同的关键 token 不会调成同一个颜色。
-// 场景：右侧 sidebar 与底部 unitpanel 共用 PanelBackground/CardBackground、ButtonIdle/Hover/Pressed、HandleFill/Hover、ProgressTrack/Fill、ButtonDisabled/Mixed。
-// 预期：PanelBackground×CardBackground、ButtonIdle×{Hover,Pressed}、HandleFill×Hover、ProgressTrack×Fill、ButtonDisabled×Mixed 六对颜色必须全部不相等；任一相等都说明面板层次或按钮状态在视觉上无法区分，调色时误伤。
+// 场景：右侧 sidebar 与底部 unitpanel 共用 PanelBackground/CardBackground、ButtonIdle/Hover/Pressed、HandleFill/Hover、
+// ProgressTrack/Fill、ButtonDisabled/Mixed。
+// 预期：PanelBackground×CardBackground、ButtonIdle×{Hover,Pressed}、HandleFill×Hover、ProgressTrack×Fill、
+// ButtonDisabled×Mixed 六对颜色必须全部不相等；任一相等都说明面板层次或按钮状态在视觉上无法区分，调色时误伤。
 // 覆盖：对上述六对 color.RGBA token 做 == 比较，归入五个失败断言，每组失败给出对应语义的 Fatal。
 func TestPanelTokensAreDistinct(t *testing.T) {
 	if PanelBackground == CardBackground {

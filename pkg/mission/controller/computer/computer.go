@@ -92,6 +92,8 @@ type ComputerDecisionHandler struct {
 	asw map[string]bool
 	// subSearch 缓存迷雾下每艘 AI 潜艇的搜索点，避免每个决策拍都扫全图。
 	subSearch map[string]subSearchMemo
+	// subPatrol 记录每艘 AI 潜艇下一个巡逻点下标，无接触时循环机动。
+	subPatrol map[string]int
 	// formationStep 是本轮编队的阵位间距（格），按舰队最大舰长计算。
 	formationStep int
 	// formationStepFixed 为 true 时保留显式设置的间距（测试/特殊队形用）。
@@ -105,6 +107,7 @@ func NewHandler(player faction.Player) *ComputerDecisionHandler {
 		retreats:  map[string]objPos.MapPos{},
 		routes:    map[string]routeMemory{},
 		subSearch: map[string]subSearchMemo{},
+		subPatrol: map[string]int{},
 	}
 }
 

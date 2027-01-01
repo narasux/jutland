@@ -72,7 +72,8 @@ func TestClearanceField(t *testing.T) {
 }
 
 // TestSearchCostScaleByShipSize 验证贴岸额外代价按舰体尺寸缩放：小艇贴岸直走，大舰绕到深水。
-// 场景：12×8 地图仅 y=0 是陆地，start=(1,1)、goal=(10,1)；pathCellExtraCost 给离岸 1 格 +2、2 格 +1，SearchWithCostScale 分别以 0.1（小艇）和 3（大舰）缩放。
+// 场景：12×8 地图仅 y=0 是陆地，start=(1,1)、goal=(10,1)；pathCellExtraCost 给离岸 1 格 +2、2 格 +1，SearchWithCostScale 分别以 0.1（小艇）和
+// 3（大舰）缩放。
 // 预期：0.1 倍路径最大 y=1（贴岸直线），3 倍路径最大 y≥3（离岸绕行）；缩放到 100 以及普通 GenPath 仍返回非空，证明代价只是软约束。
 // 覆盖：调用 PreparedGrid().SearchWithCostScale 两次并用 maxTouchedY（0.1 格采样）判断航线，再对 scale=100 与 GenPath 做可达性断言。
 func TestSearchCostScaleByShipSize(t *testing.T) {

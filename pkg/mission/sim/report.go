@@ -149,7 +149,10 @@ func WriteReport(paths Paths, result *Result, scenarioPath, command string) (Rep
 	}); err != nil {
 		return ReportOutput{}, err
 	}
-	if err := writeFile(filepath.Join(runDir, "ai", "analysis-context.md"), []byte(buildAIContext(result, manifest))); err != nil {
+	if err := writeFile(
+		filepath.Join(runDir, "ai", "analysis-context.md"),
+		[]byte(buildAIContext(result, manifest)),
+	); err != nil {
 		return ReportOutput{}, err
 	}
 	if err := writeFile(filepath.Join(runDir, "ai", "llm-prompt.md"), []byte(llmPrompt)); err != nil {
@@ -752,17 +755,29 @@ var indexTemplate = template.Must(template.New("index").Parse(`<!doctype html>
 <html lang="zh-Hans"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Jutland simulation runs</title>
 <style>
-body{margin:0;background:#f5f7fa;color:#172033;font:14px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC",sans-serif}
+body{margin:0;background:#f5f7fa;color:#172033;
+font:14px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC",sans-serif}
 main{max-width:1100px;margin:0 auto;padding:28px 22px 56px}
-h1{font-size:26px;margin:0 0 6px}.muted{color:#5b6675}.card{background:#fff;border:1px solid #dce3ec;border-radius:12px;padding:18px 20px;box-shadow:0 1px 2px rgba(16,24,40,.06)}
-table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:8px 10px;border-bottom:1px solid #e6ebf2}th{color:#5b6675;background:#fafbfc}
-tr:last-child td{border-bottom:0}a{color:#2d6cdf;text-decoration:none}.tag{display:inline-block;font-size:11px;padding:0 7px;border-radius:999px;border:1px solid #dce3ec;color:#5b6675;margin-right:6px}.mock{background:#fff7e6;border-color:#f2d39a;color:#7a4b00}.small{font-size:12px}
+h1{font-size:26px;margin:0 0 6px}.muted{color:#5b6675}
+.card{background:#fff;border:1px solid #dce3ec;border-radius:12px;padding:18px 20px;
+box-shadow:0 1px 2px rgba(16,24,40,.06)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid #e6ebf2}
+th{color:#5b6675;background:#fafbfc}
+tr:last-child td{border-bottom:0}a{color:#2d6cdf;text-decoration:none}
+.tag{display:inline-block;font-size:11px;padding:0 7px;border-radius:999px;
+border:1px solid #dce3ec;color:#5b6675;margin-right:6px}
+.mock{background:#fff7e6;border-color:#f2d39a;color:#7a4b00}.small{font-size:12px}
 </style></head><body><main>
-<h1>Jutland simulation runs</h1><p class="muted">本地报告索引；最近 200 次。打开 <code>runs/&lt;id&gt;/report.html</code> 查看详情；<a href="trend.html">查看趋势</a> · <a href="ai/analysis-brief.md">分析简报</a>。</p>
-<div class="card"><table><thead><tr><th>时间</th><th>场景</th><th>提交</th><th>记分卡</th><th>Findings</th><th>耗时</th></tr></thead><tbody>
+<h1>Jutland simulation runs</h1><p class="muted">本地报告索引；最近 200 次。打开
+<code>runs/&lt;id&gt;/report.html</code> 查看详情；<a href="trend.html">查看趋势</a> ·
+<a href="ai/analysis-brief.md">分析简报</a>。</p>
+<div class="card"><table><thead><tr><th>时间</th><th>场景</th><th>提交</th>
+<th>记分卡</th><th>Findings</th><th>耗时</th></tr></thead><tbody>
 {{range .}}<tr>
 <td><a href="{{.Report}}">{{.StartedAt}}</a><div class="muted small"><code>{{.RunID}}</code></div></td>
-<td>{{.Suite}}{{if .Mock}} <span class="tag mock">MOCK</span>{{end}}{{if .Dirty}} <span class="tag">dirty</span>{{end}}</td>
+<td>{{.Suite}}{{if .Mock}} <span class="tag mock">MOCK</span>{{end}}
+{{if .Dirty}} <span class="tag">dirty</span>{{end}}</td>
 <td><code>{{.Commit}}</code>{{if .Branch}} {{.Branch}}{{end}}</td>
 <td>🟢 {{.Scorecard.Green}} · 🟡 {{.Scorecard.Yellow}} · 🔴 {{.Scorecard.Red}}</td>
 <td>new {{.Findings.New}} · persist {{.Findings.Persisting}} · fixed {{.Findings.Fixed}}</td>

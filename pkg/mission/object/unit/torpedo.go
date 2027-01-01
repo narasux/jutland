@@ -20,6 +20,10 @@ const torpedoFireRangeRatio = 0.9
 // homingLifeRatio 制导弹药转弯会绕路，寿命按标称射程放宽，否则追不上目标就会中途过期。
 const homingLifeRatio = 1.5
 
+// guidedSubmarineFrontHalfArc 潜艇制导鱼雷可由艇艏前半球攻击的最大方位角（度）。
+// 发射管本身的射界仍决定出管方向；前半球内、管射界外的目标沿最近射界边缘出管后再转向。
+const guidedSubmarineFrontHalfArc = 90.0
+
 const (
 	// 鱼雷扇形按目标类型使用不同的基础角度和整舰最大跨度。
 	torpedoFanBaseAngleFast    = 4.0
@@ -170,8 +174,36 @@ func (lc *TorpedoLauncher) Fire(shooter Attacker, enemy Hurtable) (bullets []*ob
 		targetPos = objPos.NewR(targetRx, targetRY)
 	}
 
-	if !lc.InShotRange(sState.CurRotation, sState.CurPos, curPos, targetPos) {
-		return
+	aimPos := targetPos
+	launchPos := aimPos
+	if !lc.InShotRange(sState.CurRotation, sState.CurPos, curPos, aimPos) {
+		// 潜艇制导鱼雷可攻击艇艏前半球内的目标：管射界只决定出管方向，
+		// 前半球内、管射界外的目标先沿最近射界边缘出管，再由制导转向真正目标。
+		if !lc.SubmarineLaunched || !torpedoIsGuided(lc.BulletName) {
+			return
+		}
+		// InShotRange 同时检查射程和射界；离轴出管只放宽射界，射程仍按原门限。
+		if curPos.Distance(aimPos) > lc.Range*torpedoFireRangeRatio {
+			return
+		}
+		relative := normalizeAngle(sState.CurPos.Angle(aimPos) - sState.CurRotation)
+		if relative > guidedSubmarineFrontHalfArc &&
+			relative < 360-guidedSubmarineFrontHalfArc {
+			return
+		}
+		launchRelative, _, found := nearestFiringArcAngle(
+			relative, lc.LeftFiringArc, lc.RightFiringArc,
+		)
+		if !found {
+			return
+		}
+		launchAngle := normalizeAngle(sState.CurRotation + launchRelative)
+		radians := launchAngle * math.Pi / 180
+		distance := curPos.Distance(aimPos)
+		launchPos = objPos.NewR(
+			curPos.RX+math.Sin(radians)*distance,
+			curPos.RY-math.Cos(radians)*distance,
+		)
 	}
 	// 水面舰普通鱼雷打不到下潜潜艇；潜艇自身鱼雷与反潜鱼雷可以
 	if target, ok := enemy.(*BattleShip); ok && target.Submerged() &&
@@ -186,7 +218,7 @@ func (lc *TorpedoLauncher) Fire(shooter Attacker, enemy Hurtable) (bullets []*ob
 		targetLengthCells = target.Length / constants.MapBlockSize
 	}
 	// 发射点到预计命中点的距离：扇面的横向间距就是在这一段距离上折算成角度的。
-	aimDistance := curPos.Distance(targetPos)
+	aimDistance := curPos.Distance(aimPos)
 	fanAngleOffset := lc.fanAngleOffset(targetType, aimDistance, targetLengthCells)
 
 	// 鱼雷不是齐射的，是一个一个来的
@@ -206,11 +238,11 @@ func (lc *TorpedoLauncher) Fire(shooter Attacker, enemy Hurtable) (bullets []*ob
 	// 鱼雷的生命值就是最大射程（+5 预留）
 	life := int(lc.Range/bulletSpeed) + 5
 
-	targetPos = rotateTargetPos(curPos, targetPos, fanAngleOffset)
+	launchPos = rotateTargetPos(curPos, launchPos, fanAngleOffset)
 
 	// 注：鱼雷只有直射的情况，哪来的曲射？
 	bt := objBullet.New(
-		lc.BulletName, curPos, targetPos,
+		lc.BulletName, curPos, launchPos,
 		shooter.ID(), shooter.ObjType(), shooter.Player(),
 		enemy.ObjType(), bulletSpeed, life, 0,
 	)
@@ -218,10 +250,16 @@ func (lc *TorpedoLauncher) Fire(shooter Attacker, enemy Hurtable) (bullets []*ob
 	// 制导弹药记录目标身份与初始追踪点，寿命按绕路系数放宽。
 	if bt.IsGuided() {
 		bt.TargetShipUid = enemy.ID()
-		bt.GuidePos = targetPos
+		bt.GuidePos = aimPos
 		bt.Life = int(lc.Range/bulletSpeed*homingLifeRatio) + 5
 	}
 	return []*objBullet.Bullet{bt}
+}
+
+// torpedoIsGuided 返回该鱼雷弹药模板是否配置了制导。
+func torpedoIsGuided(name string) bool {
+	tpl, ok := objBullet.Map[name]
+	return ok && tpl != nil && tpl.Guidance != nil
 }
 
 // torpedoLeadPoint 计算鱼雷的提前量落点：目标保持当前航向、从当前航速继续加速

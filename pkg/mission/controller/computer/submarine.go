@@ -163,34 +163,77 @@ func (h *ComputerDecisionHandler) submarineInstructions(
 	return out
 }
 
-// subSearchTarget 给迷雾下没有可见目标的 AI 潜艇选一个搜索点：
-// 最近的未过期接触 → 未探索海面重心 → 地图中心。
+// subSearchTarget 给没有可见目标的 AI 潜艇选一个搜索点：
+// 最近的未过期接触 → 未探索海面重心/前线 → 巡逻航点。
 // 后两级都用缓存，避免在 8 拍一次的决策里反复扫全图。
 func (h *ComputerDecisionHandler) subSearchTarget(
 	snap *battleSnapshot, sub *objUnit.BattleShip, tick int64,
 ) (objPos.MapPos, bool) {
-	if memo, ok := h.subSearch[sub.Uid]; ok && tick < memo.until {
+	if memo, ok := h.subSearch[sub.Uid]; ok && tick < memo.until &&
+		sub.CurPos.Distance(memo.pos) > arrivalDistance {
 		return memo.pos, true
 	}
 	if snap == nil || snap.misState == nil {
 		return objPos.MapPos{}, false
 	}
 	vision := snap.misState.Player.Visions[h.player]
-	if vision == nil {
-		return objPos.MapPos{}, false
-	}
-	pos, ok := nearestContact(vision, sub.CurPos, tick)
-	if !ok {
-		if centroid, found := vision.UnexploredCentroid(); found {
-			pos, ok = centroid, true
+	if vision != nil {
+		if pos, found := nearestContact(vision, sub.CurPos, tick); found {
+			h.subSearch[sub.Uid] = subSearchMemo{pos: pos, until: tick + subSearchCacheTicks}
+			return pos, true
+		}
+		if centroid, found := vision.UnexploredCentroid(); found &&
+			sub.CurPos.Distance(centroid) > searchMinAdvance {
+			h.subSearch[sub.Uid] = subSearchMemo{pos: centroid, until: tick + subSearchCacheTicks}
+			return centroid, true
+		}
+		if pos, found := nearestFrontier(vision, sub.CurPos); found {
+			h.subSearch[sub.Uid] = subSearchMemo{pos: pos, until: tick + subSearchCacheTicks}
+			return pos, true
 		}
 	}
+	pos, ok := h.subPatrolTarget(snap, sub)
 	if !ok {
-		// 全图探明且没有任何接触：向地图中心搜索，不用逐圈扫前线（开销太大）。
-		pos, ok = objPos.New(vision.Width/2, vision.Height/2), true
+		return objPos.MapPos{}, false
 	}
 	h.subSearch[sub.Uid] = subSearchMemo{pos: pos, until: tick + subSearchCacheTicks}
 	return pos, true
+}
+
+// subPatrolTarget 在没有视野、没有接触或全图已探明时选择下一个巡逻航点。
+// 四个航点分散在地图四分之一/四分之三交叉处，到达后轮到下一个；落岸的航点
+// 先吸附到同片水域。AI 潜艇因此不会原地蹲守，会持续产生可被声呐探测的噪声。
+func (h *ComputerDecisionHandler) subPatrolTarget(
+	snap *battleSnapshot, sub *objUnit.BattleShip,
+) (objPos.MapPos, bool) {
+	if snap == nil || snap.misState == nil || sub == nil {
+		return objPos.MapPos{}, false
+	}
+	mapCfg := snap.misState.Core.MissionMD.MapCfg
+	if mapCfg == nil || mapCfg.Width <= 0 || mapCfg.Height <= 0 {
+		return objPos.MapPos{}, false
+	}
+	if h.subPatrol == nil {
+		h.subPatrol = map[string]int{}
+	}
+	width, height := float64(mapCfg.Width), float64(mapCfg.Height)
+	points := [4]objPos.MapPos{
+		objPos.NewR(width*0.25, height*0.25),
+		objPos.NewR(width*0.75, height*0.25),
+		objPos.NewR(width*0.75, height*0.75),
+		objPos.NewR(width*0.25, height*0.75),
+	}
+	start := h.subPatrol[sub.Uid] % len(points)
+	for offset := 0; offset < len(points); offset++ {
+		idx := (start + offset) % len(points)
+		dest := navigableDest(snap, sub, points[idx])
+		if sub.CurPos.Distance(dest) <= searchMinAdvance {
+			continue
+		}
+		h.subPatrol[sub.Uid] = (idx + 1) % len(points)
+		return dest, true
+	}
+	return objPos.MapPos{}, false
 }
 
 // selectASWHunters 从当前没有编组任务的舰里挑出反潜猎手。

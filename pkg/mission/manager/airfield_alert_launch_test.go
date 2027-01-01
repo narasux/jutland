@@ -67,7 +67,8 @@ func updateAirfieldAlertLaunchWithTargetPlan(manager *MissionManager) {
 }
 
 // TestAirfieldDisabledNoAlertLaunch 验证停用机场不自动起飞，恢复启用后立即警戒起飞。
-// 场景：单机场库存 1 架 test-alert-bomber，af.Disabled=true 时场上放一艘 (90,90) 的敌舰，同步刷新目标计划后调用 updateAirfieldAlertLaunch；再置 Disabled=false 重跑。
+// 场景：单机场库存 1 架 test-alert-bomber，af.Disabled=true 时场上放一艘 (90,90) 的敌舰，同步刷新目标计划后调用 updateAirfieldAlertLaunch；再置
+// Disabled=false 重跑。
 // 预期：停用期间 Arena.Planes 为 0；重新启用后为 1 架。
 // 覆盖：Airfield.CanAlertLaunch 的 !Disabled 前置判定与警戒起飞主循环。
 func TestAirfieldDisabledNoAlertLaunch(t *testing.T) {
@@ -210,7 +211,8 @@ func TestAirfieldAlertLaunchDecoupledTargets(t *testing.T) {
 }
 
 // TestAirfieldAlertLaunchSplitByTargetType 验证战斗机+轰炸机混编机场按目标类型分流，一波同时升空。
-// 场景：机场两组各 1 架（test-alert-fighter、test-alert-bomber），场上同时有 (52,52) 的巡航敌机与 (90,90) 的敌舰，同步刷新计划后跑一次 updateAirfieldAlertLaunch。
+// 场景：机场两组各 1 架（test-alert-fighter、test-alert-bomber），场上同时有 (52,52) 的巡航敌机与 (90,90) 的敌舰，同步刷新计划后跑一次
+// updateAirfieldAlertLaunch。
 // 预期：战斗机 1 架、轰炸机 1 架起飞，两组 CurCount 均为 0；PlaneAttack 指令同时包含 air-enemy 与 enemy-ship。
 // 覆盖：updateAirfieldAlertLaunch 每基地最多连发 2 架、takeOffFromBase 的目标类型轮转与指令按 targetType 分流。
 func TestAirfieldAlertLaunchSplitByTargetType(t *testing.T) {

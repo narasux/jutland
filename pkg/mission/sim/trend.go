@@ -222,18 +222,36 @@ var trendTemplate = template.Must(template.New("trend").Parse(`<!doctype html>
 <html lang="zh-Hans"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Jutland simulation trend</title>
 <style>
-body{margin:0;background:#f5f7fa;color:#172033;font:14px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC",sans-serif}
+body{margin:0;background:#f5f7fa;color:#172033;
+font:14px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC",sans-serif}
 main{max-width:1100px;margin:0 auto;padding:28px 22px 56px}h1{font-size:26px;margin:0 0 6px}.muted{color:#5b6675}
-.card{background:#fff;border:1px solid #dce3ec;border-radius:12px;padding:18px 20px;margin:16px 0;box-shadow:0 1px 2px rgba(16,24,40,.06)}
-table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:8px 10px;border-bottom:1px solid #e6ebf2}th{color:#5b6675;background:#fafbfc}
-a{color:#2d6cdf;text-decoration:none}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+.card{background:#fff;border:1px solid #dce3ec;border-radius:12px;padding:18px 20px;
+margin:16px 0;box-shadow:0 1px 2px rgba(16,24,40,.06)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid #e6ebf2}
+th{color:#5b6675;background:#fafbfc}
+a{color:#2d6cdf;text-decoration:none}.grid{display:grid;
+grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
 </style></head><body><main>
-<h1>Jutland simulation trend</h1><p class="muted">最近 {{.Summary.Runs}} 次 run；生成于 {{.GeneratedAt.Format "2006-01-02 15:04:05"}}。索引：<a href="index.html">index.html</a> · 分析：<a href="ai/analysis-brief.md">analysis-brief.md</a></p>
-<div class="grid"><div class="card"><h2>记分卡趋势</h2>{{.ScoreSVG}}</div><div class="card"><h2>耗时趋势</h2>{{.RuntimeSVG}}</div></div>
-{{if .Frame.Samples}}<div class="card"><h2>渲染帧门禁</h2><p>latest p99 {{printf "%.3f" .Frame.LatestP99MS}} ms · avg {{printf "%.3f" .Frame.AvgP99MS}} ms · worst {{printf "%.3f" .Frame.WorstP99MS}} ms · budget {{printf "%.1f" .Frame.BudgetMS}} ms · samples {{.Frame.Samples}} · {{if .Frame.LatestPass}}<span style="color:#2f9e6f">pass</span>{{else}}<span style="color:#b23a48">fail</span>{{end}}</p></div>{{end}}
-<div class="card"><h2>汇总</h2><p>green {{.Summary.Green}} · yellow {{.Summary.Yellow}} · red {{.Summary.Red}} · new findings {{.Summary.NewFindings}} · avg {{printf "%.0f" .Summary.AvgRuntime}} ms</p></div>
-<div class="card"><h2>Runs</h2><table><thead><tr><th>时间</th><th>fidelity</th><th>commit</th><th>green</th><th>red</th><th>findings</th><th>ms</th></tr></thead><tbody>
-{{range .Points}}<tr><td>{{.StartedAt}}</td><td>{{.Fidelity}}</td><td><code>{{.Commit}}</code></td><td>{{.Green}}</td><td>{{.Red}}</td><td>{{.NewFinding}}</td><td>{{.RuntimeMS}}</td></tr>{{else}}<tr><td colspan="7" class="muted">还没有 run。</td></tr>{{end}}
+<h1>Jutland simulation trend</h1><p class="muted">最近 {{.Summary.Runs}} 次 run；生成于
+{{.GeneratedAt.Format "2006-01-02 15:04:05"}}。索引：<a href="index.html">index.html</a> · 分析：
+<a href="ai/analysis-brief.md">analysis-brief.md</a></p>
+<div class="grid">
+<div class="card"><h2>记分卡趋势</h2>{{.ScoreSVG}}</div>
+<div class="card"><h2>耗时趋势</h2>{{.RuntimeSVG}}</div>
+</div>
+{{if .Frame.Samples}}<div class="card"><h2>渲染帧门禁</h2>
+<p>latest p99 {{printf "%.3f" .Frame.LatestP99MS}} ms · avg {{printf "%.3f" .Frame.AvgP99MS}} ms ·
+worst {{printf "%.3f" .Frame.WorstP99MS}} ms · budget {{printf "%.1f" .Frame.BudgetMS}} ms ·
+samples {{.Frame.Samples}} · {{if .Frame.LatestPass}}<span style="color:#2f9e6f">pass</span>
+{{else}}<span style="color:#b23a48">fail</span>{{end}}</p></div>{{end}}
+<div class="card"><h2>汇总</h2><p>green {{.Summary.Green}} · yellow {{.Summary.Yellow}} · red {{.Summary.Red}} ·
+new findings {{.Summary.NewFindings}} · avg {{printf "%.0f" .Summary.AvgRuntime}} ms</p></div>
+<div class="card"><h2>Runs</h2><table><thead><tr><th>时间</th><th>fidelity</th><th>commit</th>
+<th>green</th><th>red</th><th>findings</th><th>ms</th></tr></thead><tbody>
+{{range .Points}}<tr><td>{{.StartedAt}}</td><td>{{.Fidelity}}</td><td><code>{{.Commit}}</code></td>
+<td>{{.Green}}</td><td>{{.Red}}</td><td>{{.NewFinding}}</td><td>{{.RuntimeMS}}</td></tr>
+{{else}}<tr><td colspan="7" class="muted">还没有 run。</td></tr>{{end}}
 </tbody></table></div>
 </main></body></html>`))
 

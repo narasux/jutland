@@ -154,6 +154,8 @@ PYTHONPYCACHEPREFIX=/tmp/jutland_pycache python3 -m py_compile \
     //   不按口径共用；同口径的不同型号也必须各自放图
     //   贴图比例：像素高度 = 真实弹长 × 20（4x 资源，默认缩放下 1 米 = 5 像素），
     //   所有导弹共用这一比例；新增型号按真实弹长缩放贴图，不要统一拉成同一长度
+    //   鱼雷贴图优先按型号名匹配：bullets/torpedoes/<弹药名最后一段>.png（如 Mk48.png）；
+    //   缺图时回退到同口径贴图 bullets/torpedoes/<diameter>.png（如 533.png）
     // laser 镭射
     type: "shell",
     // 口径（炮弹/鱼雷/深弹用；导弹不填）
@@ -426,6 +428,7 @@ AI 生成素材不登记素材来源链接（`author` 已写明生成模型）�
 ```
 
 - 鱼雷管打空后先按 `fastReloadTime` 装填，最多 `fastReloadRounds` 轮；轮数用完后回落到 `reloadTime`。备弹仍然无限，只是后续装填更慢。
+- 潜艇发射的制导鱼雷可覆盖艇艏前半球：目标在发射管射界外但在前半球（相对艇艏 ≤90°）且射程内时，鱼雷沿最近管射界边缘出管，离管后再转向真实目标；后半球仍需转向艇体。未制导鱼雷、舰射制导鱼雷仍按各自发射管射界严格判定。
 - 新增鱼雷管时先按联装数确定基础 `reloadTime`：同口径、同年代、同技术条件下 2 联装最快，3/4/5 联装的基础装填不应更快（5 联装必须明显慢于 2 联装）；再单独判断有没有次发装填装置。不要照抄双联装的 30 秒级数值去填五联装，也不要把 `fastReloadTime` 当成基础装填时间。
 - 舰船 `torpedoes[]` 挂载项可以写 `fastReloadRounds` 覆盖模板默认值（0 = 这艘舰没有快装能力，1/2 = 快装轮数），用于同型号发射管装在不同舰上的差异。
 - 当前日本 61cm 管按 3 倍慢装填取：九二式一/二/四型 70→210 秒，九〇式三型 54→162 秒；无次发装填装置的九二式三型、零式五连装、纸面七连装直接按 210 秒慢装填。
@@ -623,6 +626,16 @@ AI 生成素材不登记素材来源链接（`author` 已写明生成模型）�
       // 入场深度状态：submerged（默认）/ surface
       // 默认所有潜艇入场即水下；需要水面开局时显式写 surface
       defaultDiveState: "submerged",
+      // 现代潜艇反鱼雷软杀伤（可选，0/不写表示没有该能力）：
+      // torpedoDecoyCharges 携带量；torpedoDecoyRange 来袭制导鱼雷触发半径（地图格）；
+      // torpedoDecoyChance 范围内每枚来袭制导鱼雷被诱走的概率 (0,1]；
+      // torpedoDecoyCooldown 两次投放间隔（秒）；
+      // torpedoEvasionChance 未被诱走时命中前的末段闪避概率 [0,1]。
+      torpedoDecoyCharges: 0,
+      torpedoDecoyRange: 0,
+      torpedoDecoyChance: 0,
+      torpedoDecoyCooldown: 0,
+      torpedoEvasionChance: 0,
     },
     // 类型缩写
     typeAbbr: "CL",
@@ -765,6 +778,15 @@ AI 生成素材不登记素材来源链接（`author` 已写明生成模型）�
           leftFiringArc: [180, 360]
         },
       ],
+      // 可选：鱼雷齐射节拍。整个对象省略或 size 为 0 时保持旧行为（所有就绪管同拍开火）。
+      // torpedoSalvo.size 为本轮最多发射数，torpedoSalvo.interval 为相邻两发的间隔（秒）。
+      // 按舰船战术填写：洛杉矶号全弹发射填 4 与 1.5；阿库拉级按型号各取一半填 4 与 1.5。
+      // 同一型号按配置顺序拆成前后两半轮转；达到本轮数量后等待本轮首管装填完成。
+      // 例：4 根同型号鱼雷填 4 会一轮打完全部 4 管，填 2 则每轮 2 枚、两轮用完。
+      torpedoSalvo: {
+        size: 2,
+        interval: 4,
+      },
       // 鱼雷发射器（参数与主炮相同）
       torpedoes: [
         // 中轴鱼雷 A

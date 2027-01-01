@@ -154,7 +154,9 @@ func TestLoadScenarioParsesEnablePenetration(t *testing.T) {
 	write := func(name, extra string) *Scenario {
 		t.Helper()
 		path := filepath.Join(dir, name)
-		body := `{ name: "` + name + `", mode: "duel", duel: { shooterShip: "jiujiang", targetShip: "jiujiang" }` + extra + ` }`
+		body := `{ name: "` + name +
+			`", mode: "duel", duel: { shooterShip: "jiujiang", targetShip: "jiujiang" }` +
+			extra + ` }`
 		require.NoError(t, os.WriteFile(path, []byte(body), 0o644))
 		sc, err := LoadScenario(path)
 		require.NoError(t, err)
@@ -178,7 +180,9 @@ func TestLoadScenarioParsesMacroObjective(t *testing.T) {
 	write := func(name, extra string) string {
 		t.Helper()
 		path := filepath.Join(dir, name)
-		body := `{ name: "` + name + `", mode: "macro", macro: { mission: "PearlHarbor1941", playerSide: "P1", maxTicks: 12000` + extra + ` } }`
+		body := `{ name: "` + name +
+			`", mode: "macro", macro: { mission: "PearlHarbor1941", playerSide: "P1", ` +
+			`maxTicks: 12000` + extra + ` } }`
 		require.NoError(t, os.WriteFile(path, []byte(body), 0o644))
 		return path
 	}

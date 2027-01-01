@@ -4650,6 +4650,105 @@
     }
   },
   // --------- 潜艇 ----------
+  // 阿库拉级（971 型）
+  {
+    name: "su_akula_class",
+    nation: "su",
+    type: "submarine",
+    typeAbbr: "SS",
+    year: 1984,
+    historical: "real",
+    totalHP: 12770,
+    horizontalDamageReduction: 0,
+    verticalDamageReduction: 0,
+    maxSpeed: 10,
+    acceleration: 0.085,
+    rotateSpeed: 0.95,
+    length: 110.3,
+    width: 15.4,
+    sonarThreshold: 55.32,
+    sightRange: 12,
+    submarine: {
+      noiseDB: 46.0,
+      diveTime: 7,
+      surfaceTime: 7,
+      submergedSpeedRatio: 2.8,
+      defaultDiveState: "submerged",
+      // 现代潜艇反鱼雷软杀伤：来袭制导鱼雷 5 格内自动投放声诱饵，60% 被吸走，9 秒冷却；末段闪避 15%。
+      torpedoDecoyCharges: 3,
+      torpedoDecoyRange: 5,
+      torpedoDecoyChance: 0.6,
+      torpedoDecoyCooldown: 9,
+      torpedoEvasionChance: 0.15,
+    },
+    fundsCost: 135,
+    timeCost: 49,
+    weapon: {
+      // 现代潜艇每轮按鱼雷型号各取一半：4×533 + 4×650 每轮 2+2，逐枚间隔 1.5 秒发射，余下一半留到下一轮。
+      torpedoSalvo: {
+        size: 4,
+        interval: 1.5,
+      },
+      torpedoes: [
+        // 艏部 533mm 鱼雷管 1
+        {
+          name: "SU/533/1/53-65K",
+          posPercent: 0.82,
+          rightFiringArc: [0, 10],
+          leftFiringArc: [350, 360]
+        },
+        // 艏部 533mm 鱼雷管 2
+        {
+          name: "SU/533/1/53-65K",
+          posPercent: 0.78,
+          rightFiringArc: [0, 10],
+          leftFiringArc: [350, 360]
+        },
+        // 艏部 533mm 鱼雷管 3
+        {
+          name: "SU/533/1/53-65K",
+          posPercent: 0.74,
+          rightFiringArc: [0, 10],
+          leftFiringArc: [350, 360]
+        },
+        // 艏部 533mm 鱼雷管 4
+        {
+          name: "SU/533/1/53-65K",
+          posPercent: 0.7,
+          rightFiringArc: [0, 10],
+          leftFiringArc: [350, 360]
+        },
+        // 艏部 650mm 鱼雷管 1
+        {
+          name: "SU/650/1/65-76",
+          posPercent: 0.8,
+          rightFiringArc: [0, 10],
+          leftFiringArc: [350, 360]
+        },
+        // 艏部 650mm 鱼雷管 2
+        {
+          name: "SU/650/1/65-76",
+          posPercent: 0.76,
+          rightFiringArc: [0, 10],
+          leftFiringArc: [350, 360]
+        },
+        // 艏部 650mm 鱼雷管 3
+        {
+          name: "SU/650/1/65-76",
+          posPercent: 0.72,
+          rightFiringArc: [0, 10],
+          leftFiringArc: [350, 360]
+        },
+        // 艏部 650mm 鱼雷管 4
+        {
+          name: "SU/650/1/65-76",
+          posPercent: 0.68,
+          rightFiringArc: [0, 10],
+          leftFiringArc: [350, 360]
+        }
+      ]
+    }
+  },
   // K 级（XIV 系列）
   {
     name: "su_k_class",
@@ -20863,6 +20962,77 @@
     }
   },
   // --------- 潜艇 ----------
+  // 洛杉矶（SSN-688）
+  {
+    name: "uss_los_angeles",
+    nation: "us",
+    type: "submarine",
+    typeAbbr: "SS",
+    year: 1976,
+    historical: "real",
+    totalHP: 6900,
+    horizontalDamageReduction: 0,
+    verticalDamageReduction: 0,
+    maxSpeed: 20,
+    acceleration: 0.1,
+    rotateSpeed: 1.05,
+    length: 110.3,
+    width: 10,
+    sonarThreshold: 54,
+    sightRange: 12,
+    submarine: {
+      noiseDB: 44.0,
+      diveTime: 6,
+      surfaceTime: 6,
+      submergedSpeedRatio: 1.5,
+      defaultDiveState: "submerged",
+      // 现代潜艇反鱼雷软杀伤：来袭制导鱼雷 6 格内自动投放声诱饵，65% 被吸走，8 秒冷却；末段闪避 20%。
+      torpedoDecoyCharges: 4,
+      torpedoDecoyRange: 6,
+      torpedoDecoyChance: 0.65,
+      torpedoDecoyCooldown: 8,
+      torpedoEvasionChance: 0.2,
+    },
+    fundsCost: 85,
+    timeCost: 32,
+    weapon: {
+      // 洛杉矶号全弹发射：4 根 Mk48 每轮全部打出，逐枚间隔 1.5 秒；下一轮等首管装填完成后重新装填齐射。
+      torpedoSalvo: {
+        size: 4,
+        interval: 1.5,
+      },
+      torpedoes: [
+        // 艏部 533mm 鱼雷管 1
+        {
+          name: "US/533/1/Mk48",
+          posPercent: 0.82,
+          rightFiringArc: [0, 10],
+          leftFiringArc: [350, 360]
+        },
+        // 艏部 533mm 鱼雷管 2
+        {
+          name: "US/533/1/Mk48",
+          posPercent: 0.78,
+          rightFiringArc: [0, 10],
+          leftFiringArc: [350, 360]
+        },
+        // 艏部 533mm 鱼雷管 3
+        {
+          name: "US/533/1/Mk48",
+          posPercent: 0.74,
+          rightFiringArc: [0, 10],
+          leftFiringArc: [350, 360]
+        },
+        // 艏部 533mm 鱼雷管 4
+        {
+          name: "US/533/1/Mk48",
+          posPercent: 0.7,
+          rightFiringArc: [0, 10],
+          leftFiringArc: [350, 360]
+        }
+      ]
+    }
+  },
   // 巴伯
   {
     name: "uss_barb",

@@ -50,9 +50,21 @@ type SubmarineState struct {
 	DefaultDiveState string `json:"defaultDiveState"`
 	// NoiseDB 潜艇在 6 节时的目标噪声 dB；运行时按当前航速实时换算。
 	NoiseDB float64 `json:"noiseDB"`
+	// TorpedoDecoyCharges 反鱼雷声诱饵携带量；0 表示没有软杀伤反制能力。
+	TorpedoDecoyCharges int `json:"torpedoDecoyCharges"`
+	// TorpedoDecoyRange 来袭制导鱼雷的诱饵触发半径（地图格）。
+	TorpedoDecoyRange float64 `json:"torpedoDecoyRange"`
+	// TorpedoDecoyChance 每枚范围内来袭制导鱼雷被诱饵吸走的概率。
+	TorpedoDecoyChance float64 `json:"torpedoDecoyChance"`
+	// TorpedoDecoyCooldown 两次投放诱饵的最小间隔（秒）。
+	TorpedoDecoyCooldown float64 `json:"torpedoDecoyCooldown"`
+	// TorpedoEvasionChance 未被诱走时，鱼雷命中前的末段闪避概率。
+	TorpedoEvasionChance float64 `json:"torpedoEvasionChance"`
 
 	// 当前深度状态
 	DiveState DiveState `json:"-"`
+	// TorpedoDecoyChargesLeft 本次出击剩余的声诱饵数量。
+	TorpedoDecoyChargesLeft int `json:"-"`
 	// 下潜/上浮剩余拍数
 	diveTicksLeft int64
 	// 下潜/上浮过渡总拍数，用于计算过渡进度
@@ -61,6 +73,8 @@ type SubmarineState struct {
 	diveSpeedStep float64
 	// 各玩家最近一次声呐探测到本艇的记录
 	DetectedBy map[faction.Player]ShipDetection `json:"-"`
+	// torpedoDecoyReadyTick 下一次可投放声诱饵的游戏拍
+	torpedoDecoyReadyTick int64
 }
 
 // Submerged 是否处于完全水下：只能用鱼雷，甲板炮/防空炮锁定。

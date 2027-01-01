@@ -55,7 +55,8 @@ func TestMissingAIStrategiesStayEnabled(t *testing.T) {
 }
 
 // TestMinimapDefaultsToOpen 验证小地图默认开启，且老配置缺 enableMinimap 时不会被清零。
-// 场景：NewDefaultGameSettings 应给出 EnableMinimap=true；以默认设置为底 json5.Unmarshal `{"language":"en"}` 模拟老配置文件，再显式写 `{"enableMinimap":false}` 验证关闭。
+// 场景：NewDefaultGameSettings 应给出 EnableMinimap=true；以默认设置为底 json5.Unmarshal `{"language":"en"}` 模拟老配置文件，再显式写
+// `{"enableMinimap":false}` 验证关闭。
 // 预期：前两次 EnableMinimap 均为 true，显式 false 时为 false；失败意味着升级后老玩家的小地图会被关掉。
 // 覆盖：分别对默认值、缺键配置、显式 false 配置做三次断言。
 func TestMinimapDefaultsToOpen(t *testing.T) {
@@ -81,7 +82,8 @@ func TestMinimapDefaultsToOpen(t *testing.T) {
 }
 
 // TestDisplayOptionsDefaultToOpen 验证命中特效、伤害数字、战舰状态三个显示项默认开启，且老配置缺键保持开启。
-// 场景：默认设置三项均为 true；json5.Unmarshal `{"language":"en"}` 模拟旧配置；再显式把 displayHitEffects/displayDamageNumber/forceDisplayState 都设为 false。
+// 场景：默认设置三项均为 true；json5.Unmarshal `{"language":"en"}` 模拟旧配置；再显式把
+// displayHitEffects/displayDamageNumber/forceDisplayState 都设为 false。
 // 预期：默认与缺键时三项全 true，显式 false 时三项全 false；失败说明升级会静默关掉命中反馈或常显状态。
 // 覆盖：三次构造 GameSettings 副本，分别断言三个 bool 的组合。
 func TestDisplayOptionsDefaultToOpen(t *testing.T) {

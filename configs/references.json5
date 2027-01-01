@@ -7805,6 +7805,29 @@
     ],
   },
   {
+    name: "su_akula_class",
+    displayName: "阿库拉级（971 型）",
+    type: "攻击型核潜艇",
+    armaments: [
+      {
+        label: "鱼雷",
+        value: "4x1 533mm 53-65K + 4x1 650mm 65-76",
+      }
+    ],
+    description: "阿库拉级是北约对苏联 971 型“梭鱼-B”攻击型核潜艇的代号，首艇于 1984 年服役。该级采用双层壳体与先进降噪设计，兼具反舰、反潜和对陆攻击能力；苏联解体后由俄罗斯海军继续使用，其中部分潜艇仍接受现代化改装。",
+    author: "bagera3005",
+    links: [
+      {
+        name: "DeviantArt - Akula class submarine",
+        url: "https://www.deviantart.com/bagera3005/art/Akula-class-submarine-154039068",
+      },
+      {
+        name: "维基百科 - 971型核潜艇",
+        url: "https://zh.wikipedia.org/wiki/971%E5%9E%8B%E6%A0%B8%E6%BD%9C%E8%89%87",
+      }
+    ],
+  },
+  {
     name: "su_k_class",
     displayName: "K 级（XIV 系列）",
     type: "潜艇",
@@ -17420,6 +17443,29 @@
     ],
   },
   {
+    name: "uss_los_angeles",
+    displayName: "洛杉矶号（SSN-688）",
+    type: "攻击型核潜艇",
+    armaments: [
+      {
+        label: "鱼雷",
+        value: "4x1 533mm Mk 48",
+      }
+    ],
+    description: "洛杉矶号（USS Los Angeles，SSN-688）是美国海军洛杉矶级攻击型核潜艇的首艇，1976 年服役。该级主要承担反潜、航母战斗群护航与对陆打击任务；洛杉矶号于 1978 年转入太平洋舰队，先后完成 17 次远洋部署，1999 年加装干甲板掩蔽舱，2011 年退役。",
+    author: "bagera3005",
+    links: [
+      {
+        name: "DeviantArt - USS Dallas (SSN-700) LA class",
+        url: "https://www.deviantart.com/bagera3005/art/USS-Dallas-SSN-700-LA-class-154056332",
+      },
+      {
+        name: "维基百科 - 洛杉矶级攻击型核潜艇",
+        url: "https://zh.wikipedia.org/wiki/%E6%B4%9B%E6%9D%89%E7%9F%B6%E7%BA%A7%E6%94%BB%E5%87%BB%E5%9E%8B%E6%A0%B8%E6%BD%9C%E8%89%87",
+      }
+    ],
+  },
+  {
     name: "uss_barb",
     displayName: "巴伯",
     type: "潜艇",
@@ -18181,6 +18227,105 @@
       {
         name: "维基百科 - S-300导弹",
         url: "https://zh.wikipedia.org/wiki/S-300%E5%AF%BC%E5%BC%B9",
+      },
+    ],
+  },
+
+  {
+    name: "US/TB/324/1957/Mk44",
+    displayName: "Mk 44型鱼雷",
+    type: "鱼雷",
+    armaments: [],
+    description: "Mk 44 是美国海军 1957 年服役的 324mm 轻型声自导反潜鱼雷，采用电动推进和主动声呐螺旋搜索，可由飞机、水面舰和反潜导弹搭载。1960 年代起逐步被 Mk 46 取代。",
+    author: "",
+    links: [
+      {
+        name: "维基百科 - Mk 44型鱼雷",
+        url: "https://zh.wikipedia.org/wiki/Mk_44%E5%9E%8B%E9%AD%9A%E9%9B%B7",
+      },
+    ],
+  },
+  {
+    name: "US/TB/324/1963/Mk46",
+    displayName: "Mk 46型鱼雷",
+    type: "鱼雷",
+    armaments: [],
+    description: "Mk 46 是美国海军 1963 年服役的 324mm 轻型反潜鱼雷，采用奥托-II 燃料往复式发动机和主被动声自导，可由水面舰、反潜飞机和 ASROC 发射。它是冷战后期至当代西方海军数量最大的轻型鱼雷之一。",
+    author: "",
+    links: [
+      {
+        name: "维基百科 - Mk 46型鱼雷",
+        url: "https://zh.wikipedia.org/wiki/Mk_46%E5%9E%8B%E9%AD%9A%E9%9B%B7",
+      },
+    ],
+  },
+  {
+    name: "US/TB/324/1991/Mk50",
+    displayName: "Mk 50型鱼雷",
+    type: "鱼雷",
+    armaments: [],
+    description: "Mk 50 是美国海军 1991 年服役的 324mm 先进轻型反潜鱼雷，采用闭式化学能推进与泵喷推进器，主要对付高速深潜核潜艇。其成本较高，后来与 Mk 46 的成熟部件结合发展出 Mk 54。",
+    author: "",
+    links: [
+      {
+        name: "维基百科 - Mk 50型鱼雷",
+        url: "https://zh.wikipedia.org/wiki/Mk_50%E5%9E%8B%E9%AD%9A%E9%9B%B7",
+      },
+    ],
+  },
+  {
+    name: "US/TB/324/2004/Mk54",
+    displayName: "Mk 54型鱼雷",
+    type: "鱼雷",
+    armaments: [],
+    description: "Mk 54 是美国海军 2004 年服役的 324mm 轻型混合反潜鱼雷，沿用 Mk 50 的声自导头段与 Mk 46 的战斗部和推进段，并针对近岸浅水环境优化。可由舰艇、反潜飞机和反潜导弹搭载。",
+    author: "",
+    links: [
+      {
+        name: "维基百科 - Mk 54型鱼雷",
+        url: "https://zh.wikipedia.org/wiki/Mk_54%E5%9E%8B%E9%AD%9A%E9%9B%B7",
+      },
+    ],
+  },
+  {
+    name: "US/TB/533/1972/Mk48",
+    displayName: "Mk 48型鱼雷",
+    type: "鱼雷",
+    armaments: [],
+    description: "Mk 48 是美国海军 1972 年服役的 533mm 重型潜艇鱼雷，采用奥托-II 燃料斜盘发动机和泵喷推进，兼具反潜与反舰能力。它可由潜艇鱼雷管发射，并用线导或声自导攻击高速深潜目标。",
+    author: "",
+    links: [
+      {
+        name: "维基百科 - Mk 48型鱼雷",
+        url: "https://zh.wikipedia.org/wiki/Mk_48%E5%9E%8B%E9%AD%9A%E9%9B%B7",
+      },
+    ],
+  },
+  {
+    name: "SU/TB/533/1969/53-65K",
+    displayName: "53-65K型鱼雷",
+    type: "鱼雷",
+    armaments: [],
+    description: "53-65K 是苏联 1969 年服役的 533mm 尾流自导反舰鱼雷，采用煤油-氧气涡轮发动机，战斗部约 307 千克，航速约 45 节、射程约 19 公里。它通过跟踪舰艇尾流攻击水面目标，是冷战中苏联潜艇的主力重型鱼雷之一。",
+    author: "",
+    links: [
+      {
+        name: "维基百科 - 53型鱼雷",
+        url: "https://en.wikipedia.org/wiki/Type_53_torpedo",
+      },
+    ],
+  },
+  {
+    name: "SU/TB/650/1976/65-76",
+    displayName: "65-76型鱼雷",
+    type: "鱼雷",
+    armaments: [],
+    description: "65-76「鲸鱼」是苏联 1976 年服役的 650mm 尾流自导重型反舰鱼雷，采用过氧化氢-煤油涡轮动力，可携带约 450 至 557 千克战斗部，50 节时射程约 50 公里。它主要装备阿库拉级等大型核潜艇；2000 年库尔斯克号事故与其 65-76A 型鱼雷爆炸有关。",
+    author: "",
+    links: [
+      {
+        name: "维基百科 - 65型鱼雷",
+        url: "https://zh.wikipedia.org/wiki/65%E5%9E%8B%E9%AD%9A%E9%9B%B7",
       },
     ],
   },

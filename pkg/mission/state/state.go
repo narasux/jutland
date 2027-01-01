@@ -137,6 +137,8 @@ type MissionArenaState struct {
 	ForwardingBullets []*objBullet.Bullet
 	// 被抛离的导弹助推段（只做表现，不参与伤害结算）
 	Boosters []*objBullet.Booster
+	// 现代潜艇释放的自航式声诱饵（移动假目标，不参与伤害结算）
+	Decoys []*objBullet.SubmarineDecoy
 }
 
 // MissionUIState 任务界面状态
@@ -479,6 +481,7 @@ func newMissionState(mission string, missionMD metadata.MissionMetadata, playerS
 			Explosions:        []*objExplosion.Explosion{},
 			ForwardingBullets: []*objBullet.Bullet{},
 			Boosters:          []*objBullet.Booster{},
+			Decoys:            []*objBullet.SubmarineDecoy{},
 			Planes:            map[string]*objUnit.Plane{},
 		},
 		UI: MissionUIState{

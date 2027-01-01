@@ -292,7 +292,8 @@ func TestRocketTypeRowsAggregateByLauncherModel(t *testing.T) {
 
 // TestGunTypeLabelParsesConfigName 验证从武器配置名提取型号短标签，兼容有/无联装数与 DP 后缀。
 // 场景：防空炮配置名格式不统一：有的带联装数和型号，有的只有口径/倍径，双用途炮带 /DP 后缀。
-// 预期：JP/25/60/3/Type96 → 25mm×3 Type96；US/40/56/4 → 40mm×4；UK/20/70 → 20mm；JP/127/40/2/Type89/DP → 127mm×2 Type89；空名返回空串。
+// 预期：JP/25/60/3/Type96 → 25mm×3 Type96；US/40/56/4 → 40mm×4；UK/20/70 → 20mm；JP/127/40/2/Type89/DP → 127mm×2 Type89；
+// 空名返回空串。
 // 覆盖：表驱动 5 个配置名，断言 gunTypeLabel 输出。
 func TestGunTypeLabelParsesConfigName(t *testing.T) {
 	cases := map[string]string{
@@ -568,7 +569,8 @@ func panelTestState(ships ...*objUnit.BattleShip) *state.MissionState {
 }
 
 // TestShipSpeedRowUsesCurrentDiveStateLimit 验证单位面板航速行的上限跟随当前深度状态，且速度档不改变读数。
-// 场景：config.G.SpeedMultiplier=2；潜艇 U-2323 水面 9.7 节、Submarine.SubmergedSpeedRatio=1.29，CurSpeed 为基准拍速度；旧实现会因倍率换算让水下更快的潜艇显示「当前航速 > 最大航速」。
+// 场景：config.G.SpeedMultiplier=2；潜艇 U-2323 水面 9.7 节、Submarine.SubmergedSpeedRatio=1.29，CurSpeed 为基准拍速度；
+// 旧实现会因倍率换算让水下更快的潜艇显示「当前航速 > 最大航速」。
 // 预期：潜航时航速行显示 "12.5 / 12.5"（9.7×1.29 四舍五入），切回水面显示 "9.7 / 9.7"；失败意味着上限仍按水面 MaxSpeed 计算，读数自相矛盾。
 // 覆盖：临时设置 config.G 并 Cleanup 恢复；panelTestState + New().shipGroups 取 speedRowValue，两态比较。
 func TestShipSpeedRowUsesCurrentDiveStateLimit(t *testing.T) {

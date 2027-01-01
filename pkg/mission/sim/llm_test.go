@@ -21,7 +21,10 @@ func TestWriteLLMPackageExcludesHTML(t *testing.T) {
 	payload, err := json.Marshal(result)
 	require.NoError(t, err)
 	require.NoError(t, os.WriteFile(filepath.Join(runDir, "result.json"), payload, 0o644))
-	for _, name := range []string{"analysis-context.md", "findings.json", "metrics.json", "diagnostics.json", "changes.json", "llm-prompt.md"} {
+	for _, name := range []string{
+		"analysis-context.md", "findings.json", "metrics.json",
+		"diagnostics.json", "changes.json", "llm-prompt.md",
+	} {
 		require.NoError(t, os.WriteFile(filepath.Join(runDir, "ai", name), []byte("x"), 0o644))
 	}
 	require.NoError(t, os.WriteFile(filepath.Join(runDir, "report.html"), []byte("html"), 0o644))

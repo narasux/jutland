@@ -250,8 +250,10 @@ func TestDepthChargeRackCanFireAhead(t *testing.T) {
 }
 
 // TestDepthChargeSinkRecordsShooter 验证深弹击沉潜艇时记录投弹方与武器，战报能显示「谁用什么击沉」。
-// 场景：nautilus 50/100 在 (10,10)，gurkha 的 Mk6 深弹以 Shooter=dd、ShooterName=gurkha、ShooterObjType=TypeShip 在同点结算，随后 Stats.RecordShipLost。
-// 预期：HP 归零、Damage.KilledByHit=true，Damage.LastAttackerName/Type/Player 与 Damage.LastHit.WeaponType=depth_charge 完整；战报 1 条 ShipSunk 且 ActorName=gurkha、Hit.WeaponType=depth_charge。
+// 场景：nautilus 50/100 在 (10,10)，gurkha 的 Mk6 深弹以 Shooter=dd、ShooterName=gurkha、ShooterObjType=TypeShip 在同点结算，随后
+// Stats.RecordShipLost。
+// 预期：HP 归零、Damage.KilledByHit=true，Damage.LastAttackerName/Type/Player 与 Damage.LastHit.WeaponType=depth_charge 完整；战报
+// 1 条 ShipSunk 且 ActorName=gurkha、Hit.WeaponType=depth_charge。
 // 覆盖：resolveDepthChargeDamage 的击杀字段写入与 RecordShipLost 的战报生成，回归「只剩沉没潜艇、无投弹方」。
 func TestDepthChargeSinkRecordsShooter(t *testing.T) {
 	sub := &objUnit.BattleShip{
