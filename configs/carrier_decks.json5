@@ -296,19 +296,19 @@
     takeoffPoints: [
       {
         forward: 0.375,
-        lateral: -0.07,
+        lateral: -0.121,
         runLength: 0.35,
         launchAngle: 0
       },
       {
         forward: 0.37,
-        lateral: 0.18,
+        lateral: 0.145,
         runLength: 0.35,
-        launchAngle: -3
+        launchAngle: 0
       },
       {
         forward: 0.645,
-        lateral: -0.32,
+        lateral: -0.331,
         runLength: 0.45,
         launchAngle: 0
       }
