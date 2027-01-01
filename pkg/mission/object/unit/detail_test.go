@@ -225,3 +225,40 @@ func TestPlaneDetailLinesGateTorpedoOnGroundTargets(t *testing.T) {
 		t.Fatalf("鱼雷对地面目标未标记 targetOK false:\n%s", joined)
 	}
 }
+
+// TestPlaneDetailLinesShowMissileLoadout 验证调试面板逐座输出机载导弹挂载与剩余弹量。
+// 场景：J-15T 制空挂载含 6 枚霹雳-15 与 4 枚霹雳-10，另挂 1 枚鹰击-15；
+// 模拟霹雳-15 已打掉 1 枚、鹰击-15 已发射，检查混合 Loadout 与单型发射架两种展示。
+// 预期：输出对应的 Missiles 行，分别显示霹雳-15 5/6、霹雳-10 4/4、鹰击-15 0/1；
+// 失败意味着调试详情只显示机炮和射程，无法判断飞机实际挂载的导弹。
+// 覆盖：构造一个两型 Loadout 发射架与一个单型发射架，调用 DetailLines 并断言两行 Missiles 文本。
+func TestPlaneDetailLinesShowMissileLoadout(t *testing.T) {
+	plane := &Plane{
+		Name: "J-15T", Uid: "p", CurPos: objPos.NewR(10, 10),
+		Weapon: PlaneWeapon{
+			Missiles: []*MissileLauncher{
+				{
+					Name: "CN/J-15T/AIR/10-AA",
+					Loadout: []MissileAmmo{
+						{BulletName: "CN/MSL/2016/PL-15", Count: 6, Loaded: 5},
+						{BulletName: "CN/MSL/2015/PL-10", Count: 4, Loaded: 4},
+					},
+				},
+				{
+					Name: "CN/YJ-15/AIR/1", BulletName: "CN/MSL/2025/YJ-15",
+					BulletCount: 1, ShotCountBeforeReload: 1,
+				},
+			},
+		},
+	}
+
+	joined := strings.Join(plane.DetailLines(DetailContext{}), "\n")
+	for _, want := range []string{
+		"Missiles: CN/J-15T/AIR/10-AA [CN/MSL/2016/PL-15 5/6, CN/MSL/2015/PL-10 4/4]",
+		"Missiles: CN/YJ-15/AIR/1 [CN/MSL/2025/YJ-15 0/1]",
+	} {
+		if !strings.Contains(joined, want) {
+			t.Fatalf("导弹调试行缺少 %q:\n%s", want, joined)
+		}
+	}
+}
