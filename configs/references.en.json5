@@ -1801,13 +1801,13 @@
       { label: "Port VLS", value: "3x72 Mk41 (ESSM 288 / LRASM 72 / ASROC 72)" },
       { label: "Starboard VLS", value: "3x72 Mk41 (ESSM 288 / LRASM 72 / ASROC 72)" },
       { label: "Strategic VLS", value: "2x16 UGM-133A Trident II D5", nuclear: true },
-      { label: "Carrier Fighters", value: "5 squadrons × 12 F-24 Ghostcats" },
-      { label: "Carrier Multirole Fighters", value: "6 squadrons × 12 F-35C Lightning IIs" },
-      { label: "Carrier Multirole Fighters", value: "6 squadrons × 12 F/A-18E Super Hornets" },
-      { label: "Carrier Multirole Fighters", value: "5 squadrons × 12 F/A-70 Panthers" },
-      { label: "ASW Helicopters", value: "24 x SH-60B Seahawk" },
+      { label: "Carrier Fighters", value: "60× F-24 Ghostcats" },
+      { label: "Carrier Multirole Fighters", value: "72× F-35C Lightning IIs" },
+      { label: "Carrier Multirole Fighters", value: "72× F/A-18E Super Hornets" },
+      { label: "Carrier Multirole Fighters", value: "60× F/A-70 Panthers" },
+      { label: "ASW Helicopters", value: "24× SH-60B Seahawks" },
     ],
-    description: "CVX-100 USS America is a fictional future trimaran supercarrier; the game configures it with fusion power and a 2030 commission date. Its six electromagnetic catapults operate a 264-aircraft wing of 22 squadrons: 60 F-24 Ghostcats, 72 F-35C Lightning IIs, 72 F/A-18E Super Hornets and 60 F/A-70 Panthers. Two independent helipads aft of the island also operate two twelve-aircraft squadrons of SH-60B Seahawk anti-submarine helicopters (24 aircraft total).",
+    description: "CVX-100 USS America is a fictional future trimaran supercarrier based on bagera3005's CVX-100 concept art. The game presents it as a US Navy carrier powered by fusion reactors and commissioned in 2030. Its trimaran hull and full-length flight deck make it an imagined high-end carrier platform. SH-60B Seahawk anti-submarine helicopters also operate from two independent helipads aft of the island.",
     author: "bagera3005",
     links: [
       { name: "DeviantArt - CVX-100 USS America", url: "https://www.deviantart.com/bagera3005/art/CVX-100-USS-America-85696387" },
@@ -2299,7 +2299,7 @@
         value: "2 x Mk 46 324mm",
       },
     ],
-    description: "The SH-60B Seahawk is a US Navy carrier-based anti-submarine helicopter that entered service in 1984. Derived from the UH-60, it carries a dipping sonar, sonobuoys and lightweight ASW torpedoes for fleet screening. In game it keeps only active dipping sonar and two Mk 46 324mm lightweight ASW torpedoes; radar, sonobuoys and anti-surface weapons are not configured. America embarks two twelve-aircraft squadrons and cycles them through the two independent helipads aft of the island to search and attack submarines across all four quadrants and both near and far layers.",
+    description: "The SH-60B Seahawk is a US Navy carrier-based anti-submarine helicopter that entered service in 1984. Derived from the UH-60, it carries a dipping sonar, sonobuoys and lightweight ASW torpedoes for fleet screening. In game it keeps only active dipping sonar and two Mk 46 324mm lightweight ASW torpedoes; radar, sonobuoys and anti-surface weapons are not configured. America operates SH-60Bs from two independent helipads aft of the island, cycling them through the patrol sectors to search for and attack submarines.",
     author: "bagera3005",
     links: [
       {
@@ -2469,7 +2469,7 @@
         value: "2 x AIM-9X Sidewinder",
       },
     ],
-    description: "The F-24 Ghostcat is a fictional US Navy carrier fighter based on bagera3005's AFX YF-24 concept art and imagined as a 2030 successor to the F-14 aboard USS America. Its variable-sweep wings spread at low speed and sweep back at high speed. Reference performance is Mach 2.34 at altitude (2,485 km/h), a 926 km (500 nmi) combat radius, a 2,960 km (1,600 nmi) ferry range, a 15,200 m service ceiling, a 229 m/s climb rate, 553.9 kg/m² wing loading and a 0.91 thrust-to-weight ratio. In game it carries one 20mm M61A1 cannon with 675 rounds and four AIM-54, two AIM-7P Block II and two AIM-9X air-to-air missiles.",
+    description: "The F-24 Ghostcat is a fictional US Navy carrier fighter based on bagera3005's AFX YF-24 concept art. In the game it is imagined as a 2030 successor to the F-14 aboard USS America. Its variable-sweep wings, which spread at low speed and sweep back at high speed, are its most distinctive design feature.",
     author: "bagera3005",
     links: [
       {
@@ -2512,7 +2512,7 @@
         loadoutId: "anti_ship",
       },
     ],
-    description: "The Lockheed Martin F-35C Lightning II is the US Navy's fifth-generation stealth carrier multirole fighter, which reached initial operational capability in 2019. In game it carries an external GPU-8/A gun pod with one 25mm GAU-22/A cannon and 220 rounds, and has two loadouts: air-to-air with four AIM-120 AMRAAMs and two AIM-9X Sidewinders, or anti-ship with two AGM-154 JSOWs, two AIM-120 AMRAAMs and two AIM-9X Sidewinders for self-defence. The F-35C has no internal cannon; its in-game gun armament represents the fitted GPU-8/A gun pod.",
+    description: "The Lockheed Martin F-35C Lightning II is the US Navy's fifth-generation carrier multirole fighter, which reached initial operational capability in 2019. It is the F-35 variant designed for catapult launch and arrested recovery, with stealth shaping, advanced sensors and internal weapon bays.",
     author: "bagera3005",
     links: [
       {
@@ -2550,7 +2550,7 @@
         loadoutId: "anti_ship",
       },
     ],
-    description: "The Boeing F/A-18E Super Hornet is a US Navy carrier-based multirole fighter developed from the F/A-18C/D and reaching initial operational capability in 2001. In game it has one forward-firing 20mm M61A2 cannon and two loadouts: air-to-air with six AIM-120 AMRAAMs and two AIM-9X Sidewinders, or anti-ship with four AGM-158C LRASM long-range anti-ship missiles and two AIM-9X Sidewinders for self-defence.",
+    description: "The Boeing F/A-18E Super Hornet is a US Navy carrier-based multirole fighter developed from the F/A-18C/D, reaching initial operational capability in 2001. It continues the Hornet family's carrier-suitability lineage and serves aboard the fictional USS America in the game.",
     author: "boggeydan",
     links: [
       {
@@ -2593,7 +2593,7 @@
         loadoutId: "anti_ship",
       },
     ],
-    description: "The F/A-70 Panther is a fictional US Navy carrier multirole fighter based on bagera3005's F/A-70 concept art and imagined in service aboard USS America in 2030. Its reference data give a 22.1 m length, 16.05 m wingspan, 29.48 t maximum take-off weight, a maximum speed of 2,926 km/h, a 1,448 km combat radius and thrust-vectoring nozzles. In game it has two 30mm GAU-40 rail cannons and two loadouts: air-to-air with eight AIM-120 AMRAAMs and two AIM-9X Sidewinders, or anti-ship with six AGM-154s, two AIM-120 AMRAAMs and two AIM-9X Sidewinders for self-defence.",
+    description: "The F/A-70 Panther is a fictional US Navy carrier multirole fighter based on bagera3005's F/A-70 concept art. In the game it is imagined in service aboard USS America in 2030. Its concept design is noted for features such as thrust-vectoring nozzles.",
     author: "bagera3005",
     links: [
       {
