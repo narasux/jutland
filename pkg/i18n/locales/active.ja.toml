@@ -434,6 +434,8 @@ other = "水平爆撃機"
 other = "雷撃機"
 [PlaneTypeAttacker]
 other = "攻撃機"
+[PlaneTypeHelicopter]
+other = "対潜ヘリコプター"
 [PlaneTypeScout]
 other = "偵察機"
 [PlaneTypeOther]

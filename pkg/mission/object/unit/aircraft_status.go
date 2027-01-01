@@ -33,7 +33,8 @@ func (sa *ShipAircraft) Status(shipUid string, planes map[string]*Plane) Aircraf
 			switch plane.Flight.Phase {
 			case PlaneFlightPhaseLandingStaging,
 				PlaneFlightPhaseLandingApproach,
-				PlaneFlightPhaseLandingDeck:
+				PlaneFlightPhaseLandingDeck,
+				PlaneFlightPhaseLandingHelipad:
 				row.Returning++
 			default:
 				// 空阶段是旧存档或测试对象中的巡航状态，也应计入作战。

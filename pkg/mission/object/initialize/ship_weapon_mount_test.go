@@ -76,17 +76,16 @@ func TestAmericaVLSMountsUseSingleTypePerModule(t *testing.T) {
 	require.Equal(t, port, starboard, "port and starboard Mk41 mounts must mirror each other")
 }
 
-// TestAmericaCarriesModernAirWings 验证美国号初始化后搭载 264 架舰载机并绑定六弹射点三体甲板。
-// 场景：ships.json5 的 america 航空编组依次为 F-24（60）、F-35C（72）、FA-18E（72）与 FA-70（60），deck=CVX100America。
-// 预期：HasPlane=true、Deck=CVX100America、四组库存全部初始化为满编且合计 264；F-35C、FA-18E 与 FA-70 同时具备对空和对海目标类型，F-24 仅有对空；
-// 失败意味着航母编组丢失或未按机型初始化。
+// TestAmericaCarriesModernAirWings 验证美国号初始化后同时搭载 264 架固定翼舰载机和 24 架 SH-60B，并绑定六弹射点三体甲板。
+// 场景：ships.json5 的 america 航空编组依次为 F-24（60）、F-35C（72）、FA-18E（72）、FA-70（60）与 SH-60B（24），deck=CVX100America。
+// 预期：HasPlane=true、Deck=CVX100America、五组库存全部初始化为满编且合计 288；F-35C、FA-18E 与 FA-70 同时具备对空和对海目标类型，F-24 仅有对空，SH-60B 无固定翼目标类型；失败意味着固定翼或反潜直升机中队丢失。
 // 覆盖：从 ShipMap 取 america，检查编组数量、每组名称与库存、合计数量、各机型的可选目标类型及甲板绑定结果。
 func TestAmericaCarriesModernAirWings(t *testing.T) {
 	ship, ok := objUnit.ShipMap["america"]
 	require.True(t, ok, "america not found in ShipMap")
 	require.True(t, ship.Aircraft.HasPlane)
 	require.Equal(t, "CVX100America", ship.Aircraft.Deck)
-	require.Len(t, ship.Aircraft.Groups, 4)
+	require.Len(t, ship.Aircraft.Groups, 5)
 
 	f24 := ship.Aircraft.Groups[0]
 	require.Equal(t, "F-24", f24.Name)
@@ -112,18 +111,23 @@ func TestAmericaCarriesModernAirWings(t *testing.T) {
 	require.EqualValues(t, 60, fa70.CurCount)
 	require.Equal(t, []object.Type{object.TypePlane, object.TypeShip}, objUnit.GetPlaneTargetObjTypes(fa70.Name))
 
+	sh60b := ship.Aircraft.Groups[4]
+	require.Equal(t, "SH-60B", sh60b.Name)
+	require.EqualValues(t, 24, sh60b.MaxCount)
+	require.EqualValues(t, 24, sh60b.CurCount)
+	require.Empty(t, objUnit.GetPlaneTargetObjTypes(sh60b.Name))
+
 	total := 0
 	for _, group := range ship.Aircraft.Groups {
 		total += int(group.CurCount)
 	}
-	require.Equal(t, 264, total)
+	require.Equal(t, 288, total)
 }
 
 // TestAmericaDeckDefinesSixCatapultsAcrossThreeHulls 验证美国号绑定手工标注的六弹射点三体甲板与左右侧体纵向着舰滑道。
-// 场景：carrier_decks.json5 的 CVX100America 使用标注页面导出的六个位置，邻接间隔1.5s、单点冷却3s；主舰体不着舰。
-// 预期：america 引用 CVX100America；六点按 C/L/R 各2点落在标注坐标，launchAngle 全为0、catapult 全为 true 且不限制机型；两条 landingLanes
-// 仅位于左右分舰体（|lateral|≈0.36），从舰尾朝舰艏进近（approachAngle=0），在侧体弹射位后方拦停（forward=0.64 > L/R 的≈0.585）；失败意味着标注位置、弹射朝向或降落安排未写回。
-// 覆盖：从 DeckMap 读取模板核对六点 hull/forward/lateral/冷却/滑跑/白名单，并核对两条滑道的横向位置、纵向落点、进近角与模式，再验证 ShipMap 的甲板引用。
+// 场景：carrier_decks.json5 的 CVX100America 使用标注页面导出的六个弹射位置，邻接间隔1.5s、单点冷却3s；主舰体不着舰；舰岛后侧另有两个直升机起降位。
+// 预期：america 引用 CVX100America；六点按 C/L/R 各2点落在标注坐标，launchAngle 全为0、catapult 全为 true 且不限制机型；两条 landingLanes 仅位于左右分舰体（|lateral|≈0.36），从舰尾朝舰艏进近（approachAngle=0），在侧体弹射位后方拦停（forward=0.64 > L/R 的≈0.585）；两个 helipads 为用户手动标注后对称吸附、保留两位小数的 (forward 0.96, lateral -0.06) 与 (forward 0.96, lateral 0.06)；失败意味着标注位置、弹射朝向、降落安排或直升机起降位未写回。
+// 覆盖：从 DeckMap 读取模板核对六点 hull/forward/lateral/冷却/滑跑/白名单与两条滑道的横向位置、纵向落点、进近角、模式及两个直升机起降位坐标，再验证 ShipMap 的甲板引用。
 func TestAmericaDeckDefinesSixCatapultsAcrossThreeHulls(t *testing.T) {
 	deck, ok := objUnit.DeckMap["CVX100America"]
 	require.True(t, ok, "CVX100America deck not found in DeckMap")
@@ -181,6 +185,11 @@ func TestAmericaDeckDefinesSixCatapultsAcrossThreeHulls(t *testing.T) {
 	require.True(t, ok, "america not found in ShipMap")
 	require.Equal(t, "CVX100America", ship.Aircraft.Deck)
 	require.InDelta(t, 255.0, ship.HullBeam(), 1e-9)
+	require.Len(t, deck.Helipads, 2, "six-catapult deck must keep two independent helicopter pads")
+	require.InDelta(t, 0.96, deck.Helipads[0].Forward, 1e-9)
+	require.InDelta(t, -0.06, deck.Helipads[0].Lateral, 1e-9)
+	require.InDelta(t, 0.96, deck.Helipads[1].Forward, 1e-9)
+	require.InDelta(t, 0.06, deck.Helipads[1].Lateral, 1e-9)
 }
 
 // TestClemenceauPA28UsesStraightDeckWithoutCatapult 验证克莱蒙梭 PA28 改用无弹射器直通甲板直接起飞。

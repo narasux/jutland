@@ -23,6 +23,8 @@ const (
 	PlaneFlightPhaseLandingApproach PlaneFlightPhase = "landing_approach"
 	// PlaneFlightPhaseLandingDeck 最终直线进近与甲板回收阶段。
 	PlaneFlightPhaseLandingDeck PlaneFlightPhase = "landing_deck"
+	// PlaneFlightPhaseLandingHelipad 直升机在独立起降位上垂直降落与降转阶段。
+	PlaneFlightPhaseLandingHelipad PlaneFlightPhase = "landing_helipad"
 )
 
 const (

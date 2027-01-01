@@ -21,6 +21,8 @@ import (
 var (
 	planeZoomImgMaps      map[int]map[string]*ebiten.Image
 	planeSweptZoomImgMaps map[int]map[string]*ebiten.Image
+	planeBodyZoomImgMaps  map[int]map[string]*ebiten.Image
+	planeRotorZoomImgMaps map[int]map[string]*ebiten.Image
 	planeOriginalImgMap   map[string]*ebiten.Image
 	planeDisplayScaleMap  map[string]float64
 )
@@ -55,6 +57,25 @@ func GetOriginal(name string) *ebiten.Image {
 	return planeOriginalImgMap[name]
 }
 
+// GetBody 获取去掉主旋翼叶片的机体层，与同名的整机顶视图共用画布和缩放档位。
+// 没有拆件资源的普通固定翼返回 false，由调用方继续走原绘制路径。
+func GetBody(name string, zoom int) (*ebiten.Image, bool) {
+	if cache, ok := planeBodyZoomImgMaps[zoom]; ok {
+		img, exists := cache[name]
+		return img, exists
+	}
+	img, exists := planeBodyZoomImgMaps[10][name]
+	return img, exists
+}
+
+// GetRotor 获取与机体同画布的主旋翼层；没有拆件资源时返回 nil，由调用方回退到程序化桨叶。
+func GetRotor(name string, zoom int) *ebiten.Image {
+	if cache, ok := planeRotorZoomImgMaps[zoom]; ok {
+		return cache[name]
+	}
+	return planeRotorZoomImgMaps[10][name]
+}
+
 // GetDisplayScale 返回原始战机图片缩放到配置尺寸（10px/米）的比例。
 func GetDisplayScale(name string) float64 {
 	if scale, ok := planeDisplayScaleMap[name]; ok && scale > 0 {
@@ -71,6 +92,7 @@ var planeTypes = []string{
 	"dive_bomber",
 	"level_bomber",
 	"torpedo_bomber",
+	"helicopter",
 	"attacker",
 	"scout",
 	"other",
@@ -98,8 +120,48 @@ func init() {
 		2:  utils.GenZoomImages(baseSweptPlaneImgMap, 5),
 		1:  utils.GenZoomImages(baseSweptPlaneImgMap, 10),
 	}
+	planeBodyZoomImgMaps = loadPlanePartImages(basePlaneImgMap, "body")
+	planeRotorZoomImgMaps = loadPlanePartImages(basePlaneImgMap, "rotor")
 
 	log.Println("plane image resources loaded")
+}
+
+// loadPlanePartImages 加载可选的直升机拆件层（helicopter/parts/<name>_<part>.png）。
+// 拆件必须与整机顶视图使用同一显示缩放并规整到完全相同的画布尺寸，运行时按
+// 该画布上的归一化位置叠加。普通固定翼没有拆件，不报错也不增加内存。
+func loadPlanePartImages(
+	basePlaneImgMap map[string]*ebiten.Image,
+	part string,
+) map[int]map[string]*ebiten.Image {
+	basePartImgMap := map[string]*ebiten.Image{}
+	for name, full := range basePlaneImgMap {
+		imgPath := fmt.Sprintf("/planes/helicopter/parts/%s_%s.png", name, part)
+		img, err := loader.LoadImage(imgPath)
+		if err != nil {
+			continue
+		}
+		partImg := normalizePlaneImageSize(img, planeDisplayScaleMap[name])
+		wantWidth, wantHeight := full.Bounds().Dx(), full.Bounds().Dy()
+		if partImg.Bounds().Dx() != wantWidth || partImg.Bounds().Dy() != wantHeight {
+			opts := &ebiten.DrawImageOptions{Filter: ebiten.FilterLinear}
+			opts.GeoM.Scale(
+				float64(wantWidth)/float64(partImg.Bounds().Dx()),
+				float64(wantHeight)/float64(partImg.Bounds().Dy()),
+			)
+			resized := ebiten.NewImage(wantWidth, wantHeight)
+			resized.DrawImage(partImg, opts)
+			partImg = resized
+		}
+		basePartImgMap[name] = partImg
+	}
+	zoomMaps := map[int]map[string]*ebiten.Image{10: basePartImgMap}
+	if len(basePartImgMap) == 0 {
+		return zoomMaps
+	}
+	for zoom, factor := range map[int]float64{8: 1.25, 4: 2.5, 2: 5, 1: 10} {
+		zoomMaps[zoom] = utils.GenZoomImages(basePartImgMap, factor)
+	}
+	return zoomMaps
 }
 
 func loadPlaneImages(

@@ -91,15 +91,16 @@ var shipClassFilters = []shipClassFilter{
 type planeTypeFilter string
 
 const (
-	planeTypeAll       planeTypeFilter = "all"
-	planeTypeFighter   planeTypeFilter = "fighter"
-	planeTypeMultirole planeTypeFilter = "multirole"
-	planeTypeDive      planeTypeFilter = "dive_bomber"
-	planeTypeLevel     planeTypeFilter = "level_bomber"
-	planeTypeTorpedo   planeTypeFilter = "torpedo_bomber"
-	planeTypeAttacker  planeTypeFilter = "attacker"
-	planeTypeScout     planeTypeFilter = "scout"
-	planeTypeOther     planeTypeFilter = "other"
+	planeTypeAll        planeTypeFilter = "all"
+	planeTypeFighter    planeTypeFilter = "fighter"
+	planeTypeMultirole  planeTypeFilter = "multirole"
+	planeTypeDive       planeTypeFilter = "dive_bomber"
+	planeTypeLevel      planeTypeFilter = "level_bomber"
+	planeTypeTorpedo    planeTypeFilter = "torpedo_bomber"
+	planeTypeHelicopter planeTypeFilter = "helicopter"
+	planeTypeAttacker   planeTypeFilter = "attacker"
+	planeTypeScout      planeTypeFilter = "scout"
+	planeTypeOther      planeTypeFilter = "other"
 )
 
 func (f planeTypeFilter) display() string {
@@ -114,6 +115,8 @@ func (f planeTypeFilter) display() string {
 		return i18n.Text(i18n.MsgPlaneTypeLevelBomber)
 	case planeTypeTorpedo:
 		return i18n.Text(i18n.MsgPlaneTypeTorpedoBomber)
+	case planeTypeHelicopter:
+		return i18n.Text(i18n.MsgPlaneTypeHelicopter)
 	case planeTypeAttacker:
 		return i18n.Text(i18n.MsgPlaneTypeAttacker)
 	case planeTypeScout:
@@ -127,7 +130,7 @@ func (f planeTypeFilter) display() string {
 
 var planeTypeFilters = []planeTypeFilter{
 	planeTypeAll, planeTypeFighter, planeTypeMultirole, planeTypeDive, planeTypeLevel, planeTypeTorpedo,
-	planeTypeAttacker, planeTypeScout, planeTypeOther,
+	planeTypeHelicopter, planeTypeAttacker, planeTypeScout, planeTypeOther,
 }
 
 type collectionUILayout struct {

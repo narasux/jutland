@@ -267,8 +267,8 @@ func NewReleaser(name string, posPercent float64, leftFireArc, rightFireArc Firi
 	r.LeftFiringArc = leftFireArc
 	r.RightFiringArc = rightFireArc
 	r.BulletType = objBullet.GetType(r.BulletName)
-	if r.BulletType == objBullet.TypeDepthCharge {
-		r.AntiSubmarine = true
-	}
+	// 释放器能否打潜由弹药本身决定：深水炸弹和声自导反潜鱼雷都可命中下潜潜艇。
+	// 这里统一从弹药元数据补齐，避免新增机载反潜鱼雷还要在释放器配置里重复维护标记。
+	r.AntiSubmarine = r.AntiSubmarine || objBullet.CanHitSubmergedByName(r.BulletName)
 	return &r
 }

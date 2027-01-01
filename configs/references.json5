@@ -468,8 +468,9 @@
       { label: "舰载多用途战斗机", value: "6 个中队 × 12 架 F-35C「闪电 II」" },
       { label: "舰载多用途战斗机", value: "6 个中队 × 12 架 F/A-18E「超级大黄蜂」" },
       { label: "舰载多用途战斗机", value: "5 个中队 × 12 架 F/A-70「黑豹」" },
+      { label: "反潜直升机", value: "24 x SH-60B 海鹰" },
     ],
-    description: "CVX-100 美利坚号是架空的未来三体超级航母，游戏按核聚变动力、2030 年服役的配置设定。全舰设 6 个电磁弹射点，搭载 22 个舰载机中队共 264 架：60 架 F-24「幽灵猫」、72 架 F-35C「闪电 II」、72 架 F/A-18E「超级大黄蜂」和 60 架 F/A-70「黑豹」。",
+    description: "CVX-100 美利坚号是架空的未来三体超级航母，游戏按核聚变动力、2030 年服役的配置设定。全舰设 6 个电磁弹射点，搭载 22 个舰载机中队共 264 架：60 架 F-24「幽灵猫」、72 架 F-35C「闪电 II」、72 架 F/A-18E「超级大黄蜂」和 60 架 F/A-70「黑豹」。舰岛后侧另有两个独立直升机起降位，搭载两个中队 24 架 SH-60B 海鹰反潜直升机。",
     author: "bagera3005",
     links: [
       { name: "DeviantArt - CVX-100 USS America", url: "https://www.deviantart.com/bagera3005/art/CVX-100-USS-America-85696387" },
@@ -8680,6 +8681,28 @@
       {
         name: "维基百科 - Curtiss SOC Seagull",
         url: "https://en.wikipedia.org/wiki/Curtiss_SOC_Seagull",
+      },
+    ],
+  },
+  {
+    name: "SH-60B",
+    displayName: "海鹰",
+    armaments: [
+      {
+        label: "反潜鱼雷",
+        value: "2 x Mk 46 324mm",
+      },
+    ],
+    description: "SH-60B 海鹰是美国海军 1984 年服役的舰载反潜直升机，由 UH-60 发展而来，装备吊放声呐、声呐浮标和轻型反潜鱼雷，通常搭载于驱逐舰、巡洋舰和航母执行反潜警戒。游戏中只保留主动吊放声呐与 2 枚 Mk 46 324mm 轻型反潜鱼雷，不配置雷达、声呐浮标或对舰武器；由美利坚号舰岛后的两个独立起降位轮换出动，按四象限近远分区全向巡逻并攻击潜艇。",
+    author: "bagera3005",
+    links: [
+      {
+        name: "DeviantArt - Sikorsky SH-60 Seahawk",
+        url: "https://www.deviantart.com/bagera3005/art/Sikorsky-SH-60-Seahawk-133161081",
+      },
+      {
+        name: "维基百科 - SH-60 海鹰",
+        url: "https://zh.wikipedia.org/wiki/SH-60%E6%B5%B7%E9%B7%B9%E7%9B%B4%E5%8D%87%E6%A9%9F",
       },
     ],
   },
