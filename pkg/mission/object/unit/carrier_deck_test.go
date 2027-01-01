@@ -104,8 +104,8 @@ func TestSeaLandingTouchdownUsesOppositeSides(t *testing.T) {
 }
 
 // TestDeckValidateNormalizesFields 验证 CarrierDeck.Validate 把配置中的越界值夹到合法范围并补默认值。
-// 场景：手写 carrier_decks.json5 时 Forward 可能 >1、Lateral 超舷、RunLength 为 0/负、Landing.Mode 拼错。
-// 预期：Forward 夹到 [0,1]、Lateral 夹到 [-0.5,0.5]；RunLength/TakeOffTime/ApproachLength 补默认或下限；
+// 场景：手写 carrier_decks.json5 时 Forward 可能 >1、Lateral 超限、RunLength 为 0/负、Landing.Mode 拼错。
+// 预期：Forward 夹到 [0,1]、Lateral 夹到 [-1,1]（宽甲板外伸甲板需要超舷位置）；RunLength/TakeOffTime/ApproachLength 补默认或下限；
 // 未知 Mode 回退 Deck，Sea 模式保留。
 // 覆盖：构造含多组越界字段的甲板，Validate 后逐项断言；再测 Sea 短进近段。
 func TestDeckValidateNormalizesFields(t *testing.T) {
@@ -113,7 +113,7 @@ func TestDeckValidateNormalizesFields(t *testing.T) {
 		Name: "normalize-test",
 		TakeoffPoints: []TakeoffPoint{
 			{Forward: 1.5, Lateral: -2, RunLength: 0, TakeOffTime: -3},
-			{Forward: -1, Lateral: 0.8, RunLength: 0.2},
+			{Forward: -1, Lateral: 1.4, RunLength: 0.2},
 		},
 		Landing: LandingConfig{Mode: "bogus", Forward: 2, ApproachLength: -1},
 	}
@@ -121,11 +121,11 @@ func TestDeckValidateNormalizesFields(t *testing.T) {
 
 	p0, p1 := deck.TakeoffPoints[0], deck.TakeoffPoints[1]
 	requireClose(t, p0.Forward, 1)
-	requireClose(t, p0.Lateral, -0.5)
+	requireClose(t, p0.Lateral, -1)
 	requireClose(t, p0.RunLength, defaultTakeoffRunLength)
 	requireClose(t, p0.TakeOffTime, 0)
 	requireClose(t, p1.Forward, 0)
-	requireClose(t, p1.Lateral, 0.5)
+	requireClose(t, p1.Lateral, 1)
 	requireClose(t, p1.RunLength, 0.2)
 
 	requireClose(t, deck.Landing.Forward, 1)
