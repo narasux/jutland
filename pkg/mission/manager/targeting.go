@@ -721,14 +721,14 @@ func (m *MissionManager) takeOffFromBase(
 			if !exists {
 				return false
 			}
-			// 下潜潜艇只有带深弹的机库才派机，普通轰炸机不会被派去反潜
-			if target := m.state.Arena.Ships[uid]; target != nil &&
-				target.Submerged() && !aircraft.HasAntiSubAircraft() {
-				return false
-			}
 			// 作战半径：机型航程必须覆盖往返距离，否则这架飞机出击后回不来。
 			roundTrip := distance * 2
-			if !aircraft.CanTakeOffWithinRange(targetType, roundTrip) {
+			if target := m.state.Arena.Ships[uid]; target != nil && target.Submerged() {
+				// 下潜潜艇只能由反潜机攻击；普通战斗机/轰炸机不能因为潜艇接触被派出。
+				if !aircraft.CanTakeOffWithinRangeASW(targetType, roundTrip) {
+					return false
+				}
+			} else if !aircraft.CanTakeOffWithinRange(targetType, roundTrip) {
 				return false
 			}
 			requiredRange = roundTrip
@@ -737,7 +737,12 @@ func (m *MissionManager) takeOffFromBase(
 		if !ok {
 			continue
 		}
-		plane := aircraft.TakeOffWithinRange(base, targetType, requiredRange)
+		var plane *objUnit.Plane
+		if target := m.state.Arena.Ships[targetUID]; target != nil && target.Submerged() {
+			plane = aircraft.TakeOffWithinRangeASW(base, targetType, requiredRange)
+		} else {
+			plane = aircraft.TakeOffWithinRange(base, targetType, requiredRange)
+		}
 		if plane == nil {
 			continue
 		}

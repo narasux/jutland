@@ -658,7 +658,13 @@ func (m *MissionManager) updatePlaneAttackOrReturn() {
 				ship.Uid, object.TypeShip, target.ID(), loads,
 				maxGroupPayloadDamage(&ship.Aircraft, object.TypeShip),
 			) {
-			plane := ship.Aircraft.TakeOff(ship, object.TypeShip)
+			// 下潜潜艇只派挂载反潜武器的机型；战斗机/普通攻击机不会因潜艇接触而起飞。
+			var plane *objUnit.Plane
+			if target.Submerged() {
+				plane = ship.Aircraft.TakeOffASW(ship, object.TypeShip)
+			} else {
+				plane = ship.Aircraft.TakeOff(ship, object.TypeShip)
+			}
 			// 对海目标这一拍派不出飞机时，继续尝试该基地的其它目标类型，
 			// 不能因为对海编组不可用而连对空拦截也不起飞。
 			if plane != nil {
