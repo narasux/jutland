@@ -309,6 +309,7 @@ func (p *Plane) DetailLines(ctx DetailContext) []string {
 		"  Guns: %d (ready %d), MaxToShipRange: %.2f, MaxToPlaneRange: %.2f",
 		len(p.Weapon.Guns), readyGuns, p.Weapon.MaxToShipRange, p.Weapon.MaxToPlaneRange,
 	))
+	lines = append(lines, planeMissileDetailLines(p.Weapon.Missiles)...)
 	if len(p.Weapon.Rockets) > 0 {
 		shot, total := 0, 0
 		for _, rocket := range p.Weapon.Rockets {
@@ -319,6 +320,39 @@ func (p *Plane) DetailLines(ctx DetailContext) []string {
 			total += rocket.RocketCount
 		}
 		lines = append(lines, fmt.Sprintf("  Rockets: %d/%d fired", shot, total))
+	}
+	return lines
+}
+
+// planeMissileDetailLines 生成机载导弹发射架的调试行：逐座列出配置名与各弹种余弹/容量。
+func planeMissileDetailLines(launchers []*MissileLauncher) []string {
+	lines := make([]string, 0, len(launchers))
+	for _, launcher := range launchers {
+		if launcher == nil {
+			continue
+		}
+		parts := make([]string, 0, max(1, len(launcher.Loadout)))
+		if len(launcher.Loadout) > 0 {
+			for i := range launcher.Loadout {
+				ammo := &launcher.Loadout[i]
+				parts = append(parts, fmt.Sprintf(
+					"%s %d/%d",
+					ammo.BulletName,
+					max(0, ammo.Loaded+ammo.Spare),
+					max(0, ammo.Count),
+				))
+			}
+		} else {
+			parts = append(parts, fmt.Sprintf(
+				"%s %d/%d",
+				launcher.BulletName,
+				launcher.AmmoLeft(),
+				max(1, launcher.MagazineSize()),
+			))
+		}
+		lines = append(lines, fmt.Sprintf(
+			"  Missiles: %s [%s]", launcher.Name, strings.Join(parts, ", "),
+		))
 	}
 	return lines
 }
