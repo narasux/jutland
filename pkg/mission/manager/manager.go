@@ -139,6 +139,11 @@ type MissionManager struct {
 	targetingLastRequestTick int64
 	targetingCursors         map[string]map[object.Type]int
 	takeoffTypeCursors       map[string]int
+	// heloAgents 是反潜直升机的自动警戒状态；key 为飞机 UID。
+	// 该状态只存在于局内，不写回飞机模板，也不改变固定翼编制。
+	heloAgents map[string]*heloAgent
+	// heloSlots 为每艘航母分配连续的反潜直升机槽位编号，用于映射巡逻分区。
+	heloSlots map[string]int
 }
 
 // New 创建任务管理器，playerSide 为玩家在任务配置中选择的阵营。
@@ -162,6 +167,8 @@ func New(mission string, playerSide faction.Side) *MissionManager {
 		syncTargeting:                   true,
 		targetingCursors:                map[string]map[object.Type]int{},
 		takeoffTypeCursors:              map[string]int{},
+		heloAgents:                      map[string]*heloAgent{},
+		heloSlots:                       map[string]int{},
 		antiSubmarineWeaponReservations: map[string]int{},
 	}
 	if manager.state.Core.MissionMD.Category == metadata.MissionCategoryTutorial {
@@ -720,6 +727,8 @@ func (m *MissionManager) updateCombatPhase() {
 	m.updateShipDiveStates()
 	// 撞击接触在移动之后、开火之前结算：本拍被撞沉的舰船不再开火。
 	m.updateShipContacts()
+	// 反潜直升机自动起飞、巡逻、攻击与回收；必须在声呐探测之前更新吊放状态。
+	m.updateHelicopterASW()
 	// 声呐探测独立于迷雾，必须在刷新视野之前跑。
 	m.updateSubmarineDetection()
 	m.updateVision()

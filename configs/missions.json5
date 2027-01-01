@@ -2718,6 +2718,143 @@
       },
     ],
   },
+  // 反潜直升机试验场：美利坚号舰岛后两座独立起降位轮换两个中队 24 架 SH-60B，按四象限近远分区展开；
+  // P2 为美、德、日、苏的全 16 型潜艇各一艘（正东 12 格仍是鹦鹉螺号），
+  // 全图分散部署、初始全部下潜，舰船武器（含我方与潜艇）开局默认禁用。
+  {
+    name: "TestHelicopterASW",
+    category: "test",
+    displayName: "反潜直升机试验场-中途岛",
+    displayNameEn: "Helicopter ASW Range - Midway",
+    displayNameRu: "Противолодочный полигон — Мидуэй",
+    displayNameJa: "対潜ヘリ試験場―ミッドウェー",
+    displayNameZhHant: "反潛直升機試驗場-中途島",
+    initFunds: 10000,
+    // 镜头取在航母前方巡逻线与潜艇之间；按 M 看全图，滚轮拉近可看旋翼拆件。
+    initCameraPos: [
+      [167, 226],
+      [173, 226]
+    ],
+    mapName: "midway",
+    maxShipCount: 17,
+    disableAllWeapons: true,
+    description: "纯测试关卡，不复原历史。美利坚号（P1，舰艏向东）在中途岛以南开阔海域展开反潜警戒，舰岛后侧两个独立直升机起降位轮换出动两个中队 24 架 SH-60B。24 架直升机按前向 4+4、后向 2+2、左右各 3+3 分到四个 90° 象限和近远两层（近层双弧距舰 14/20 格、远层 28/34 格），在航点悬停吊放声呐（基准探测半径 8 格），发现潜艇后用两枚 Mk 46 轻型鱼雷逐次攻击；返航后自动补弹。全图分散配置 16 艘不同国家、不同型号的潜艇：正东 12 格为美国鹦鹉螺号，另有美国、德国、日本、苏联各型潜艇，初始全部下潜并向航母接近，航速、噪声和耐久各不相同。为单独检验直升机，全部舰载武器（包括美利坚号和潜艇的武器）开局默认禁用，可在单位面板逐组启用。按 M 可看全图，滚轮可拉近观察悬停吊放和旋翼转动。",
+    descriptionEn: "A pure test scenario, not a historical reconstruction. USS America (P1, heading east) establishes an anti-submarine screen south of Midway and cycles two twelve-aircraft squadrons of SH-60Bs (24 aircraft) through the two independent helipads aft of the island. The 24 helicopters are split across four 90-degree quadrants and two range bands: 4 near + 4 far forward, 3 + 3 on each beam, and 2 + 2 aft, with near double arcs at 14/20 cells and far double arcs at 28/34 cells. At each waypoint they hover to dip sonar with an 8-cell baseline detection radius, then attack discovered submarines with two Mk 46 lightweight torpedoes, one at a time; they return and rearm automatically. Sixteen submarines of different nations and classes are scattered across the map: the US Nautilus 12 cells to the east, plus further US, German, Japanese and Soviet boats, all submerged and closing on the carrier with varying speed, noise and endurance. To isolate the helicopters, every ship weapon group, including America's and the submarines' weapons, starts disabled and can be enabled per group in the unit panel. Press M for the full map and use the mouse wheel to zoom in on a hover and the spinning rotors.",
+    descriptionRu: "Чисто испытательный сценарий, а не историческая реконструкция. USS America (P1, курс на восток) разворачивает противолодочный рубеж южнее Мидуэя и поочерёдно поднимает две эскадрильи по двенадцать SH-60B (24 машины) с двух независимых площадок за надстройкой. 24 вертолёта распределены по четырём 90-градусным секторам и двум рубежам: 4 ближних + 4 дальних вперёд, по 3 + 3 на каждом борту и 2 + 2 назад; ближние дуги проходят в 14/20 клетках от корабля, дальние — в 28/34. Вертолёты зависают для опускания гидролокатора с базовым радиусом обнаружения 8 клеток и атакуют обнаруженные подводные лодки лёгкими торпедами Mk 46 по одной; после возвращения они автоматически пополняют боезапас. По всей карте рассредоточено шестнадцать подводных лодок разных стран и типов: Nautilus США в 12 клетках к востоку и другие лодки США, Германии, Японии и Советского Союза. Все они изначально находятся под водой и идут к авианосцу, различаясь скоростью, шумностью и запасом прочности. Чтобы изолировать вертолёты, все группы корабельного вооружения (включая оружие America и подводных лодок) по умолчанию отключены; их можно включать по группам в панели юнита. Нажмите M для всей карты и используйте колесо мыши, чтобы приблизить зависание и вращение винтов.",
+    descriptionJa: "史実再現ではなく純粋な試験シナリオ。アメリカ（P1、東向き）がミッドウェー南方で対潜警戒網を展開し、艦島後方の独立した 2 つの発着点から SH-60B 24 機（2 個中隊）を交代で発進させます。ヘリ 24 機は前向 4+4、両舷各 3+3、後向 2+2 の四つの 90° 象限・近遠二層（近層の二重弧は 14/20 マス、遠層は 28/34 マス）に分かれて哨戒し、ホバリングして基準探知半径 8 マスの吊り下げ式ソナーを投入。発見した潜水艦に Mk 46 軽量対潜魚雷を 1 発ずつ投下し、帰還後は自動で再兵装されます。マップ全域には諸国・各型の潜水艦 16 隻を分散配置しています。東 12 マスにアメリカのノーティラス、ほかにアメリカ・ドイツ・日本・ソ連の各型があり、いずれも初期状態で潜航して空母へ接近し、速力・騒音・耐久力が異なります。ヘリだけを検証できるよう、アメリカ自身と潜水艦を含む全艦船の武器グループは開始時に無効で、ユニットパネルからグループ単位で有効にできます。M で全体図、マウスホイールでホバリングとローターの回転を拡大できます。",
+    descriptionZhHant: "純測試關卡，不復原歷史。美利堅號（P1，艦艏向東）在中途島以南開闊海域展開反潛警戒，艦島後側兩個獨立直升機起降位輪換出動兩個中隊 24 架 SH-60B。24 架直升機按前向 4+4、後向 2+2、左右各 3+3 分到四個 90° 象限與近遠兩層（近層雙弧距艦 14/20 格、遠層 28/34 格），在航點懸停吊放聲吶（基準探測半徑 8 格），發現潛艇後用兩枚 Mk 46 輕型魚雷逐次攻擊；返航後自動補彈。全圖分散配置 16 艘不同國家、不同型號的潛艇：正東 12 格為美國鸚鵡螺號，另有美國、德國、日本、蘇聯各型潛艇，初始全部下潛並向航母接近，航速、噪音和耐久各不相同。為單獨檢驗直升機，全部艦載武器（包括美利堅號和潛艇的武器）開局預設停用，可在單位面板逐組啟用。按 M 可看全圖，滾輪可拉近觀察懸停吊放和旋翼轉動。",
+    initReinforcePoints: [],
+    initOilPlatforms: [],
+    initAirfields: [],
+    initShips: [
+      {
+        name: "america",
+        pos: [165, 230],
+        rotation: 90,
+        belongPlayer: "P1"
+      },
+      // 美国 4 艘：鹦鹉螺号仍在正东 12 格，其余 3 艘分散在远海。
+      {
+        name: "uss_nautilus",
+        pos: [177, 230],
+        rotation: 270,
+        belongPlayer: "P2"
+      },
+      {
+        name: "uss_barb",
+        pos: [215, 180],
+        rotation: 225,
+        belongPlayer: "P2"
+      },
+      {
+        name: "uss_sealion",
+        pos: [118, 210],
+        rotation: 115,
+        belongPlayer: "P2"
+      },
+      {
+        name: "uss_tarpon",
+        pos: [200, 95],
+        rotation: 195,
+        belongPlayer: "P2"
+      },
+      // 德国 5 艘。
+      {
+        name: "u_47",
+        pos: [230, 60],
+        rotation: 200,
+        belongPlayer: "P2"
+      },
+      {
+        name: "u_96",
+        pos: [50, 170],
+        rotation: 120,
+        belongPlayer: "P2"
+      },
+      {
+        name: "u_2323",
+        pos: [52, 40],
+        rotation: 150,
+        belongPlayer: "P2"
+      },
+      {
+        name: "u_2502",
+        pos: [100, 55],
+        rotation: 160,
+        belongPlayer: "P2"
+      },
+      {
+        name: "u_505",
+        pos: [225, 245],
+        rotation: 285,
+        belongPlayer: "P2"
+      },
+      // 日本 3 艘。
+      {
+        name: "i_168",
+        pos: [165, 205],
+        rotation: 180,
+        belongPlayer: "P2"
+      },
+      {
+        name: "i_52",
+        pos: [150, 200],
+        rotation: 155,
+        belongPlayer: "P2"
+      },
+      {
+        name: "i_400",
+        pos: [40, 210],
+        rotation: 100,
+        belongPlayer: "P2"
+      },
+      // 苏联 4 艘。
+      {
+        name: "su_k_class",
+        pos: [165, 35],
+        rotation: 180,
+        belongPlayer: "P2"
+      },
+      {
+        name: "su_l_class",
+        pos: [232, 145],
+        rotation: 220,
+        belongPlayer: "P2"
+      },
+      {
+        name: "su_m_class",
+        pos: [90, 235],
+        rotation: 85,
+        belongPlayer: "P2"
+      },
+      {
+        name: "su_shch_class",
+        pos: [120, 30],
+        rotation: 165,
+        belongPlayer: "P2"
+      },
+    ],
+  },
   // 测试关卡
   {
     name: "TestAll",
@@ -4748,6 +4885,102 @@
       }
     ],
   },
+  // 美利坚号反潜围攻测试：P1 美利坚号在 (165,225)，舰艏向东；
+  // P2 八艘日本潜艇以中心约 24 格半径、八个方向合围，初始全部下潜。
+  // 日潜当前只有 i_168 / i_52 / i_400 三种资源：北/南用伊-400，东北/西南用伊-52，
+  // 其余方向用伊-168。SH-60B 按前向 4+4、后向 2+2、左右各 3+3 分区警戒，正东方向的艇先进入前向分区；
+  // 其余方向的艇由对应分区或接近后由美利坚号自身声呐/ASROC 处理。
+  {
+    name: "TestAmericaASWSiege",
+    category: "test",
+    displayName: "美利坚号反潜围攻测试-中途岛",
+    displayNameEn: "USS America ASW Siege - Midway",
+    displayNameRu: "Противолодочная осада USS America — Мидуэй",
+    displayNameJa: "アメリカ対潜包囲試験―ミッドウェー",
+    displayNameZhHant: "美利堅號反潛圍攻測試-中途島",
+    initFunds: 10000,
+    // 美利坚号在可见地图区居中：默认缩放为 4 时左上角取 (161,222)，
+    // 航母中心落在屏幕左半边而不是被右侧栏盖住。按 M 可查看八艇合围全貌。
+    initCameraPos: [
+      [161, 222],
+      [161, 222]
+    ],
+    mapName: "midway",
+    maxShipCount: 9,
+    description: "纯测试关卡，不复原历史。美利坚号（P1，舰艏向东）位于中途岛以南开阔海域；八艘日本潜艇从正北、东北、正东、东南、正南、西南、正西、西北八个方向，以约 24 格半径合围并潜航接近。北、南为伊-400，东北、西南为伊-52，其余四艘为伊-168。SH-60B 直升机按前向 4+4、后向 2+2、左右各 3+3 展开四象限近远警戒，正东与舰尾方向的潜艇都会由对应分区接敌；接近后也可由美利坚号自身声呐与 ASROC 处理。击沉八艘潜艇并保持美利坚号存活即可完成测试。按 M 看全图，滚轮缩放观察巡逻线与潜艇。",
+    descriptionEn: "A pure test scenario, not a historical reconstruction. USS America (P1, heading east) holds open water south of Midway while eight Japanese submarines close in submerged from eight directions: north, northeast, east, southeast, south, southwest, west and northwest, from a ring radius of about 24 cells. The north and south boats are I-400s, the northeast and southwest boats are I-52s, and the remaining four are I-168s. The SH-60Bs cover four quadrants and two range bands (4+4 forward, 3+3 on each beam, 2+2 aft), so each approaching boat is met by its corresponding sector; as contacts close, America's own sonar and ASROC can also engage. Sink all eight submarines while keeping America afloat to complete the test. Press M for the full map and use the mouse wheel to inspect the patrol line and submarines.",
+    descriptionRu: "Чисто испытательный сценарий, а не историческая реконструкция. USS America (P1, курс на восток) занимает позицию в открытом море южнее Мидуэя, а восемь японских подводных лодок сближаются в подводном положении с восьми направлений: север, северо-восток, восток, юго-восток, юг, юго-запад, запад и северо-запад, с радиуса около 24 клеток. Лодки на севере и юге — I-400, на северо-востоке и юго-западе — I-52, остальные четыре — I-168. Вертолёты SH-60B прикрывают четыре 90-градусных сектора в два рубежа (4+4 вперёд, по 3+3 на борт, 2+2 назад), поэтому каждая подходящая лодка встречается своим сектором; при сближении также работают собственный гидролокатор America и ASROC. Потопите все восемь лодок, сохранив America, чтобы завершить испытание. Нажмите M для общей карты и используйте колесо мыши, чтобы рассмотреть рубеж патрулирования и подлодки.",
+    descriptionJa: "史実再現ではなく純粋な試験シナリオ。アメリカ（P1、東向き）がミッドウェー南方の外海に位置し、八隻の日本潜水艦が北・北東・東・南東・南・南西・西・北西の八方向から半径約24マスの輪をなして潜航接近してきます。北と南は伊400、北東と南西は伊52、残る四隻は伊168です。SH-60B は前方 4+4、両舷各 3+3、後方 2+2 の四象限・近遠二層で警戒するため、接近する各方向の潜水艦は対応する区分が捉えます。接近後はアメリカ自身のソナーと ASROC も使用できます。八隻すべてを沈め、アメリカを残せば試験完了です。Mで全体図、マウスホイールで哨戒線と潜水艦を拡大できます。",
+    descriptionZhHant: "純測試關卡，不復原歷史。美利堅號（P1，艦艏向東）位於中途島以南開闊海域；八艘日本潛艇從正北、東北、正東、東南、正南、西南、正西、西北八個方向，以約 24 格半徑合圍並潛航接近。北、南為伊-400，東北、西南為伊-52，其餘四艘為伊-168。SH-60B 直升機按前向 4+4、後向 2+2、左右各 3+3 展開四象限近遠警戒，正東與艦尾方向的潛艇都會由對應分區接敵；接近後也可由美利堅號自身聲吶與 ASROC 處理。擊沉八艘潛艇並保持美利堅號存活即可完成測試。按 M 看全圖，滾輪縮放觀察巡邏線與潛艇。",
+    initReinforcePoints: [],
+    initOilPlatforms: [],
+    initAirfields: [],
+    initShips: [
+      // 环心：美利坚号，舰艏向东；与八艇中心最近约 24 格。
+      {
+        name: "america",
+        pos: [165, 225],
+        rotation: 90,
+        belongPlayer: "P1"
+      },
+      // 北：伊-400，朝南（180°）；环约 24 格。
+      {
+        name: "i_400",
+        pos: [165, 201],
+        rotation: 180,
+        belongPlayer: "P2"
+      },
+      // 东北：伊-52，朝西南（225°）；距中心约 24 格。
+      {
+        name: "i_52",
+        pos: [182, 208],
+        rotation: 225,
+        belongPlayer: "P2"
+      },
+      // 正东：伊-168，朝西（270°）；在美利坚号前向分区内。
+      {
+        name: "i_168",
+        pos: [189, 225],
+        rotation: 270,
+        belongPlayer: "P2"
+      },
+      // 东南：伊-168，朝西北（315°）。
+      {
+        name: "i_168",
+        pos: [182, 242],
+        rotation: 315,
+        belongPlayer: "P2"
+      },
+      // 南：伊-400，朝北（0°）。
+      {
+        name: "i_400",
+        pos: [165, 249],
+        rotation: 0,
+        belongPlayer: "P2"
+      },
+      // 西南：伊-52，朝东北（45°）。
+      {
+        name: "i_52",
+        pos: [148, 242],
+        rotation: 45,
+        belongPlayer: "P2"
+      },
+      // 正西：伊-168，朝东（90°）。
+      {
+        name: "i_168",
+        pos: [141, 225],
+        rotation: 90,
+        belongPlayer: "P2"
+      },
+      // 西北：伊-168，朝东南（135°）。
+      {
+        name: "i_168",
+        pos: [148, 208],
+        rotation: 135,
+        belongPlayer: "P2"
+      }
+    ],
+  },
   {
     name: "TestAntiAircraft",
     category: "test",
@@ -5290,6 +5523,10 @@
             maxCount: 8,
           },
           {
+            name: "SH-60B",
+            maxCount: 8,
+          },
+          {
             name: "A-20B",
             maxCount: 8,
           },
@@ -5713,11 +5950,11 @@
     ],
     mapName: "midway",
     maxShipCount: 60,
-    description: "纯测试关卡，不复原历史。这是「陆地机场 vs 航空母舰」的螺旋桨飞机副本：中途岛 256×256 地图、中央玩家舰队、四角四支电脑敌舰队及全部舰船配置均与原关卡相同，舰艇和舰载机不改。玩家仍控制左右两座陆地机场：左侧驻日本、德国和意大利螺旋桨飞机，右侧驻美国、英国、法国和苏联螺旋桨飞机，每型 8 架，共 117 型；喷气式与火箭动力飞机不收录。无增援、无油井。",
-    descriptionEn: "Pure test scenario, not a historical reconstruction. This is the propeller-aircraft copy of Land Airfields vs Aircraft Carriers: the 256×256 Midway map, the central player fleet, the four computer enemy fleets in the corners, and every ship setup are identical to the original, with ships and carrier air wings unchanged. The player still controls both land airfields: the left hosts Japanese, German, and Italian propeller aircraft and the right hosts U.S., British, French, and Soviet propeller aircraft, eight of each type (117 types total); jet- and rocket-powered aircraft are excluded. No reinforcements and no oil platforms.",
-    descriptionRu: "Чисто испытательный сценарий, а не историческая реконструкция. Это винтомоторная копия сценария «Наземные аэродромы против авианосцев»: карта Мидуэя 256×256, центральный флот игрока, четыре компьютерных вражеских соединения в углах и вся расстановка кораблей совпадают с оригиналом, корабли и авиагруппы авианосцев не изменены. Игрок по-прежнему управляет обоими наземными аэродромами: слева японские, немецкие и итальянские винтомоторные самолёты, справа американские, британские, французские и советские винтомоторные самолёты, по восемь машин каждого типа (всего 117 типов); реактивные и ракетные самолёты не включены. Подкреплений и нефтяных платформ нет.",
-    descriptionJa: "史実再現ではなく純粋な試験シナリオ。これは「陸上飛行場 vs 航空母艦」のプロペラ機版であり、256×256の中途島マップ、中央の自軍艦隊、四隅のコンピューター敵艦隊、全艦船の配置は元のシナリオと同一で、艦船と空母航空隊は変更しない。自軍は引き続き左右の陸上飛行場を管理する。左側には日本・ドイツ・イタリアのプロペラ機、右側には米国・英国・フランス・ソ連のプロペラ機を各型8機、計117型配置し、ジェット機とロケット動力機は収録しない。増援と油井はない。",
-    descriptionZhHant: "純測試關卡，不復原歷史。這是「陸地機場 vs 航空母艦」的螺旋槳飛機版本：中途島 256×256 地圖、中央玩家艦隊、四角四支電腦敵艦隊與全部艦船配置均和原關卡相同，艦艇和艦載機不改。玩家仍控制左右兩座陸地機場：左側駐日本、德國和義大利螺旋槳飛機，右側駐美國、英國、法國和蘇聯螺旋槳飛機，每型 8 架，共 117 型；噴射與火箭動力飛機不收錄。無增援、無油井。",
+    description: "纯测试关卡，不复原历史。这是「陆地机场 vs 航空母舰」的螺旋桨飞机副本：中途岛 256×256 地图、中央玩家舰队、四角四支电脑敌舰队及全部舰船配置均与原关卡相同，舰艇和舰载机不改。玩家仍控制左右两座陆地机场：左侧驻日本、德国和意大利螺旋桨飞机，右侧驻美国、英国、法国和苏联螺旋桨飞机，每型 8 架，共 118 型；喷气式与火箭动力飞机不收录。无增援、无油井。",
+    descriptionEn: "Pure test scenario, not a historical reconstruction. This is the propeller-aircraft copy of Land Airfields vs Aircraft Carriers: the 256×256 Midway map, the central player fleet, the four computer enemy fleets in the corners, and every ship setup are identical to the original, with ships and carrier air wings unchanged. The player still controls both land airfields: the left hosts Japanese, German, and Italian propeller aircraft and the right hosts U.S., British, French, and Soviet propeller aircraft, eight of each type (118 types total); jet- and rocket-powered aircraft are excluded. No reinforcements and no oil platforms.",
+    descriptionRu: "Чисто испытательный сценарий, а не историческая реконструкция. Это винтомоторная копия сценария «Наземные аэродромы против авианосцев»: карта Мидуэя 256×256, центральный флот игрока, четыре компьютерных вражеских соединения в углах и вся расстановка кораблей совпадают с оригиналом, корабли и авиагруппы авианосцев не изменены. Игрок по-прежнему управляет обоими наземными аэродромами: слева японские, немецкие и итальянские винтомоторные самолёты, справа американские, британские, французские и советские винтомоторные самолёты, по восемь машин каждого типа (всего 118 типов); реактивные и ракетные самолёты не включены. Подкреплений и нефтяных платформ нет.",
+    descriptionJa: "史実再現ではなく純粋な試験シナリオ。これは「陸上飛行場 vs 航空母艦」のプロペラ機版であり、256×256の中途島マップ、中央の自軍艦隊、四隅のコンピューター敵艦隊、全艦船の配置は元のシナリオと同一で、艦船と空母航空隊は変更しない。自軍は引き続き左右の陸上飛行場を管理する。左側には日本・ドイツ・イタリアのプロペラ機、右側には米国・英国・フランス・ソ連のプロペラ機を各型8機、計118型配置し、ジェット機とロケット動力機は収録しない。増援と油井はない。",
+    descriptionZhHant: "純測試關卡，不復原歷史。這是「陸地機場 vs 航空母艦」的螺旋槳飛機版本：中途島 256×256 地圖、中央玩家艦隊、四角四支電腦敵艦隊與全部艦船配置均和原關卡相同，艦艇和艦載機不改。玩家仍控制左右兩座陸地機場：左側駐日本、德國和義大利螺旋槳飛機，右側駐美國、英國、法國和蘇聯螺旋槳飛機，每型 8 架，共 118 型；噴射與火箭動力飛機不收錄。無增援、無油井。",
     initReinforcePoints: [],
     initOilPlatforms: [],
     initAirfields: [
@@ -6041,6 +6278,10 @@
           },
           {
             name: "TBF-1",
+            maxCount: 8,
+          },
+          {
+            name: "SH-60B",
             maxCount: 8,
           },
           {
@@ -7223,6 +7464,10 @@
           },
           {
             name: "TBF-1",
+            maxCount: 8,
+          },
+          {
+            name: "SH-60B",
             maxCount: 8,
           },
           {

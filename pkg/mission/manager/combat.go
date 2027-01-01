@@ -683,6 +683,9 @@ func (m *MissionManager) updatePlaneAttackOrReturn() {
 	}
 
 	for _, plane := range m.state.Arena.OrderedPlanes() {
+		if plane.IsHelicopter() {
+			continue
+		}
 		if !plane.IsCruising() {
 			continue
 		}
@@ -918,6 +921,11 @@ func (m *MissionManager) updatePlaneWeaponFire() {
 	}
 
 	for _, plane := range m.state.Arena.OrderedPlanes() {
+		if plane.IsHelicopter() {
+			// 反潜直升机由 updateHelicopterASW 统一调度，不进入固定翼的
+			// 对舰/对空择敌、巡逻容量和返航判定。
+			continue
+		}
 		if !plane.IsCruising() {
 			continue
 		}
