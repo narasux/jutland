@@ -302,3 +302,11 @@ go test ./...
 ```
 
 轨迹自然度、图片缩放和多机同时返航仍属于视觉行为，测试通过后还应启动游戏进行较长时间的画面冒烟验证。
+
+## 反潜直升机（旋翼机）
+
+`type: "helicopter"` 不走上述固定翼滑跑/拦阻着舰几何；它使用 `CarrierDeck.Helipads` 提供的
+独立起降位做垂直起飞、悬停吊放和垂直降落，调度与战斗行为在
+`pkg/mission/manager/helicopter.go`。`Plane.Helicopter.MainRotor` 只驱动旋翼绘制，
+机体层资源放在 `resources/images/planes/helicopter/parts/`；第一版将机体画面与旋翼拆件，
+尾桨仍留在机体图内。完整方案与首版限制见 `docs/asw-helicopter/README.md`。
