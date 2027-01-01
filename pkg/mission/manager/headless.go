@@ -34,6 +34,8 @@ func NewWithState(ms *state.MissionState) *MissionManager {
 		targetingResults:   make(chan targeting.Plan, 1),
 		targetingCursors:   map[string]map[object.Type]int{},
 		takeoffTypeCursors: map[string]int{},
+		heloAgents:         map[string]*heloAgent{},
+		heloSlots:          map[string]int{},
 		targetingDirty:     true,
 	}
 	m.playerAlphaHandler = computer.NewHandler(faction.HumanAlpha)

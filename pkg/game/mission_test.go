@@ -15,7 +15,7 @@ import (
 
 // TestSelectMissionCategoryStartsAtFirstMission 验证切换任务分类后落到该分类第一关。
 // 场景：当前 classic 的最后一关 Samar1944，依次切到 tutorial、test，再切回 classic。
-// 预期：返回 true 且分别选中 TutorialBasicControls、TestAll、PearlHarbor1941；失败意味着分类与关卡不同步。
+// 预期：返回 true 且分别选中 TutorialBasicControls、TestHelicopterASW、PearlHarbor1941；失败意味着分类与关卡不同步。
 // 覆盖：Game 初始 classic/Samar1944，三次 selectMissionCategory 后断言分类与首关。
 func TestSelectMissionCategoryStartsAtFirstMission(t *testing.T) {
 	previousDir, previousSettings := config.ConfigBaseDir, config.G
@@ -35,7 +35,7 @@ func TestSelectMissionCategoryStartsAtFirstMission(t *testing.T) {
 	g.curMission = "TutorialFormation"
 	require.True(t, g.selectMissionCategory(metadata.MissionCategoryTest))
 	require.Equal(t, metadata.MissionCategoryTest, g.curMissionCategory)
-	require.Equal(t, "TestAll", g.curMission)
+	require.Equal(t, "TestHelicopterASW", g.curMission)
 
 	g.curMission = "TestAntiAircraft"
 	require.True(t, g.selectMissionCategory(metadata.MissionCategoryClassic))
@@ -55,9 +55,8 @@ func TestNextMissionCategoryCycles(t *testing.T) {
 }
 
 // TestCycleMissionWrapsWithinGivenCategory 验证 cycleMission 在分类内首尾循环而不越界。
-// 场景：classic 10 关、test 15 关、tutorial 6 关；各取首尾用 ±1 偏移检查回绕。
-// 预期：classic 得 PearlHarbor1941/Samar1944，tutorial 得 TutorialFormation/TutorialBasicControls，test 得
-// MidwayFourCornersTest/Midway1024Test。
+// 场景：classic 10 关、test 18 关、tutorial 6 关；各取首尾用 ±1 偏移检查回绕。
+// 预期：classic 得 PearlHarbor1941/Samar1944，tutorial 得 TutorialFormation/TutorialBasicControls，test 得 MidwayFourCornersTest/TestHelicopterASW。
 // 覆盖：分别取三类 AvailableMissions，调用 cycleMission 六次并断言结果。
 func TestCycleMissionWrapsWithinGivenCategory(t *testing.T) {
 	classic := metadata.AvailableMissions(metadata.MissionCategoryClassic)
@@ -69,7 +68,7 @@ func TestCycleMissionWrapsWithinGivenCategory(t *testing.T) {
 	require.Equal(t, "TutorialFormation", cycleMission(tutorials, "TutorialBasicControls", 1))
 	require.Equal(t, "TutorialBasicControls", cycleMission(tutorials, "TutorialFormation", -1))
 	require.Equal(t, "MidwayFourCornersTest", cycleMission(tests, "TestAntiAircraft", 1))
-	require.Equal(t, "Midway1024Test", cycleMission(tests, "TestAll", -1))
+	require.Equal(t, "TestHelicopterASW", cycleMission(tests, "TestAll", -1))
 }
 
 // TestStartMissionLoadingResetsPreviousMission 验证开始新关卡会丢弃旧管理器并复位加载界面。

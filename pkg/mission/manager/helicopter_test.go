@@ -1,0 +1,449 @@
+package manager
+
+import (
+	"fmt"
+	"math"
+	"math/rand"
+	"testing"
+
+	"github.com/stretchr/testify/require"
+
+	"github.com/narasux/jutland/pkg/config"
+	"github.com/narasux/jutland/pkg/mission/faction"
+	objPos "github.com/narasux/jutland/pkg/mission/object/position"
+	objUnit "github.com/narasux/jutland/pkg/mission/object/unit"
+	"github.com/narasux/jutland/pkg/mission/state"
+)
+
+// newHelicopterMissionTest 创建 TestHelicopterASW 的无头管理器并返回美利坚号与鹦鹉螺号。
+func newHelicopterMissionTest(t *testing.T) (*MissionManager, *objUnit.BattleShip, *objUnit.BattleShip) {
+	t.Helper()
+	oldSettings := config.G
+	config.G = config.NewDefaultGameSettings()
+	t.Cleanup(func() { config.G = oldSettings })
+
+	ms := state.NewMissionState("TestHelicopterASW", faction.SideP1)
+	m := NewWithState(ms)
+	m.SetSimulationOptions(SimulationOptions{Headless: true, SyncTargeting: true, SkipCommands: true})
+	var carrier, sub *objUnit.BattleShip
+	for _, ship := range ms.Arena.Ships {
+		switch ship.Name {
+		case "america":
+			carrier = ship
+		case "uss_nautilus":
+			sub = ship
+		}
+	}
+	require.NotNil(t, carrier)
+	require.NotNil(t, sub)
+	return m, carrier, sub
+}
+
+func heloTestLocalPolar(base objUnit.AircraftBase, pos objPos.MapPos) (radius, bearing float64) {
+	center := base.BasePos()
+	radians := base.BaseRotation() * math.Pi / 180
+	dx, dy := pos.RX-center.RX, pos.RY-center.RY
+	forward := dx*math.Sin(radians) - dy*math.Cos(radians)
+	lateral := dx*math.Cos(radians) + dy*math.Sin(radians)
+	return math.Hypot(forward, lateral), math.Atan2(lateral, forward) * 180 / math.Pi
+}
+
+func heloTestAngleDelta(left, right float64) float64 {
+	return math.Abs(math.Mod(left-right+540, 360) - 180)
+}
+
+func heloTestZoneCounts(plan []heloZone) map[heloZone]int {
+	counts := map[heloZone]int{}
+	for _, zone := range plan {
+		counts[zone]++
+	}
+	return counts
+}
+
+// TestHeloPatrolPlanMatchesAmericaWingAndSmallFleets 验证美利坚号 24 架的四象限远近配额，以及 0~2 架机队的退化分区。
+// 场景：满编 24 架 SH-60B 生成 24 个槽位；另传入 0、1、2 架的机队规模，并检查 2 架槽位跨轮回绕。
+// 预期：24 架得到前向 4 近 + 4 远、右舷 3+3、后向 2+2、左舷 3+3；0 架无计划；1 架只负责整圈；2 架分别为前半球和后半球，槽位 2 回到前半球。
+// 覆盖：heloPatrolPlan 的 24 架配额、0/1/2 架分支与 heloZoneForSlot 的回绕；失败意味着前向比重、后向覆盖或小机队退回规则漂移。
+func TestHeloPatrolPlanMatchesAmericaWingAndSmallFleets(t *testing.T) {
+	plan := heloPatrolPlan(24)
+	require.Len(t, plan, 24)
+	require.Equal(t, map[heloZone]int{
+		heloZoneForwardNear:   4,
+		heloZoneForwardFar:    4,
+		heloZoneStarboardNear: 3,
+		heloZoneStarboardFar:  3,
+		heloZoneAftNear:       2,
+		heloZoneAftFar:        2,
+		heloZonePortNear:      3,
+		heloZonePortFar:       3,
+	}, heloTestZoneCounts(plan))
+
+	require.Nil(t, heloPatrolPlan(0))
+	require.Equal(t, []heloZone{heloZoneFullOrbit}, heloPatrolPlan(1))
+	require.Equal(t, []heloZone{heloZoneForwardHemisphere, heloZoneAftHemisphere}, heloPatrolPlan(2))
+	require.Equal(t, heloZoneForwardHemisphere, heloZoneForSlot(heloPatrolPlan(2), 0))
+	require.Equal(t, heloZoneAftHemisphere, heloZoneForSlot(heloPatrolPlan(2), 1))
+	require.Equal(t, heloZoneForwardHemisphere, heloZoneForSlot(heloPatrolPlan(2), 2))
+	require.Equal(t, heloZoneFullOrbit, heloZoneForSlot(nil, 0))
+}
+
+// TestHeloPatrolPlanWeightsForwardForSmallerWings 验证未满编时仍按前向高权重分扇区，并在各扇区内先近后远。
+// 场景：用 12 架的机队规模生成巡逻计划，对应半个中队的规模。
+// 预期：前向共 4 架、右舷 3 架、后向 2 架、左舷 3 架；每区从近层开始交替，得到近层 7 架、远层 5 架及对应各分区数量。
+// 覆盖：非 24 架的加权整数分配、近远交替规则与 12 架具体配额；失败意味着算法退化为只服务满编或前向权重丢失。
+func TestHeloPatrolPlanWeightsForwardForSmallerWings(t *testing.T) {
+	plan := heloPatrolPlan(12)
+	require.Len(t, plan, 12)
+	counts := heloTestZoneCounts(plan)
+	require.Equal(t, map[heloZone]int{
+		heloZoneForwardNear:   2,
+		heloZoneForwardFar:    2,
+		heloZoneStarboardNear: 2,
+		heloZoneStarboardFar:  1,
+		heloZoneAftNear:       1,
+		heloZoneAftFar:        1,
+		heloZonePortNear:      2,
+		heloZonePortFar:       1,
+	}, counts)
+	require.Equal(t, 4, counts[heloZoneForwardNear]+counts[heloZoneForwardFar])
+	require.Equal(t, 3, counts[heloZoneStarboardNear]+counts[heloZoneStarboardFar])
+	require.Equal(t, 2, counts[heloZoneAftNear]+counts[heloZoneAftFar])
+	require.Equal(t, 3, counts[heloZonePortNear]+counts[heloZonePortFar])
+	near := counts[heloZoneForwardNear] + counts[heloZoneStarboardNear] +
+		counts[heloZoneAftNear] + counts[heloZonePortNear]
+	require.Equal(t, 7, near)
+	require.Equal(t, 12-near, counts[heloZoneForwardFar]+counts[heloZoneStarboardFar]+
+		counts[heloZoneAftFar]+counts[heloZonePortFar])
+}
+
+// TestHeloPatrolZoneWaypointsRespectQuadrantsAndBands 验证八个象限远近分区的航点落在各自 90° 扇区和正确半径，并沿双弧闭合。
+// 场景：遍历前向、右舷、后向、左舷的近层与远层共八个分区，读取每区 6 个航点相对美利坚号舰艏的极坐标。
+// 预期：前三点的半径等于外层，后三点等于内层；外弧从分区左界扫到右界，内弧从右界反向收回；所有点距本区中心不超过 45°。
+// 覆盖：heloZoneWaypoint 的四个象限、近远两套半径、内外弧顺序与首尾角；失败意味着某分区越界、半径错层或方向反转。
+func TestHeloPatrolZoneWaypointsRespectQuadrantsAndBands(t *testing.T) {
+	_, carrier, _ := newHelicopterMissionTest(t)
+	for zone := heloZoneForwardNear; zone <= heloZonePortFar; zone++ {
+		spec := heloPatrolSpecs[zone]
+		require.Equal(t, heloQuadrantArcPoints*2, heloZoneWaypointCount(zone))
+		radii := make([]float64, 0, heloQuadrantArcPoints*2)
+		bearings := make([]float64, 0, heloQuadrantArcPoints*2)
+		for index := range heloQuadrantArcPoints * 2 {
+			radius, bearing := heloTestLocalPolar(carrier, heloZoneWaypoint(carrier, zone, index))
+			radii = append(radii, radius)
+			bearings = append(bearings, bearing)
+			wantRadius := spec.innerRadius
+			if index < spec.arcPoints {
+				wantRadius = spec.outerRadius
+			}
+			require.InDelta(t, wantRadius, radius, 1e-9, "分区 %d 航点 %d 层次半径", zone, index)
+			require.LessOrEqual(t, heloTestAngleDelta(bearing, spec.centerDeg), spec.halfWidthDeg+1e-9,
+				"分区 %d 航点 %d 越出 90° 象限", zone, index)
+		}
+		require.InDelta(t, spec.outerRadius, radii[0], 1e-9)
+		require.InDelta(t, spec.innerRadius, radii[spec.arcPoints], 1e-9)
+		require.LessOrEqual(t, heloTestAngleDelta(bearings[0], spec.centerDeg-spec.halfWidthDeg), 1e-9,
+			"外弧应从分区左界出发")
+		require.LessOrEqual(t, heloTestAngleDelta(bearings[spec.arcPoints-1], spec.centerDeg+spec.halfWidthDeg), 1e-9,
+			"外弧应到分区右界折返")
+		require.LessOrEqual(t, heloTestAngleDelta(bearings[spec.arcPoints], spec.centerDeg+spec.halfWidthDeg), 1e-9,
+			"内弧应从分区右界返回")
+		require.LessOrEqual(t, heloTestAngleDelta(bearings[len(bearings)-1], spec.centerDeg-spec.halfWidthDeg), 1e-9,
+			"内弧应回到分区左界")
+	}
+}
+
+// TestHeloSmallWingWaypointsCoverFullOrbitAndHemispheres 验证 1 架整圈和 2 架前后半球的小机队航点覆盖。
+// 场景：读取整圈 8 个航点、前半球与后半球各 5 个航点，换算为相对舰艏的极坐标。
+// 预期：整圈航点半径均为 20 格且方位每 45° 一点；前半球覆盖 -90°~90°，后半球覆盖 90°~270°，每点半径均为 20 格。
+// 覆盖：heloZoneWaypoint 的整圈分支与前/后半球分支、航点数量及角度步长；失败意味着单机不会绕舰或双机无法分别守前后半球。
+func TestHeloSmallWingWaypointsCoverFullOrbitAndHemispheres(t *testing.T) {
+	_, carrier, _ := newHelicopterMissionTest(t)
+	require.Equal(t, heloOrbitWaypoints, heloZoneWaypointCount(heloZoneFullOrbit))
+	for index := range heloOrbitWaypoints {
+		radius, bearing := heloTestLocalPolar(carrier, heloZoneWaypoint(carrier, heloZoneFullOrbit, index))
+		require.InDelta(t, heloNearOuterRadiusCells, radius, 1e-9)
+		require.LessOrEqual(t, heloTestAngleDelta(bearing, float64(index)*360/float64(heloOrbitWaypoints)), 1e-9)
+	}
+	for _, zone := range []heloZone{heloZoneForwardHemisphere, heloZoneAftHemisphere} {
+		spec := heloPatrolSpecs[zone]
+		require.Equal(t, heloHemisphereArcPoints, heloZoneWaypointCount(zone))
+		stride := 2 * spec.halfWidthDeg / float64(heloHemisphereArcPoints-1)
+		for index := 0; index < heloHemisphereArcPoints; index++ {
+			radius, bearing := heloTestLocalPolar(carrier, heloZoneWaypoint(carrier, zone, index))
+			require.InDelta(t, heloNearOuterRadiusCells, radius, 1e-9)
+			require.LessOrEqual(t, heloTestAngleDelta(
+				bearing, spec.centerDeg-spec.halfWidthDeg+float64(index)*stride,
+			), 1e-9,
+				"半球分区 %d 的航点 %d 方位", zone, index)
+		}
+	}
+}
+
+// TestHelicopterAgentsGetAmericaPatrolPlan 验证真实起飞链路按美利坚号机队规模给 24 架直升机分配分区。
+// 场景：把演示关潜艇移到远处后运行无头任务，直到 24 架 SH-60B 全部放飞；逐个读取 heloAgents 的分区并按槽位对照计划。
+// 预期：24 架全部在岗，机队规模识别为 24；分区计数为前向 4+4、右舷 3+3、后向 2+2、左舷 3+3，且每个 agent.zone 与计划槽位一致。
+// 覆盖：heloWingSize、launchAutomaticHelicopters 的槽位到分区映射、24 架真实起飞链路；失败意味着计划只存在于纯函数而没有接到自动调度。
+func TestHelicopterAgentsGetAmericaPatrolPlan(t *testing.T) {
+	m, carrier, sub := newHelicopterMissionTest(t)
+	sub.CurPos = objPos.New(220, 230)
+	sub.ClearDetection()
+	for tick := 0; tick < 3000 && len(m.heloAgents) < 24; tick++ {
+		_, err := m.UpdateHeadless()
+		require.NoError(t, err)
+	}
+	require.Len(t, m.heloAgents, 24)
+	require.Equal(t, 24, heloWingSize(&carrier.Aircraft))
+
+	plan := heloPatrolPlan(24)
+	counts := map[heloZone]int{}
+	for _, agent := range m.heloAgents {
+		require.NotNil(t, agent)
+		require.Equal(t, heloZoneForSlot(plan, agent.slot), agent.zone, "槽位 %d 的分区与计划不一致", agent.slot)
+		counts[agent.zone]++
+	}
+	require.Equal(t, map[heloZone]int{
+		heloZoneForwardNear:   4,
+		heloZoneForwardFar:    4,
+		heloZoneStarboardNear: 3,
+		heloZoneStarboardFar:  3,
+		heloZoneAftNear:       2,
+		heloZoneAftFar:        2,
+		heloZonePortNear:      3,
+		heloZonePortFar:       3,
+	}, counts)
+}
+
+// TestHeloNextZoneRefillsVacantQuota 验证在岗机减少后，新机优先补回缺额分区而不是机械顺着槽位偏科。
+// 场景：用 24 架计划构造 24 个在岗 agent/plane，四项配额全部填满；随后移除一架后向远层直升机。
+// 预期：全部满额时 nextHeloZone 回退到游标槽位对应的分区；出现缺额后，即使游标从 1 号槽位开始，也返回缺额的后向远层而不是占满的前向或左右分区。
+// 覆盖：nextHeloZone 的计划配额统计、在岗机过滤、缺口扫描与全满回退；失败意味着长期轮换后四象限数量会漂移或补不回缺额。
+func TestHeloNextZoneRefillsVacantQuota(t *testing.T) {
+	plan := heloPatrolPlan(24)
+	ms := &state.MissionState{}
+	ms.Arena.Planes = map[string]*objUnit.Plane{}
+	m := &MissionManager{state: ms, heloAgents: map[string]*heloAgent{}}
+	missingUID := ""
+	for slot, zone := range plan {
+		uid := fmt.Sprintf("helo-slot-%02d", slot)
+		ms.Arena.Planes[uid] = &objUnit.Plane{Uid: uid, BelongShip: "carrier-a", CurHP: 100}
+		m.heloAgents[uid] = &heloAgent{zone: zone, slot: slot}
+		if zone == heloZoneAftFar {
+			missingUID = uid
+		}
+	}
+	require.NotEmpty(t, missingUID)
+	require.Equal(t, heloZoneForSlot(plan, 1), m.nextHeloZone("carrier-a", plan, 1))
+
+	delete(ms.Arena.Planes, missingUID)
+	delete(m.heloAgents, missingUID)
+	require.Equal(t, heloZoneAftFar, m.nextHeloZone("carrier-a", plan, 1))
+	ms.Arena.Planes["other-carrier-helo"] = &objUnit.Plane{
+		Uid: "other-carrier-helo", BelongShip: "carrier-b", CurHP: 100,
+	}
+	m.heloAgents["other-carrier-helo"] = &heloAgent{zone: heloZoneAftFar}
+	require.Equal(t, heloZoneAftFar, m.nextHeloZone("carrier-a", plan, 1),
+		"其他航母上的直升机不应占用本舰的配额")
+}
+
+// TestHelicopterSmallWingLaunchAssignments 验证单机和双机配置在真实起飞后分别得到整圈与前后半球巡逻。
+// 场景：分别把美利坚号的 SH-60B 编组改成 MaxCount=CurCount=1 和 2，并把潜艇移远；运行无头任务直到对应数量的直升机放飞。
+// 预期：单机时唯一 agent.zone 是整圈分区；双机时两架分别进入前半球和后半球，不落入四象限方案。
+// 覆盖：heloWingSize 对 1/2 架编制的识别、自动起飞时槽位到分区的映射、整圈/半球分区的实际启用。
+func TestHelicopterSmallWingLaunchAssignments(t *testing.T) {
+	for _, tc := range []struct {
+		count int
+		want  []heloZone
+	}{
+		{count: 1, want: []heloZone{heloZoneFullOrbit}},
+		{count: 2, want: []heloZone{heloZoneForwardHemisphere, heloZoneAftHemisphere}},
+	} {
+		t.Run(fmt.Sprintf("%d-helicopter", tc.count), func(t *testing.T) {
+			m, carrier, sub := newHelicopterMissionTest(t)
+			sub.CurPos = objPos.New(220, 230)
+			sub.ClearDetection()
+			groupIdx := -1
+			for idx, group := range carrier.Aircraft.Groups {
+				if group.Name == "SH-60B" {
+					groupIdx = idx
+					break
+				}
+			}
+			require.GreaterOrEqual(t, groupIdx, 0)
+			group := carrier.Aircraft.Groups[groupIdx]
+			group.MaxCount = int64(tc.count)
+			group.CurCount = int64(tc.count)
+			carrier.Aircraft.Groups = []objUnit.PlaneGroup{group}
+
+			for tick := 0; tick < 600 && len(m.heloAgents) < tc.count; tick++ {
+				_, err := m.UpdateHeadless()
+				require.NoError(t, err)
+			}
+			require.Len(t, m.heloAgents, tc.count)
+			zones := make([]heloZone, 0, tc.count)
+			for _, agent := range m.heloAgents {
+				zones = append(zones, agent.zone)
+			}
+			require.ElementsMatch(t, tc.want, zones)
+		})
+	}
+}
+
+// TestHelicopterDippingSonarDetectsQuietSubOnlyWhileActive 验证吊放声呐只在直升机主动吊放时点亮静默潜艇。
+// 场景：40dB、1 节的下潜潜艇在 (10,10)，直升机位于 7.9 格外，固定翼/舰艇均在探测距离外；静默目标按被动曲线会缩到约 1 格。
+// 预期：未吊放时不可见；开启吊放后在 8 格基准距离内可见；拉开到 8.1 格即使仍吊放也不可见。
+// 覆盖：updateSubmarineDetection 的三次调用，分别覆盖关闭吊放、主动吊放的基准距离下限和超出基准半径分支。
+func TestHelicopterDippingSonarDetectsQuietSubOnlyWhileActive(t *testing.T) {
+	sub := newSubmergedSub("sub", 40, 1)
+	helo := &objUnit.Plane{
+		Uid: "helo", Name: "SH-60B", Type: objUnit.PlaneTypeHelicopter,
+		BelongPlayer: faction.HumanAlpha,
+		CurHP:        100, CurPos: objPos.NewR(17.9, 10),
+		Flight: objUnit.FlightState{Phase: objUnit.PlaneFlightPhaseCruising},
+	}
+	ms := newDetectionState(sub, nil)
+	ms.Arena.Planes = map[string]*objUnit.Plane{helo.Uid: helo}
+	m := &MissionManager{state: ms}
+
+	m.updateSubmarineDetection()
+	require.False(t, ms.CanSeeShip(faction.HumanAlpha, sub), "未吊放时不应触发吊放声呐")
+
+	helo.DippingSonarActive = true
+	m.updateSubmarineDetection()
+	require.True(t, ms.CanSeeShip(faction.HumanAlpha, sub), "主动吊放应对静默潜艇保留 8 格基准探测距离")
+
+	sub.ClearDetection()
+	helo.CurPos = objPos.NewR(18.1, 10)
+	m.updateSubmarineDetection()
+	require.False(t, ms.CanSeeShip(faction.HumanAlpha, sub), "超出主动吊放基准半径后不应点亮")
+}
+
+// TestHelicopterASWMissionAutoScreenSinksSub 验证试验场中的 SH-60B 机队会自动起飞、吊放、点亮并打光两枚鱼雷击沉近处的鹦鹉螺号。
+// 场景：美利坚号在 (165,230)，任务里的 16 艘多国潜艇分布在整张地图，近处鹦鹉螺号在正东 12 格下潜；任务默认关闭双方舰船武器，玩家和 AI 命令均被跳过。
+// 预期：美利坚号四个武器分组和 16 艘潜艇的鱼雷分组初始均为禁用；至少 6 架不同机体陆续起飞且同时在空不少于 6 架；出现吊放状态与潜艇点亮；至少一架负责过鹦鹉螺号的直升机两枚鱼雷都已投放；2000 拍内鹦鹉螺号生命归零。
+// 覆盖：遍历美利坚号四类武器与潜艇鱼雷的禁用标记，固定随机源排除 Mk 46 暴击一发击沉的偶发结果，再用真实任务状态、无头管理器和 2000 拍上限统计机体数量、吊放数、可见性，并记录目标为鹦鹉螺号的攻击机及其两枚鱼雷投放状态；失败意味着舰船武器未默认禁用、自动警戒或两枚补射链路中断。
+func TestHelicopterASWMissionAutoScreenSinksSub(t *testing.T) {
+	restoreRand := objUnit.SetRandSource(rand.New(rand.NewSource(1)))
+	t.Cleanup(restoreRand)
+	m, carrier, sub := newHelicopterMissionTest(t)
+	require.True(t, carrier.Weapon.MainGunDisabled, "美利坚号主炮应默认禁用")
+	require.True(t, carrier.Weapon.SecondaryGunDisabled, "美利坚号副炮应默认禁用")
+	require.True(t, carrier.Weapon.AntiAircraftGunDisabled, "美利坚号防空炮应默认禁用")
+	require.True(t, carrier.Weapon.MissileDisabled, "美利坚号导弹应默认禁用")
+	for _, ship := range m.state.Arena.Ships {
+		if ship.Type != objUnit.ShipTypeSubmarine {
+			continue
+		}
+		require.True(t, ship.Weapon.TorpedoDisabled, "潜艇 %s 的鱼雷应默认禁用", ship.Name)
+	}
+	seenUIDs := map[string]bool{}
+	subAttackers := map[string]bool{}
+	maxHelos, maxDipping := 0, 0
+	sawVisibleSub := false
+	subAttackerReleasedBoth := false
+	ticks := 0
+	for ; ticks < 2000 && sub.CurHP > 0; ticks++ {
+		_, err := m.UpdateHeadless()
+		require.NoError(t, err)
+		helos, dipping := 0, 0
+		for _, plane := range m.state.Arena.Planes {
+			if !plane.IsHelicopter() {
+				continue
+			}
+			helos++
+			seenUIDs[plane.Uid] = true
+			if plane.DippingSonarActive {
+				dipping++
+			}
+		}
+		maxHelos = max(maxHelos, helos)
+		maxDipping = max(maxDipping, dipping)
+		if m.state.CanSeeShip(faction.HumanAlpha, sub) {
+			sawVisibleSub = true
+		}
+		for uid, agent := range m.heloAgents {
+			if agent != nil && agent.targetUID == sub.Uid {
+				subAttackers[uid] = true
+			}
+		}
+		for uid := range subAttackers {
+			plane := m.state.Arena.Planes[uid]
+			if plane == nil {
+				continue
+			}
+			released := 0
+			for _, torpedo := range plane.Weapon.Torpedoes {
+				if torpedo.Released {
+					released++
+				}
+			}
+			if len(plane.Weapon.Torpedoes) > 0 && released == len(plane.Weapon.Torpedoes) {
+				subAttackerReleasedBoth = true
+			}
+		}
+	}
+
+	require.Less(t, ticks, 2000, "鹦鹉螺号应在 2000 拍内被击沉")
+	require.GreaterOrEqual(t, len(seenUIDs), 6, "应轮换起飞至少 6 架不同机体")
+	require.GreaterOrEqual(t, maxHelos, 6, "两个起降位不应把同时在空数量限制在 2 架")
+	require.Greater(t, maxDipping, 0, "应进入悬停吊放状态")
+	require.True(t, sawVisibleSub, "吊放后应点亮下潜潜艇")
+	require.True(t, subAttackerReleasedBoth, "攻击鹦鹉螺号的直升机应把两枚鱼雷都投放")
+	require.LessOrEqual(t, sub.CurHP, 0.0, "两枚 Mk 46 应能击沉鹦鹉螺号")
+}
+
+// TestHelicopterAutoReturnRearmsAndRelaunches 验证直升机燃油不足后返航、垂直降落、入库补弹并再次出动。
+// 场景：把演示关潜艇移到远处避免交战；先等待两个中队 24 架全部放飞，再把离舰最远的一架燃油设为距舰距离加 3 格，它必须飞回舰尾起降位完成降落再以新机体补位。
+// 预期：返航机依次进入 landing / spool_down，机体被回收后新 UID 的直升机出现在战场并重新补回机队。
+// 覆盖：真实任务的自动调度、stepHeloReturn/Landing/SpoolDown 与 Recovery 链路；不依赖打击命中。
+func TestHelicopterAutoReturnRearmsAndRelaunches(t *testing.T) {
+	m, carrier, sub := newHelicopterMissionTest(t)
+	sub.CurPos = objPos.New(220, 230)
+	sub.ClearDetection()
+	oldUIDs := map[string]bool{}
+	for tick := 0; tick < 3000 && len(oldUIDs) < 24; tick++ {
+		_, err := m.UpdateHeadless()
+		require.NoError(t, err)
+		for uid, plane := range m.state.Arena.Planes {
+			if plane.IsHelicopter() {
+				oldUIDs[uid] = true
+			}
+		}
+	}
+	require.Len(t, oldUIDs, 24, "两个中队的 24 架应全部放飞")
+	var returningUID string
+	farthest := 0.0
+	for uid, plane := range m.state.Arena.Planes {
+		if !plane.IsHelicopter() {
+			continue
+		}
+		oldUIDs[uid] = true
+		if distance := plane.CurPos.Distance(carrier.CurPos); distance > farthest {
+			returningUID = uid
+			farthest = distance
+		}
+	}
+	farthestHelo := m.state.Arena.Planes[returningUID]
+	require.NotNil(t, farthestHelo)
+	farthestHelo.RemainRange = farthest + 3
+
+	sawLanding, sawSpoolDown, sawReplacement := false, false, false
+	for tick := 0; tick < 1800; tick++ {
+		_, err := m.UpdateHeadless()
+		require.NoError(t, err)
+		if agent := m.heloAgents[returningUID]; agent != nil {
+			sawLanding = sawLanding || agent.mode == heloModeLanding
+			sawSpoolDown = sawSpoolDown || agent.mode == heloModeSpoolDown
+		}
+		for uid, plane := range m.state.Arena.Planes {
+			if plane.IsHelicopter() && !oldUIDs[uid] {
+				sawReplacement = true
+			}
+		}
+		if sawLanding && sawSpoolDown && sawReplacement {
+			break
+		}
+	}
+	require.True(t, sawLanding, "低燃油直升机应进入舰尾起降位垂直降落")
+	require.True(t, sawSpoolDown, "触地后应降转再回收入库")
+	require.True(t, sawReplacement, "回收补弹后应重新放飞新的直升机")
+}
