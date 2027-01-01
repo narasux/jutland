@@ -6,8 +6,10 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/narasux/jutland/pkg/mission/faction"
 	"github.com/narasux/jutland/pkg/mission/object"
 	objBullet "github.com/narasux/jutland/pkg/mission/object/bullet"
+	objPos "github.com/narasux/jutland/pkg/mission/object/position"
 	objUnit "github.com/narasux/jutland/pkg/mission/object/unit"
 	bulletImg "github.com/narasux/jutland/pkg/resources/images/bullet"
 )
@@ -477,4 +479,42 @@ func TestFA70UsesSelectableLoadouts(t *testing.T) {
 	require.Greater(t, antiShip.Weapon.MaxToShipRange, 0.0)
 	require.True(t, antiShip.Weapon.MaxToPlaneRange > 0.0)
 	require.True(t, antiShip.Weapon.AntiAircraftReady())
+}
+
+// TestChineseMultiroleJetsReturnAfterAntiShipMissilesExhausted 验证中国制海战机打空反舰弹后立即返航，不被剩余自卫空空弹留在目标空域。
+// 场景：J-15 制海挂载（4 枚鹰击-83 + 2 枚霹雳-8，单仓混装）与 J-15T 制海挂载（3 个单枚鹰击-15 挂架 + 2 个单枚霹雳-10 挂架）；
+// 将全部反舰弹清零，保留自卫空空弹。
+// 预期：反舰弹未打空时 MustReturn 为 false；反舰弹清零后 HasLoadedAntiShipMissile 为 false、
+// HasLoadedAntiAircraftMissile 仍为 true，但 MustReturn 必须为 true，否则飞机会在目标附近盘旋。
+// 覆盖：从 PlaneLoadoutMap 取两型实际 anti_ship 模板并经 NewPlaneWithLoadout 复制；分别覆盖混装弹仓与单型弹仓的余弹判定。
+func TestChineseMultiroleJetsReturnAfterAntiShipMissilesExhausted(t *testing.T) {
+	for _, name := range []string{"J-15", "J-15T"} {
+		t.Run(name, func(t *testing.T) {
+			plane := objUnit.NewPlaneWithLoadout(
+				name, "anti_ship", objPos.NewR(0, 0), 0, "", faction.HumanAlpha,
+			)
+			require.True(t, plane.DefensiveCannons, "现代对海机型应启用自卫机炮规则")
+			require.False(t, plane.MustReturn(), "反舰弹未打空时不应提前返航")
+
+			for _, launcher := range plane.Weapon.Missiles {
+				if !launcher.AntiShip {
+					continue
+				}
+				if len(launcher.Loadout) > 0 {
+					for i := range launcher.Loadout {
+						if launcher.Loadout[i].AntiShip {
+							launcher.Loadout[i].Loaded = 0
+							launcher.Loadout[i].Spare = 0
+						}
+					}
+					continue
+				}
+				launcher.ShotCountBeforeReload = launcher.MagazineSize()
+			}
+
+			require.False(t, plane.Weapon.HasLoadedAntiShipMissile(), "反舰弹应已全部打空")
+			require.True(t, plane.Weapon.HasLoadedAntiAircraftMissile(), "测试应保留自卫空空弹")
+			require.True(t, plane.MustReturn(), "反舰弹打空后应立即返航，即使仍有自卫空空弹")
+		})
+	}
 }
