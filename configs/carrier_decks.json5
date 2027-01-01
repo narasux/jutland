@@ -315,8 +315,9 @@
     ],
     landing: {
       mode: "deck",
-      forward: 0.62,
-      lateral: -0.22,
+      // 从舰艉向舰艏滑跑到斜角甲板约 3/4 处停车
+      forward: 0.445,
+      lateral: -0.39,
       approachAngle: -9,
       approachLength: 3
     }
