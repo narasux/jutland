@@ -411,10 +411,12 @@ func (m *MissileLauncher) MaxAntiSubmarineRange() float64 {
 	return m.maxRangeFor(m.AntiSubmarine, func(ammo *MissileAmmo) bool { return ammo.AntiSubmarine })
 }
 
-// hasLoadedAmmo 返回弹仓内是否还有符合条件的待发弹；单型发射架按发射架自身角色判断。
+// hasLoadedAmmo 返回弹仓内是否还有符合条件的待发弹。
+// 单型发射架没有 Loadout 明细，按当前弹仓剩余待发数（未发射的装填量）判断，
+// 避免打空后仍被当成“还有弹”，使多挂架飞机无法在反舰弹耗尽后返航。
 func (m *MissileLauncher) hasLoadedAmmo(match func(ammo *MissileAmmo) bool) bool {
 	if len(m.Loadout) == 0 {
-		return true
+		return !m.Unloaded && m.ShotCountBeforeReload < m.magazineSize()
 	}
 	for i := range m.Loadout {
 		if m.Loadout[i].Loaded > 0 && match(&m.Loadout[i]) {

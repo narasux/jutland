@@ -51,6 +51,8 @@
     tonnage: 27,
     range: 3000,
     flakVulnerability: 0.95,
+    // 现代喷气机：机炮只做近距自卫，对海导弹打空后即使仍有自卫空空弹也返航。
+    defensiveCannons: true,
     loadouts: [
       {
         id: "air_to_air",
@@ -150,6 +152,8 @@
     tonnage: 27,
     range: 2000,
     flakVulnerability: 0.97,
+    // 现代喷气机：机炮只做近距自卫，对海导弹打空后即使仍有自卫空空弹也返航。
+    defensiveCannons: true,
     loadouts: [
       {
         id: "air_to_air",
