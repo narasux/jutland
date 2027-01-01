@@ -37,9 +37,11 @@ const (
 	heloReturnSpeedRatio    = 0.80
 	heloPatrolIdleFuelRatio = 0.06
 	// 返航余量除了回程油量，还要覆盖起降位在舰尾和末段减速；
-	// 从最远 34 格远层外弧返航的距离已由 distanceHome*1.25 覆盖，额外 3 格留给
-	// 舰尾落点和末段减速，避免在最后一格耗尽燃油。
+	// 对静止或迎向本舰的母舰，距离由 distanceHome*1.25 覆盖，额外 3 格留给
+	// 舰尾落点和末段减速；母舰远离本舰时另由 heloReturnPlanningMargin 追加闭合余量。
 	heloReturnReserveBaseCells = 3.0
+	// heloReturnPlanningMargin 母舰远离本机时，按相对闭合速度折算回程油量后的安全余量。
+	heloReturnPlanningMargin = 1.10
 )
 
 type heloMode uint8
@@ -672,7 +674,25 @@ func (m *MissionManager) resumeHeloPatrol(plane *objUnit.Plane, agent *heloAgent
 
 func (m *MissionManager) heloShouldReturn(plane *objUnit.Plane, base objUnit.AircraftBase) bool {
 	distanceHome := plane.CurPos.Distance(base.BasePos())
-	return plane.RemainRange <= distanceHome*1.25+heloReturnReserveBaseCells
+	fuelNeeded := distanceHome * 1.25
+	returnSpeed := plane.MaxSpeed * heloReturnSpeedRatio
+	if distanceHome > 1e-9 && base.BaseSpeed() > 0 {
+		// 母舰沿舰艏方向移动。取母舰速度在“本机→母舰”方向上的分量：
+		// 为正说明母舰正在远离，本机需要追得比静止回程更久；为负则是迎面靠近。
+		toBaseX := (base.BasePos().RX - plane.CurPos.RX) / distanceHome
+		toBaseY := (base.BasePos().RY - plane.CurPos.RY) / distanceHome
+		radians := base.BaseRotation() * math.Pi / 180
+		awaySpeed := base.BaseSpeed() * (toBaseX*math.Sin(radians) - toBaseY*math.Cos(radians))
+		closingSpeed := returnSpeed - awaySpeed
+		if closingSpeed <= 0 {
+			return true
+		}
+		fuelNeeded = max(
+			fuelNeeded,
+			distanceHome*returnSpeed/closingSpeed*heloReturnPlanningMargin,
+		)
+	}
+	return plane.RemainRange <= fuelNeeded+heloReturnReserveBaseCells
 }
 
 func (m *MissionManager) moveHeloToward(
