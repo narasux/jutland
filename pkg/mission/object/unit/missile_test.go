@@ -197,11 +197,10 @@ func TestMissileLauncherClampsLaunchBearingToArc(t *testing.T) {
 	}
 }
 
-// TestMissileLauncherWaitsForNinetyPercentRange 验证目标超过 90% 标称射程时发射架压火，
-// 进入 90% 才发射，给末段转弯留燃料。
+// TestMissileLauncherWaitsForNinetyPercentRange 验证防空导弹保持 90% 标称射程门槛。
 // 场景：射程 18 格；飞机先从正北 17 格（94%）靠近到 10 格（56%），发射架全向。
-// 预期：17 格时 Fire 返回 0；10 格时返回 1 枚；失败意味着仍在最大射程边缘就把燃料打光。
-// 覆盖：Fire 的 LaunchRangeRatio 默认 0.9、距离门限与全向射界。
+// 预期：17 格时 Fire 返回 0；10 格时返回 1 枚；失败意味着防空导弹误用了 95% 门槛或仍在最大射程边缘打光燃料。
+// 覆盖：Fire 对空中目标使用 0.9 门槛的判别点、距离边界与全向射界；反舰/反潜 0.95 由 TestMissileLaunchRangeThresholdsByTargetType 覆盖。
 func TestMissileLauncherWaitsForNinetyPercentRange(t *testing.T) {
 	oldSettings := config.G
 	config.G = config.NewDefaultGameSettings()
@@ -247,6 +246,91 @@ func TestMissileLauncherWaitsForNinetyPercentRange(t *testing.T) {
 	if bullets := launcher.Fire(shooter, target); len(bullets) != 1 {
 		t.Fatalf("fired %d bullets at 56%% range, want 1", len(bullets))
 	}
+}
+
+// TestMissileLaunchRangeThresholdsByTargetType 验证同一混装发射架按目标类别使用 95%/90% 发射门槛。
+// 场景：混装防空、反舰、反潜弹各 3 发且射程都是 20 格；分别对飞机 18.1/17.9 格、军舰 18.9/19.1 格、下潜潜艇 18.9/19.1 格开火。
+// 预期：防空在 18.1 格拒绝、17.9 格发射；反舰与反潜位于旧 90% 门槛外但仍在 95% 内的 18.9 格发射，19.1 格拒绝；失败意味着防空被放宽到 95% 或对舰/反潜仍停在 90%。
+// 覆盖：Loadout 混装下 Fire 按目标类别选弹与取门槛、各弹种余弹未因拒射减少；修复前发射架只有一个 0.9 比例，反舰/反潜在 18.9 格会被错误压火。
+func TestMissileLaunchRangeThresholdsByTargetType(t *testing.T) {
+	oldSettings := config.G
+	config.G = config.NewDefaultGameSettings()
+	oldTick := SimTick()
+	t.Cleanup(func() {
+		config.G = oldSettings
+		SetSimTick(oldTick)
+	})
+	registerLoadoutBullet(t, "test-ratio-aa", false)
+	registerLoadoutBullet(t, "test-ratio-as", false)
+	registerLoadoutBullet(t, "test-ratio-asw", true)
+
+	launcher := &MissileLauncher{
+		Name: "test-ratio-launcher",
+		Loadout: []MissileAmmo{
+			{
+				BulletName: "test-ratio-aa", Count: 3, Range: 20, BulletSpeed: 0.3,
+				AntiAircraft: true, Loaded: 3,
+			},
+			{
+				BulletName: "test-ratio-as", Count: 3, Range: 20, BulletSpeed: 0.3,
+				AntiShip: true, Loaded: 3,
+			},
+			{
+				BulletName: "test-ratio-asw", Count: 3, Range: 20, BulletSpeed: 0.3,
+				AntiSubmarine: true, Loaded: 3,
+			},
+		},
+		LoadedTotal: 9, ReloadTime: 0,
+		AntiAircraft: true, AntiShip: true, AntiSubmarine: true, Range: 20,
+		LeftFiringArc: FiringArc{Start: 0, End: 360}, RightFiringArc: FiringArc{Start: 0, End: 360},
+	}
+	shooter := &BattleShip{
+		Uid: "threshold-shooter", Type: ShipTypeDestroyer, CurHP: 100,
+		CurPos: objPos.NewR(10, 10), BelongPlayer: faction.HumanAlpha,
+	}
+	plane := &Plane{
+		Uid: "threshold-plane", CurHP: 100, BelongPlayer: faction.ComputerAlpha,
+	}
+	enemy := &BattleShip{
+		Uid: "threshold-ship", Type: ShipTypeDestroyer, CurHP: 100,
+		BelongPlayer: faction.ComputerAlpha,
+	}
+	sub := &BattleShip{
+		Uid: "threshold-sub", Type: ShipTypeSubmarine, CurHP: 100,
+		BelongPlayer: faction.ComputerAlpha,
+	}
+	sub.Submarine.DiveState = DiveStateSubmerged
+
+	SetSimTick(100)
+	plane.CurPos = objPos.NewR(28.1, 10)
+	require.Empty(t, launcher.Fire(shooter, plane), "防空目标超过 90% 射程应拒绝发射")
+	SetSimTick(101)
+	plane.CurPos = objPos.NewR(27.9, 10)
+	bullets := launcher.Fire(shooter, plane)
+	require.Len(t, bullets, 1, "防空目标进入 90% 射程应正常发射")
+	require.Equal(t, "test-ratio-aa", bullets[0].Name)
+
+	SetSimTick(102)
+	enemy.CurPos = objPos.NewR(28.9, 10)
+	bullets = launcher.Fire(shooter, enemy)
+	require.Len(t, bullets, 1, "反舰导弹在旧的 90% 门槛外、95% 门槛内仍应发射")
+	require.Equal(t, "test-ratio-as", bullets[0].Name)
+	SetSimTick(103)
+	enemy.CurPos = objPos.NewR(29.1, 10)
+	require.Empty(t, launcher.Fire(shooter, enemy), "反舰目标超过 95% 射程应拒绝发射")
+
+	SetSimTick(104)
+	sub.CurPos = objPos.NewR(28.9, 10)
+	bullets = launcher.Fire(shooter, sub)
+	require.Len(t, bullets, 1, "反潜导弹在旧的 90% 门槛外、95% 门槛内仍应发射")
+	require.Equal(t, "test-ratio-asw", bullets[0].Name)
+	SetSimTick(105)
+	sub.CurPos = objPos.NewR(29.1, 10)
+	require.Empty(t, launcher.Fire(shooter, sub), "反潜目标超过 95% 射程应拒绝发射")
+
+	require.EqualValues(t, 2, launcher.Loadout[0].Loaded)
+	require.EqualValues(t, 2, launcher.Loadout[1].Loaded)
+	require.EqualValues(t, 2, launcher.Loadout[2].Loaded)
 }
 
 // TestMissileLauncherMagazineFiresAllBeforeReload 验证多联装导弹发射架会先打空整个弹仓，

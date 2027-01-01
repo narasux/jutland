@@ -17,7 +17,6 @@
     bulletSpeed: 300,
     antiShip: true,
     antiAircraft: false,
-    launchRangeRatio: 0.9,
     fundsCost: 40
   },
   // 美国海军 F-24「幽灵猫」空对空混合挂载（4 枚 AIM-54、2 枚 AIM-7P Block II、2 枚 AIM-9X）
@@ -29,7 +28,6 @@
     reloadTime: 0,
     antiAircraft: true,
     antiShip: false,
-    launchRangeRatio: 0.9,
     fundsCost: 60,
     loadout: [
       {
@@ -65,7 +63,6 @@
     reloadTime: 0,
     antiAircraft: true,
     antiShip: true,
-    launchRangeRatio: 0.9,
     fundsCost: 60,
     loadout: [
       {
@@ -100,7 +97,6 @@
     reloadTime: 0,
     antiAircraft: true,
     antiShip: false,
-    launchRangeRatio: 0.9,
     fundsCost: 60,
     loadout: [
       {
@@ -128,7 +124,6 @@
     reloadTime: 0,
     antiAircraft: true,
     antiShip: true,
-    launchRangeRatio: 0.9,
     fundsCost: 60,
     loadout: [
       {
@@ -155,7 +150,6 @@
     reloadTime: 0,
     antiAircraft: true,
     antiShip: false,
-    launchRangeRatio: 0.9,
     fundsCost: 60,
     loadout: [
       {
@@ -182,7 +176,6 @@
     reloadTime: 0,
     antiAircraft: true,
     antiShip: false,
-    launchRangeRatio: 0.9,
     fundsCost: 60,
     loadout: [
       {
@@ -210,7 +203,6 @@
     reloadTime: 0,
     antiAircraft: true,
     antiShip: true,
-    launchRangeRatio: 0.9,
     fundsCost: 60,
     loadout: [
       {
