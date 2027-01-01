@@ -485,3 +485,59 @@ func TestCarrierASWContactOnlyLaunchesAntiSubmarinePlanes(t *testing.T) {
 	}
 	require.True(t, sawHelicopter, "限制普通固定翼后，SH-60B 仍应正常起飞")
 }
+
+// TestHelicopterReturnLandsWithAllHelipadsBusy 验证两座起降位都在冷却时返航直升机仍直接着陆，不在舰外排队耗尽燃油。
+// 场景：TestHelicopterASW 先让 4 架 SH-60B 升空，再把 TakeOffTime 改为 60 秒并把两个起降位都标记为刚占用，使 FreeHelipadIndex 在整个断言窗口内保持 -1；随后把全部在空直升机燃油压到距舰直线距离加 5 格，低于返航保留阈值但仍足以回舰。
+// 预期：每架在空直升机都能在 900 拍内进入 heloModeLanding，多机允许重叠使用起降位；修复前只接受空闲位，飞机会停在等待点直到燃油耗尽而不会进入 landing。
+// 覆盖：走真实自动起飞与返航链路，调用 MarkHelipadUsed(0/1) 维持无空位，逐拍检查 heloAgents 的 mode，并断言在无空位条件下全部在空机都进入着陆。
+func TestHelicopterReturnLandsWithAllHelipadsBusy(t *testing.T) {
+	m, carrier, _ := newHelicopterMissionTest(t)
+	for tick := 0; tick < 400 && len(m.heloAgents) < 3; tick++ {
+		_, err := m.UpdateHeadless()
+		require.NoError(t, err)
+	}
+	require.GreaterOrEqual(t, len(m.heloAgents), 3)
+
+	carrier.Aircraft.TakeOffTime = 60
+	require.True(t, carrier.Aircraft.MarkHelipadUsed(0))
+	require.True(t, carrier.Aircraft.MarkHelipadUsed(1))
+	require.Equal(t, -1, carrier.Aircraft.FreeHelipadIndex())
+	anyTakeoff := func() bool {
+		for _, agent := range m.heloAgents {
+			if agent != nil && agent.mode == heloModeTakeoff {
+				return true
+			}
+		}
+		return false
+	}
+	for range 300 {
+		if !anyTakeoff() {
+			break
+		}
+		_, err := m.UpdateHeadless()
+		require.NoError(t, err)
+	}
+	require.False(t, anyTakeoff(), "在压低燃油前，已放飞的直升机应完成起飞动画")
+
+	active := map[string]*objUnit.Plane{}
+	for uid, plane := range m.state.Arena.Planes {
+		if plane != nil && plane.IsHelicopter() && plane.CurHP > 0 {
+			active[uid] = plane
+			plane.RemainRange = plane.CurPos.Distance(carrier.CurPos) + 5
+		}
+	}
+	require.GreaterOrEqual(t, len(active), 3)
+
+	landing := map[string]bool{}
+	for tick := 0; tick < 900 && len(landing) < len(active); tick++ {
+		_, err := m.UpdateHeadless()
+		require.NoError(t, err)
+		for uid := range active {
+			if agent := m.heloAgents[uid]; agent != nil && agent.mode == heloModeLanding {
+				landing[uid] = true
+			}
+		}
+	}
+	require.Equal(t, -1, carrier.Aircraft.FreeHelipadIndex(), "起降位应持续无空位，排除等待空位后才降落的可能")
+	require.Len(t, landing, len(active), "所有返航直升机都应在无空位时直接进入着陆")
+}

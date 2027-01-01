@@ -131,8 +131,19 @@ func (sa *ShipAircraft) ReserveHelipad() (int, bool) {
 	if idx < 0 {
 		return -1, false
 	}
-	sa.helipadTicks[idx] = max(SimTick(), 1)
+	sa.MarkHelipadUsed(idx)
 	return idx, true
+}
+
+// MarkHelipadUsed 把指定起降位记为刚被占用，不检查它是否空闲。
+// 着陆允许重叠，返航流程无条件调用它；起飞仍通过 FreeHelipadIndex/ReserveHelipad 等空位。
+func (sa *ShipAircraft) MarkHelipadUsed(idx int) bool {
+	if sa == nil || sa.deck == nil || idx < 0 || idx >= len(sa.deck.Helipads) {
+		return false
+	}
+	sa.ensureHelipadTicks()
+	sa.helipadTicks[idx] = max(SimTick(), 1)
+	return true
 }
 
 // HelipadWorldPos 返回指定起降位的世界坐标。
