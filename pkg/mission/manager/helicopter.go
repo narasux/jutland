@@ -590,26 +590,32 @@ func (m *MissionManager) stepHeloReturn(
 	plane.DippingSonarActive = false
 	plane.Flight.Phase = objUnit.PlaneFlightPhaseCruising
 	plane.SetRotorTargetRPM(1)
-	if aircraft.FreeHelipadIndex() >= 0 {
-		if padPos, ok := aircraft.HelipadWorldPos(base, aircraft.FreeHelipadIndex()); ok {
-			m.moveHeloToward(plane, mapCfg, padPos, heloReturnSpeedRatio)
-			if plane.CurPos.Distance(padPos) <= 0.35 {
-				pad, ok := aircraft.ReserveHelipad()
-				if ok {
-					agent.pad = pad
-					agent.mode = heloModeLanding
-					agent.timer = 0
-					plane.StartHelicopterLanding(base)
-				}
-			}
-			return
+	padCount := aircraft.HelipadCount()
+	if padCount == 0 {
+		hold := heloHoldingPoint(base, agent.slot)
+		m.moveHeloToward(plane, mapCfg, hold, heloReturnSpeedRatio)
+		if plane.CurPos.Distance(hold) <= 0.2 {
+			plane.CurSpeed = 0
 		}
+		return
 	}
-	// 两座起降位都在使用或补给时，返航机在母舰外侧等待，不抢固定翼甲板。
-	hold := heloHoldingPoint(base, agent.slot)
-	m.moveHeloToward(plane, mapCfg, hold, heloReturnSpeedRatio)
-	if plane.CurPos.Distance(hold) <= 0.2 {
-		plane.CurSpeed = 0
+	// 返航机直接回本机对应的起降位，不检查是否空闲；着陆允许重叠，
+	// 避免低燃油机为了等甲板空位而在母舰外耗尽燃油。
+	pad := agent.pad
+	if pad < 0 || pad >= padCount {
+		pad = agent.slot % padCount
+	}
+	padPos, ok := aircraft.HelipadWorldPos(base, pad)
+	if !ok {
+		return
+	}
+	m.moveHeloToward(plane, mapCfg, padPos, heloReturnSpeedRatio)
+	if plane.CurPos.Distance(padPos) <= 0.35 {
+		aircraft.MarkHelipadUsed(pad)
+		agent.pad = pad
+		agent.mode = heloModeLanding
+		agent.timer = 0
+		plane.StartHelicopterLanding(base)
 	}
 }
 
