@@ -298,24 +298,24 @@
     takeoffPoints: [
       {
         forward: 0.375,
-        lateral: -0.121,
-        runLength: 0.35,
+        lateral: -0.15,
+        runLength: 0.4,
         catapult: true,
         launchAngle: 0,
         hull: "bow"
       },
       {
-        forward: 0.37,
-        lateral: 0.145,
-        runLength: 0.35,
+        forward: 0.375,
+        lateral: 0.2,
+        runLength: 0.4,
         catapult: true,
         launchAngle: 0,
         hull: "bow"
       },
       {
         forward: 0.645,
-        lateral: -0.331,
-        runLength: 0.45,
+        lateral: -0.7,
+        runLength: 0.4,
         catapult: true,
         launchAngle: 0,
         hull: "waist"
