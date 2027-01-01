@@ -7309,6 +7309,29 @@
     ],
   },
   {
+    name: "fujian",
+    displayName: "福建",
+    type: "航空母舰",
+    armaments: [
+      {
+        label: "近防炮",
+        value: "4x1 H/PJ-11（1130）",
+      },
+      {
+        label: "防空导弹",
+        value: "4x24 海红旗-10",
+      },
+    ],
+    description: "福建舰（舷号 18）是 003 型航空母舰首舰，也是中国海军第一艘采用平直通长飞行甲板和电磁弹射的航空母舰。2022 年 6 月 17 日下水命名，2025 年 11 月 5 日入列服役；采用常规动力，是中国人民解放军海军的第三艘航空母舰。",
+    author: "Gemini",
+    links: [
+      {
+        name: "维基百科 - 福建号航空母舰",
+        url: "https://zh.wikipedia.org/wiki/%E7%A6%8F%E5%BB%BA%E8%99%9F%E8%88%AA%E7%A9%BA%E6%AF%8D%E8%89%A6",
+      },
+    ],
+  },
+  {
     name: "hainan",
     displayName: "海南",
     type: "两栖攻击舰",
