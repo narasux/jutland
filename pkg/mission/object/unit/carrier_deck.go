@@ -24,6 +24,9 @@ const (
 	minApproachLength = 1.0
 	// defaultTakeoffRunLength 是未配置时的滑跑距离（舰长倍数）。
 	defaultTakeoffRunLength = 0.5
+	// maxTakeoffLateralRatio 是起飞点横向比例上限：宽甲板航母的飞行甲板可外伸到舰体投影之外，
+	// 允许从舰中线向外一个舰宽，即 ±1.0。
+	maxTakeoffLateralRatio = 1.0
 )
 
 // Helipad 是航母舰岛后侧可供直升机独立起降的位置。
@@ -58,7 +61,7 @@ type CarrierDeck struct {
 type TakeoffPoint struct {
 	// Forward 滑跑起点距舰艏的舰长比例
 	Forward float64 `json:"forward"`
-	// Lateral 滑跑起点横向舰宽比例
+	// Lateral 滑跑起点横向舰宽比例（0=中线，正=右舷；宽甲板外伸可超过 ±0.5，最多 ±1.0）
 	Lateral float64 `json:"lateral"`
 	// RunLength 滑跑距离（舰长倍数），飞过该距离后升空
 	RunLength float64 `json:"runLength"`
@@ -101,7 +104,7 @@ func (d *CarrierDeck) validate() {
 	for idx := range d.TakeoffPoints {
 		point := &d.TakeoffPoints[idx]
 		point.Forward = max(0, min(1, point.Forward))
-		point.Lateral = max(-0.5, min(0.5, point.Lateral))
+		point.Lateral = max(-maxTakeoffLateralRatio, min(maxTakeoffLateralRatio, point.Lateral))
 		if point.RunLength <= 0 {
 			point.RunLength = defaultTakeoffRunLength
 		}
