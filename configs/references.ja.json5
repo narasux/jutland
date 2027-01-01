@@ -1375,6 +1375,132 @@
     ],
   },
   {
+    name: "CN/30/GSh30",
+    displayName: "GSh-30-1 30mm 航空機関砲",
+    type: "兵器",
+    armaments: [],
+    description: "GSh-30-1 は J-15 と J-15T が搭載する単装 30mm 航空機関砲で、発射速度は毎分約 1500 発、弾薬は 150 発。",
+    author: "",
+    links: [
+      {
+        name: "ウィキペディア - GSh-30-1",
+        url: "https://en.wikipedia.org/wiki/Gryazev-Shipunov_GSh-30-1",
+      },
+    ],
+  },
+  {
+    name: "CN/MSL/2022/PL-17",
+    displayName: "PL-17",
+    type: "兵器",
+    armaments: [],
+    description: "PL-17（霹靂-17）は中国が開発した超長距離空対空ミサイルで、アクティブレーダーなど複合誘導を用い、推定射程は400～500km。早期警戒機や空中給油機などの大型機を狙う。",
+    author: "Gemini",
+    links: [
+      {
+        name: "Wikipedia - PL-17",
+        url: "https://en.wikipedia.org/wiki/PL-17",
+      },
+    ],
+  },
+  {
+    name: "CN/MSL/2016/PL-15",
+    displayName: "PL-15",
+    type: "兵器",
+    armaments: [],
+    description: "PL-15は中国の長距離空対空ミサイルで、アクティブレーダー誘導を採用し、射程は約200～300km。J-15TやJ-35など新型機の主力BVR兵器である。",
+    author: "Gemini",
+    links: [
+      {
+        name: "Wikipedia - PL-15",
+        url: "https://en.wikipedia.org/wiki/PL-15",
+      },
+    ],
+  },
+  {
+    name: "CN/MSL/2015/PL-10",
+    displayName: "PL-10",
+    type: "兵器",
+    armaments: [],
+    description: "PL-10は中国の短距離赤外線画像誘導空対空ミサイルで、射程は約25km、高オフボアサイト能力と高い機動性を持つ。",
+    author: "Gemini",
+    links: [
+      {
+        name: "Wikipedia - PL-10",
+        url: "https://en.wikipedia.org/wiki/PL-10",
+      },
+    ],
+  },
+  {
+    name: "CN/MSL/2004/PL-12",
+    displayName: "PL-12",
+    type: "兵器",
+    armaments: [],
+    description: "PL-12は中国のアクティブレーダー誘導中距離空対空ミサイルで、射程は約80～120km。",
+    author: "Gemini",
+    links: [
+      {
+        name: "Wikipedia - PL-12",
+        url: "https://en.wikipedia.org/wiki/PL-12",
+      },
+    ],
+  },
+  {
+    name: "CN/MSL/2001/PL-11",
+    displayName: "PL-11",
+    type: "兵器",
+    armaments: [],
+    description: "PL-11は中国のセミアクティブレーダー誘導中距離空対空ミサイルで、射程は約50～70km。",
+    author: "Gemini",
+    links: [
+      {
+        name: "Wikipedia - PL-11",
+        url: "https://en.wikipedia.org/wiki/PL-11_(missile)",
+      },
+    ],
+  },
+  {
+    name: "CN/MSL/1989/PL-9",
+    displayName: "PL-9",
+    type: "兵器",
+    armaments: [],
+    description: "PL-9は中国の短距離赤外線誘導空対空ミサイルで、射程は約20km。",
+    author: "Gemini",
+    links: [
+      {
+        name: "Wikipedia - PL-9",
+        url: "https://en.wikipedia.org/wiki/PL-9",
+      },
+    ],
+  },
+  {
+    name: "CN/MSL/1988/PL-8",
+    displayName: "PL-8",
+    type: "兵器",
+    armaments: [],
+    description: "PL-8はイスラエルのPython 3を基にした中国の短距離赤外線誘導空対空ミサイルで、射程は約20km。",
+    author: "Gemini",
+    links: [
+      {
+        name: "Wikipedia - PL-8",
+        url: "https://en.wikipedia.org/wiki/PL-8_(missile)",
+      },
+    ],
+  },
+  {
+    name: "CN/MSL/1966/PL-5",
+    displayName: "PL-5",
+    type: "兵器",
+    armaments: [],
+    description: "PL-5は中国の短距離赤外線誘導空対空ミサイルで、射程は約15km。",
+    author: "Gemini",
+    links: [
+      {
+        name: "Wikipedia - PL-5",
+        url: "https://en.wikipedia.org/wiki/PL-5",
+      },
+    ],
+  },
+  {
     name: "CN/30/70/1/PJ17",
     displayName: "30mm 遠隔機関砲 H/PJ-17",
     type: "兵器",
@@ -1525,6 +1651,20 @@
       {
         name: "ウィキペディア - HQ-9",
         url: "https://en.wikipedia.org/wiki/HQ-9",
+      },
+    ],
+  },
+  {
+    name: "CN/MSL/2025/YJ-15",
+    displayName: "YJ-15",
+    type: "兵器",
+    armaments: [],
+    description: "YJ-15（鷹撃-15）は中国が開発した空射超音速対艦巡航ミサイルで、YJ-12を基にラムジェットエンジンと4つの軸対称インレットを採用した。2025年に初公開され、J-15Tなどの艦載機に搭載される。高空からの射程は約600〜800km、速度はマッハ3〜4と推定されている。",
+    author: "",
+    links: [
+      {
+        name: "Wikipedia - YJ-15",
+        url: "https://en.wikipedia.org/wiki/YJ-15",
       },
     ],
   },
@@ -2189,6 +2329,62 @@
         "url": "https://en.wikipedia.org/wiki/Curtiss%20SC%20Seahawk"
       }
     ]
+  },
+  {
+    name: "J-35",
+    displayName: "J-35",
+    type: "艦上戦闘機",
+    armaments: [
+      { label: "空対空ミサイル", value: "6x PL-15" },
+    ],
+    description: "殲-35は中国の瀋陽飛機工業集団が開発した第5世代ステルス艦上戦闘機で、双発・DSIインテーク・内部ウェポンベイを備える。2025年に中国海軍へ就役し、制空任務を中心に対艦・対地精密攻撃も担う。福建艦などの電磁カタパルト搭載空母に配備される新型艦上機である。",
+    author: "Gemini",
+    links: [
+      {
+        name: "ウィキペディア - J-35 (航空機)",
+        url: "https://ja.wikipedia.org/wiki/J-35_(%E8%88%AA%E7%A9%BA%E6%A9%9F)",
+      },
+    ],
+  },
+  {
+    name: "J-15T",
+    displayName: "J-15T",
+    type: "艦上多用途戦闘機",
+    armaments: [
+      { label: "機関砲", value: "1x 30mm GSh-30-1" },
+      { label: "空対空ミサイル", value: "6x PL-15", loadoutId: "air_to_air" },
+      { label: "空対空ミサイル", value: "4x PL-10", loadoutId: "air_to_air" },
+      { label: "対艦ミサイル", value: "3x YJ-15", loadoutId: "anti_ship" },
+      { label: "空対空ミサイル", value: "2x PL-10", loadoutId: "anti_ship" },
+    ],
+    description: "殲-15Tは殲-15の電磁カタパルト対応型で、国産ターボファン、AESAレーダー、新型アビオニクスを搭載し、射出用に前脚を強化している。2025年に福建艦で射出と着艦の訓練を完了し、中国海軍の新型カタパルト艦上戦闘機となった。",
+    author: "Gemini",
+    links: [
+      {
+        name: "ウィキペディア - J-15 (航空機)",
+        url: "https://ja.wikipedia.org/wiki/J-15_(%E8%88%AA%E7%A9%BA%E6%A9%9F)",
+      },
+    ],
+  },
+  {
+    name: "J-15",
+    displayName: "J-15",
+    type: "艦上多用途戦闘機",
+    armaments: [
+      { label: "機関砲", value: "1x 30mm GSh-30-1" },
+      { label: "空対空ミサイル", value: "6x PL-12", loadoutId: "air_to_air" },
+      { label: "空対空ミサイル", value: "2x PL-8", loadoutId: "air_to_air" },
+      { label: "対艦ミサイル", value: "4x YJ-83", loadoutId: "anti_ship" },
+      { label: "空対空ミサイル", value: "2x PL-8", loadoutId: "anti_ship" },
+    ],
+    description: "殲-15はSu-33の技術を基に中国が開発した双発の重型艦上戦闘機で、2012年に遼寧艦で初めて発着艦した。折り畳み翼とアレスティングフックを備え、艦隊防空・制空・対艦攻撃を担う。遼寧艦と山東艦の初代艦上戦闘機である。",
+    author: "Gemini",
+    links: [
+      {
+        name: "ウィキペディア - J-15 (航空機)",
+        url: "https://ja.wikipedia.org/wiki/J-15_(%E8%88%AA%E7%A9%BA%E6%A9%9F)",
+      },
+    ],
   },
   {
     name: "F4F-3",
@@ -5677,6 +5873,9 @@
         label: "対空ミサイル",
         value: "4x24 HHQ-10",
       },
+      { label: "艦上戦闘機", value: "12x J-35" },
+      { label: "艦上戦闘機", value: "12x J-15T" },
+      { label: "艦上戦闘機", value: "12x J-15" },
     ],
     description: "福建（ふっけん、18）は003型航空母艦の一番艦で、中国海軍初の電磁カタパルトを備えた航空母艦である。2022年6月17日に進水・命名され、2025年11月5日に就役した。通常動力で、空母3番艦として就役している。",
     author: "Gemini",

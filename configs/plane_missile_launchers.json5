@@ -19,6 +19,103 @@
     antiAircraft: false,
     fundsCost: 40
   },
+  // 中国海军 歼-35 制空挂载（内置弹舱 6 枚霹雳-15）
+  {
+    name: "CN/J-35/AIR/6-AA",
+    shotInterval: 1.0,
+    reloadTime: 0,
+    antiAircraft: true,
+    antiShip: false,
+    launchRangeRatio: 0.9,
+    fundsCost: 60,
+    loadout: [
+      {
+        bulletName: "CN/MSL/2016/PL-15",
+        count: 6,
+        range: 250,
+        bulletSpeed: 1700,
+        antiAircraft: true
+      }
+    ]
+  },
+  // 中国海军 歼-15 制空挂载（6 枚霹雳-12、2 枚霹雳-8）
+  {
+    name: "CN/J-15/AIR/8-AA",
+    shotInterval: 1.0,
+    reloadTime: 0,
+    antiAircraft: true,
+    antiShip: false,
+    launchRangeRatio: 0.9,
+    fundsCost: 60,
+    loadout: [
+      {
+        bulletName: "CN/MSL/2004/PL-12",
+        count: 6,
+        range: 100,
+        bulletSpeed: 1400,
+        antiAircraft: true
+      },
+      {
+        bulletName: "CN/MSL/1988/PL-8",
+        count: 2,
+        range: 20,
+        bulletSpeed: 900,
+        antiAircraft: true
+      }
+    ]
+  },
+  // 中国海军 歼-15 制海挂载（4 枚鹰击-83、2 枚霹雳-8）
+  {
+    name: "CN/J-15/AIR/6-AS",
+    shotInterval: 0.5,
+    reloadTime: 0,
+    antiAircraft: true,
+    antiShip: true,
+    launchRangeRatio: 0.9,
+    fundsCost: 60,
+    loadout: [
+      {
+        bulletName: "CN/MSL/2004/YJ-83",
+        count: 4,
+        range: 180,
+        bulletSpeed: 300,
+        antiShip: true
+      },
+      {
+        bulletName: "CN/MSL/1988/PL-8",
+        count: 2,
+        range: 20,
+        bulletSpeed: 900,
+        antiAircraft: true
+      }
+    ]
+  },
+  // 中国海军 歼-15T 制空挂载（6 枚霹雳-15、4 枚霹雳-10）
+  {
+    name: "CN/J-15T/AIR/10-AA",
+    shotInterval: 1.0,
+    reloadTime: 0,
+    antiAircraft: true,
+    antiShip: false,
+    launchRangeRatio: 0.9,
+    fundsCost: 60,
+    loadout: [
+      {
+        bulletName: "CN/MSL/2016/PL-15",
+        count: 6,
+        range: 250,
+        bulletSpeed: 1700,
+        antiAircraft: true
+      },
+      {
+        bulletName: "CN/MSL/2015/PL-10",
+        count: 4,
+        range: 25,
+        bulletSpeed: 1100,
+        antiAircraft: true
+      }
+    ]
+  },
   // 美国海军 F-24「幽灵猫」空对空混合挂载（4 枚 AIM-54、2 枚 AIM-7P Block II、2 枚 AIM-9X）
   // 10 个外挂点中可挂空对空导弹的 8 个挂载合并成一仓；按列表顺序优先发射
   // 远程弹，随后依次使用中距、近距弹。空射只带这一仓，打空后不重新装填。
@@ -228,5 +325,132 @@
         antiAircraft: true
       }
     ]
+  },
+  // 中国 鹰击-15 空射超音速反舰导弹（歼-15 / 歼-15T 翼下重载挂架）
+  // 单发挂架，一次出击只带这一发，空中不重新装填；射程取公开估值的保守中值 600 km。
+  {
+    name: "CN/YJ-15/AIR/1",
+    bulletName: "CN/MSL/2025/YJ-15",
+    bulletCount: 1,
+    shotInterval: 0.5,
+    reloadTime: 0,
+    range: 600,
+    bulletSpeed: 1000,
+    antiShip: true,
+    antiAircraft: false,
+    launchRangeRatio: 0.9,
+    fundsCost: 55
+  },
+  // 中国海军 霹雳-17 超远程空空导弹（单发挂架；射程按图中 400-500 km 取中间值）
+  {
+    name: "CN/PL-17/AIR/1",
+    bulletName: "CN/MSL/2022/PL-17",
+    bulletCount: 1,
+    shotInterval: 0.5,
+    reloadTime: 0,
+    range: 450,
+    bulletSpeed: 2000,
+    antiShip: false,
+    antiAircraft: true,
+    launchRangeRatio: 0.9,
+    fundsCost: 65
+  },
+  // 中国海军 霹雳-15 远程空空导弹（单发挂架；射程按图中 200-300 km 取中间值）
+  {
+    name: "CN/PL-15/AIR/1",
+    bulletName: "CN/MSL/2016/PL-15",
+    bulletCount: 1,
+    shotInterval: 0.5,
+    reloadTime: 0,
+    range: 250,
+    bulletSpeed: 1700,
+    antiShip: false,
+    antiAircraft: true,
+    launchRangeRatio: 0.9,
+    fundsCost: 45
+  },
+  // 中国海军 霹雳-10 近程红外空空导弹（单发挂架；射程按图中 25 km）
+  {
+    name: "CN/PL-10/AIR/1",
+    bulletName: "CN/MSL/2015/PL-10",
+    bulletCount: 1,
+    shotInterval: 0.5,
+    reloadTime: 0,
+    range: 25,
+    bulletSpeed: 1100,
+    antiShip: false,
+    antiAircraft: true,
+    launchRangeRatio: 0.9,
+    fundsCost: 25
+  },
+  // 中国海军 霹雳-12 中距空空导弹（单发挂架；射程按图中 80-120 km 取中间值）
+  {
+    name: "CN/PL-12/AIR/1",
+    bulletName: "CN/MSL/2004/PL-12",
+    bulletCount: 1,
+    shotInterval: 0.5,
+    reloadTime: 0,
+    range: 100,
+    bulletSpeed: 1400,
+    antiShip: false,
+    antiAircraft: true,
+    launchRangeRatio: 0.9,
+    fundsCost: 32
+  },
+  // 中国海军 霹雳-11 中距空空导弹（单发挂架；射程按图中 50-70 km 取中间值）
+  {
+    name: "CN/PL-11/AIR/1",
+    bulletName: "CN/MSL/2001/PL-11",
+    bulletCount: 1,
+    shotInterval: 0.5,
+    reloadTime: 0,
+    range: 60,
+    bulletSpeed: 1200,
+    antiShip: false,
+    antiAircraft: true,
+    launchRangeRatio: 0.9,
+    fundsCost: 28
+  },
+  // 中国海军 霹雳-9 近程空空导弹（单发挂架；射程按图中 20 km）
+  {
+    name: "CN/PL-9/AIR/1",
+    bulletName: "CN/MSL/1989/PL-9",
+    bulletCount: 1,
+    shotInterval: 0.5,
+    reloadTime: 0,
+    range: 20,
+    bulletSpeed: 900,
+    antiShip: false,
+    antiAircraft: true,
+    launchRangeRatio: 0.9,
+    fundsCost: 15
+  },
+  // 中国海军 霹雳-8 近程空空导弹（单发挂架；射程按图中 20 km）
+  {
+    name: "CN/PL-8/AIR/1",
+    bulletName: "CN/MSL/1988/PL-8",
+    bulletCount: 1,
+    shotInterval: 0.5,
+    reloadTime: 0,
+    range: 20,
+    bulletSpeed: 900,
+    antiShip: false,
+    antiAircraft: true,
+    launchRangeRatio: 0.9,
+    fundsCost: 15
+  },
+  // 中国海军 霹雳-5 近程空空导弹（单发挂架；射程按图中 15 km）
+  {
+    name: "CN/PL-5/AIR/1",
+    bulletName: "CN/MSL/1966/PL-5",
+    bulletCount: 1,
+    shotInterval: 0.5,
+    reloadTime: 0,
+    range: 15,
+    bulletSpeed: 850,
+    antiShip: false,
+    antiAircraft: true,
+    launchRangeRatio: 0.9,
+    fundsCost: 12
   }
 ]

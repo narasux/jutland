@@ -7321,6 +7321,9 @@
         label: "防空导弹",
         value: "4x24 海红旗-10",
       },
+      { label: "舰载战斗机", value: "12x 歼-35" },
+      { label: "舰载战斗机", value: "12x 歼-15T" },
+      { label: "舰载战斗机", value: "12x 歼-15" },
     ],
     description: "福建舰（舷号 18）是 003 型航空母舰首舰，也是中国海军第一艘采用平直通长飞行甲板和电磁弹射的航空母舰。2022 年 6 月 17 日下水命名，2025 年 11 月 5 日入列服役；采用常规动力，是中国人民解放军海军的第三艘航空母舰。",
     author: "Gemini",
@@ -8748,6 +8751,62 @@
     ],
   },
   {
+    name: "J-35",
+    displayName: "歼-35",
+    type: "舰载战斗机",
+    armaments: [
+      { label: "空空导弹", value: "6x PL-15" },
+    ],
+    description: "歼-35 是中国沈阳飞机工业集团研制的第五代隐身舰载多用途战斗机，采用双发、DSI 进气道和内置弹舱布局，2025 年进入中国海军服役。该机以制空作战为主，兼顾对海、对陆精确打击，是福建舰等弹射型航母的新一代舰载机。",
+    author: "Gemini",
+    links: [
+      {
+        name: "维基百科 - 歼-35",
+        url: "https://zh.wikipedia.org/wiki/%E6%AD%BC-35",
+      },
+    ],
+  },
+  {
+    name: "J-15T",
+    displayName: "歼-15T",
+    type: "舰载多用途战斗机",
+    armaments: [
+      { label: "机炮", value: "1x 30mm GSh-30-1" },
+      { label: "空空导弹", value: "6x PL-15", loadoutId: "air_to_air" },
+      { label: "空空导弹", value: "4x PL-10", loadoutId: "air_to_air" },
+      { label: "反舰导弹", value: "3x 鹰击-15", loadoutId: "anti_ship" },
+      { label: "空空导弹", value: "2x PL-10", loadoutId: "anti_ship" },
+    ],
+    description: "歼-15T 是歼-15 的电磁弹射改进型，换装国产涡扇发动机、有源相控阵雷达与新一代航电，并针对弹射起飞加强了前起落架。2025 年，该机在福建舰上完成弹射起飞与着舰训练，成为中国海军新一代弹射型舰载战斗机。",
+    author: "Gemini",
+    links: [
+      {
+        name: "维基百科 - 歼-15",
+        url: "https://zh.wikipedia.org/wiki/%E6%AD%BC-15",
+      },
+    ],
+  },
+  {
+    name: "J-15",
+    displayName: "歼-15",
+    type: "舰载多用途战斗机",
+    armaments: [
+      { label: "机炮", value: "1x 30mm GSh-30-1" },
+      { label: "空空导弹", value: "6x PL-12", loadoutId: "air_to_air" },
+      { label: "空空导弹", value: "2x PL-8", loadoutId: "air_to_air" },
+      { label: "反舰导弹", value: "4x 鹰击-83", loadoutId: "anti_ship" },
+      { label: "空空导弹", value: "2x PL-8", loadoutId: "anti_ship" },
+    ],
+    description: "歼-15 是中国在苏-33 技术基础上研制的双发重型舰载战斗机，2012 年首次在辽宁舰上完成起降。该机采用折叠翼与拦阻着舰设计，主要承担舰队防空、制空与对海攻击任务，是辽宁舰与山东舰的第一代舰载战斗机。",
+    author: "Gemini",
+    links: [
+      {
+        name: "维基百科 - 歼-15",
+        url: "https://zh.wikipedia.org/wiki/%E6%AD%BC-15",
+      },
+    ],
+  },
+  {
     name: "F4F-3",
     displayName: "野猫",
     armaments: [
@@ -9857,6 +9916,132 @@
     ],
   },
   {
+    name: "CN/30/GSh30",
+    displayName: "中国 30mm GSh-30-1 航空机炮",
+    type: "武器",
+    armaments: [],
+    description: "GSh-30-1 是歼-15 与歼-15T 装备的单管 30mm 航空机炮，射速约每分钟 1500 发，备弹 150 发。",
+    author: "",
+    links: [
+      {
+        name: "维基百科 - GSh-30-1",
+        url: "https://en.wikipedia.org/wiki/Gryazev-Shipunov_GSh-30-1",
+      },
+    ],
+  },
+  {
+    name: "CN/MSL/2022/PL-17",
+    displayName: "霹雳-17",
+    type: "武器",
+    armaments: [],
+    description: "霹雳-17（PL-17）是中国研制的超远程空空导弹，采用主动雷达等复合制导，公开资料估计射程约 400-500 km，主要用于打击预警机、加油机和大型飞机。",
+    author: "Gemini",
+    links: [
+      {
+        name: "维基百科 - PL-17",
+        url: "https://en.wikipedia.org/wiki/PL-17",
+      },
+    ],
+  },
+  {
+    name: "CN/MSL/2016/PL-15",
+    displayName: "霹雳-15",
+    type: "武器",
+    armaments: [],
+    description: "霹雳-15（PL-15）是中国研制的远程空空导弹，采用主动雷达制导，射程约 200-300 km，是歼-15T、歼-35 等新一代战机的主力超视距空空武器。",
+    author: "Gemini",
+    links: [
+      {
+        name: "维基百科 - PL-15",
+        url: "https://en.wikipedia.org/wiki/PL-15",
+      },
+    ],
+  },
+  {
+    name: "CN/MSL/2015/PL-10",
+    displayName: "霹雳-10",
+    type: "武器",
+    armaments: [],
+    description: "霹雳-10（PL-10）是中国研制的近程红外成像制导空空导弹，射程约 25 km，具有大离轴发射能力和高机动性，用于近距格斗。",
+    author: "Gemini",
+    links: [
+      {
+        name: "维基百科 - PL-10",
+        url: "https://en.wikipedia.org/wiki/PL-10",
+      },
+    ],
+  },
+  {
+    name: "CN/MSL/2004/PL-12",
+    displayName: "霹雳-12",
+    type: "武器",
+    armaments: [],
+    description: "霹雳-12（PL-12）是中国研制的主动雷达制导中距空空导弹，射程约 80-120 km，可执行超视距空战任务。",
+    author: "Gemini",
+    links: [
+      {
+        name: "维基百科 - PL-12",
+        url: "https://en.wikipedia.org/wiki/PL-12",
+      },
+    ],
+  },
+  {
+    name: "CN/MSL/2001/PL-11",
+    displayName: "霹雳-11",
+    type: "武器",
+    armaments: [],
+    description: "霹雳-11（PL-11）是中国研制的半主动雷达制导中距空空导弹，射程约 50-70 km。",
+    author: "Gemini",
+    links: [
+      {
+        name: "维基百科 - PL-11",
+        url: "https://en.wikipedia.org/wiki/PL-11_(missile)",
+      },
+    ],
+  },
+  {
+    name: "CN/MSL/1989/PL-9",
+    displayName: "霹雳-9",
+    type: "武器",
+    armaments: [],
+    description: "霹雳-9（PL-9）是中国研制的近程红外制导空空导弹，射程约 20 km，用于近距空战。",
+    author: "Gemini",
+    links: [
+      {
+        name: "维基百科 - PL-9",
+        url: "https://en.wikipedia.org/wiki/PL-9",
+      },
+    ],
+  },
+  {
+    name: "CN/MSL/1988/PL-8",
+    displayName: "霹雳-8",
+    type: "武器",
+    armaments: [],
+    description: "霹雳-8（PL-8）是中国研制的近程红外制导空空导弹，技术源自以色列 Python 3，射程约 20 km。",
+    author: "Gemini",
+    links: [
+      {
+        name: "维基百科 - PL-8",
+        url: "https://en.wikipedia.org/wiki/PL-8_(missile)",
+      },
+    ],
+  },
+  {
+    name: "CN/MSL/1966/PL-5",
+    displayName: "霹雳-5",
+    type: "武器",
+    armaments: [],
+    description: "霹雳-5（PL-5）是中国研制的近程红外制导空空导弹，射程约 15 km，曾广泛装备中国歼-7、歼-8 等战机。",
+    author: "Gemini",
+    links: [
+      {
+        name: "维基百科 - PL-5",
+        url: "https://en.wikipedia.org/wiki/PL-5",
+      },
+    ],
+  },
+  {
     name: "CN/30/70/1/PJ17",
     displayName: "中国海军 H/PJ-17 型单管 30mm 遥控炮",
     type: "武器",
@@ -10007,6 +10192,20 @@
       {
         name: "维基百科 - 红旗-9",
         url: "https://zh.wikipedia.org/wiki/%E7%BA%A2%E6%97%97-9",
+      },
+    ],
+  },
+  {
+    name: "CN/MSL/2025/YJ-15",
+    displayName: "鹰击-15",
+    type: "武器",
+    armaments: [],
+    description: "鹰击-15（YJ-15）是中国研制的空射超音速反舰导弹，设计源自鹰击-12，采用冲压发动机与轴对称四进气口布局，2025 年首次公开。公开资料通常估计其高空空射射程约 600–800 公里、平均速度约 3–4 马赫，可由歼-15T 等舰载机挂载。",
+    author: "",
+    links: [
+      {
+        name: "维基百科 - 鹰击-15反舰导弹",
+        url: "https://zh.wikipedia.org/wiki/%E9%B9%B0%E5%87%BB-15%E5%8F%8D%E8%88%B0%E5%AF%BC%E5%BC%B9",
       },
     ],
   },

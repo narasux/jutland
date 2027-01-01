@@ -7321,6 +7321,9 @@
         label: "防空飛彈",
         value: "4x24 海紅旗-10",
       },
+      { label: "艦載戰鬥機", value: "12x 殲-35" },
+      { label: "艦載戰鬥機", value: "12x 殲-15T" },
+      { label: "艦載戰鬥機", value: "12x 殲-15" },
     ],
     description: "福建艦（舷號 18）是 003 型航空母艦首艦，也是中國海軍第一艘採用平直通長飛行甲板與電磁彈射的航空母艦。2022 年 6 月 17 日下水命名，2025 年 11 月 5 日入列服役；採用常規動力，是中國人民解放軍海軍的第三艘航空母艦。",
     author: "Gemini",
@@ -8748,6 +8751,62 @@
     ],
   },
   {
+    name: "J-35",
+    displayName: "殲-35",
+    type: "艦載戰鬥機",
+    armaments: [
+      { label: "空對空飛彈", value: "6x PL-15" },
+    ],
+    description: "殲-35 是中國瀋陽飛機工業集團研製的第五代匿蹤艦載多用途戰鬥機，採用雙發、DSI 進氣道與內置彈艙佈局，2025 年進入中國海軍服役。該機以制空作戰為主，兼顧對海、對陸精確打擊，是福建艦等彈射型航艦的新一代艦載機。",
+    author: "Gemini",
+    links: [
+      {
+        name: "維基百科 - 殲-35",
+        url: "https://zh.wikipedia.org/wiki/%E6%AD%BC-35",
+      },
+    ],
+  },
+  {
+    name: "J-15T",
+    displayName: "殲-15T",
+    type: "艦載多用途戰鬥機",
+    armaments: [
+      { label: "機砲", value: "1x 30mm GSh-30-1" },
+      { label: "空對空飛彈", value: "6x PL-15", loadoutId: "air_to_air" },
+      { label: "空對空飛彈", value: "4x PL-10", loadoutId: "air_to_air" },
+      { label: "反艦飛彈", value: "3x 鷹擊-15", loadoutId: "anti_ship" },
+      { label: "空對空飛彈", value: "2x PL-10", loadoutId: "anti_ship" },
+    ],
+    description: "殲-15T 是殲-15 的電磁彈射改進型，換裝國產渦扇發動機、主動相控陣雷達與新一代航電，並針對彈射起飛加強前起落架。2025 年，該機在福建艦上完成彈射起飛與著艦訓練，成為中國海軍新一代彈射型艦載戰鬥機。",
+    author: "Gemini",
+    links: [
+      {
+        name: "維基百科 - 殲-15",
+        url: "https://zh.wikipedia.org/wiki/%E6%AD%BC-15",
+      },
+    ],
+  },
+  {
+    name: "J-15",
+    displayName: "殲-15",
+    type: "艦載多用途戰鬥機",
+    armaments: [
+      { label: "機砲", value: "1x 30mm GSh-30-1" },
+      { label: "空對空飛彈", value: "6x PL-12", loadoutId: "air_to_air" },
+      { label: "空對空飛彈", value: "2x PL-8", loadoutId: "air_to_air" },
+      { label: "反艦飛彈", value: "4x 鷹擊-83", loadoutId: "anti_ship" },
+      { label: "空對空飛彈", value: "2x PL-8", loadoutId: "anti_ship" },
+    ],
+    description: "殲-15 是中國在蘇-33 技術基礎上研製的雙發重型艦載戰鬥機，2012 年首次在遼寧艦上完成起降。該機採用摺疊翼與攔阻著艦設計，主要承擔艦隊防空、制空與對海攻擊任務，是遼寧艦與山東艦的第一代艦載戰鬥機。",
+    author: "Gemini",
+    links: [
+      {
+        name: "維基百科 - 殲-15",
+        url: "https://zh.wikipedia.org/wiki/%E6%AD%BC-15",
+      },
+    ],
+  },
+  {
     name: "F4F-3",
     displayName: "野貓",
     armaments: [
@@ -9857,6 +9916,132 @@
     ],
   },
   {
+    name: "CN/30/GSh30",
+    displayName: "中國 30mm GSh-30-1 航空機炮",
+    type: "武器",
+    armaments: [],
+    description: "GSh-30-1 是殲-15 與殲-15T 裝備的單管 30mm 航空機炮，射速約每分鐘 1500 發，備彈 150 發。",
+    author: "",
+    links: [
+      {
+        name: "維基百科 - GSh-30-1",
+        url: "https://en.wikipedia.org/wiki/Gryazev-Shipunov_GSh-30-1",
+      },
+    ],
+  },
+  {
+    name: "CN/MSL/2022/PL-17",
+    displayName: "霹靂-17",
+    type: "武器",
+    armaments: [],
+    description: "霹靂-17（PL-17）是中國研製的超遠程空對空飛彈，採用主動雷達等複合制導，公開資料估計射程約 400-500 km，主要用於打擊預警機、加油機和大型飛機。",
+    author: "Gemini",
+    links: [
+      {
+        name: "维基百科 - PL-17",
+        url: "https://en.wikipedia.org/wiki/PL-17",
+      },
+    ],
+  },
+  {
+    name: "CN/MSL/2016/PL-15",
+    displayName: "霹靂-15",
+    type: "武器",
+    armaments: [],
+    description: "霹靂-15（PL-15）是中國研製的遠程空對空飛彈，採用主動雷達制導，射程約 200-300 km，是殲-15T、殲-35 等新一代戰機的主力視距外空對空武器。",
+    author: "Gemini",
+    links: [
+      {
+        name: "维基百科 - PL-15",
+        url: "https://en.wikipedia.org/wiki/PL-15",
+      },
+    ],
+  },
+  {
+    name: "CN/MSL/2015/PL-10",
+    displayName: "霹靂-10",
+    type: "武器",
+    armaments: [],
+    description: "霹靂-10（PL-10）是中國研製的近程紅外線成像制導空對空飛彈，射程約 25 km，具有大離軸發射能力和高機動性，用於近距格鬥。",
+    author: "Gemini",
+    links: [
+      {
+        name: "维基百科 - PL-10",
+        url: "https://en.wikipedia.org/wiki/PL-10",
+      },
+    ],
+  },
+  {
+    name: "CN/MSL/2004/PL-12",
+    displayName: "霹靂-12",
+    type: "武器",
+    armaments: [],
+    description: "霹靂-12（PL-12）是中國研製的主動雷達制導中距空對空飛彈，射程約 80-120 km，可執行視距外空戰任務。",
+    author: "Gemini",
+    links: [
+      {
+        name: "维基百科 - PL-12",
+        url: "https://en.wikipedia.org/wiki/PL-12",
+      },
+    ],
+  },
+  {
+    name: "CN/MSL/2001/PL-11",
+    displayName: "霹靂-11",
+    type: "武器",
+    armaments: [],
+    description: "霹靂-11（PL-11）是中國研製的半主動雷達制導中距空對空飛彈，射程約 50-70 km。",
+    author: "Gemini",
+    links: [
+      {
+        name: "维基百科 - PL-11",
+        url: "https://en.wikipedia.org/wiki/PL-11_(missile)",
+      },
+    ],
+  },
+  {
+    name: "CN/MSL/1989/PL-9",
+    displayName: "霹靂-9",
+    type: "武器",
+    armaments: [],
+    description: "霹靂-9（PL-9）是中國研製的近程紅外線制導空對空飛彈，射程約 20 km，用於近距空戰。",
+    author: "Gemini",
+    links: [
+      {
+        name: "维基百科 - PL-9",
+        url: "https://en.wikipedia.org/wiki/PL-9",
+      },
+    ],
+  },
+  {
+    name: "CN/MSL/1988/PL-8",
+    displayName: "霹靂-8",
+    type: "武器",
+    armaments: [],
+    description: "霹靂-8（PL-8）是中國研製的近程紅外線制導空對空飛彈，技術源自以色列 Python 3，射程約 20 km。",
+    author: "Gemini",
+    links: [
+      {
+        name: "维基百科 - PL-8",
+        url: "https://en.wikipedia.org/wiki/PL-8_(missile)",
+      },
+    ],
+  },
+  {
+    name: "CN/MSL/1966/PL-5",
+    displayName: "霹靂-5",
+    type: "武器",
+    armaments: [],
+    description: "霹靂-5（PL-5）是中國研製的近程紅外線制導空對空飛彈，射程約 15 km，曾廣泛裝備中國殲-7、殲-8 等戰機。",
+    author: "Gemini",
+    links: [
+      {
+        name: "维基百科 - PL-5",
+        url: "https://en.wikipedia.org/wiki/PL-5",
+      },
+    ],
+  },
+  {
     name: "CN/30/70/1/PJ17",
     displayName: "中國海軍 H/PJ-17 型單管 30mm 遙控炮",
     type: "武器",
@@ -10007,6 +10192,20 @@
       {
         name: "維基百科 - 紅旗-9",
         url: "https://zh.wikipedia.org/wiki/%E7%BA%A2%E6%97%97-9",
+      },
+    ],
+  },
+  {
+    name: "CN/MSL/2025/YJ-15",
+    displayName: "鷹擊-15",
+    type: "武器",
+    armaments: [],
+    description: "鷹擊-15（YJ-15）是中國研製的空射超音速反艦導彈，設計源自鷹擊-12，採用沖壓發動機與軸對稱四進氣口佈局，2025 年首次公開。公開資料通常估計其高空空射射程約 600–800 公里、平均速度約 3–4 馬赫，可由殲-15T 等艦載機掛載。",
+    author: "",
+    links: [
+      {
+        name: "維基百科 - 鷹擊-15反艦導彈",
+        url: "https://zh.wikipedia.org/wiki/%E9%B9%B0%E5%87%BB-15%E5%8F%8D%E8%88%B0%E5%AF%BC%E5%BC%B9",
       },
     ],
   },
