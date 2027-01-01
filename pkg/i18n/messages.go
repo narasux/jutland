@@ -161,6 +161,7 @@ const (
 	MsgPlaneTypeLevelBomber      MessageID = "PlaneTypeLevelBomber"
 	MsgPlaneTypeTorpedoBomber    MessageID = "PlaneTypeTorpedoBomber"
 	MsgPlaneTypeAttacker         MessageID = "PlaneTypeAttacker"
+	MsgPlaneTypeHelicopter       MessageID = "PlaneTypeHelicopter"
 	MsgPlaneTypeScout            MessageID = "PlaneTypeScout"
 	MsgPlaneTypeOther            MessageID = "PlaneTypeOther"
 	MsgUnknown                   MessageID = "Unknown"

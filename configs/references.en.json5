@@ -1665,8 +1665,9 @@
       { label: "Carrier Multirole Fighters", value: "6 squadrons × 12 F-35C Lightning IIs" },
       { label: "Carrier Multirole Fighters", value: "6 squadrons × 12 F/A-18E Super Hornets" },
       { label: "Carrier Multirole Fighters", value: "5 squadrons × 12 F/A-70 Panthers" },
+      { label: "ASW Helicopters", value: "24 x SH-60B Seahawk" },
     ],
-    description: "CVX-100 USS America is a fictional future trimaran supercarrier; the game configures it with fusion power and a 2030 commission date. Its six electromagnetic catapults operate a 264-aircraft wing of 22 squadrons: 60 F-24 Ghostcats, 72 F-35C Lightning IIs, 72 F/A-18E Super Hornets and 60 F/A-70 Panthers.",
+    description: "CVX-100 USS America is a fictional future trimaran supercarrier; the game configures it with fusion power and a 2030 commission date. Its six electromagnetic catapults operate a 264-aircraft wing of 22 squadrons: 60 F-24 Ghostcats, 72 F-35C Lightning IIs, 72 F/A-18E Super Hornets and 60 F/A-70 Panthers. Two independent helipads aft of the island also operate two twelve-aircraft squadrons of SH-60B Seahawk anti-submarine helicopters (24 aircraft total).",
     author: "bagera3005",
     links: [
       { name: "DeviantArt - CVX-100 USS America", url: "https://www.deviantart.com/bagera3005/art/CVX-100-USS-America-85696387" },
@@ -2146,6 +2147,28 @@
       {
         name: "Wikipedia — SOC Seagull",
         url: "https://en.wikipedia.org/wiki/Curtiss%20SOC%20Seagull",
+      },
+    ],
+  },
+  {
+    name: "SH-60B",
+    displayName: "Seahawk",
+    armaments: [
+      {
+        label: "ASW Torpedoes",
+        value: "2 x Mk 46 324mm",
+      },
+    ],
+    description: "The SH-60B Seahawk is a US Navy carrier-based anti-submarine helicopter that entered service in 1984. Derived from the UH-60, it carries a dipping sonar, sonobuoys and lightweight ASW torpedoes for fleet screening. In game it keeps only active dipping sonar and two Mk 46 324mm lightweight ASW torpedoes; radar, sonobuoys and anti-surface weapons are not configured. America embarks two twelve-aircraft squadrons and cycles them through the two independent helipads aft of the island to search and attack submarines across all four quadrants and both near and far layers.",
+    author: "bagera3005",
+    links: [
+      {
+        name: "DeviantArt — Sikorsky SH-60 Seahawk",
+        url: "https://www.deviantart.com/bagera3005/art/Sikorsky-SH-60-Seahawk-133161081",
+      },
+      {
+        name: "Wikipedia — SH-60 Seahawk",
+        url: "https://en.wikipedia.org/wiki/Sikorsky_SH-60_Seahawk",
       },
     ],
   },

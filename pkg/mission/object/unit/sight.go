@@ -7,6 +7,7 @@ const (
 	SightRangeFighter     = 22
 	SightRangeBomber      = 26
 	SightRangeAirfield    = 12
+	SightRangeHelicopter  = 13
 	SightRangeTorpedoBoat = 7
 	SightRangeFrigate     = 11
 	SightRangeDestroyer   = 13
@@ -78,6 +79,8 @@ func ResolvePlaneSight(planeType PlaneType, configured float64) float64 {
 		return SightRangeFighter
 	case PlaneTypeDiveBomber, PlaneTypeLevelBomber, PlaneTypeTorpedoBomber, PlaneTypeAttacker:
 		return SightRangeBomber
+	case PlaneTypeHelicopter:
+		return SightRangeHelicopter
 	default:
 		return 0
 	}

@@ -605,8 +605,8 @@ func initCarrierDeckMap() {
 		if _, exists := objUnit.DeckMap[deck.Name]; exists {
 			log.Fatal("duplicated carrier deck name in carrier_decks.json5: ", deck.Name)
 		}
-		if len(deck.TakeoffPoints) == 0 {
-			log.Fatal("carrier deck must define at least one takeoff point: ", deck.Name)
+		if len(deck.TakeoffPoints) == 0 && len(deck.Helipads) == 0 {
+			log.Fatal("carrier deck must define at least one takeoff point or helipad: ", deck.Name)
 		}
 		deck.Validate()
 		objUnit.DeckMap[deck.Name] = &deck

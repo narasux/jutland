@@ -120,6 +120,13 @@
     range: 3,
     bulletSpeed: 35,
   },
+  // SH-60B 反潜直升机挂载的 Mk 46 轻型反潜鱼雷
+  {
+    name: "US/AST/324/Mk46",
+    bulletName: "US/TB/324/1966/Mk46",
+    range: 2.2,
+    bulletSpeed: 35,
+  },
   // 德国
   // --------- 炸弹 ----------
   // 德国空军 1800kg SC 1800 "Satan" 航空炸弹（水平投弹）

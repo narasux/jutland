@@ -4,6 +4,7 @@ import (
 	"math"
 
 	"github.com/narasux/jutland/pkg/common/constants"
+	objPos "github.com/narasux/jutland/pkg/mission/object/position"
 )
 
 // LandingMode 着舰方式
@@ -25,6 +26,16 @@ const (
 	defaultTakeoffRunLength = 0.5
 )
 
+// Helipad 是航母舰岛后侧可供直升机独立起降的位置。
+// Forward 为距舰艏的舰长比例；Lateral 以舰长比例表示（不是舰宽），
+// 因为重型航母的飞行甲板/侧体展开宽度远大于船体标称宽度。
+type Helipad struct {
+	// Forward 起降位距舰艏的舰长比例（0=舰艏，1=舰尾）
+	Forward float64 `json:"forward"`
+	// Lateral 起降位横向偏移的舰长比例（0=中线，正=右舷）
+	Lateral float64 `json:"lateral"`
+}
+
 // CarrierDeck 航母起降甲板模板（configs/carrier_decks.json5）。
 // 纵向位置使用距舰艏的舰长比例（0=舰艏，1=舰尾）；
 // 横向位置使用舰体全宽比例（0=中线，正=右舷；多体舰取 hitHulls 覆盖的总宽）。
@@ -39,6 +50,8 @@ type CarrierDeck struct {
 	Landing LandingConfig `json:"landing"`
 	// LandingLanes 多滑道降落配置；非空时替代 Landing，返航飞机按槽位轮换滑道
 	LandingLanes []LandingConfig `json:"landingLanes"`
+	// Helipads 直升机独立起降位；与固定翼起飞点、着舰点互不共用
+	Helipads []Helipad `json:"helipads"`
 }
 
 // TakeoffPoint 起飞点（弹射器或滑跑起点）
@@ -95,6 +108,11 @@ func (d *CarrierDeck) validate() {
 		point.TakeOffTime = max(0, point.TakeOffTime)
 	}
 	d.AdjacentTakeoffGap = max(0, d.AdjacentTakeoffGap)
+	for idx := range d.Helipads {
+		pad := &d.Helipads[idx]
+		pad.Forward = max(0, min(1, pad.Forward))
+		pad.Lateral = max(-0.5, min(0.5, pad.Lateral))
+	}
 
 	if len(d.LandingLanes) > 0 {
 		for idx := range d.LandingLanes {
@@ -208,4 +226,15 @@ func takeoffLandingPos(base AircraftBase, landing LandingConfig) carrierLocalOff
 func landingApproachTangent(landing LandingConfig) carrierLocalOffset {
 	radians := landing.ApproachAngle * math.Pi / 180
 	return carrierLocalOffset{forward: math.Cos(radians), lateral: math.Sin(radians)}
+}
+
+// HelipadWorldPos 返回直升机起降位的世界坐标。
+// 起降位绑定舰体局部坐标系，航母平移或转向时会随舰移动。
+func HelipadWorldPos(base AircraftBase, pad Helipad) objPos.MapPos {
+	length := carrierLengthInMapBlocks(base)
+	return carrierRelativePos2D(
+		base,
+		length*(0.5-pad.Forward),
+		length*pad.Lateral,
+	)
 }

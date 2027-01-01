@@ -72,15 +72,22 @@ func shipResource(name string, sceneZoom int) (*ebiten.Image, float64) {
 // 飞机保留旧实现中比战舰大一档的视觉效果，再匹配最接近的飞机资源档位
 func planeResource(name string, sceneZoom int, swept bool) (*ebiten.Image, float64) {
 	// 飞机沿用原来的视觉意图：默认比战舰大一档。
-	target := float64(state.NormalizeZoom(sceneZoom)) / float64(state.DefaultZoom()) * 2
-	resourceZoom := closestResourceZoom(target, []int{1, 2, 4, 8, 10})
+	resourceZoom, scale := planeResourceTuning(sceneZoom)
 	img := planeImg.Get(name, resourceZoom)
 	if swept {
 		if sweptImg := planeImg.GetSwept(name, resourceZoom); sweptImg != nil {
 			img = sweptImg
 		}
 	}
-	return img, target / float64(resourceZoom)
+	return img, scale
+}
+
+// planeResourceTuning 返回飞机当前应取的缩放资源档和剩余绘制倍率。
+// 反潜直升机的机体层也走同一组档位，保证旋翼叠加时坐标一致。
+func planeResourceTuning(sceneZoom int) (int, float64) {
+	target := float64(state.NormalizeZoom(sceneZoom)) / float64(state.DefaultZoom()) * 2
+	resourceZoom := closestResourceZoom(target, []int{1, 2, 4, 8, 10})
+	return resourceZoom, target / float64(resourceZoom)
 }
 
 // planeBankMaxWingSquash / planeBankSquashExponent 决定滚转程度到翼展压缩的映射：
@@ -1498,10 +1505,12 @@ func (d *Drawer) drawFlyingPlanes(screen *ebiten.Image, ms *state.MissionState) 
 		)
 		pImgScale *= p.VisualScaleMultiplier()
 		planeX, planeY := ms.CameraPosToScreen(p.CurPos)
-		// 俯视下滚转的机翼投影会缩短：急转时沿翼展压扁贴图，改平后回弹。
-		bank := math.Abs(p.VisualBank())
-		wingSquash := 1 - planeBankMaxWingSquash*math.Pow(bank, planeBankSquashExponent)
-		drawImageCenteredSquashed(screen, pImg, planeX, planeY, p.CurRotation, pImgScale, wingSquash)
+		if !(p.IsHelicopter() && drawHelicopterPlane(screen, ms.UI.GameOpts.Zoom, p, planeX, planeY)) {
+			// 俯视下滚转的机翼投影会缩短：急转时沿翼展压扁贴图，改平后回弹。
+			bank := math.Abs(p.VisualBank())
+			wingSquash := 1 - planeBankMaxWingSquash*math.Pow(bank, planeBankSquashExponent)
+			drawImageCenteredSquashed(screen, pImg, planeX, planeY, p.CurRotation, pImgScale, wingSquash)
+		}
 		if ms.UI.DebugFlags.ShowHitBoxes {
 			drawUnitHitBox(screen, ms, p)
 		}

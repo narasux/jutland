@@ -4,6 +4,7 @@ import (
 	"slices"
 
 	"github.com/narasux/jutland/pkg/mission/object"
+	objPos "github.com/narasux/jutland/pkg/mission/object/position"
 )
 
 // ShipAircraft 战舰上的飞机，也能算是武器吧 :D
@@ -26,6 +27,8 @@ type ShipAircraft struct {
 	deck *CarrierDeck
 	// takeoffPointTicks 各起飞点的最近起飞游戏拍，与模板起飞点一一对应
 	takeoffPointTicks []int64
+	// helipadTicks 各直升机起降位的最近一次占用游戏拍
+	helipadTicks []int64
 	// 各目标类型的下一编组游标，避免同类型第一个机型长期抢占出击位。
 	nextGroupCursor map[object.Type]int
 	// 当前同型弹射波次最近使用的目标类型与编组；takeoffWaveGroup<0 表示无有效波次。
@@ -52,9 +55,11 @@ func (sa *ShipAircraft) ResolveDeck(deck *CarrierDeck) {
 	sa.nextGroupCursor = map[object.Type]int{}
 	if deck == nil {
 		sa.takeoffPointTicks = nil
+		sa.helipadTicks = nil
 		return
 	}
 	sa.takeoffPointTicks = make([]int64, len(deck.TakeoffPoints))
+	sa.helipadTicks = make([]int64, len(deck.Helipads))
 }
 
 // ensureTakeoffPointTicks 保证起飞点冷却时间与模板起飞点数量一致。
@@ -66,6 +71,120 @@ func (sa *ShipAircraft) ensureTakeoffPointTicks() {
 	if len(sa.takeoffPointTicks) != points {
 		sa.takeoffPointTicks = make([]int64, points)
 	}
+}
+
+// ensureHelipadTicks 保证起降位占用计时与模板数量一致。
+func (sa *ShipAircraft) ensureHelipadTicks() {
+	points := 0
+	if sa.deck != nil {
+		points = len(sa.deck.Helipads)
+	}
+	if len(sa.helipadTicks) != points {
+		sa.helipadTicks = make([]int64, points)
+	}
+}
+
+// HelipadCount 返回舰岛后独立起降位数量。
+func (sa *ShipAircraft) HelipadCount() int {
+	if sa == nil || sa.deck == nil {
+		return 0
+	}
+	return len(sa.deck.Helipads)
+}
+
+// helipadCooldown 返回一次起降占用起降位的秒数；未配置时用 5 秒保底，
+// 避免零冷却让机队在同一拍把所有起降位当成无限资源。
+func (sa *ShipAircraft) helipadCooldown() float64 {
+	if sa != nil && sa.TakeOffTime > 0 {
+		return sa.TakeOffTime
+	}
+	return 5
+}
+
+// helipadBusy 判断某个起降位在当前拍是否仍被占用或处于冷却。
+func (sa *ShipAircraft) helipadBusy(idx int, nowTick int64) bool {
+	if idx < 0 || idx >= len(sa.helipadTicks) {
+		return true
+	}
+	last := sa.helipadTicks[idx]
+	return last > 0 && last+ReloadTicks(sa.helipadCooldown()) > nowTick
+}
+
+// FreeHelipadIndex 返回当前空闲的最低编号起降位，没有则返回 -1。
+func (sa *ShipAircraft) FreeHelipadIndex() int {
+	if sa == nil || sa.deck == nil {
+		return -1
+	}
+	sa.ensureHelipadTicks()
+	nowTick := max(SimTick(), 1)
+	for idx := range sa.deck.Helipads {
+		if !sa.helipadBusy(idx, nowTick) {
+			return idx
+		}
+	}
+	return -1
+}
+
+// ReserveHelipad 占用一个当前空闲的起降位，返回编号；两位都忙时返回 false。
+func (sa *ShipAircraft) ReserveHelipad() (int, bool) {
+	idx := sa.FreeHelipadIndex()
+	if idx < 0 {
+		return -1, false
+	}
+	sa.helipadTicks[idx] = max(SimTick(), 1)
+	return idx, true
+}
+
+// HelipadWorldPos 返回指定起降位的世界坐标。
+func (sa *ShipAircraft) HelipadWorldPos(base AircraftBase, idx int) (objPos.MapPos, bool) {
+	if sa == nil || sa.deck == nil || idx < 0 || idx >= len(sa.deck.Helipads) {
+		return objPos.MapPos{}, false
+	}
+	return HelipadWorldPos(base, sa.deck.Helipads[idx]), true
+}
+
+// helicopterGroupIdx 返回第一个仍有库存的直升机编组下标。
+func (sa *ShipAircraft) helicopterGroupIdx() int {
+	for idx := range sa.Groups {
+		if sa.Groups[idx].CurCount <= 0 {
+			continue
+		}
+		if plane, ok := PlaneMap[sa.Groups[idx].Name]; ok && plane.IsHelicopter() {
+			return idx
+		}
+	}
+	return -1
+}
+
+// TakeOffHelicopter 从空闲起降位放飞一架反潜直升机。
+// 返回飞机和占用的起降位编号；无库存、起降位已满或被禁用时返回 ok=false。
+func (sa *ShipAircraft) TakeOffHelicopter(base AircraftBase) (*Plane, int, bool) {
+	if sa == nil || sa.Disable || sa.deck == nil || len(sa.deck.Helipads) == 0 {
+		return nil, -1, false
+	}
+	if !CanOperateAircraft(base) {
+		return nil, -1, false
+	}
+	groupIdx := sa.helicopterGroupIdx()
+	if groupIdx < 0 {
+		return nil, -1, false
+	}
+	padIdx, ok := sa.ReserveHelipad()
+	if !ok {
+		return nil, -1, false
+	}
+	sa.Groups[groupIdx].CurCount--
+	sa.LatestTakeOffTick = max(SimTick(), 1)
+	plane := NewPlane(
+		sa.Groups[groupIdx].Name,
+		base.BasePos(), base.BaseRotation(),
+		base.BaseUid(), base.BaseBelongPlayer(),
+	)
+	if padPos, ok := sa.HelipadWorldPos(base, padIdx); ok {
+		plane.CurPos = padPos
+	}
+	plane.StartHelicopterTakeoff()
+	return plane, padIdx, true
 }
 
 // takeOffCooldown 返回指定起飞点的实际冷却秒数（点覆盖 > 舰船默认）。
@@ -455,6 +574,9 @@ func (sa *ShipAircraft) ScoutStock() int {
 func (sa *ShipAircraft) StandbyCount() int {
 	total := 0
 	for _, group := range sa.Groups {
+		if plane, ok := PlaneMap[group.Name]; ok && plane.IsHelicopter() {
+			continue
+		}
 		total += int(group.CurCount)
 	}
 	return total

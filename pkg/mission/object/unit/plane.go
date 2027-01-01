@@ -35,6 +35,8 @@ const (
 	PlaneTypeTorpedoBomber PlaneType = "torpedo_bomber"
 	// PlaneTypeAttacker 攻击机。低空对舰扫射/火箭攻击，复用现有对舰攻击流程。
 	PlaneTypeAttacker PlaneType = "attacker"
+	// PlaneTypeHelicopter 反潜直升机。独立垂直起降、吊放声呐与反潜巡逻。
+	PlaneTypeHelicopter PlaneType = "helicopter"
 	// PlaneTypeScout 侦察机。从 other 拆出，不参与自动攻击。
 	PlaneTypeScout PlaneType = "scout"
 	// PlaneTypeOther 其他
@@ -63,6 +65,8 @@ func (t PlaneType) ToDisplay() string {
 		return i18n.Text(i18n.MsgPlaneTypeTorpedoBomber)
 	case PlaneTypeAttacker:
 		return i18n.Text(i18n.MsgPlaneTypeAttacker)
+	case PlaneTypeHelicopter:
+		return i18n.Text(i18n.MsgPlaneTypeHelicopter)
 	case PlaneTypeScout:
 		return i18n.Text(i18n.MsgPlaneTypeScout)
 	case PlaneTypeOther:
@@ -162,6 +166,8 @@ type Plane struct {
 	Tonnage float64 `json:"tonnage"`
 	// 武器
 	Weapon PlaneWeapon `json:"weapon"`
+	// 旋翼配置（仅反潜直升机使用）
+	Helicopter HelicopterSpec `json:"helicopter"`
 	// 战力评估（配置与武器初始化完成后计算）
 	CombatPower CombatPowerInfo `json:"-"`
 	// 本次出击挂载的稳定标识；单挂载飞机为空。
@@ -213,6 +219,10 @@ type Plane struct {
 	renderPrevValid    bool
 	// 仅供绘制的滚转程度 [-1, 1]：正为向右压坡度（顺时针），由每拍实际转向量平滑得到。
 	visualBank float64
+	// DippingSonarActive 是否正在吊放声呐；由反潜巡逻逻辑维护
+	DippingSonarActive bool `json:"-"`
+	// rotor 仅驱动旋翼绘制，不参与探测或伤害
+	rotor rotorVisualState
 	// 自卫机炮当前点射窗口的截止拍，以及下一轮点射可开始的拍（均为模拟拍）。
 	defensiveGunBurstUntilTick int64
 	nextDefensiveGunTick       int64
@@ -836,6 +846,11 @@ func (p *Plane) OrbitAround(mapCfg *mapcfg.MapCfg, center objPos.MapPos, radius 
 func (p *Plane) MustReturn() bool {
 	if p.ForceReturn || p.RemainRange <= 0 {
 		return true
+	}
+	if p.IsHelicopter() {
+		// 直升机的返航由反潜巡逻按燃油与航母状态决定，不能因为两枚鱼雷耗尽就
+		// 自动离开警戒阵位。
+		return false
 	}
 	// 轰炸机 / 鱼雷机，只要没有进攻武器了，就返航（我滴任务完成啦！）
 	if p.AttackObjType() == object.TypeShip {

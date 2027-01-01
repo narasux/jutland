@@ -2648,6 +2648,55 @@
       ]
     }
   },
+  // --------- 反潜直升机 ----------
+  {
+    // SH-60B 海鹰：美国海军 1984 年服役的舰载反潜直升机（HSL-40 涂装）
+    // 仅执行反潜警戒：吊放声呐、两枚 Mk 46 轻型鱼雷，不配置对舰/对空武器
+    name: "SH-60B",
+    nation: "us",
+    type: "helicopter",
+    typeAbbr: "SH",
+    year: 1984,
+    historical: "real",
+    totalHP: 90,
+    maxSpeed: 270,
+    acceleration: 24,
+    rotateSpeed: 12,
+    length: 19.76,
+    width: 16.36,
+    fundsCost: 24,
+    timeCost: 9,
+    tonnage: 9.9,
+    range: 834,
+    sightRange: 13,
+    flakVulnerability: 0.85,
+    weapon: {
+      torpedoes: [
+        {
+          name: "US/AST/324/Mk46",
+          posPercent: 0.05,
+          rightFiringArc: [0, 360],
+          leftFiringArc: [0, 360]
+        },
+        {
+          name: "US/AST/324/Mk46",
+          posPercent: 0.05,
+          rightFiringArc: [0, 360],
+          leftFiringArc: [0, 360]
+        }
+      ]
+    },
+    // 机体层、主旋翼层（parts/SH-60B_body.png / SH-60B_rotor.png）与整机顶视图同画布；
+    // 旋翼枢纽按像素比例记录。
+    helicopter: {
+      mainRotor: {
+        xPercent: 0.4978,
+        yPercent: 0.3752,
+        radiusPercent: 0.3508,
+        blades: 4
+      }
+    }
+  },
   // --------- 多用途战斗机 ----------
   {
     // F-35C「闪电 II」（美国海军舰载多用途战斗机，可选对空与对海挂载）

@@ -434,6 +434,8 @@ other = "Level Bomber"
 other = "Torpedo Bomber"
 [PlaneTypeAttacker]
 other = "Attacker"
+[PlaneTypeHelicopter]
+other = "ASW Helicopter"
 [PlaneTypeScout]
 other = "Scout"
 [PlaneTypeOther]

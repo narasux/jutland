@@ -23,6 +23,10 @@ const (
 	sonarMinSpeedKnots = 1.0
 	// PlaneSonarRange 飞机目视探测下潜潜艇的半径（独立的目视通道）。
 	PlaneSonarRange = 2.0
+	// HelicopterDippingSonarReferenceRange 吊放声呐对 60dB / 6 节基准潜艇的探测半径。
+	// 与舰艇声呐共用噪声距离倍率；只有直升机正在悬停吊放时才参与探测。
+	// 搜索扇环外弧在 20 格外，8 格半径让外弧探测越过美利坚号约 18 格的 ASROC 实射距离。
+	HelicopterDippingSonarReferenceRange = 8.0
 	// SubmarineDetectionMemorySeconds 失去探测后仍被点亮的时间
 	SubmarineDetectionMemorySeconds = 8.0
 )

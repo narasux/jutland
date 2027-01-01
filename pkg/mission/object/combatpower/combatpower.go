@@ -91,6 +91,10 @@ func CalculatePlane(plane *objUnit.Plane, bullets map[string]*objBullet.Bullet) 
 		)
 	}
 	for _, releaser := range plane.Weapon.Torpedoes {
+		// 轻型反潜鱼雷只对潜艇有效，不并入飞机的对舰战力。
+		if releaser.AntiSubmarine {
+			continue
+		}
 		effectiveness := weaponEffectiveness(
 			0.35, 0, releaser.Range, releaser.LeftFiringArc, releaser.RightFiringArc, false,
 		)

@@ -160,6 +160,19 @@
         approachAngle: 0,
         approachLength: 1
       }
+    ],
+    // 舰艉左右两个独立直升机起降位；由用户在 america.png 俯视图上手动标注，
+    // 按对称关系吸附并保留两位小数（原标注 forward≈0.956/0.956、lateral≈±0.063）。
+    // forward 为距舰艏的舰长比例；lateral 为相对舰体中线的舰长比例；与固定翼互不共用。
+    helipads: [
+      {
+        forward: 0.96,
+        lateral: -0.06
+      },
+      {
+        forward: 0.96,
+        lateral: 0.06
+      }
     ]
   },
   // 航空战列舰（伊势级式）：后部短飞行甲板，两舷弹射器带外偏角起飞；

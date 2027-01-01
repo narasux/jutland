@@ -434,6 +434,8 @@ other = "Горизонтальный бомбардировщик"
 other = "Торпедоносец"
 [PlaneTypeAttacker]
 other = "Штурмовик"
+[PlaneTypeHelicopter]
+other = "Противолодочный вертолёт"
 [PlaneTypeScout]
 other = "Разведчик"
 [PlaneTypeOther]

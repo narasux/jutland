@@ -1109,6 +1109,17 @@
     antiSubmarine: true,
     guidance: { mode: "pursuit", turnRate: 150 }
   },
+  // 美国海军 12.75 英寸（324mm）Mk 46 轻型反潜鱼雷（1966 年服役）
+  // SH-60B 反潜直升机挂载；声自导，对潜专用，转向约 3°/拍。
+  {
+    name: "US/TB/324/1966/Mk46",
+    type: "torpedo",
+    diameter: 324,
+    damage: 1700,
+    criticalRate: 0.02,
+    antiSubmarine: true,
+    guidance: { mode: "pursuit", turnRate: 180 }
+  },
   // --------- 炸弹 ----------
   // 炸弹
   {
