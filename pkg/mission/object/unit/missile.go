@@ -58,9 +58,6 @@ type MissileLauncher struct {
 	Range float64 `json:"range"`
 	// 导弹巡航速度；离架初速与起飞加速由弹药配置决定
 	BulletSpeed float64 `json:"bulletSpeed"`
-	// 最远发射距离占标称射程的比例；0 表示用默认值 0.9。
-	// 留出末段机动余量，避免追到最大射程时燃料已经见底。
-	LaunchRangeRatio float64 `json:"launchRangeRatio"`
 	// 能否反舰
 	AntiShip bool `json:"antiShip"`
 	// 能否防空
@@ -101,8 +98,11 @@ type MissileLauncher struct {
 var _ AttackWeapon = (*MissileLauncher)(nil)
 
 const (
-	// defaultMissileLaunchRangeRatio 目标在射界内时的默认最远发射比例。
-	defaultMissileLaunchRangeRatio = 0.9
+	// antiShipMissileLaunchRangeRatio 反舰、反潜导弹对舰目标的最远发射比例；
+	// 留出末段机动余量，避免追到最大射程时燃料已经见底。
+	antiShipMissileLaunchRangeRatio = 0.95
+	// antiAircraftMissileLaunchRangeRatio 防空、空对空导弹对空中目标的最远发射比例。
+	antiAircraftMissileLaunchRangeRatio = 0.9
 	// missileOffBoresightRangePenalty 离轴 180° 时额外收紧的射程比例。
 	missileOffBoresightRangePenalty = 0.25
 	// minMissileLaunchRangeRatio 离轴发射的最低距离比例，避免贴脸才打。
@@ -610,10 +610,7 @@ func (m *MissileLauncher) launch(
 	if !ok {
 		return nil
 	}
-	launchRatio := m.LaunchRangeRatio
-	if launchRatio <= 0 {
-		launchRatio = defaultMissileLaunchRangeRatio
-	}
+	launchRatio := missileLaunchRangeRatio(enemy.ObjType())
 	// 每偏离 180° 扣 0.25 的射程余量；超过 120° 且距离仍远时干脆等目标转过来。
 	launchRatio -= offBoresight / 180 * missileOffBoresightRangePenalty
 	if launchRatio < minMissileLaunchRangeRatio {
@@ -668,6 +665,15 @@ func (m *MissileLauncher) launch(
 		bt.GuidePos = eState.CurPos.Copy()
 	}
 	return []*objBullet.Bullet{bt}
+}
+
+// missileLaunchRangeRatio 按目标类别返回最远发射距离占标称射程的比例。
+// 对舰目标包含反舰与反潜任务；对空目标包含防空与空对空任务。
+func missileLaunchRangeRatio(objType object.Type) float64 {
+	if objType == object.TypeShip {
+		return antiShipMissileLaunchRangeRatio
+	}
+	return antiAircraftMissileLaunchRangeRatio
 }
 
 // MissileLauncherMap 保存全局导弹发射装置模板。

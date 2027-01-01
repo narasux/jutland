@@ -25,7 +25,6 @@
     shotInterval: 1,
     // 仅影响图鉴战力估算
     reloadTime: 7.5,
-    launchRangeRatio: 0.9,
     fundsCost: 20
   },
   // 中国海军 H/AKJ-16 型 32 单元垂直发射系统 · 054A+（湘潭舰）
@@ -50,7 +49,6 @@
     ],
     shotInterval: 1,
     reloadTime: 7.5,
-    launchRangeRatio: 0.9,
     fundsCost: 25
   },
   // 中国海军 H/HT-1 型舰载通用垂直发射系统 · 052D 前部 32 单元
@@ -68,7 +66,6 @@
     ],
     shotInterval: 1,
     reloadTime: 15,
-    launchRangeRatio: 0.9,
     fundsCost: 70
   },
   // 中国海军 H/HT-1 型舰载通用垂直发射系统 · 052D 后部 32 单元
@@ -100,7 +97,6 @@
     ],
     shotInterval: 1,
     reloadTime: 15,
-    launchRangeRatio: 0.9,
     fundsCost: 60
   },
   // 中国海军 海红旗-9A 六联装垂直发射模块 · 052C 前部（6 座 × 6 发）
@@ -115,7 +111,6 @@
     bulletSpeed: 1500,
     antiShip: false,
     antiAircraft: true,
-    launchRangeRatio: 0.9,
     fundsCost: 15
   },
   // 中国海军 海红旗-9A 六联装垂直发射模块 · 052C 后部（2 座 × 6 发）
@@ -129,7 +124,6 @@
     bulletSpeed: 1500,
     antiShip: false,
     antiAircraft: true,
-    launchRangeRatio: 0.9,
     fundsCost: 15
   },
   // 中国海军 S-300FM「里夫-M」旋转垂直发射装置 · 051C 前部（2 座八联装合并为一个 16 发发射架）
@@ -143,7 +137,6 @@
     bulletSpeed: 1800,
     antiShip: false,
     antiAircraft: true,
-    launchRangeRatio: 0.9,
     fundsCost: 30
   },
   // 中国海军 S-300FM「里夫-M」旋转垂直发射装置 · 051C 后部（4 座八联装合并为一个 32 发发射架）
@@ -157,7 +150,6 @@
     bulletSpeed: 1800,
     antiShip: false,
     antiAircraft: true,
-    launchRangeRatio: 0.9,
     fundsCost: 60
   },
   // 中国海军 鹰击-62 四联装反舰导弹发射箱（052C 型两座）
@@ -171,7 +163,6 @@
     bulletSpeed: 280,
     antiShip: true,
     antiAircraft: false,
-    launchRangeRatio: 0.9,
     fundsCost: 35
   },
   // 中国海军 3S90「施基利」单臂舰空导弹发射装置（052B 型前后各一座，备弹 24 枚）
@@ -185,7 +176,6 @@
     bulletSpeed: 1230,
     antiShip: false,
     antiAircraft: true,
-    launchRangeRatio: 0.9,
     fundsCost: 60
   },
   // 中国海军 SA-N-7「施基利」单臂舰空导弹发射装置 · 956E 现代级（每座备弹 22 枚，共 44 枚）
@@ -199,7 +189,6 @@
     bulletSpeed: 1230,
     antiShip: false,
     antiAircraft: true,
-    launchRangeRatio: 0.9,
     fundsCost: 60
   },
   // 中国海军 3S90「施基利」单臂舰空导弹发射装置 · 956EM 现代级（9M317，射程 47 km，每座备弹 24 枚）
@@ -213,7 +202,6 @@
     bulletSpeed: 1230,
     antiShip: false,
     antiAircraft: true,
-    launchRangeRatio: 0.9,
     fundsCost: 60
   },
   // 中国海军 海通-1（HT-1）型舰载通用垂直发射系统 · 055 驱逐舰前部
@@ -232,7 +220,6 @@
     shotInterval: 1,
     // 仅影响图鉴战力估算
     reloadTime: 15,
-    launchRangeRatio: 0.9,
     fundsCost: 120
   },
   // 中国海军 海通-1（HT-1）型舰载通用垂直发射系统 · 055 驱逐舰后部
@@ -267,7 +254,6 @@
     shotInterval: 1,
     // 仅影响图鉴战力估算
     reloadTime: 20,
-    launchRangeRatio: 0.9,
     fundsCost: 94
   },
   // --------- 舰空导弹 ----------
@@ -283,7 +269,6 @@
     antiShip: false,
     antiAircraft: true,
     pointDefense: true,
-    launchRangeRatio: 0.9,
     fundsCost: 30
   },
   // 中国海军 海红旗-10 八联装发射装置（056 型后部上层建筑，全向回转）
@@ -300,7 +285,6 @@
     antiAircraft: true,
     // 近防导弹：单位面板排在所有其他导弹之后
     pointDefense: true,
-    launchRangeRatio: 0.9,
     fundsCost: 25
   },
   // 中国海军 海红旗-10 二十四联装发射装置（075 型舰岛前方 / 舰尾平台 / 055 机库顶）
@@ -316,7 +300,6 @@
     antiAircraft: true,
     // 近防导弹：单位面板排在所有其他导弹之后
     pointDefense: true,
-    launchRangeRatio: 0.9,
     fundsCost: 45
   },
   // 中国海军 卡什坦弹炮合一近防系统的八联装 9M311 导弹发射装置（956EM 型现代级两座）
@@ -332,7 +315,6 @@
     antiAircraft: true,
     // 近防导弹：单位面板排在所有其他导弹之后
     pointDefense: true,
-    launchRangeRatio: 0.9,
     fundsCost: 30
   },
   // --------- 反舰导弹 ----------
@@ -348,7 +330,6 @@
     bulletSpeed: 300,
     antiShip: true,
     antiAircraft: false,
-    launchRangeRatio: 0.9,
     fundsCost: 40
   },
   // 中国海军 鹰击-83 四联装发射箱（054A 型两舷各一座）
@@ -362,7 +343,6 @@
     bulletSpeed: 300,
     antiShip: true,
     antiAircraft: false,
-    launchRangeRatio: 0.9,
     fundsCost: 30
   },
   // 中国海军 3M80「白蛉」四联装反舰导弹发射装置（956E 型现代级两座，射程 120 km）
@@ -376,7 +356,6 @@
     bulletSpeed: 780,
     antiShip: true,
     antiAircraft: false,
-    launchRangeRatio: 0.9,
     fundsCost: 40
   },
   // 中国海军 3M80EBR 四联装反舰导弹发射装置（956EM 型现代级两座，射程 240 km）
@@ -390,7 +369,6 @@
     bulletSpeed: 780,
     antiShip: true,
     antiAircraft: false,
-    launchRangeRatio: 0.9,
     fundsCost: 40
   },
   // 美国
@@ -409,7 +387,6 @@
     antiShip: false,
     antiAircraft: true,
     // 目标进入 90% 射程才发射，给末段转弯留燃料
-    launchRangeRatio: 0.9,
     fundsCost: 20
   },
   // 美国海军 Mk 12 双臂导弹发射装置（RIM-8G 黄铜骑士；长滩号后部一座）
@@ -424,7 +401,6 @@
     bulletSpeed: 850,
     antiShip: false,
     antiAircraft: true,
-    launchRangeRatio: 0.9,
     fundsCost: 30
   },
   // 美国海军 Mk 13 单臂导弹发射装置（RIM-24 鞑靼人；肯塔基 1956 案 12 座）
@@ -439,7 +415,6 @@
     bulletSpeed: 620,
     antiShip: false,
     antiAircraft: true,
-    launchRangeRatio: 0.9,
     fundsCost: 12
   },
   // 美国海军 Mk 49 21 联装 RAM 发射装置（RIM-116 滚体导弹；美国号桅杆两侧各一座）
@@ -455,7 +430,6 @@
     antiShip: false,
     antiAircraft: true,
     pointDefense: true,
-    launchRangeRatio: 0.9,
     fundsCost: 25
   },
   // --------- 反舰导弹 ----------
@@ -471,7 +445,6 @@
     bulletSpeed: 1200,
     antiShip: true,
     antiAircraft: false,
-    launchRangeRatio: 0.9,
     fundsCost: 60
   },
   // --------- 通用垂发 / 战略垂发 ----------
@@ -504,7 +477,6 @@
     ],
     shotInterval: 0.1,
     reloadTime: 30,
-    launchRangeRatio: 0.9,
     fundsCost: 40
   },
   // 美国海军 Mk41 72 格通用垂发装填 LRASM（AGM-158C 反舰导弹；一坑一弹，整区同型）
@@ -518,7 +490,6 @@
     bulletSpeed: 270,
     antiShip: true,
     antiAircraft: false,
-    launchRangeRatio: 0.9,
     fundsCost: 85
   },
   // 美国海军 Mk41 72 格通用垂发装填 ASROC（RUR-5 反潜导弹；一坑一弹，整区同型）
@@ -533,7 +504,6 @@
     antiShip: false,
     antiAircraft: false,
     antiSubmarine: true,
-    launchRangeRatio: 0.9,
     fundsCost: 30
   },
   // 美国海军 Mk41 72 格通用垂发装填 SM-6（RIM-174）
@@ -548,7 +518,6 @@
     bulletSpeed: 1200,
     antiShip: false,
     antiAircraft: true,
-    launchRangeRatio: 0.9,
     fundsCost: 90
   },
   // 美国海军超大型战略垂发（左右各 16 格，4 × 4；装三叉戟 II D5）
@@ -564,7 +533,6 @@
     bulletSpeed: 1500,
     antiShip: true,
     antiAircraft: false,
-    launchRangeRatio: 0.9,
     fundsCost: 200
   },
   // --------- 反潜导弹 ----------
@@ -581,7 +549,6 @@
     antiShip: false,
     antiAircraft: false,
     antiSubmarine: true,
-    launchRangeRatio: 0.9,
     fundsCost: 15
   },
   // 美国海军 Mk 16 八联装 ASROC 反潜导弹发射箱（长滩号 -0.07）
@@ -597,7 +564,6 @@
     antiShip: false,
     antiAircraft: false,
     antiSubmarine: true,
-    launchRangeRatio: 0.9,
     fundsCost: 20
   },
 ]

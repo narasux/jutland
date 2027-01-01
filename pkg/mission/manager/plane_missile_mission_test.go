@@ -55,7 +55,7 @@ func (o *planeMissileMissionObserver) OnLoss(observer.Loss) {}
 // TestPlaneMissileTestMissionFliesOutBeforeLaunch 验证试射关的机载导弹先飞出去再发射。
 // 场景：PlaneMissileTest 的特殊攻击机 A 在 (161,166) 机场，P2 的樫野运输舰在正北 76 格；
 // 导弹 180 km 按空战比例尺是 45 格，飞机作战半径 512.5 格。运行 3600 拍（60 秒）。
-// 预期：观测到至少 2 枚机载导弹发射和至少 1 次命中；第一次发射距离目标 ≤ 45 格（含 0.9 发射系数），
+// 预期：观测到至少 2 枚机载导弹发射和至少 1 次命中；第一次发射距离目标 ≤ 43 格（95% 发射窗口约 42.75 格），
 // 当时飞机离机场至少 10 格且首发射击发生在开局 1 秒以后，说明不是甲板/基地附近立即发射。
 // 六枚导弹以 0.5 秒快速点射，所有机载导弹发射时距目标都大于 20 格（没有飞到目标上空）；
 // 同时任务应以击沉靶舰成功结束。
@@ -84,7 +84,7 @@ func TestPlaneMissileTestMissionFliesOutBeforeLaunch(t *testing.T) {
 	require.GreaterOrEqual(t, recorder.planeShots, 2, "整场没有足够的机载导弹发射")
 	require.Greater(t, recorder.planeHits, 0, "机载导弹没有命中运输舰")
 	require.Greater(t, recorder.firstShotTick, int64(60), "机载导弹在 1 秒内就发射了")
-	require.Less(t, recorder.firstFireDistance, 45.0, "导弹在射程外发射")
+	require.Less(t, recorder.firstFireDistance, 43.0, "反舰导弹应在 95% 发射窗口内才开火")
 	require.Greater(t, recorder.firstPlaneDistance, 10.0, "飞机在基地附近就发射了导弹")
 	require.Greater(t, recorder.minFireDistance, 20.0, "飞机飞到目标上空才发射")
 	require.Equal(t, state.MissionSuccess, m.state.Core.MissionStatus, "试射关没有以击沉靶舰结束")
