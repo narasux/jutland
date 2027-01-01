@@ -90,7 +90,7 @@
     damage: 4,
     criticalRate: 0.001
   },
-  // 中国海军 30mm 舰炮弹（H/PJ-17 遥控炮、H/PJ-12/730 与 H/PJ-11/1130 近防炮共用）
+  // 中国 30mm 炮弹（H/PJ-17 遥控炮、H/PJ-12/730、H/PJ-11/1130 近防炮与歼-15/歼-15T 的 GSh-30-1 共用）
   {
     name: "CN/GB/30/2010",
     type: "shell",
@@ -447,6 +447,19 @@
     launchSpeedRatio: 0.45,
     accelerationTime: 0.8
   },
+  // 中国 鹰击-15 空射超音速反舰导弹（歼-15 / 歼-15T 翼下挂载）
+  {
+    name: "CN/MSL/2025/YJ-15",
+    type: "missile",
+    // 中型超音速反舰弹
+    hp: 80,
+    damage: 4500,
+    criticalRate: 0.08,
+    blastRadius: 0.55,
+    guidance: { mode: "pursuit", turnRate: 150 },
+    launchSpeedRatio: 0.50,
+    accelerationTime: 1.2
+  },
   // 中国海军 长缨-8 火箭助飞鱼雷（游戏内命名，原型为鱼-8；垂发型反潜导弹，
   // 与海红旗-16A 共用 054A 的 H/AJK-16 垂发）
   {
@@ -544,6 +557,111 @@
     accelerationTime: 0.25,
     // 贴图黄绿色续航弹体与深灰助推器在弹头起 57% 处交界（弹头→弹尾）。
     sections: [0.57, 0.43]
+  },
+  // --------- 空空导弹 ----------
+  // 中国海军 霹雳-17 超远程空空导弹（射程约 400-500 km）
+  {
+    name: "CN/MSL/2022/PL-17",
+    type: "missile",
+    damage: 230,
+    criticalRate: 0,
+    antiAirHitChance: 0.88,
+    proximityRadius: 0.5,
+    blastRadius: 0.55,
+    guidance: { mode: "pursuit", turnRate: 240 },
+    launchSpeedRatio: 0.45,
+    accelerationTime: 0.5
+  },
+  // 中国海军 霹雳-15 远程空空导弹（射程约 200-300 km）
+  {
+    name: "CN/MSL/2016/PL-15",
+    type: "missile",
+    damage: 190,
+    criticalRate: 0,
+    antiAirHitChance: 0.86,
+    proximityRadius: 0.45,
+    blastRadius: 0.5,
+    guidance: { mode: "pursuit", turnRate: 280 },
+    launchSpeedRatio: 0.5,
+    accelerationTime: 0.4
+  },
+  // 中国海军 霹雳-10 近程红外成像制导空空导弹（射程约 25 km）
+  {
+    name: "CN/MSL/2015/PL-10",
+    type: "missile",
+    damage: 140,
+    criticalRate: 0,
+    antiAirHitChance: 0.8,
+    proximityRadius: 0.35,
+    blastRadius: 0.4,
+    guidance: { mode: "pursuit", turnRate: 360 },
+    launchSpeedRatio: 0.6,
+    accelerationTime: 0.3
+  },
+  // 中国海军 霹雳-12 主动雷达制导中距空空导弹（射程约 80-120 km）
+  {
+    name: "CN/MSL/2004/PL-12",
+    type: "missile",
+    damage: 160,
+    criticalRate: 0,
+    antiAirHitChance: 0.82,
+    proximityRadius: 0.4,
+    blastRadius: 0.45,
+    guidance: { mode: "pursuit", turnRate: 320 },
+    launchSpeedRatio: 0.5,
+    accelerationTime: 0.4
+  },
+  // 中国海军 霹雳-11 半主动雷达制导中距空空导弹（射程约 50-70 km）
+  {
+    name: "CN/MSL/2001/PL-11",
+    type: "missile",
+    damage: 150,
+    criticalRate: 0,
+    antiAirHitChance: 0.78,
+    proximityRadius: 0.38,
+    blastRadius: 0.42,
+    guidance: { mode: "pursuit", turnRate: 300 },
+    launchSpeedRatio: 0.5,
+    accelerationTime: 0.4
+  },
+  // 中国海军 霹雳-9 近程红外空空导弹（射程约 20 km）
+  {
+    name: "CN/MSL/1989/PL-9",
+    type: "missile",
+    damage: 120,
+    criticalRate: 0,
+    antiAirHitChance: 0.74,
+    proximityRadius: 0.34,
+    blastRadius: 0.37,
+    guidance: { mode: "pursuit", turnRate: 320 },
+    launchSpeedRatio: 0.55,
+    accelerationTime: 0.35
+  },
+  // 中国海军 霹雳-8 近程红外空空导弹（射程约 20 km）
+  {
+    name: "CN/MSL/1988/PL-8",
+    type: "missile",
+    damage: 120,
+    criticalRate: 0,
+    antiAirHitChance: 0.72,
+    proximityRadius: 0.32,
+    blastRadius: 0.35,
+    guidance: { mode: "pursuit", turnRate: 320 },
+    launchSpeedRatio: 0.55,
+    accelerationTime: 0.35
+  },
+  // 中国海军 霹雳-5 近程红外空空导弹（射程约 15 km）
+  {
+    name: "CN/MSL/1966/PL-5",
+    type: "missile",
+    damage: 110,
+    criticalRate: 0,
+    antiAirHitChance: 0.7,
+    proximityRadius: 0.3,
+    blastRadius: 0.32,
+    guidance: { mode: "pursuit", turnRate: 300 },
+    launchSpeedRatio: 0.55,
+    accelerationTime: 0.35
   },
   // --------- 镭射 ----------
   // 镭射

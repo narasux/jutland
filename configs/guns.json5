@@ -202,6 +202,19 @@
     antiShip: true,
     antiAircraft: true
   },
+  // 中国 30mm GSh-30-1 单管航空机炮（歼-15 / 歼-15T）
+  {
+    name: "CN/30/GSh30",
+    bulletName: "CN/GB/30/2010",
+    bulletCount: 1,
+    reloadTime: 0.05,
+    range: 4,
+    bulletSpread: 20,
+    bulletSpeed: 860,
+    fundsCost: 4,
+    antiShip: true,
+    antiAircraft: true
+  },
   // 中国海军 H/PJ-17 型单管 30mm 遥控武器站（056 型两舷各一座）
   {
     name: "CN/30/70/1/PJ17",

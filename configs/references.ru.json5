@@ -1375,6 +1375,132 @@
     ],
   },
   {
+    name: "CN/30/GSh30",
+    displayName: "30-мм авиационная пушка ГШ-30-1",
+    type: "Оружие",
+    armaments: [],
+    description: "ГШ-30-1 — одноствольная 30-мм авиационная пушка, установленная на J-15 и J-15T. Темп стрельбы около 1500 выстрелов в минуту, боекомплект 150 снарядов.",
+    author: "",
+    links: [
+      {
+        name: "Википедия - GSh-30-1",
+        url: "https://en.wikipedia.org/wiki/Gryazev-Shipunov_GSh-30-1",
+      },
+    ],
+  },
+  {
+    name: "CN/MSL/2022/PL-17",
+    displayName: "PL-17",
+    type: "Оружие",
+    armaments: [],
+    description: "PL-17 — китайская сверхдальняя ракета класса «воздух — воздух» с активным радиолокационным и комбинированным наведением; оценочная дальность — 400–500 км, предназначена для поражения крупных самолётов.",
+    author: "Gemini",
+    links: [
+      {
+        name: "Wikipedia - PL-17",
+        url: "https://en.wikipedia.org/wiki/PL-17",
+      },
+    ],
+  },
+  {
+    name: "CN/MSL/2016/PL-15",
+    displayName: "PL-15",
+    type: "Оружие",
+    armaments: [],
+    description: "PL-15 — китайская ракета класса «воздух — воздух» большой дальности с активным радиолокационным наведением; дальность около 200–300 км.",
+    author: "Gemini",
+    links: [
+      {
+        name: "Wikipedia - PL-15",
+        url: "https://en.wikipedia.org/wiki/PL-15",
+      },
+    ],
+  },
+  {
+    name: "CN/MSL/2015/PL-10",
+    displayName: "PL-10",
+    type: "Оружие",
+    armaments: [],
+    description: "PL-10 — китайская ракета ближнего боя с инфракрасной головкой самонаведения; дальность около 25 км, высокая маневренность.",
+    author: "Gemini",
+    links: [
+      {
+        name: "Wikipedia - PL-10",
+        url: "https://en.wikipedia.org/wiki/PL-10",
+      },
+    ],
+  },
+  {
+    name: "CN/MSL/2004/PL-12",
+    displayName: "PL-12",
+    type: "Оружие",
+    armaments: [],
+    description: "PL-12 — китайская ракета средней дальности с активным радиолокационным наведением; дальность около 80–120 км.",
+    author: "Gemini",
+    links: [
+      {
+        name: "Wikipedia - PL-12",
+        url: "https://en.wikipedia.org/wiki/PL-12",
+      },
+    ],
+  },
+  {
+    name: "CN/MSL/2001/PL-11",
+    displayName: "PL-11",
+    type: "Оружие",
+    armaments: [],
+    description: "PL-11 — китайская ракета средней дальности с полуактивным радиолокационным наведением; дальность около 50–70 км.",
+    author: "Gemini",
+    links: [
+      {
+        name: "Wikipedia - PL-11",
+        url: "https://en.wikipedia.org/wiki/PL-11_(missile)",
+      },
+    ],
+  },
+  {
+    name: "CN/MSL/1989/PL-9",
+    displayName: "PL-9",
+    type: "Оружие",
+    armaments: [],
+    description: "PL-9 — китайская ракета ближнего боя с инфракрасной головкой самонаведения; дальность около 20 км.",
+    author: "Gemini",
+    links: [
+      {
+        name: "Wikipedia - PL-9",
+        url: "https://en.wikipedia.org/wiki/PL-9",
+      },
+    ],
+  },
+  {
+    name: "CN/MSL/1988/PL-8",
+    displayName: "PL-8",
+    type: "Оружие",
+    armaments: [],
+    description: "PL-8 — китайская ракета ближнего боя с инфракрасной головкой самонаведения, созданная на основе израильской Python 3; дальность около 20 км.",
+    author: "Gemini",
+    links: [
+      {
+        name: "Wikipedia - PL-8",
+        url: "https://en.wikipedia.org/wiki/PL-8_(missile)",
+      },
+    ],
+  },
+  {
+    name: "CN/MSL/1966/PL-5",
+    displayName: "PL-5",
+    type: "Оружие",
+    armaments: [],
+    description: "PL-5 — китайская ракета ближнего боя с инфракрасной головкой самонаведения; дальность около 15 км.",
+    author: "Gemini",
+    links: [
+      {
+        name: "Wikipedia - PL-5",
+        url: "https://en.wikipedia.org/wiki/PL-5",
+      },
+    ],
+  },
+  {
     name: "CN/30/70/1/PJ17",
     displayName: "30-мм дистанционная установка H/PJ-17",
     type: "Оружие",
@@ -1525,6 +1651,20 @@
       {
         name: "Википедия - HQ-9",
         url: "https://en.wikipedia.org/wiki/HQ-9",
+      },
+    ],
+  },
+  {
+    name: "CN/MSL/2025/YJ-15",
+    displayName: "YJ-15",
+    type: "Оружие",
+    armaments: [],
+    description: "YJ-15 — китайская сверхзвуковая противокорабельная крылатая ракета воздушного базирования, разработанная на базе YJ-12 и оснащённая прямоточным двигателем с четырьмя осесимметричными воздухозаборниками. Впервые публично показана в 2025 году; по оценкам, дальность пуска с высоты составляет около 600–800 км, скорость — 3–4 Маха.",
+    author: "",
+    links: [
+      {
+        name: "Wikipedia - YJ-15",
+        url: "https://en.wikipedia.org/wiki/YJ-15",
       },
     ],
   },
@@ -2189,6 +2329,62 @@
         "url": "https://en.wikipedia.org/wiki/Curtiss%20SC%20Seahawk"
       }
     ]
+  },
+  {
+    name: "J-35",
+    displayName: "J-35",
+    type: "Палубный истребитель",
+    armaments: [
+      { label: "Ракеты «воздух — воздух»", value: "6x PL-15" },
+    ],
+    description: "J-35 — двухдвигательный малозаметный истребитель пятого поколения, разработанный для китайских авианосцев с электромагнитными катапультами. Он имеет внутренние отсеки вооружения и предназначен для завоевания превосходства в воздухе и нанесения точных ударов. Палубная версия поступила на вооружение ВМС Китая в 2025 году.",
+    author: "Gemini",
+    links: [
+      {
+        name: "Wikipedia - Shenyang J-35",
+        url: "https://en.wikipedia.org/wiki/Shenyang_J-35",
+      },
+    ],
+  },
+  {
+    name: "J-15T",
+    displayName: "J-15T",
+    type: "Палубный многоцелевой истребитель",
+    armaments: [
+      { label: "Пушка", value: "1x 30mm GSh-30-1" },
+      { label: "Ракеты «воздух — воздух»", value: "6x PL-15", loadoutId: "air_to_air" },
+      { label: "Ракеты «воздух — воздух»", value: "4x PL-10", loadoutId: "air_to_air" },
+      { label: "Противокорабельные ракеты", value: "3x YJ-15", loadoutId: "anti_ship" },
+      { label: "Ракеты «воздух — воздух»", value: "2x PL-10", loadoutId: "anti_ship" },
+    ],
+    description: "J-15T — катапультная модификация J-15 с китайскими двигателями, РЛС с АФАР, современным БРЭО и усиленной передней стойкой шасси для электромагнитного старта. В 2025 году самолёт прошёл взлёты и посадки на «Фуцзянь» и стал новым катапультным истребителем ВМС Китая.",
+    author: "Gemini",
+    links: [
+      {
+        name: "Википедия - Shenyang J-15",
+        url: "https://ru.wikipedia.org/wiki/Shenyang_J-15",
+      },
+    ],
+  },
+  {
+    name: "J-15",
+    displayName: "J-15",
+    type: "Палубный многоцелевой истребитель",
+    armaments: [
+      { label: "Пушка", value: "1x 30mm GSh-30-1" },
+      { label: "Ракеты «воздух — воздух»", value: "6x PL-12", loadoutId: "air_to_air" },
+      { label: "Ракеты «воздух — воздух»", value: "2x PL-8", loadoutId: "air_to_air" },
+      { label: "Противокорабельные ракеты", value: "4x YJ-83", loadoutId: "anti_ship" },
+      { label: "Ракеты «воздух — воздух»", value: "2x PL-8", loadoutId: "anti_ship" },
+    ],
+    description: "J-15 — тяжёлый двухдвигательный палубный истребитель, созданный Китаем на основе технологий Су-33; в 2012 году он впервые совершил взлёт и посадку на «Ляонине». Складное крыло и посадочный гак обеспечивают базирование на авианосцах, где он служит истребителем первого поколения.",
+    author: "Gemini",
+    links: [
+      {
+        name: "Википедия - Shenyang J-15",
+        url: "https://ru.wikipedia.org/wiki/Shenyang_J-15",
+      },
+    ],
   },
   {
     name: "F4F-3",
@@ -5677,6 +5873,9 @@
         label: "Зенитные ракеты",
         value: "4x24 HHQ-10",
       },
+      { label: "Палубный истребитель", value: "12x J-35" },
+      { label: "Палубный истребитель", value: "12x J-15T" },
+      { label: "Палубный истребитель", value: "12x J-15" },
     ],
     description: "«Фуцзянь» (бортовой номер 18) — головной авианосец типа 003 и первый китайский корабль этого класса, оснащённый электромагнитными катапультами вместо трамплина. Спущен на воду 17 июня 2022 года и введён в строй 5 ноября 2025 года; стал третьим авианосцем в составе ВМС Китая. Энергетическая установка корабля — обычная, паротурбинная.",
     author: "Gemini",

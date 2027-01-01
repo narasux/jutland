@@ -85,6 +85,24 @@
           ammo: 24
         }
       ]
+    },
+    aircraft: {
+      deck: "CNCatapult_fujian",
+      takeOffTime: 2.5,
+      groups: [
+        {
+          name: "J-35",
+          maxCount: 12
+        },
+        {
+          name: "J-15T",
+          maxCount: 12
+        },
+        {
+          name: "J-15",
+          maxCount: 12
+        }
+      ]
     }
   },
   // --------- 两栖战舰 ----------

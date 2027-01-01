@@ -1,4 +1,210 @@
 [
+  // 中国海军
+  // --------- 多用途战斗机 ----------
+  // 歼-35：第五代隐身舰载战斗机，仅制空挂载，无机炮与格斗弹
+  {
+    name: "J-35",
+    nation: "cn",
+    type: "fighter",
+    typeAbbr: "F",
+    year: 2025,
+    historical: "real",
+    totalHP: 155,
+    maxSpeed: 1913,
+    acceleration: 55,
+    rotateSpeed: 11,
+    length: 17.3,
+    width: 11.5,
+    fundsCost: 22,
+    timeCost: 9,
+    tonnage: 17.5,
+    range: 2500,
+    flakVulnerability: 0.85,
+    weapon: {
+      missiles: [
+        // 内置弹舱 6 枚霹雳-15
+        {
+          name: "CN/J-35/AIR/6-AA",
+          posPercent: 0.1,
+          rightFiringArc: [0, 90],
+          leftFiringArc: [270, 360]
+        }
+      ]
+    }
+  },
+  // 歼-15T：电磁弹射改进型，制空 / 制海双挂载
+  {
+    name: "J-15T",
+    nation: "cn",
+    type: "multirole",
+    typeAbbr: "FA",
+    year: 2024,
+    historical: "real",
+    totalHP: 190,
+    maxSpeed: 2300,
+    acceleration: 46,
+    rotateSpeed: 9,
+    length: 21.185,
+    width: 14.7,
+    fundsCost: 26,
+    timeCost: 10,
+    tonnage: 27,
+    range: 3000,
+    flakVulnerability: 0.95,
+    loadouts: [
+      {
+        id: "air_to_air",
+        name: "制空",
+        targetType: "plane",
+        performance: { range: 3000 },
+        weapon: {
+          guns: [
+            // 机翼根部 GSh-30-1 机炮
+            {
+              name: "CN/30/GSh30",
+              posPercent: 0.5,
+              rightFiringArc: [0, 20],
+              leftFiringArc: [340, 360]
+            }
+          ],
+          missiles: [
+            // 6 枚霹雳-15、4 枚霹雳-10
+            {
+              name: "CN/J-15T/AIR/10-AA",
+              posPercent: 0.1,
+              rightFiringArc: [0, 90],
+              leftFiringArc: [270, 360]
+            }
+          ]
+        }
+      },
+      {
+        id: "anti_ship",
+        name: "制海",
+        targetType: "ship",
+        performance: { range: 2600 },
+        weapon: {
+          guns: [
+            // 机翼根部 GSh-30-1 机炮
+            {
+              name: "CN/30/GSh30",
+              posPercent: 0.5,
+              rightFiringArc: [0, 20],
+              leftFiringArc: [340, 360]
+            }
+          ],
+          missiles: [
+            // 左右翼下与机腹重载挂架各 1 枚鹰击-15，共 3 枚
+            {
+              name: "CN/YJ-15/AIR/1",
+              pos: { percent: 0.12, lateral: 0.3 },
+              rightFiringArc: [0, 90],
+              leftFiringArc: [270, 360]
+            },
+            {
+              name: "CN/YJ-15/AIR/1",
+              pos: { percent: 0.12, lateral: -0.3 },
+              rightFiringArc: [0, 90],
+              leftFiringArc: [270, 360]
+            },
+            {
+              name: "CN/YJ-15/AIR/1",
+              pos: { percent: 0.12, lateral: 0 },
+              rightFiringArc: [0, 90],
+              leftFiringArc: [270, 360]
+            },
+            // 左右翼尖 霹雳-10 自卫
+            {
+              name: "CN/PL-10/AIR/1",
+              pos: { percent: 0.15, lateral: 0.46 },
+              rightFiringArc: [0, 90],
+              leftFiringArc: [270, 360]
+            },
+            {
+              name: "CN/PL-10/AIR/1",
+              pos: { percent: 0.15, lateral: -0.46 },
+              rightFiringArc: [0, 90],
+              leftFiringArc: [270, 360]
+            }
+          ]
+        }
+      }
+    ]
+  },
+  // 歼-15：滑跃起飞型，制空 / 制海双挂载
+  {
+    name: "J-15",
+    nation: "cn",
+    type: "multirole",
+    typeAbbr: "FA",
+    year: 2013,
+    historical: "real",
+    totalHP: 185,
+    maxSpeed: 2300,
+    acceleration: 44,
+    rotateSpeed: 9,
+    length: 21.185,
+    width: 14.7,
+    fundsCost: 24,
+    timeCost: 10,
+    tonnage: 27,
+    range: 2000,
+    flakVulnerability: 0.97,
+    loadouts: [
+      {
+        id: "air_to_air",
+        name: "制空",
+        targetType: "plane",
+        performance: { range: 2000 },
+        weapon: {
+          guns: [
+            // 机翼根部 GSh-30-1 机炮
+            {
+              name: "CN/30/GSh30",
+              posPercent: 0.5,
+              rightFiringArc: [0, 20],
+              leftFiringArc: [340, 360]
+            }
+          ],
+          missiles: [
+            // 6 枚霹雳-12、2 枚霹雳-8
+            {
+              name: "CN/J-15/AIR/8-AA",
+              posPercent: 0.1,
+              rightFiringArc: [0, 90],
+              leftFiringArc: [270, 360]
+            }
+          ]
+        }
+      },
+      {
+        id: "anti_ship",
+        name: "制海",
+        targetType: "ship",
+        performance: { range: 1500 },
+        weapon: {
+          guns: [
+            // 机翼根部 GSh-30-1 机炮
+            {
+              name: "CN/30/GSh30",
+              posPercent: 0.5,
+              rightFiringArc: [0, 20],
+              leftFiringArc: [340, 360]
+            }
+          ],
+          missiles: [
+            // 4 枚鹰击-83、2 枚霹雳-8
+            {
+              name: "CN/J-15/AIR/6-AS",
+              posPercent: 0.1,
+              rightFiringArc: [0, 90],
+              leftFiringArc: [270, 360]
+            }
+          ]
+        }
+      }
+    ]
+  },
   // 苏联空军
   // --------- 战斗机 ----------
   {

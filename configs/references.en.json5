@@ -1375,6 +1375,132 @@
     ],
   },
   {
+    name: "CN/30/GSh30",
+    displayName: "GSh-30-1 30 mm Aircraft Cannon",
+    type: "Weapon",
+    armaments: [],
+    description: "The GSh-30-1 is a single-barrel 30 mm aircraft cannon carried by the J-15 and J-15T carrier fighters. It fires at roughly 1,500 rounds per minute from a 150-round supply.",
+    author: "",
+    links: [
+      {
+        name: "Wikipedia - GSh-30-1",
+        url: "https://en.wikipedia.org/wiki/Gryazev-Shipunov_GSh-30-1",
+      },
+    ],
+  },
+  {
+    name: "CN/MSL/2022/PL-17",
+    displayName: "PL-17",
+    type: "Weapon",
+    armaments: [],
+    description: "The PL-17 is a Chinese very-long-range air-to-air missile using active radar homing, with an estimated range of 400–500 km against large aircraft such as AEW&C aircraft and tankers.",
+    author: "Gemini",
+    links: [
+      {
+        name: "Wikipedia - PL-17",
+        url: "https://en.wikipedia.org/wiki/PL-17",
+      },
+    ],
+  },
+  {
+    name: "CN/MSL/2016/PL-15",
+    displayName: "PL-15",
+    type: "Weapon",
+    armaments: [],
+    description: "The PL-15 is a Chinese long-range active-radar air-to-air missile with a range of roughly 200–300 km, serving as a primary beyond-visual-range weapon on modern PLAAF and PLANAF fighters.",
+    author: "Gemini",
+    links: [
+      {
+        name: "Wikipedia - PL-15",
+        url: "https://en.wikipedia.org/wiki/PL-15",
+      },
+    ],
+  },
+  {
+    name: "CN/MSL/2015/PL-10",
+    displayName: "PL-10",
+    type: "Weapon",
+    armaments: [],
+    description: "The PL-10 is a Chinese short-range imaging-infrared air-to-air missile with a range of about 25 km and high off-boresight capability for close-in combat.",
+    author: "Gemini",
+    links: [
+      {
+        name: "Wikipedia - PL-10",
+        url: "https://en.wikipedia.org/wiki/PL-10",
+      },
+    ],
+  },
+  {
+    name: "CN/MSL/2004/PL-12",
+    displayName: "PL-12",
+    type: "Weapon",
+    armaments: [],
+    description: "The PL-12 is a Chinese active-radar medium-range air-to-air missile with a range of about 80–120 km.",
+    author: "Gemini",
+    links: [
+      {
+        name: "Wikipedia - PL-12",
+        url: "https://en.wikipedia.org/wiki/PL-12",
+      },
+    ],
+  },
+  {
+    name: "CN/MSL/2001/PL-11",
+    displayName: "PL-11",
+    type: "Weapon",
+    armaments: [],
+    description: "The PL-11 is a Chinese semi-active radar-homing medium-range air-to-air missile with a range of about 50–70 km.",
+    author: "Gemini",
+    links: [
+      {
+        name: "Wikipedia - PL-11",
+        url: "https://en.wikipedia.org/wiki/PL-11_(missile)",
+      },
+    ],
+  },
+  {
+    name: "CN/MSL/1989/PL-9",
+    displayName: "PL-9",
+    type: "Weapon",
+    armaments: [],
+    description: "The PL-9 is a Chinese short-range infrared-homing air-to-air missile with a range of about 20 km.",
+    author: "Gemini",
+    links: [
+      {
+        name: "Wikipedia - PL-9",
+        url: "https://en.wikipedia.org/wiki/PL-9",
+      },
+    ],
+  },
+  {
+    name: "CN/MSL/1988/PL-8",
+    displayName: "PL-8",
+    type: "Weapon",
+    armaments: [],
+    description: "The PL-8 is a Chinese short-range infrared-homing air-to-air missile derived from the Israeli Python 3, with a range of about 20 km.",
+    author: "Gemini",
+    links: [
+      {
+        name: "Wikipedia - PL-8",
+        url: "https://en.wikipedia.org/wiki/PL-8_(missile)",
+      },
+    ],
+  },
+  {
+    name: "CN/MSL/1966/PL-5",
+    displayName: "PL-5",
+    type: "Weapon",
+    armaments: [],
+    description: "The PL-5 is a Chinese short-range infrared-homing air-to-air missile with a range of about 15 km.",
+    author: "Gemini",
+    links: [
+      {
+        name: "Wikipedia - PL-5",
+        url: "https://en.wikipedia.org/wiki/PL-5",
+      },
+    ],
+  },
+  {
     name: "CN/30/70/1/PJ17",
     displayName: "30mm Remote Weapon Station H/PJ-17",
     type: "Weapon",
@@ -1525,6 +1651,20 @@
       {
         name: "Wikipedia - HQ-9",
         url: "https://en.wikipedia.org/wiki/HQ-9",
+      },
+    ],
+  },
+  {
+    name: "CN/MSL/2025/YJ-15",
+    displayName: "YJ-15",
+    type: "Weapon",
+    armaments: [],
+    description: "The YJ-15 (Eagle Strike 15) is a Chinese air-launched supersonic anti-ship cruise missile derived from the YJ-12, powered by a ramjet with four axisymmetric inlets. First publicly revealed in 2025, it is carried by J-15T carrier fighters; published estimates put its high-altitude air-launched range at about 600-800 km and speed at Mach 3-4.",
+    author: "",
+    links: [
+      {
+        name: "Wikipedia - YJ-15",
+        url: "https://en.wikipedia.org/wiki/YJ-15",
       },
     ],
   },
@@ -2187,6 +2327,62 @@
       {
         name: "Wikipedia — SC Seahawk",
         url: "https://en.wikipedia.org/wiki/Curtiss%20SC%20Seahawk",
+      },
+    ],
+  },
+  {
+    name: "J-35",
+    displayName: "J-35",
+    type: "Carrier Fighter",
+    armaments: [
+      { label: "Air-to-air Missiles", value: "6x PL-15" },
+    ],
+    description: "The Shenyang J-35 is a twin-engine, fifth-generation stealth fighter developed for the Chinese navy's catapult-equipped carriers. It uses internal weapon bays and is intended for air superiority and precision strike missions. The carrier variant entered PLAN service in 2025.",
+    author: "Gemini",
+    links: [
+      {
+        name: "Wikipedia - Shenyang J-35",
+        url: "https://en.wikipedia.org/wiki/Shenyang_J-35",
+      },
+    ],
+  },
+  {
+    name: "J-15T",
+    displayName: "J-15T",
+    type: "Carrier Multirole Fighter",
+    armaments: [
+      { label: "Cannon", value: "1x 30mm GSh-30-1" },
+      { label: "Air-to-air Missiles", value: "6x PL-15", loadoutId: "air_to_air" },
+      { label: "Air-to-air Missiles", value: "4x PL-10", loadoutId: "air_to_air" },
+      { label: "Anti-ship Missiles", value: "3x YJ-15", loadoutId: "anti_ship" },
+      { label: "Air-to-air Missiles", value: "2x PL-10", loadoutId: "anti_ship" },
+    ],
+    description: "The J-15T is the catapult-capable development of the J-15, fitted with Chinese engines, an AESA radar, modern avionics and strengthened nose gear for electromagnetic launch. It completed launch and recovery trials aboard Fujian in 2025 and serves as the PLAN's new-generation catapult fighter.",
+    author: "Gemini",
+    links: [
+      {
+        name: "Wikipedia - Shenyang J-15",
+        url: "https://en.wikipedia.org/wiki/Shenyang_J-15",
+      },
+    ],
+  },
+  {
+    name: "J-15",
+    displayName: "J-15",
+    type: "Carrier Multirole Fighter",
+    armaments: [
+      { label: "Cannon", value: "1x 30mm GSh-30-1" },
+      { label: "Air-to-air Missiles", value: "6x PL-12", loadoutId: "air_to_air" },
+      { label: "Air-to-air Missiles", value: "2x PL-8", loadoutId: "air_to_air" },
+      { label: "Anti-ship Missiles", value: "4x YJ-83", loadoutId: "anti_ship" },
+      { label: "Air-to-air Missiles", value: "2x PL-8", loadoutId: "anti_ship" },
+    ],
+    description: "The Shenyang J-15 Flying Shark is a twin-engine heavy carrier fighter derived from the Su-33 and first landed aboard the Liaoning in 2012. Its folding wings and arresting hook enable carrier operations, and it serves as the first-generation embarked fighter of the PLAN's ski-jump carriers.",
+    author: "Gemini",
+    links: [
+      {
+        name: "Wikipedia - Shenyang J-15",
+        url: "https://en.wikipedia.org/wiki/Shenyang_J-15",
       },
     ],
   },
@@ -5677,6 +5873,9 @@
         label: "Anti-air Missiles",
         value: "4x24 HHQ-10",
       },
+      { label: "Carrier Fighter", value: "12x J-35" },
+      { label: "Carrier Fighter", value: "12x J-15T" },
+      { label: "Carrier Fighter", value: "12x J-15" },
     ],
     description: "Fujian (18) is the lead ship of the Type 003 class and the Chinese navy's first carrier designed for catapult-assisted take-off and arrested recovery. Launched on 17 June 2022 and commissioned on 5 November 2025, she is conventionally powered and became the third aircraft carrier in PLAN service; three electromagnetic catapults replace the ski-jump used by earlier Chinese carriers.",
     author: "Gemini",
