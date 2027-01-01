@@ -2719,8 +2719,9 @@
     ],
   },
   // 反潜直升机试验场：美利坚号舰岛后两座独立起降位轮换两个中队 24 架 SH-60B，按四象限近远分区展开；
-  // P2 为美、德、日、苏的全 16 型潜艇各一艘（正东 12 格仍是鹦鹉螺号），
-  // 全图分散部署、初始全部下潜，舰船武器（含我方与潜艇）开局默认禁用。
+  // P2 为美、德、日、苏的全 16 型潜艇各一艘，全部初始下潜并分布在距美利坚号 80 格以上的远海，
+  // 其中 3 艘位于中途岛北侧浅水区；开局各艇均在静态搜索圈外，适合移动航母一路搜索。
+  // 舰船武器（含我方与潜艇）开局默认禁用。
   {
     name: "TestHelicopterASW",
     category: "test",
@@ -2730,7 +2731,7 @@
     displayNameJa: "対潜ヘリ試験場―ミッドウェー",
     displayNameZhHant: "反潛直升機試驗場-中途島",
     initFunds: 10000,
-    // 镜头取在航母前方巡逻线与潜艇之间；按 M 看全图，滚轮拉近可看旋翼拆件。
+    // 镜头取在航母前方近层巡逻线附近；按 M 看全图，滚轮拉近可看旋翼拆件。
     initCameraPos: [
       [167, 226],
       [173, 226]
@@ -2738,11 +2739,11 @@
     mapName: "midway",
     maxShipCount: 17,
     disableAllWeapons: true,
-    description: "纯测试关卡，不复原历史。美利坚号（P1，舰艏向东）在中途岛以南开阔海域展开反潜警戒，舰岛后侧两个独立直升机起降位轮换出动两个中队 24 架 SH-60B。24 架直升机按前向 4+4、后向 2+2、左右各 3+3 分到四个 90° 象限和近远两层（近层双弧距舰 14/20 格、远层 28/34 格），在航点悬停吊放声呐（基准探测半径 8 格），发现潜艇后用两枚 Mk 46 轻型鱼雷逐次攻击；返航后自动补弹。全图分散配置 16 艘不同国家、不同型号的潜艇：正东 12 格为美国鹦鹉螺号，另有美国、德国、日本、苏联各型潜艇，初始全部下潜并向航母接近，航速、噪声和耐久各不相同。为单独检验直升机，全部舰载武器（包括美利坚号和潜艇的武器）开局默认禁用，可在单位面板逐组启用。按 M 可看全图，滚轮可拉近观察悬停吊放和旋翼转动。",
-    descriptionEn: "A pure test scenario, not a historical reconstruction. USS America (P1, heading east) establishes an anti-submarine screen south of Midway and cycles two twelve-aircraft squadrons of SH-60Bs (24 aircraft) through the two independent helipads aft of the island. The 24 helicopters are split across four 90-degree quadrants and two range bands: 4 near + 4 far forward, 3 + 3 on each beam, and 2 + 2 aft, with near double arcs at 14/20 cells and far double arcs at 28/34 cells. At each waypoint they hover to dip sonar with an 8-cell baseline detection radius, then attack discovered submarines with two Mk 46 lightweight torpedoes, one at a time; they return and rearm automatically. Sixteen submarines of different nations and classes are scattered across the map: the US Nautilus 12 cells to the east, plus further US, German, Japanese and Soviet boats, all submerged and closing on the carrier with varying speed, noise and endurance. To isolate the helicopters, every ship weapon group, including America's and the submarines' weapons, starts disabled and can be enabled per group in the unit panel. Press M for the full map and use the mouse wheel to zoom in on a hover and the spinning rotors.",
-    descriptionRu: "Чисто испытательный сценарий, а не историческая реконструкция. USS America (P1, курс на восток) разворачивает противолодочный рубеж южнее Мидуэя и поочерёдно поднимает две эскадрильи по двенадцать SH-60B (24 машины) с двух независимых площадок за надстройкой. 24 вертолёта распределены по четырём 90-градусным секторам и двум рубежам: 4 ближних + 4 дальних вперёд, по 3 + 3 на каждом борту и 2 + 2 назад; ближние дуги проходят в 14/20 клетках от корабля, дальние — в 28/34. Вертолёты зависают для опускания гидролокатора с базовым радиусом обнаружения 8 клеток и атакуют обнаруженные подводные лодки лёгкими торпедами Mk 46 по одной; после возвращения они автоматически пополняют боезапас. По всей карте рассредоточено шестнадцать подводных лодок разных стран и типов: Nautilus США в 12 клетках к востоку и другие лодки США, Германии, Японии и Советского Союза. Все они изначально находятся под водой и идут к авианосцу, различаясь скоростью, шумностью и запасом прочности. Чтобы изолировать вертолёты, все группы корабельного вооружения (включая оружие America и подводных лодок) по умолчанию отключены; их можно включать по группам в панели юнита. Нажмите M для всей карты и используйте колесо мыши, чтобы приблизить зависание и вращение винтов.",
-    descriptionJa: "史実再現ではなく純粋な試験シナリオ。アメリカ（P1、東向き）がミッドウェー南方で対潜警戒網を展開し、艦島後方の独立した 2 つの発着点から SH-60B 24 機（2 個中隊）を交代で発進させます。ヘリ 24 機は前向 4+4、両舷各 3+3、後向 2+2 の四つの 90° 象限・近遠二層（近層の二重弧は 14/20 マス、遠層は 28/34 マス）に分かれて哨戒し、ホバリングして基準探知半径 8 マスの吊り下げ式ソナーを投入。発見した潜水艦に Mk 46 軽量対潜魚雷を 1 発ずつ投下し、帰還後は自動で再兵装されます。マップ全域には諸国・各型の潜水艦 16 隻を分散配置しています。東 12 マスにアメリカのノーティラス、ほかにアメリカ・ドイツ・日本・ソ連の各型があり、いずれも初期状態で潜航して空母へ接近し、速力・騒音・耐久力が異なります。ヘリだけを検証できるよう、アメリカ自身と潜水艦を含む全艦船の武器グループは開始時に無効で、ユニットパネルからグループ単位で有効にできます。M で全体図、マウスホイールでホバリングとローターの回転を拡大できます。",
-    descriptionZhHant: "純測試關卡，不復原歷史。美利堅號（P1，艦艏向東）在中途島以南開闊海域展開反潛警戒，艦島後側兩個獨立直升機起降位輪換出動兩個中隊 24 架 SH-60B。24 架直升機按前向 4+4、後向 2+2、左右各 3+3 分到四個 90° 象限與近遠兩層（近層雙弧距艦 14/20 格、遠層 28/34 格），在航點懸停吊放聲吶（基準探測半徑 8 格），發現潛艇後用兩枚 Mk 46 輕型魚雷逐次攻擊；返航後自動補彈。全圖分散配置 16 艘不同國家、不同型號的潛艇：正東 12 格為美國鸚鵡螺號，另有美國、德國、日本、蘇聯各型潛艇，初始全部下潛並向航母接近，航速、噪音和耐久各不相同。為單獨檢驗直升機，全部艦載武器（包括美利堅號和潛艇的武器）開局預設停用，可在單位面板逐組啟用。按 M 可看全圖，滾輪可拉近觀察懸停吊放和旋翼轉動。",
+    description: "纯测试关卡，不复原历史。美利坚号（P1，舰艏向东）在中途岛以南开阔海域展开反潜警戒，舰岛后侧两个独立直升机起降位轮换出动两个中队 24 架 SH-60B。24 架直升机按前向 4+4、后向 2+2、左右各 3+3 分到四个 90° 象限和近远两层（近层双弧距舰 14/20 格、远层 28/34 格），在航点悬停吊放声呐（基准探测半径 8 格），发现潜艇后用两枚 Mk 46 轻型鱼雷逐次攻击；返航后自动补弹。全图分散配置 16 艘不同国家、不同型号的潜艇，全部初始下潜，与美利坚号的距离均在 80 格以上（远于远层巡逻圈约 42 格的基准探测半径），其中 3 艘位于中途岛北侧浅水区；各艇仍由 AI 指挥向航母接近，航速、噪声和耐久各不相同，可移动航母一路搜索。为单独检验直升机，全部舰载武器（包括美利坚号和潜艇的武器）开局默认禁用，可在单位面板逐组启用。按 M 可看全图，滚轮可拉近观察悬停吊放和旋翼转动。",
+    descriptionEn: "A pure test scenario, not a historical reconstruction. USS America (P1, heading east) establishes an anti-submarine screen south of Midway and cycles two twelve-aircraft squadrons of SH-60Bs (24 aircraft) through the two independent helipads aft of the island. The 24 helicopters are split across four 90-degree quadrants and two range bands: 4 near + 4 far forward, 3 + 3 on each beam, and 2 + 2 aft, with near double arcs at 14/20 cells and far double arcs at 28/34 cells. At each waypoint they hover to dip sonar with an 8-cell baseline detection radius, then attack discovered submarines with two Mk 46 lightweight torpedoes, one at a time; they return and rearm automatically. Sixteen submarines of different nations and classes are scattered across the map, all submerged and at least 80 cells from USS America — beyond the far patrol arc's roughly 42-cell baseline detection reach — including three in the shallow water north of Midway's islands. They remain AI-controlled and close on the carrier with varying speed, noise and endurance; move the carrier to search along the way. To isolate the helicopters, every ship weapon group, including America's and the submarines' weapons, starts disabled and can be enabled per group in the unit panel. Press M for the full map and use the mouse wheel to zoom in on a hover and the spinning rotors.",
+    descriptionRu: "Чисто испытательный сценарий, а не историческая реконструкция. USS America (P1, курс на восток) разворачивает противолодочный рубеж южнее Мидуэя и поочерёдно поднимает две эскадрильи по двенадцать SH-60B (24 машины) с двух независимых площадок за надстройкой. 24 вертолёта распределены по четырём 90-градусным секторам и двум рубежам: 4 ближних + 4 дальних вперёд, по 3 + 3 на каждом борту и 2 + 2 назад; ближние дуги проходят в 14/20 клетках от корабля, дальние — в 28/34. Вертолёты зависают для опускания гидролокатора с базовым радиусом обнаружения 8 клеток и атакуют обнаруженные подводные лодки лёгкими торпедами Mk 46 по одной; после возвращения они автоматически пополняют боезапас. По всей карте рассредоточено шестнадцать подводных лодок разных стран и типов. Все они изначально находятся под водой на расстоянии не менее 80 клеток от America — за пределами базовой дальности обнаружения дальней дуги около 42 клеток; три лодки расположены на мелководье к северу от островов Мидуэя. Лодки остаются под управлением ИИ и идут к авианосцу, различаясь скоростью, шумностью и запасом прочности; перемещайте авианосец, чтобы вести поиск по маршруту. Чтобы изолировать вертолёты, все группы корабельного вооружения (включая оружие America и подводных лодок) по умолчанию отключены; их можно включать по группам в панели юнита. Нажмите M для всей карты и используйте колесо мыши, чтобы приблизить зависание и вращение винтов.",
+    descriptionJa: "史実再現ではなく純粋な試験シナリオ。アメリカ（P1、東向き）がミッドウェー南方で対潜警戒網を展開し、艦島後方の独立した 2 つの発着点から SH-60B 24 機（2 個中隊）を交代で発進させます。ヘリ 24 機は前向 4+4、両舷各 3+3、後向 2+2 の四つの 90° 象限・近遠二層（近層の二重弧は 14/20 マス、遠層は 28/34 マス）に分かれて哨戒し、ホバリングして基準探知半径 8 マスの吊り下げ式ソナーを投入。発見した潜水艦に Mk 46 軽量対潜魚雷を 1 発ずつ投下し、帰還後は自動で再兵装されます。マップ全域には諸国・各型の潜水艦 16 隻を分散配置しています。いずれも初期状態で潜航し、アメリカから 80 マス以上離れています（遠層の哨戒圏の基準探知半径約 42 マスより外側）。うち 3 隻はミッドウェー島北側の浅瀬にいます。潜水艦は AI の指揮下で空母へ接近し、速力・騒音・耐久力が異なります。空母を移動させて航路上を捜索できます。ヘリだけを検証できるよう、アメリカ自身と潜水艦を含む全艦船の武器グループは開始時に無効で、ユニットパネルからグループ単位で有効にできます。M で全体図、マウスホイールでホバリングとローターの回転を拡大できます。",
+    descriptionZhHant: "純測試關卡，不復原歷史。美利堅號（P1，艦艏向東）在中途島以南開闊海域展開反潛警戒，艦島後側兩個獨立直升機起降位輪換出動兩個中隊 24 架 SH-60B。24 架直升機按前向 4+4、後向 2+2、左右各 3+3 分到四個 90° 象限與近遠兩層（近層雙弧距艦 14/20 格、遠層 28/34 格），在航點懸停吊放聲吶（基準探測半徑 8 格），發現潛艇後用兩枚 Mk 46 輕型魚雷逐次攻擊；返航後自動補彈。全圖分散配置 16 艘不同國家、不同型號的潛艇，全部初始下潛，與美利堅號的距離均在 80 格以上（遠於遠層巡邏圈約 42 格的基準探測半徑），其中 3 艘位於中途島北側淺水區；各艇仍由 AI 指揮向航母接近，航速、噪音和耐久各不相同，可移動航母一路搜索。為單獨檢驗直升機，全部艦載武器（包括美利堅號和潛艇的武器）開局預設停用，可在單位面板逐組啟用。按 M 可看全圖，滾輪可拉近觀察懸停吊放和旋翼轉動。",
     initReinforcePoints: [],
     initOilPlatforms: [],
     initAirfields: [],
@@ -2753,103 +2754,103 @@
         rotation: 90,
         belongPlayer: "P1"
       },
-      // 美国 4 艘：鹦鹉螺号仍在正东 12 格，其余 3 艘分散在远海。
+      // 美国 4 艘：鹦鹉螺号在中途岛北侧浅水区，其余分布在东北、西南和正东远海。
       {
         name: "uss_nautilus",
-        pos: [177, 230],
+        pos: [138, 118],
         rotation: 270,
         belongPlayer: "P2"
       },
       {
         name: "uss_barb",
-        pos: [215, 180],
+        pos: [218, 92],
         rotation: 225,
         belongPlayer: "P2"
       },
       {
         name: "uss_sealion",
-        pos: [118, 210],
+        pos: [55, 195],
         rotation: 115,
         belongPlayer: "P2"
       },
       {
         name: "uss_tarpon",
-        pos: [200, 95],
+        pos: [232, 180],
         rotation: 195,
         belongPlayer: "P2"
       },
-      // 德国 5 艘。
+      // 德国 5 艘：分布在西北、北、西南和东南远海。
       {
         name: "u_47",
-        pos: [230, 60],
+        pos: [45, 75],
         rotation: 200,
         belongPlayer: "P2"
       },
       {
         name: "u_96",
-        pos: [50, 170],
+        pos: [80, 45],
         rotation: 120,
         belongPlayer: "P2"
       },
       {
         name: "u_2323",
-        pos: [52, 40],
+        pos: [25, 225],
         rotation: 150,
         belongPlayer: "P2"
       },
       {
         name: "u_2502",
-        pos: [100, 55],
+        pos: [70, 245],
         rotation: 160,
         belongPlayer: "P2"
       },
       {
         name: "u_505",
-        pos: [225, 245],
+        pos: [245, 235],
         rotation: 285,
         belongPlayer: "P2"
       },
-      // 日本 3 艘。
+      // 日本 3 艘：两艘在中途岛北侧浅水区，一艘在西侧远海。
       {
         name: "i_168",
-        pos: [165, 205],
+        pos: [152, 120],
         rotation: 180,
         belongPlayer: "P2"
       },
       {
         name: "i_52",
-        pos: [150, 200],
+        pos: [166, 125],
         rotation: 155,
         belongPlayer: "P2"
       },
       {
         name: "i_400",
-        pos: [40, 210],
+        pos: [30, 135],
         rotation: 100,
         belongPlayer: "P2"
       },
-      // 苏联 4 艘。
+      // 苏联 4 艘：分布在北、东北和西南远海。
       {
         name: "su_k_class",
-        pos: [165, 35],
+        pos: [200, 30],
         rotation: 180,
         belongPlayer: "P2"
       },
       {
         name: "su_l_class",
-        pos: [232, 145],
+        pos: [230, 125],
         rotation: 220,
         belongPlayer: "P2"
       },
       {
         name: "su_m_class",
-        pos: [90, 235],
+        pos: [30, 242],
         rotation: 85,
         belongPlayer: "P2"
       },
       {
         name: "su_shch_class",
-        pos: [120, 30],
+        pos: [100, 30],
         rotation: 165,
         belongPlayer: "P2"
       },

@@ -10,6 +10,7 @@ import (
 
 	"github.com/narasux/jutland/pkg/config"
 	"github.com/narasux/jutland/pkg/mission/faction"
+	instr "github.com/narasux/jutland/pkg/mission/instruction"
 	objPos "github.com/narasux/jutland/pkg/mission/object/position"
 	objUnit "github.com/narasux/jutland/pkg/mission/object/unit"
 	"github.com/narasux/jutland/pkg/mission/state"
@@ -317,14 +318,21 @@ func TestHelicopterDippingSonarDetectsQuietSubOnlyWhileActive(t *testing.T) {
 	require.False(t, ms.CanSeeShip(faction.HumanAlpha, sub), "超出主动吊放基准半径后不应点亮")
 }
 
-// TestHelicopterASWMissionAutoScreenSinksSub 验证试验场中的 SH-60B 机队会自动起飞、吊放、点亮并打光两枚鱼雷击沉近处的鹦鹉螺号。
-// 场景：美利坚号在 (165,230)，任务里的 16 艘多国潜艇分布在整张地图，近处鹦鹉螺号在正东 12 格下潜；任务默认关闭双方舰船武器，玩家和 AI 命令均被跳过。
-// 预期：美利坚号四个武器分组和 16 艘潜艇的鱼雷分组初始均为禁用；至少 6 架不同机体陆续起飞且同时在空不少于 6 架；出现吊放状态与潜艇点亮；至少一架负责过鹦鹉螺号的直升机两枚鱼雷都已投放；2000 拍内鹦鹉螺号生命归零。
-// 覆盖：遍历美利坚号四类武器与潜艇鱼雷的禁用标记，固定随机源排除 Mk 46 暴击一发击沉的偶发结果，再用真实任务状态、无头管理器和 2000 拍上限统计机体数量、吊放数、可见性，并记录目标为鹦鹉螺号的攻击机及其两枚鱼雷投放状态；失败意味着舰船武器未默认禁用、自动警戒或两枚补射链路中断。
-func TestHelicopterASWMissionAutoScreenSinksSub(t *testing.T) {
+// TestHelicopterASWMissionMovingSearchSinksFarSub 验证试验场把潜艇全部放在静态巡逻圈之外，移动航母后 SH-60B 机队能沿路搜索并击沉远距目标。
+// 场景：美利坚号在 (165,230)，任务里的 16 艘潜艇距舰 80 格以上，远于 34 格远层加 8 格基准吊放声呐的 42 格静态搜索半径；跳过 AI/输入指令使潜艇保持原位，并给航母下达驶近北侧鹦鹉螺号的 ShipMovePath。
+// 预期：美利坚号四个武器分组和 16 艘潜艇的鱼雷分组初始均为禁用；移动后至少 6 架不同机体陆续起飞、同时在空不少于 6 架并进入吊放；出现潜艇点亮；至少一架负责过鹦鹉螺号的直升机两枚鱼雷都已投放；8000 拍内鹦鹉螺号生命归零。
+// 覆盖：先遍历全部潜艇断言初始距离大于远层半径加基准吊放半径，再遍历美利坚号四类武器与潜艇鱼雷禁用标记；固定随机源排除 Mk 46 暴击一发击沉的偶发结果，用真实任务状态、无头管理器、移动指令和 8000 拍上限统计机体数量、吊放数、可见性，并记录目标为鹦鹉螺号的攻击机及其两枚鱼雷投放状态。
+func TestHelicopterASWMissionMovingSearchSinksFarSub(t *testing.T) {
 	restoreRand := objUnit.SetRandSource(rand.New(rand.NewSource(1)))
 	t.Cleanup(restoreRand)
 	m, carrier, sub := newHelicopterMissionTest(t)
+	for _, ship := range m.state.Arena.Ships {
+		if ship.Type == objUnit.ShipTypeSubmarine {
+			require.Greater(t, ship.CurPos.Distance(carrier.CurPos),
+				heloFarOuterRadiusCells+objUnit.HelicopterDippingSonarReferenceRange,
+				"潜艇 %s 应在初始静态搜索圈之外", ship.Name)
+		}
+	}
 	require.True(t, carrier.Weapon.MainGunDisabled, "美利坚号主炮应默认禁用")
 	require.True(t, carrier.Weapon.SecondaryGunDisabled, "美利坚号副炮应默认禁用")
 	require.True(t, carrier.Weapon.AntiAircraftGunDisabled, "美利坚号防空炮应默认禁用")
@@ -335,13 +343,17 @@ func TestHelicopterASWMissionAutoScreenSinksSub(t *testing.T) {
 		}
 		require.True(t, ship.Weapon.TorpedoDisabled, "潜艇 %s 的鱼雷应默认禁用", ship.Name)
 	}
+	m.instructionSet.Add(instr.NewShipMovePath(
+		carrier.Uid, carrier.CurPos,
+		objPos.NewR(sub.CurPos.RX+10, sub.CurPos.RY), carrier.CruiseSpeed(),
+	))
 	seenUIDs := map[string]bool{}
 	subAttackers := map[string]bool{}
 	maxHelos, maxDipping := 0, 0
 	sawVisibleSub := false
 	subAttackerReleasedBoth := false
 	ticks := 0
-	for ; ticks < 2000 && sub.CurHP > 0; ticks++ {
+	for ; ticks < 8000 && sub.CurHP > 0; ticks++ {
 		_, err := m.UpdateHeadless()
 		require.NoError(t, err)
 		helos, dipping := 0, 0
@@ -382,7 +394,7 @@ func TestHelicopterASWMissionAutoScreenSinksSub(t *testing.T) {
 		}
 	}
 
-	require.Less(t, ticks, 2000, "鹦鹉螺号应在 2000 拍内被击沉")
+	require.Less(t, ticks, 8000, "移动航母靠近后，鹦鹉螺号应在 8000 拍内被击沉")
 	require.GreaterOrEqual(t, len(seenUIDs), 6, "应轮换起飞至少 6 架不同机体")
 	require.GreaterOrEqual(t, maxHelos, 6, "两个起降位不应把同时在空数量限制在 2 架")
 	require.Greater(t, maxDipping, 0, "应进入悬停吊放状态")
