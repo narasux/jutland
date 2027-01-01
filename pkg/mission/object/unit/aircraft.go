@@ -201,6 +201,7 @@ func (sa *ShipAircraft) matchingGroupIdx(
 	point TakeoffPoint,
 	targetObjType object.Type,
 	requiredRange float64,
+	requireAntiSub bool,
 ) int {
 	if len(sa.Groups) == 0 {
 		return -1
@@ -212,7 +213,7 @@ func (sa *ShipAircraft) matchingGroupIdx(
 	for offset := 0; offset < len(sa.Groups); offset++ {
 		idx := (start + offset) % len(sa.Groups)
 		g := sa.Groups[idx]
-		if !sa.takeoffGroupMatches(g, targetObjType, requiredRange) ||
+		if !sa.takeoffGroupMatches(g, targetObjType, requiredRange, requireAntiSub) ||
 			!takeoffGroupFitsPoint(g.Name, point) {
 			continue
 		}
@@ -223,13 +224,16 @@ func (sa *ShipAircraft) matchingGroupIdx(
 
 // takeoffGroupMatches 判断编组是否有库存、能带适合该目标的挂载并满足航程要求。
 func (sa *ShipAircraft) takeoffGroupMatches(
-	group PlaneGroup, targetObjType object.Type, requiredRange float64,
+	group PlaneGroup, targetObjType object.Type, requiredRange float64, requireAntiSub bool,
 ) bool {
 	if group.CurCount <= 0 {
 		return false
 	}
 	template, ok := GetPlaneLoadoutForTarget(group.Name, targetObjType)
 	if !ok {
+		return false
+	}
+	if requireAntiSub && !template.HasAntiSubWeapon() {
 		return false
 	}
 	if requiredRange > 0 {
@@ -345,9 +349,10 @@ func (sa *ShipAircraft) takeoffWaveCapacity(groupIdx int) int {
 // tryTakeoffGroup 为该编组寻找第一个可用且允许其机型弹射的起飞点。
 func (sa *ShipAircraft) tryTakeoffGroup(
 	groupIdx int, targetObjType object.Type, requiredRange float64, nowTick int64,
+	requireAntiSub bool,
 ) (int, bool) {
 	group := sa.Groups[groupIdx]
-	if !sa.takeoffGroupMatches(group, targetObjType, requiredRange) {
+	if !sa.takeoffGroupMatches(group, targetObjType, requiredRange, requireAntiSub) {
 		return -1, false
 	}
 	for pointIdx := range sa.deck.TakeoffPoints {
@@ -364,7 +369,7 @@ func (sa *ShipAircraft) tryTakeoffGroup(
 
 // selectTakeoffPoint 先选飞机编组再选可用弹射点：同一波次窗口内优先保持同一机型。
 func (sa *ShipAircraft) selectTakeoffPoint(
-	targetObjType object.Type, requiredRange float64, nowTick int64,
+	targetObjType object.Type, requiredRange float64, nowTick int64, requireAntiSub bool,
 ) (pointIdx, groupIdx int) {
 	groupCount := len(sa.Groups)
 	if groupCount == 0 || sa.deck == nil || len(sa.deck.TakeoffPoints) == 0 {
@@ -374,7 +379,7 @@ func (sa *ShipAircraft) selectTakeoffPoint(
 	if sa.takeoffWaveActive(nowTick) && sa.takeoffWaveTarget == targetObjType &&
 		sa.takeoffWaveGroup < groupCount {
 		waveGroup = sa.takeoffWaveGroup
-		if idx, ok := sa.tryTakeoffGroup(waveGroup, targetObjType, requiredRange, nowTick); ok {
+		if idx, ok := sa.tryTakeoffGroup(waveGroup, targetObjType, requiredRange, nowTick, requireAntiSub); ok {
 			return idx, waveGroup
 		}
 	}
@@ -387,7 +392,7 @@ func (sa *ShipAircraft) selectTakeoffPoint(
 		if idx == waveGroup {
 			continue
 		}
-		if pointIdx, ok := sa.tryTakeoffGroup(idx, targetObjType, requiredRange, nowTick); ok {
+		if pointIdx, ok := sa.tryTakeoffGroup(idx, targetObjType, requiredRange, nowTick, requireAntiSub); ok {
 			return pointIdx, idx
 		}
 	}
@@ -489,11 +494,22 @@ func (sa *ShipAircraft) CancelLanding(planeUID string) {
 // CanTakeOffWithinRange 判断基地是否有库存中的机型可以到达指定距离。
 // 这里不检查起飞点冷却，目标规划只需要知道机型能力。
 func (sa *ShipAircraft) CanTakeOffWithinRange(targetObjType object.Type, requiredRange float64) bool {
+	return sa.canTakeOffWithinRange(targetObjType, requiredRange, false)
+}
+
+// CanTakeOffWithinRangeASW 判断基地是否有能到达指定距离且可攻击下潜潜艇的编组。
+func (sa *ShipAircraft) CanTakeOffWithinRangeASW(targetObjType object.Type, requiredRange float64) bool {
+	return sa.canTakeOffWithinRange(targetObjType, requiredRange, true)
+}
+
+func (sa *ShipAircraft) canTakeOffWithinRange(
+	targetObjType object.Type, requiredRange float64, requireAntiSub bool,
+) bool {
 	if sa == nil || sa.Disable || sa.deck == nil {
 		return false
 	}
 	for _, point := range sa.deck.TakeoffPoints {
-		if sa.matchingGroupIdx(point, targetObjType, requiredRange) >= 0 {
+		if sa.matchingGroupIdx(point, targetObjType, requiredRange, requireAntiSub) >= 0 {
 			return true
 		}
 	}
@@ -504,7 +520,12 @@ func (sa *ShipAircraft) CanTakeOffWithinRange(targetObjType object.Type, require
 // 每个起飞点独立冷却；同舰体相邻点在同一拍及避让窗口内互斥，不同舰体可并行。
 // 同一窗口优先延续同型编组，planeTypes 白名单实现「长起飞点专供轰炸机 / 鱼雷机」。
 func (sa *ShipAircraft) TakeOff(base AircraftBase, targetObjType object.Type) *Plane {
-	return sa.takeOff(base, targetObjType, 0)
+	return sa.takeOff(base, targetObjType, 0, false)
+}
+
+// TakeOffASW 起飞一架能攻击下潜潜艇的飞机；没有反潜挂载时返回 nil。
+func (sa *ShipAircraft) TakeOffASW(base AircraftBase, targetObjType object.Type) *Plane {
+	return sa.takeOff(base, targetObjType, 0, true)
 }
 
 // TakeOffScout 起飞一架侦察机，并把剩余航程翻倍。模板上的航程不变。
@@ -674,7 +695,16 @@ func (sa *ShipAircraft) TakeOffWithinRange(
 	targetObjType object.Type,
 	requiredRange float64,
 ) *Plane {
-	return sa.takeOff(base, targetObjType, requiredRange)
+	return sa.takeOff(base, targetObjType, requiredRange, false)
+}
+
+// TakeOffWithinRangeASW 起飞一架能到达目标且能攻击下潜潜艇的飞机。
+func (sa *ShipAircraft) TakeOffWithinRangeASW(
+	base AircraftBase,
+	targetObjType object.Type,
+	requiredRange float64,
+) *Plane {
+	return sa.takeOff(base, targetObjType, requiredRange, true)
 }
 
 // takeOff 是普通起飞和航程约束起飞的共同实现。
@@ -683,6 +713,7 @@ func (sa *ShipAircraft) takeOff(
 	base AircraftBase,
 	targetObjType object.Type,
 	requiredRange float64,
+	requireAntiSub bool,
 ) *Plane {
 	// 禁止起飞只阻止新飞机离舰，不影响已经出击飞机继续作战或返航。
 	if sa.Disable {
@@ -698,7 +729,7 @@ func (sa *ShipAircraft) takeOff(
 	sa.ensureTakeoffPointTicks()
 
 	nowTick := max(SimTick(), 1)
-	pointIdx, groupIdx := sa.selectTakeoffPoint(targetObjType, requiredRange, nowTick)
+	pointIdx, groupIdx := sa.selectTakeoffPoint(targetObjType, requiredRange, nowTick, requireAntiSub)
 	if pointIdx < 0 {
 		return nil
 	}

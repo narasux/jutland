@@ -447,3 +447,41 @@ func TestHelicopterAutoReturnRearmsAndRelaunches(t *testing.T) {
 	require.True(t, sawSpoolDown, "触地后应降转再回收入库")
 	require.True(t, sawReplacement, "回收补弹后应重新放飞新的直升机")
 }
+
+// TestCarrierASWContactOnlyLaunchesAntiSubmarinePlanes 验证下潜潜艇接触只会派反潜能力机型，不会弹射普通固定翼。
+// 场景：TestHelicopterASW 的鹦鹉螺号保持下潜并对玩家可见，美利坚号同时有 SH-60B 反潜直升机和固定翼战斗机/攻击机。
+// 预期：自动对海筛选和显式 AttackTarget=sub 的直接攻击两条路径都不产生非直升机，并且 SH-60B 仍正常起飞；修复前按基地 HasAntiSubAircraft 放行后 TakeOff 会先选普通固定翼。
+// 覆盖：先保持 AttackTarget 为空推进 30 拍，再设 carrier.AttackTarget=sub.Uid 推进 30 拍；逐拍遍历 Arena.Planes 断言没有非直升机，并记录出现过的 SH-60B。
+func TestCarrierASWContactOnlyLaunchesAntiSubmarinePlanes(t *testing.T) {
+	m, carrier, sub := newHelicopterMissionTest(t)
+	require.True(t, sub.Submerged())
+	carrier.AttackTarget = ""
+	sub.MarkDetected(faction.HumanAlpha, m.SimulationTick()+36000, sub.CurPos)
+
+	sawHelicopter := false
+	assertNoFixedWing := func(stage string) {
+		t.Helper()
+		for _, plane := range m.state.Arena.Planes {
+			if plane == nil || plane.IsHelicopter() {
+				if plane != nil && plane.IsHelicopter() {
+					sawHelicopter = true
+				}
+				continue
+			}
+			require.Failf(t, "unexpected fixed-wing launch", "stage=%s plane=%s target=%s", stage, plane.Name, sub.Uid)
+		}
+	}
+	for tick := 0; tick < 30; tick++ {
+		_, err := m.UpdateHeadless()
+		require.NoError(t, err)
+		assertNoFixedWing("auto-target")
+	}
+
+	carrier.AttackTarget = sub.Uid
+	for tick := 0; tick < 30; tick++ {
+		_, err := m.UpdateHeadless()
+		require.NoError(t, err)
+		assertNoFixedWing("direct-target")
+	}
+	require.True(t, sawHelicopter, "限制普通固定翼后，SH-60B 仍应正常起飞")
+}

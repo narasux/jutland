@@ -70,6 +70,66 @@ func TestHasAntiSubAircraftDetectsLoadedASWOrdnance(t *testing.T) {
 	require.False(t, (&ShipAircraft{}).HasAntiSubAircraft())
 }
 
+// TestTakeOffASWRequiresAntiSubmarineOrdnance 验证反潜起飞只在有反潜挂载的编组里选机。
+// 场景：航母同时编有普通俯冲轰炸机和挂反潜深弹的俯冲轰炸机；对下潜潜艇触发的起飞不能先派前者。
+// 预期：TakeOffASW 跳过普通编组选出反潜机，CanTakeOffWithinRangeASW 为 true；反潜机耗尽后返回 nil 且查询为 false，而普通 TakeOff 仍可派普通轰炸机。
+// 覆盖：registerCombatTestPlane 构造两种同目标类型机型与单起飞点甲板，调用 TakeOffASW、CanTakeOffWithinRangeASW 和 TakeOff，断言编组选择与库存；修复前无能力过滤会先选普通编组。
+func TestTakeOffASWRequiresAntiSubmarineOrdnance(t *testing.T) {
+	useDefaultSettings(t)
+
+	const normalName = "test-asw-filter-normal"
+	const aswName = "test-asw-filter-loaded"
+	registerCombatTestPlane(t, normalName, &Plane{
+		Name:     normalName,
+		Type:     PlaneTypeDiveBomber,
+		MaxSpeed: 0.12,
+		Weapon:   PlaneWeapon{Bombs: []*Releaser{{AntiSubmarine: false}}},
+	})
+	registerCombatTestPlane(t, aswName, &Plane{
+		Name:     aswName,
+		Type:     PlaneTypeDiveBomber,
+		MaxSpeed: 0.12,
+		Weapon:   PlaneWeapon{Bombs: []*Releaser{{AntiSubmarine: true}}},
+	})
+
+	sa := &ShipAircraft{
+		TakeOffTime: 0,
+		Groups: []PlaneGroup{
+			{Name: normalName, MaxCount: 4, CurCount: 4, TargetType: object.TypeShip},
+			{Name: aswName, MaxCount: 4, CurCount: 4, TargetType: object.TypeShip},
+		},
+	}
+	sa.ResolveDeck(&CarrierDeck{
+		Name:          "asw-filter-test",
+		TakeoffPoints: []TakeoffPoint{{Forward: 0.4, RunLength: 0.5}},
+	})
+	ship := &BattleShip{
+		Uid:         "carrier-asw-filter-test",
+		Length:      256,
+		Width:       64,
+		CurPos:      objPos.NewR(50, 50),
+		CurRotation: 0,
+	}
+	ship.Aircraft = *sa
+
+	require.True(t, sa.CanTakeOffWithinRangeASW(object.TypeShip, 0))
+	plane := sa.TakeOffASW(ship, object.TypeShip)
+	require.NotNil(t, plane)
+	require.Equal(t, aswName, plane.Name)
+	require.True(t, plane.HasAntiSubWeapon())
+	require.Equal(t, int64(3), sa.Groups[1].CurCount)
+	require.Equal(t, int64(4), sa.Groups[0].CurCount)
+
+	normalPlane := sa.TakeOff(ship, object.TypeShip)
+	require.NotNil(t, normalPlane)
+	require.Equal(t, normalName, normalPlane.Name)
+
+	sa.Groups[1].CurCount = 0
+	require.False(t, sa.CanTakeOffWithinRangeASW(object.TypeShip, 0))
+	require.Nil(t, sa.TakeOffASW(ship, object.TypeShip))
+	require.NotNil(t, sa.TakeOff(ship, object.TypeShip))
+}
+
 // TestGunInShotRangeAndAntiType 验证火炮的射程/射界判定与目标类型过滤。
 // 场景：炮塔左射界 45°~135°、右射界 225°~315°，正东/正西目标分别落在左右射界，正北在盲区；
 // 超出 10 格也不可打。
