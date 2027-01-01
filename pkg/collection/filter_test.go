@@ -174,3 +174,102 @@ func TestYearRangeClampAndSelectorGeometry(t *testing.T) {
 		require.Equal(t, year, geometry.yearAtX(x, axisMin, axisMax))
 	}
 }
+
+// TestFilteredListsMatchHistoricalStatus 验证图鉴历史属性筛选支持全部状态并按类别提供选项。
+// 场景：舰船与飞机各放入 real/incomplete/prototype/limited/paper/fictional 六种历史属性；
+// 分别按空值、全部与各单一属性筛选。
+// 预期：空值与 all 返回全部；real 只保留史实；prototype 只保留仅试验机；
+// 舰船筛选不提供仅试验机/少量生产，飞机筛选不提供未完工；失败意味着仅史实对比池仍会混入非史实单位。
+// 覆盖：历史属性筛选表驱动 8 组输入，断言 filteredShips/filteredPlanes 的名称顺序；
+// 另断言舰船选项为 5 项且不含仅试验机/少量生产，飞机选项为 6 项且不含未完工。
+func TestFilteredListsMatchHistoricalStatus(t *testing.T) {
+	statuses := []objUnit.HistoricalStatus{
+		objUnit.HistoricalStatusReal,
+		objUnit.HistoricalStatusIncomplete,
+		objUnit.HistoricalStatusPrototype,
+		objUnit.HistoricalStatusLimited,
+		objUnit.HistoricalStatusPaper,
+		objUnit.HistoricalStatusFictional,
+	}
+	previousShipMap, previousShipNames := objUnit.ShipMap, objUnit.AllShipNames
+	previousPlaneMap, previousPlaneNames := objUnit.PlaneMap, objUnit.AllPlaneNames
+	objUnit.ShipMap = map[string]*objUnit.BattleShip{}
+	objUnit.PlaneMap = map[string]*objUnit.Plane{}
+	shipNames := make([]string, 0, len(statuses))
+	planeNames := make([]string, 0, len(statuses))
+	for _, status := range statuses {
+		shipName := string(status) + "-ship"
+		planeName := string(status) + "-plane"
+		objUnit.ShipMap[shipName] = &objUnit.BattleShip{
+			Name: shipName, Nation: objUnit.NationUS, Type: objUnit.ShipTypeBattleShip,
+			Year: 1944, Historical: status,
+		}
+		objUnit.PlaneMap[planeName] = &objUnit.Plane{
+			Name: planeName, Nation: objUnit.NationUS, Type: objUnit.PlaneTypeFighter,
+			Year: 1944, Historical: status,
+		}
+		shipNames = append(shipNames, shipName)
+		planeNames = append(planeNames, planeName)
+	}
+	objUnit.AllShipNames, objUnit.AllPlaneNames = append(
+		[]string(nil),
+		shipNames...,
+	), append(
+		[]string(nil),
+		planeNames...,
+	)
+	t.Cleanup(func() {
+		objUnit.ShipMap, objUnit.AllShipNames = previousShipMap, previousShipNames
+		objUnit.PlaneMap, objUnit.AllPlaneNames = previousPlaneMap, previousPlaneNames
+	})
+	cases := []struct {
+		name       string
+		filter     historicalFilter
+		wantShips  []string
+		wantPlanes []string
+	}{
+		{"zero value", "", append([]string(nil), shipNames...), append([]string(nil), planeNames...)},
+		{"all", historicalFilterAll, append([]string(nil), shipNames...), append([]string(nil), planeNames...)},
+		{"real", historicalFilterReal, []string{"real-ship"}, []string{"real-plane"}},
+		{"incomplete", historicalFilterIncomplete, []string{"incomplete-ship"}, []string{"incomplete-plane"}},
+		{"prototype", historicalFilterPrototype, []string{"prototype-ship"}, []string{"prototype-plane"}},
+		{"limited", historicalFilterLimited, []string{"limited-ship"}, []string{"limited-plane"}},
+		{"paper", historicalFilterPaper, []string{"paper-ship"}, []string{"paper-plane"}},
+		{"fictional", historicalFilterFictional, []string{"fictional-ship"}, []string{"fictional-plane"}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			ui := &CollectionUI{
+				shipNation: objUnit.NationAll, shipClass: shipClassAll, shipHistorical: tc.filter,
+				planeNation: objUnit.NationAll, planeType: planeTypeAll, planeHistorical: tc.filter,
+			}
+			shipNames := make([]string, 0, len(tc.wantShips))
+			for _, ship := range ui.filteredShips() {
+				shipNames = append(shipNames, ship.Name)
+			}
+			planeNames := make([]string, 0, len(tc.wantPlanes))
+			for _, plane := range ui.filteredPlanes() {
+				planeNames = append(planeNames, plane.Name)
+			}
+			require.Equal(t, tc.wantShips, shipNames)
+			require.Equal(t, tc.wantPlanes, planeNames)
+		})
+	}
+	for _, filter := range []historicalFilter{
+		historicalFilterAll, historicalFilterReal, historicalFilterPrototype,
+		historicalFilterLimited, historicalFilterPaper, historicalFilterFictional,
+	} {
+		require.Contains(t, planeHistoricalFilters, filter)
+	}
+	require.Len(t, planeHistoricalFilters, 6)
+	require.NotContains(t, planeHistoricalFilters, historicalFilterIncomplete)
+	for _, filter := range []historicalFilter{
+		historicalFilterAll, historicalFilterReal, historicalFilterIncomplete,
+		historicalFilterPaper, historicalFilterFictional,
+	} {
+		require.Contains(t, shipHistoricalFilters, filter)
+	}
+	require.Len(t, shipHistoricalFilters, 5)
+	require.NotContains(t, shipHistoricalFilters, historicalFilterPrototype)
+	require.NotContains(t, shipHistoricalFilters, historicalFilterLimited)
+}

@@ -456,6 +456,8 @@ other = "国籍:"
 other = "舰种: {{.Value}}"
 [CollectionPlaneType]
 other = "机种: {{.Value}}"
+[CollectionHistoricalFilter]
+other = "历史: {{.Value}}"
 [CollectionShipName]
 other = "舰名: {{.Value}}"
 [CollectionPlaneCount]
