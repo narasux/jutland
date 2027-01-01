@@ -501,5 +501,6 @@ const (
 	MsgCollectionHistoricalPaper      MessageID = "CollectionHistoricalPaper"
 	MsgCollectionHistoricalFictional  MessageID = "CollectionHistoricalFictional"
 	MsgCollectionHistoricalUnknown    MessageID = "CollectionHistoricalUnknown"
+	MsgCollectionHistoricalFilter     MessageID = "CollectionHistoricalFilter"
 	MsgCollectionYearWithHistorical   MessageID = "CollectionYearWithHistorical"
 )

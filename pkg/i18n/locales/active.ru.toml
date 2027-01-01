@@ -456,6 +456,8 @@ other = "Страна:"
 other = "Класс: {{.Value}}"
 [CollectionPlaneType]
 other = "Тип: {{.Value}}"
+[CollectionHistoricalFilter]
+other = "Статус: {{.Value}}"
 [CollectionShipName]
 other = "Корабль: {{.Value}}"
 [CollectionPlaneCount]

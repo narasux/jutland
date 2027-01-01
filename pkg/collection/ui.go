@@ -88,6 +88,54 @@ var shipClassFilters = []shipClassFilter{
 	shipClassHospital, shipClassRepair, shipClassSpecial,
 }
 
+type historicalFilter string
+
+const (
+	historicalFilterAll        historicalFilter = "all"
+	historicalFilterReal       historicalFilter = "real"
+	historicalFilterIncomplete historicalFilter = "incomplete"
+	historicalFilterPrototype  historicalFilter = "prototype"
+	historicalFilterLimited    historicalFilter = "limited"
+	historicalFilterPaper      historicalFilter = "paper"
+	historicalFilterFictional  historicalFilter = "fictional"
+)
+
+func (f historicalFilter) display() string {
+	switch f {
+	case historicalFilterReal:
+		return i18n.Text(i18n.MsgCollectionHistoricalReal)
+	case historicalFilterIncomplete:
+		return i18n.Text(i18n.MsgCollectionHistoricalIncomplete)
+	case historicalFilterPrototype:
+		return i18n.Text(i18n.MsgCollectionHistoricalPrototype)
+	case historicalFilterLimited:
+		return i18n.Text(i18n.MsgCollectionHistoricalLimited)
+	case historicalFilterPaper:
+		return i18n.Text(i18n.MsgCollectionHistoricalPaper)
+	case historicalFilterFictional:
+		return i18n.Text(i18n.MsgCollectionHistoricalFictional)
+	default:
+		return i18n.Text(i18n.MsgCollectionAll)
+	}
+}
+
+var shipHistoricalFilters = []historicalFilter{
+	historicalFilterAll, historicalFilterReal, historicalFilterIncomplete,
+	historicalFilterPaper, historicalFilterFictional,
+}
+
+var planeHistoricalFilters = []historicalFilter{
+	historicalFilterAll, historicalFilterReal, historicalFilterPrototype,
+	historicalFilterLimited, historicalFilterPaper, historicalFilterFictional,
+}
+
+func historicalFiltersFor(category collectionCategory) []historicalFilter {
+	if category == collectionCategoryPlane {
+		return planeHistoricalFilters
+	}
+	return shipHistoricalFilters
+}
+
 type planeTypeFilter string
 
 const (
@@ -199,6 +247,7 @@ const (
 	collectionDropdownNone collectionDropdown = iota
 	collectionDropdownNation
 	collectionDropdownType
+	collectionDropdownHistorical
 	collectionDropdownName
 )
 
@@ -236,14 +285,16 @@ type CollectionUI struct {
 
 	category collectionCategory
 
-	shipNation objUnit.Nation
-	shipClass  shipClassFilter
-	shipYears  yearRange
-	curShip    string
+	shipNation     objUnit.Nation
+	shipClass      shipClassFilter
+	shipHistorical historicalFilter
+	shipYears      yearRange
+	curShip        string
 
-	planeNation objUnit.Nation
-	planeType   planeTypeFilter
-	planeYears  yearRange
+	planeNation     objUnit.Nation
+	planeType       planeTypeFilter
+	planeHistorical historicalFilter
+	planeYears      yearRange
 
 	planeFirstIndex int
 	planeLoadoutIdx map[string]int
@@ -260,19 +311,20 @@ type CollectionUI struct {
 	links            []collectionLink
 	planeLoadoutHits []planeLoadoutHit
 
-	planeCanvas    *ebiten.Image
-	comboButtons   []*widget.ListComboButton
-	tabButtons     map[collectionCategory]*widget.Button
-	nationCombo    *widget.ListComboButton
-	typeCombo      *widget.ListComboButton
-	nameCombo      *widget.ListComboButton
-	yearSelector   *widget.Container
-	yearDrag       yearHandle
-	yearPickerOpen bool
-	planeCount     *widget.Label
-	pendingRebuild bool
-	openDropdown   collectionDropdown
-	dropdownOffset int
+	planeCanvas     *ebiten.Image
+	comboButtons    []*widget.ListComboButton
+	tabButtons      map[collectionCategory]*widget.Button
+	nationCombo     *widget.ListComboButton
+	typeCombo       *widget.ListComboButton
+	historicalCombo *widget.ListComboButton
+	nameCombo       *widget.ListComboButton
+	yearSelector    *widget.Container
+	yearDrag        yearHandle
+	yearPickerOpen  bool
+	planeCount      *widget.Label
+	pendingRebuild  bool
+	openDropdown    collectionDropdown
+	dropdownOffset  int
 }
 
 // UI 是游戏图鉴界面的对外别名，保留给 game 包直接持有。
@@ -293,9 +345,11 @@ func NewCollectionUI(drawers ...*Drawer) *CollectionUI {
 		category:        collectionCategoryShip,
 		shipNation:      objUnit.NationAll,
 		shipClass:       shipClassAll,
+		shipHistorical:  historicalFilterAll,
 		curShip:         "lowa",
 		planeNation:     objUnit.NationAll,
 		planeType:       planeTypeAll,
+		planeHistorical: historicalFilterAll,
 		planeLoadoutIdx: map[string]int{},
 	}
 	ui.yearAxisMin, ui.yearAxisMax = collectionYearBounds()
@@ -466,6 +520,10 @@ func (c *CollectionUI) handleToolbarClick(point image.Point) {
 		c.toggleDropdown(collectionDropdownType)
 		return
 	}
+	if c.historicalCombo != nil && point.In(c.historicalCombo.GetWidget().Rect) {
+		c.toggleDropdown(collectionDropdownHistorical)
+		return
+	}
 	if c.nameCombo != nil && point.In(c.nameCombo.GetWidget().Rect) {
 		c.toggleDropdown(collectionDropdownName)
 		return
@@ -490,6 +548,8 @@ func (c *CollectionUI) dropdownButton(dropdown collectionDropdown) *widget.ListC
 		return c.nationCombo
 	case collectionDropdownType:
 		return c.typeCombo
+	case collectionDropdownHistorical:
+		return c.historicalCombo
 	case collectionDropdownName:
 		return c.nameCombo
 	default:
@@ -519,6 +579,13 @@ func (c *CollectionUI) dropdownEntries(dropdown collectionDropdown) []any {
 			entries = append(entries, class)
 		}
 		return entries
+	case collectionDropdownHistorical:
+		filters := historicalFiltersFor(c.category)
+		entries := make([]any, 0, len(filters))
+		for _, filter := range filters {
+			entries = append(entries, filter)
+		}
+		return entries
 	case collectionDropdownName:
 		ships := c.filteredShips()
 		entries := make([]any, 0, len(ships))
@@ -540,6 +607,8 @@ func (c *CollectionUI) dropdownEntryLabel(entry any) string {
 	case shipClassFilter:
 		return value.display()
 	case planeTypeFilter:
+		return value.display()
+	case historicalFilter:
 		return value.display()
 	case collectionNameOption:
 		return value.Label
@@ -563,6 +632,12 @@ func (c *CollectionUI) selectDropdownEntry(dropdown collectionDropdown, entry an
 			c.setPlaneType(entry.(planeTypeFilter))
 		} else {
 			c.setShipClass(entry.(shipClassFilter))
+		}
+	case collectionDropdownHistorical:
+		if c.category == collectionCategoryPlane {
+			c.setPlaneHistorical(entry.(historicalFilter))
+		} else {
+			c.setShipHistorical(entry.(historicalFilter))
 		}
 	case collectionDropdownName:
 		c.setCurrentShip(entry.(collectionNameOption).Name)
@@ -1160,7 +1235,7 @@ func (c *CollectionUI) buildUI() {
 	// 这样可以保留共享输入、焦点和事件分发链路。
 	c.comboButtons = c.comboButtons[:0]
 	c.tabButtons = map[collectionCategory]*widget.Button{}
-	c.nationCombo, c.typeCombo, c.nameCombo = nil, nil, nil
+	c.nationCombo, c.typeCombo, c.historicalCombo, c.nameCombo = nil, nil, nil, nil
 	c.yearSelector = nil
 	c.planeCount = nil
 	root := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewAnchorLayout()))
@@ -1207,10 +1282,14 @@ func (c *CollectionUI) buildToolbar(rect image.Rectangle) *widget.Container {
 		c.setShipNation(nation)
 	})
 	c.typeCombo = c.newShipClassCombo()
+	c.historicalCombo = c.newHistoricalCombo(c.shipHistorical, func(filter historicalFilter) {
+		c.setShipHistorical(filter)
+	})
 	c.yearSelector = c.newYearRangeSelector()
 	c.nameCombo = c.newShipNameCombo()
 	panel.AddChild(c.nationCombo)
 	panel.AddChild(c.typeCombo)
+	panel.AddChild(c.historicalCombo)
 	panel.AddChild(c.yearSelector)
 	panel.AddChild(c.nameCombo)
 	return panel
@@ -1239,11 +1318,15 @@ func (c *CollectionUI) buildPlaneToolbar(rect image.Rectangle) *widget.Container
 		c.setPlaneNation(nation)
 	})
 	c.typeCombo = c.newPlaneTypeCombo()
+	c.historicalCombo = c.newHistoricalCombo(c.planeHistorical, func(filter historicalFilter) {
+		c.setPlaneHistorical(filter)
+	})
 	c.yearSelector = c.newYearRangeSelector()
 	controls.AddChild(shipTab)
 	controls.AddChild(planeTab)
 	controls.AddChild(c.nationCombo)
 	controls.AddChild(c.typeCombo)
+	controls.AddChild(c.historicalCombo)
 	controls.AddChild(c.yearSelector)
 	controls.GetWidget().LayoutData = widget.AnchorLayoutData{
 		HorizontalPosition: widget.AnchorLayoutPositionStart,
@@ -1373,6 +1456,28 @@ func (c *CollectionUI) newPlaneTypeCombo() *widget.ListComboButton {
 		func(entry any) string { return entry.(planeTypeFilter).display() },
 		func(entry any) {
 			c.setPlaneType(entry.(planeTypeFilter))
+		},
+	)
+}
+
+func (c *CollectionUI) newHistoricalCombo(
+	selected historicalFilter, changed func(historicalFilter),
+) *widget.ListComboButton {
+	filters := historicalFiltersFor(c.category)
+	entries := make([]any, 0, len(filters))
+	for _, filter := range filters {
+		entries = append(entries, filter)
+	}
+	return c.newCombo(
+		entries, selected, 180,
+		func(entry any) string {
+			return i18n.Format(i18n.MsgCollectionHistoricalFilter, map[string]any{
+				"Value": entry.(historicalFilter).display(),
+			})
+		},
+		func(entry any) string { return entry.(historicalFilter).display() },
+		func(entry any) {
+			changed(entry.(historicalFilter))
 		},
 	)
 }
@@ -1693,6 +1798,17 @@ func (c *CollectionUI) setShipClass(class shipClassFilter) {
 	c.pendingRebuild = true
 }
 
+func (c *CollectionUI) setShipHistorical(filter historicalFilter) {
+	// 历史属性变化后同样要保证当前舰船仍命中所选条件。
+	if c.shipHistorical == filter {
+		return
+	}
+	c.shipHistorical = filter
+	c.ensureCurrentShip()
+	c.refreshShipAbilityScales()
+	c.pendingRebuild = true
+}
+
 func (c *CollectionUI) setCurrentShip(name string) {
 	// 舰名选择器直接指定当前舰船，但仍然走 pendingRebuild，保证卡片内容同步刷新。
 	c.curShip = name
@@ -1716,6 +1832,17 @@ func (c *CollectionUI) setPlaneType(planeType planeTypeFilter) {
 		return
 	}
 	c.planeType = planeType
+	c.resetPlanePosition()
+	c.refreshPlaneAbilityScales()
+	c.pendingRebuild = true
+}
+
+func (c *CollectionUI) setPlaneHistorical(filter historicalFilter) {
+	// 历史属性切换后回到第一架飞机，并重建对比池。
+	if c.planeHistorical == filter {
+		return
+	}
+	c.planeHistorical = filter
 	c.resetPlanePosition()
 	c.refreshPlaneAbilityScales()
 	c.pendingRebuild = true
@@ -1971,7 +2098,9 @@ func (c *CollectionUI) filteredShips() []*objUnit.BattleShip {
 	for _, name := range objUnit.AllShipNames {
 		ship := objUnit.ShipMap[name]
 		if ship == nil || (c.shipNation != objUnit.NationAll && ship.Nation != c.shipNation) ||
-			!matchShipClass(ship.Type, c.shipClass) || !matchYearRange(ship.Year, c.shipYears) {
+			!matchShipClass(ship.Type, c.shipClass) ||
+			!matchHistoricalStatus(ship.Historical, c.shipHistorical) ||
+			!matchYearRange(ship.Year, c.shipYears) {
 			continue
 		}
 		ships = append(ships, ship)
@@ -2013,13 +2142,22 @@ func matchShipClass(shipType objUnit.ShipType, filter shipClassFilter) bool {
 	}
 }
 
+func matchHistoricalStatus(status objUnit.HistoricalStatus, filter historicalFilter) bool {
+	if filter == "" || filter == historicalFilterAll {
+		return true
+	}
+	return string(status) == string(filter)
+}
+
 func (c *CollectionUI) filteredPlanes() []*objUnit.Plane {
 	// 飞机页只按国籍和机种筛选，保持列表足够短，便于纵列和横向滚动展示。
 	planes := make([]*objUnit.Plane, 0, len(objUnit.AllPlaneNames))
 	for _, name := range objUnit.AllPlaneNames {
 		plane := objUnit.PlaneMap[name]
 		if plane == nil || (c.planeNation != objUnit.NationAll && plane.Nation != c.planeNation) ||
-			!matchPlaneType(plane.Type, c.planeType) || !matchYearRange(plane.Year, c.planeYears) {
+			!matchPlaneType(plane.Type, c.planeType) ||
+			!matchHistoricalStatus(plane.Historical, c.planeHistorical) ||
+			!matchYearRange(plane.Year, c.planeYears) {
 			continue
 		}
 		planes = append(planes, c.selectedPlaneLoadout(plane))
