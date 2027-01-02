@@ -919,9 +919,9 @@ other = "Next level"
 [TutorialCompleted]
 other = "Chapter complete"
 [TutorialCompletedBody]
-other = "Nice work. Continue to the next level, or return to the tutorial list."
+other = "You completed all {{.Steps}} steps in this chapter. Continue to the next level, or return to the tutorial list."
 [TutorialCompletedBodyLast]
-other = "This is the last tutorial chapter. Return to the tutorial list to revisit the others."
+other = "You completed all {{.Steps}} steps in the final chapter. Return to the tutorial list to revisit any chapter."
 [TutorialHold]
 other = "Hold"
 [TutorialMouseLeft]
@@ -932,13 +932,39 @@ other = "Right mouse"
 other = "Drag"
 [TutorialMouseWheel]
 other = "Wheel"
+[TutorialStepDone]
+other = "Completed: {{.Title}}"
+[TutorialObserveDone]
+other = "Observation complete: {{.Title}}"
+[TutorialObserveStep]
+other = "Automatic — just watch"
+[TutorialHintSelectShips]
+other = "Select the ships you want to command again, then follow the prompt."
+[TutorialHintSelectGroup]
+other = "Select the numbered formation you want to command, then follow the prompt."
+[TutorialHintCreateGroup]
+other = "Group {{.Group}} does not exist yet: select ships, then press Ctrl plus a number to form it."
+[TutorialHintSelectSubmarine]
+other = "Select the submarine, then follow the prompt."
+[TutorialHintSelectBattleship]
+other = "Select a battleship carrying floatplanes, then hold Shift and right-click the sea."
+[TutorialHintSelectScoutShip]
+other = "Select a carrier or warship that can launch scouts, then hold Shift and right-click the sea."
+[TutorialHintSelectAirfield]
+other = "Select the land airfield, then choose another production type in the unit panel on the right."
+[TutorialHintSelectReinforcePoint]
+other = "Click the highlighted friendly reinforcement point, then right-click nearby water."
+[TutorialHintZoomOut]
+other = "Keep scrolling down to zoom out until more of the sea ahead is visible."
+[TutorialHintObserve]
+other = "This step runs automatically; if nothing changes, you can click Skip."
 
 [TutorialStatsDone]
 other = "{{.Steps}} steps · Completed"
 [TutorialRestart]
 other = "Replay chapter"
 [TutorialStuckHint]
-other = "Stuck? Try again, or click Skip."
+other = "Not done yet? Follow the hint above and try again, or click Skip."
 
 [MissionCategoryAI]
 other = "AI Generate"

@@ -368,6 +368,19 @@ func newMissionState(mission string, missionMD metadata.MissionMetadata, playerS
 			md.Rotation,
 			runtimePlayer,
 		)
+		if len(md.AircraftGroups) > 0 {
+			// 任务级航空编制覆盖只作用于本局实例；舰船模板仍保持原始机队。
+			ship.Aircraft.Groups = make([]objUnit.PlaneGroup, 0, len(md.AircraftGroups))
+			for _, group := range md.AircraftGroups {
+				ship.Aircraft.Groups = append(ship.Aircraft.Groups, objUnit.PlaneGroup{
+					Name:       group.Name,
+					MaxCount:   group.MaxCount,
+					CurCount:   group.MaxCount,
+					TargetType: objUnit.GetPlaneTargetObjType(group.Name),
+				})
+			}
+			ship.Aircraft.HasPlane = len(ship.Aircraft.Groups) > 0
+		}
 		if missionMD.DisableAllWeapons {
 			ship.DisableWeapon(objUnit.WeaponTypeAll)
 		}

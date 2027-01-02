@@ -42,6 +42,7 @@ type rawStep struct {
 	Setup       []string      `json:"setup"`
 	Completion  rawCompletion `json:"completion"`
 	AllowSkip   *bool         `json:"allowSkip"`
+	Observe     bool          `json:"observe"`
 	Target      []float64     `json:"target"`
 }
 
@@ -51,13 +52,16 @@ type rawHint struct {
 }
 
 type rawCompletion struct {
-	Kind     string  `json:"kind"`
-	Min      int     `json:"min"`
-	Distance float64 `json:"distance"`
-	Group    int     `json:"group"`
-	Weapon   string  `json:"weapon"`
-	Actor    string  `json:"actor"`
-	Settle   bool    `json:"settle"`
+	Kind       string  `json:"kind"`
+	Min        int     `json:"min"`
+	Distance   float64 `json:"distance"`
+	Group      int     `json:"group"`
+	Weapon     string  `json:"weapon"`
+	Actor      string  `json:"actor"`
+	TargetType string  `json:"targetType"`
+	Source     string  `json:"source"`
+	MaxZoom    int     `json:"maxZoom"`
+	Settle     bool    `json:"settle"`
 }
 
 var (
@@ -152,15 +156,19 @@ func buildStep(scriptID string, raw rawStep) Step {
 			Hold: raw.Hint.Hold,
 		},
 		Completion: Completion{
-			Kind:     CompletionKind(raw.Completion.Kind),
-			Min:      raw.Completion.Min,
-			Distance: raw.Completion.Distance,
-			Group:    raw.Completion.Group,
-			Weapon:   raw.Completion.Weapon,
-			Actor:    raw.Completion.Actor,
-			Settle:   raw.Completion.Settle,
+			Kind:       CompletionKind(raw.Completion.Kind),
+			Min:        raw.Completion.Min,
+			Distance:   raw.Completion.Distance,
+			Group:      raw.Completion.Group,
+			Weapon:     raw.Completion.Weapon,
+			Actor:      raw.Completion.Actor,
+			TargetType: raw.Completion.TargetType,
+			Source:     raw.Completion.Source,
+			MaxZoom:    raw.Completion.MaxZoom,
+			Settle:     raw.Completion.Settle,
 		},
 		AllowSkip: raw.AllowSkip == nil || *raw.AllowSkip,
+		Observe:   raw.Observe,
 	}
 	if len(raw.Target) != 0 {
 		if len(raw.Target) != 2 {
@@ -187,13 +195,30 @@ func buildStep(scriptID string, raw rawStep) Step {
 	if !validHitWeapon(step.Completion.Weapon) {
 		log.Fatalf("%s has invalid completion weapon %q", prefix, step.Completion.Weapon)
 	}
-	if step.Completion.Actor != "" && step.Completion.Actor != "ship" && step.Completion.Actor != "plane" {
+	if step.Completion.Actor != "" && step.Completion.Actor != "ship" &&
+		step.Completion.Actor != "plane" && step.Completion.Actor != "helicopter" {
 		log.Fatalf("%s has invalid completion actor %q", prefix, step.Completion.Actor)
 	}
-	if step.Completion.Weapon != "" || step.Completion.Actor != "" {
+	if step.Completion.TargetType != "" && step.Completion.TargetType != "submarine" {
+		log.Fatalf("%s has invalid completion targetType %q", prefix, step.Completion.TargetType)
+	}
+	if step.Completion.Source != "" && step.Completion.Source != "carrier" &&
+		step.Completion.Source != "battleship" {
+		log.Fatalf("%s has invalid completion source %q", prefix, step.Completion.Source)
+	}
+	if step.Completion.Weapon != "" || step.Completion.Actor != "" || step.Completion.TargetType != "" {
 		if step.Completion.Kind != CompletionEnemyHit {
-			log.Fatalf("%s uses weapon/actor with %q completion", prefix, step.Completion.Kind)
+			log.Fatalf("%s uses weapon/actor/targetType with %q completion", prefix, step.Completion.Kind)
 		}
+	}
+	if step.Completion.MaxZoom != 0 && step.Completion.Kind != CompletionZoomAtMost {
+		log.Fatalf("%s uses maxZoom with %q completion", prefix, step.Completion.Kind)
+	}
+	if step.Completion.Kind == CompletionZoomAtMost && !validCompletionZoom(step.Completion.MaxZoom) {
+		log.Fatalf("%s has invalid zoomAtMost maxZoom %d", prefix, step.Completion.MaxZoom)
+	}
+	if step.Completion.Source != "" && step.Completion.Kind != CompletionScoutLaunched {
+		log.Fatalf("%s uses source with %q completion", prefix, step.Completion.Kind)
 	}
 	if step.Completion.Kind == CompletionSelectedShips && step.Completion.Min == 0 {
 		step.Completion.Min = 1
@@ -216,6 +241,9 @@ func buildStep(scriptID string, raw rawStep) Step {
 	if mode == ModeInfo && step.Completion.Kind != CompletionManual {
 		log.Fatalf("%s is info but uses %q completion", prefix, step.Completion.Kind)
 	}
+	if step.Observe && mode != ModeGuided {
+		log.Fatalf("%s uses observe but is %q; only guided steps can be observations", prefix, mode)
+	}
 
 	for _, action := range raw.Hint.Actions {
 		if !ActionValid(ActionID(action)) {
@@ -231,6 +259,16 @@ func buildStep(scriptID string, raw rawStep) Step {
 		step.Setup = append(step.Setup, action)
 	}
 	return step
+}
+
+// validCompletionZoom 判断缩放任务阈值是否为引擎支持的档位。
+func validCompletionZoom(zoom int) bool {
+	switch zoom {
+	case 1, 2, 4, 8, 16:
+		return true
+	default:
+		return false
+	}
 }
 
 // validHitWeapon 判断 enemyHit 的武器筛选是否合法；空字符串表示不限。

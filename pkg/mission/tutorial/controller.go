@@ -39,25 +39,29 @@ type Controller struct {
 	exit             ExitKind
 	restartRequested bool
 	stepStartedAt    time.Time
+	// stepSatisfied 一旦在本步达成过完成条件就锁存；之后撤销操作也不再回退。
+	stepSatisfied   bool
+	stepSatisfiedAt time.Time
+	// successSerial 每完成一个操作步骤递增一次，供管理层只在真正完成时播放成功音效。
+	successSerial int
 	// sonarHeldSince 声呐步骤里 V 开始按住的时刻；松开即清零。
 	sonarHeldSince time.Time
 	baseline       snapshot
 }
 
-const tutorialStuckHintDelay = 12 * time.Second
+const tutorialStuckHintDelay = 8 * time.Second
 
 // tutorialSonarHoldTime 声呐步骤要求连续按住 V 的时长。
 // 声呐范围只在按住时显示，若按下第一帧就判定完成，玩家还没看清范围就已翻页。
 const tutorialSonarHoldTime = 1500 * time.Millisecond
 
-// tutorialMinStepTime 指引步骤的最短展示时间。
-// 有些完成条件在同一帧就能满足（例如靠近即自动开火的战斗步骤），若立刻翻页，
-// 玩家来不及读完卡片；统一给一个短暂的停留时间。
+// tutorialMinStepTime 操作步骤指令的最短展示时间。
+// 它只决定何时展示完成反馈，不参与完成条件判定；否则玩家在最短展示时间内做完又撤销，
+// 就会错过一次本应算数的操作。
 const tutorialMinStepTime = 2500 * time.Millisecond
 
-// tutorialIntroAutoAdvance 是章节介绍卡自动进入第一个操作步骤的停留时间。
-// 介绍卡只说明本章目标，不应要求玩家先点「下一步」才能开始操作。
-const tutorialIntroAutoAdvance = 2500 * time.Millisecond
+// tutorialSuccessHold 是“已完成”反馈留在卡片上的时长，让玩家看清完成原因后再翻页。
+const tutorialSuccessHold = 900 * time.Millisecond
 
 // View 绘制层需要的只读教学视图。
 type View struct {
@@ -73,10 +77,15 @@ type View struct {
 	AllowSkip bool
 	Mode      Mode
 	Target    *objPos.MapPos
+	// Succeeded 为 true 时正文已替换成本步完成结果，卡片不再显示跳过或操作提示。
+	Succeeded bool
+	// Observe 表示本步骤由系统自动演示，不要求玩家操作。
+	Observe bool
 }
 
 type snapshot struct {
-	selected   map[string]objPos.MapPos
+	// ships 是进入步骤时全部己方存活舰船的位置，供选中后移动/重新框选的步骤共用基线。
+	ships      map[string]objPos.MapPos
 	groups     map[string]object.GroupID
 	diveStates map[string]objUnit.DiveState
 	status     state.MissionStatus
@@ -156,23 +165,33 @@ func (c *Controller) BlocksGameplay() bool {
 	return step.Mode == ModeInfo || step.Mode == ModeScripted
 }
 
+// CardHidden 返回教学卡是否被全屏界面盖住；此时教学层不能吞掉本该点给界面的输入。
+func CardHidden(ms *state.MissionState) bool {
+	if ms == nil {
+		return true
+	}
+	if ms.Core.MissionStatus == state.MissionInTerminal {
+		return true
+	}
+	return ms.Core.MissionStatus == state.MissionPaused && ms.UI.PauseStats
+}
+
 // HandleInput 处理教学卡上的输入；返回 true 表示这一帧不应再交给游戏逻辑。
 func (c *Controller) HandleInput(ms *state.MissionState) bool {
 	if c.exit != ExitNone {
 		return true
 	}
-	// 章节介绍卡自动进入第一步操作，避免每章开头都必须先点「下一步」。
-	if ms.Core.MissionStatus == state.MissionRunning && c.shouldAutoAdvanceIntro() {
-		c.advance(ms)
-		return true
+	if CardHidden(ms) {
+		return false
 	}
-	view := c.View()
+	view := c.View(ms)
 	layout := CalcLayout(
 		float64(ms.View.Layout.Width), float64(ms.View.Layout.Height), ms.UI.TutorialCardCollapsed,
 		CardOptions{
 			Body:     WrapBody(view.Body, float64(ms.View.Layout.Width)),
 			Finished: view.Finished,
 			HasNext:  view.HasNext,
+			Context:  view.StuckHint,
 		},
 	)
 	sx, sy := ebiten.CursorPosition()
@@ -186,6 +205,21 @@ func (c *Controller) HandleInput(ms *state.MissionState) bool {
 	if leftClick && layout.Toggle.Contains(sx, sy) {
 		ms.UI.TutorialCardCollapsed = !ms.UI.TutorialCardCollapsed
 		return true
+	}
+	// 完成反馈期间不接受跳过/下一步，避免成功提示被玩家顺手点掉；只保留收起/展开和退出。
+	if c.stepSatisfied && !c.finished {
+		if ms.UI.TutorialCardCollapsed && leftClick && layout.Card.Contains(sx, sy) {
+			ms.UI.TutorialCardCollapsed = false
+			return true
+		}
+		if leftClick && layout.Exit.Contains(sx, sy) {
+			c.exit = ExitAborted
+			return true
+		}
+		if (leftClick || rightClick) && layout.Card.Contains(sx, sy) {
+			return true
+		}
+		return false
 	}
 	if ms.UI.TutorialCardCollapsed {
 		// 收起态只剩底部窄条：点它展开；回车/空格仍能推进信息卡与完成卡。
@@ -280,7 +314,7 @@ func (c *Controller) HandleInput(ms *state.MissionState) bool {
 	}
 }
 
-// Observe 在普通任务更新结束后比较状态，满足条件则进入下一步。
+// Observe 在普通任务更新结束后比较状态：首次满足条件即锁存，展示完成反馈后再进入下一步。
 func (c *Controller) Observe(ms *state.MissionState) {
 	if c.exit != ExitNone || c.finished {
 		return
@@ -289,24 +323,50 @@ func (c *Controller) Observe(ms *state.MissionState) {
 	if step == nil || step.Mode != ModeGuided {
 		return
 	}
-	if time.Since(c.stepStartedAt) < tutorialMinStepTime {
+	if !c.stepSatisfied {
+		if c.completionMet(step.Completion, ms) {
+			c.stepSatisfied = true
+			c.stepSatisfiedAt = time.Now()
+			c.successSerial++
+		}
 		return
 	}
-	if c.completionMet(step.Completion, ms) {
-		c.advance(ms)
+	if time.Since(c.successShownAt()) < tutorialSuccessHold {
+		return
 	}
+	c.advance(ms)
 }
 
-// View 返回当前步骤的只读展示数据。
-func (c *Controller) View() View {
+// successShownAt 返回完成反馈最早出现的时刻：既不能早于指令的最短展示时间，也不能早于达成时刻。
+func (c *Controller) successShownAt() time.Time {
+	shownAt := c.stepStartedAt.Add(tutorialMinStepTime)
+	if c.stepSatisfiedAt.After(shownAt) {
+		shownAt = c.stepSatisfiedAt
+	}
+	return shownAt
+}
+
+// successVisible 判断当前是否已经进入可见的完成反馈阶段。
+func (c *Controller) successVisible() bool {
+	return c.stepSatisfied && !time.Now().Before(c.successShownAt())
+}
+
+// SuccessSerial 返回本控制器累计锁存的步骤完成次数，首步进入时为 0。
+func (c *Controller) SuccessSerial() int {
+	return c.successSerial
+}
+
+// View 按当前任务状态返回教学卡片的只读展示数据。
+func (c *Controller) View(ms *state.MissionState) View {
 	if c.exit != ExitNone {
 		return View{}
 	}
 	if c.finished {
-		completedBody := i18n.Text(i18n.MsgTutorialCompletedBody)
+		bodyID := i18n.MsgTutorialCompletedBody
 		if c.nextMission == "" {
-			completedBody = i18n.Text(i18n.MsgTutorialCompletedBodyLast)
+			bodyID = i18n.MsgTutorialCompletedBodyLast
 		}
+		completedBody := i18n.Format(bodyID, map[string]any{"Steps": len(c.script.Steps)})
 		return View{
 			Visible:   true,
 			Finished:  true,
@@ -316,16 +376,35 @@ func (c *Controller) View() View {
 			Title:     i18n.Text(i18n.MsgTutorialCompleted),
 			Body:      completedBody,
 			Mode:      ModeInfo,
+			Succeeded: true,
 		}
 	}
 	step := c.currentStep()
 	if step == nil {
 		return View{}
 	}
+	if c.successVisible() {
+		doneID := i18n.MsgTutorialStepDone
+		if step.Observe {
+			doneID = i18n.MsgTutorialObserveDone
+		}
+		return View{
+			Visible:   true,
+			StepIndex: c.stepIndex + 1,
+			StepCount: len(c.script.Steps),
+			Title:     step.Title.Value(),
+			Body: i18n.Format(doneID, map[string]any{
+				"Title": step.Title.Value(),
+			}),
+			Mode:      step.Mode,
+			Observe:   step.Observe,
+			Succeeded: true,
+		}
+	}
 	stuckHint := ""
-	if step.Mode == ModeGuided && !c.stepStartedAt.IsZero() &&
+	if step.Mode == ModeGuided && ms != nil && !c.stepStartedAt.IsZero() &&
 		time.Since(c.stepStartedAt) >= tutorialStuckHintDelay {
-		stuckHint = i18n.Text(i18n.MsgTutorialStuckHint)
+		stuckHint = c.stuckHint(step, ms)
 	}
 	return View{
 		Visible:   true,
@@ -338,19 +417,118 @@ func (c *Controller) View() View {
 		AllowSkip: step.AllowSkip,
 		Mode:      step.Mode,
 		Target:    step.Target,
+		Observe:   step.Observe,
 	}
 }
 
-// shouldAutoAdvanceIntro 判断首屏介绍卡是否已停留足够久，可以自动进入第一个操作步骤。
-func (c *Controller) shouldAutoAdvanceIntro() bool {
-	if c.finished || c.exit != ExitNone || c.stepIndex != 0 || c.stepStartedAt.IsZero() {
+// stuckHint 根据当前状态指出这一步缺了什么；只有确实没有更具体原因时才回退到通用提示。
+func (c *Controller) stuckHint(step *Step, ms *state.MissionState) string {
+	if step.Observe {
+		return i18n.Text(i18n.MsgTutorialHintObserve)
+	}
+	switch step.Completion.Kind {
+	case CompletionShipMoved, CompletionGroupAssigned:
+		if len(ms.Interaction.SelectedShips) == 0 {
+			return i18n.Text(i18n.MsgTutorialHintSelectShips)
+		}
+	case CompletionGroupSelected:
+		group := object.GroupID(step.Completion.Group)
+		if step.Completion.Group == 0 {
+			group = object.GroupID1
+		}
+		if !c.hasPlayerGroup(group, ms) {
+			return i18n.Format(i18n.MsgTutorialHintCreateGroup, map[string]any{"Group": int(group)})
+		}
+		if len(ms.Interaction.SelectedShips) == 0 || ms.Interaction.SelectedGroupID != group {
+			return i18n.Text(i18n.MsgTutorialHintSelectGroup)
+		}
+	case CompletionDiveState, CompletionSonarVisible:
+		if !c.hasSelectedSubmarine(ms) {
+			return i18n.Text(i18n.MsgTutorialHintSelectSub)
+		}
+	case CompletionScoutLaunched:
+		if !c.hasSelectedScoutSource(step.Completion.Source, ms) {
+			if step.Completion.Source == "battleship" {
+				return i18n.Text(i18n.MsgTutorialHintSelectBB)
+			}
+			return i18n.Text(i18n.MsgTutorialHintSelectScout)
+		}
+	case CompletionAirfieldProduction:
+		if ms.Interaction.SelectedAirfieldUid == "" {
+			return i18n.Text(i18n.MsgTutorialHintSelectAir)
+		}
+	case CompletionReinforceRallySet:
+		if ms.UI.ShowRallyLinePointUid == "" {
+			return i18n.Text(i18n.MsgTutorialHintSelectRally)
+		}
+	case CompletionZoomAtMost:
+		if state.NormalizeZoom(ms.UI.GameOpts.Zoom) > step.Completion.MaxZoom {
+			return i18n.Text(i18n.MsgTutorialHintZoomOut)
+		}
+	}
+	return i18n.Text(i18n.MsgTutorialStuckHint)
+}
+
+func (c *Controller) hasSelectedSubmarine(ms *state.MissionState) bool {
+	for _, uid := range ms.Interaction.SelectedShips {
+		ship := ms.Arena.Ships[uid]
+		if ship != nil && ship.CurHP > 0 && ship.Type == objUnit.ShipTypeSubmarine {
+			return true
+		}
+	}
+	return false
+}
+
+func (c *Controller) hasPlayerGroup(group object.GroupID, ms *state.MissionState) bool {
+	for _, ship := range ms.Arena.Ships {
+		if ship != nil && ship.CurHP > 0 && ship.BelongPlayer == ms.Player.CurPlayer &&
+			ship.GroupID == group {
+			return true
+		}
+	}
+	return false
+}
+
+// hasSelectedScoutSource 判断当前是否选中了能按 source 要求派出手动侦察机的舰船。
+func (c *Controller) hasSelectedScoutSource(source string, ms *state.MissionState) bool {
+	for _, uid := range ms.Interaction.SelectedShips {
+		ship := ms.Arena.Ships[uid]
+		if ship == nil || ship.CurHP <= 0 || !ship.Aircraft.CanManualScout() {
+			continue
+		}
+		switch source {
+		case "carrier":
+			if ship.Type.IsCarrierLike() {
+				return true
+			}
+		case "battleship":
+			if ship.Type == objUnit.ShipTypeBattleShip {
+				return true
+			}
+		default:
+			return true
+		}
+	}
+	return false
+}
+
+// scoutSourceMatches 按来源筛选新起飞的侦察机；空 source 不限来源。
+func scoutSourceMatches(plane *objUnit.Plane, source string, ms *state.MissionState) bool {
+	if source == "" {
+		return true
+	}
+	ship := ms.Arena.Ships[plane.BelongShip]
+	if ship == nil {
 		return false
 	}
-	step := c.currentStep()
-	if step == nil || step.Mode != ModeInfo {
+	switch source {
+	case "carrier":
+		return ship.Type.IsCarrierLike()
+	case "battleship":
+		return ship.Type == objUnit.ShipTypeBattleShip
+	default:
 		return false
 	}
-	return time.Since(c.stepStartedAt) >= tutorialIntroAutoAdvance
 }
 
 // completeOrAdvance 完成本章：有下一关时请求直接进入下一关，否则回到教学列表。
@@ -383,6 +561,9 @@ func (c *Controller) currentStep() *Step {
 func (c *Controller) advance(ms *state.MissionState) {
 	if c.stepIndex+1 >= len(c.script.Steps) {
 		c.finished = true
+		// 完成后要回到完成卡的按钮交互，不能继续占用“本步完成反馈”状态。
+		c.stepSatisfied = false
+		c.stepSatisfiedAt = time.Time{}
 		return
 	}
 	c.stepIndex++
@@ -392,6 +573,8 @@ func (c *Controller) advance(ms *state.MissionState) {
 func (c *Controller) enterStep(index int, ms *state.MissionState) {
 	c.stepIndex = index
 	c.stepStartedAt = time.Now()
+	c.stepSatisfied = false
+	c.stepSatisfiedAt = time.Time{}
 	c.sonarHeldSince = time.Time{}
 	if index < 0 || index >= len(c.script.Steps) {
 		c.finished = true
@@ -409,6 +592,8 @@ func applySetup(ms *state.MissionState, setup SetupAction) {
 		ms.Interaction.SelectedShips = []string{}
 		ms.Interaction.FocusedShipUid = ""
 		ms.Interaction.SelectedGroupID = object.GroupIDNone
+		ms.Interaction.SelectedAirfieldUid = ""
+		ms.UI.ShowRallyLinePointUid = ""
 		ms.Interaction.IsAreaSelecting = false
 	case SetupSelectPlayerFleet:
 		ms.Interaction.SelectedShips = ms.Interaction.SelectedShips[:0]
@@ -482,14 +667,65 @@ func applySetup(ms *state.MissionState, setup SetupAction) {
 			ms.View.Camera.Pos.EnsureBorder(borderX, borderY)
 			break
 		}
+	case SetupSelectAirfield:
+		// 教学里机场步骤的难点是找到生产机型行，而不是重新找跑道；直接选中并展开面板。
+		for _, airfield := range ms.Arena.Airfields {
+			if airfield.BelongPlayer != ms.Player.CurPlayer {
+				continue
+			}
+			ms.Interaction.SelectedShips = []string{}
+			ms.Interaction.FocusedShipUid = ""
+			ms.Interaction.SelectedGroupID = object.GroupIDNone
+			ms.Interaction.SelectedAirfieldUid = airfield.Uid
+			ms.UI.SidebarExpanded = true
+			break
+		}
+	case SetupDisablePlayerAircraft:
+		for _, ship := range ms.Arena.Ships {
+			if ship != nil && ship.CurHP > 0 && ship.BelongPlayer == ms.Player.CurPlayer {
+				ship.Aircraft.Disable = true
+			}
+		}
+	case SetupEnablePlayerAircraft:
+		for _, ship := range ms.Arena.Ships {
+			if ship != nil && ship.CurHP > 0 && ship.BelongPlayer == ms.Player.CurPlayer {
+				ship.Aircraft.Disable = false
+			}
+		}
+	case SetupFrameShips:
+		minX, minY := math.MaxFloat64, math.MaxFloat64
+		maxX, maxY := -math.MaxFloat64, -math.MaxFloat64
+		found := false
+		for _, ship := range ms.Arena.Ships {
+			if ship == nil || ship.CurHP <= 0 {
+				continue
+			}
+			minX = min(minX, ship.CurPos.RX)
+			minY = min(minY, ship.CurPos.RY)
+			maxX = max(maxX, ship.CurPos.RX)
+			maxY = max(maxY, ship.CurPos.RY)
+			found = true
+		}
+		if found {
+			ms.View.Camera.Target = nil
+			camW := max(1, ms.View.Camera.Width)
+			camH := max(1, ms.View.Camera.Height)
+			ms.View.Camera.Pos.AssignRxy(
+				(minX+maxX)/2-float64(camW)/2,
+				(minY+maxY)/2-float64(camH)/2,
+			)
+			if ms.Core.MissionMD.MapCfg != nil {
+				ms.View.Camera.Pos.EnsureBorder(ms.CameraPosBorder())
+			}
+		}
 	}
 }
 
 func capture(ms *state.MissionState) snapshot {
 	s := snapshot{
-		selected:           make(map[string]objPos.MapPos, len(ms.Interaction.SelectedShips)),
-		groups:             make(map[string]object.GroupID, len(ms.Interaction.SelectedShips)),
-		diveStates:         make(map[string]objUnit.DiveState, len(ms.Interaction.SelectedShips)),
+		ships:              make(map[string]objPos.MapPos, len(ms.Arena.Ships)),
+		groups:             make(map[string]object.GroupID, len(ms.Arena.Ships)),
+		diveStates:         make(map[string]objUnit.DiveState, len(ms.Arena.Ships)),
 		scoutUIDs:          make(map[string]struct{}, len(ms.Arena.Planes)),
 		airfieldProduction: make(map[string]string, len(ms.Arena.Airfields)),
 		reinforceRally:     make(map[string]objPos.MapPos, len(ms.Arena.ReinforcePoints)),
@@ -497,12 +733,11 @@ func capture(ms *state.MissionState) snapshot {
 		zoom:               ms.UI.GameOpts.Zoom,
 		camera:             ms.View.Camera.Pos,
 	}
-	for _, uid := range ms.Interaction.SelectedShips {
-		ship := ms.Arena.Ships[uid]
-		if ship == nil {
+	for uid, ship := range ms.Arena.Ships {
+		if ship == nil || ship.BelongPlayer != ms.Player.CurPlayer || ship.CurHP <= 0 {
 			continue
 		}
-		s.selected[uid] = ship.CurPos
+		s.ships[uid] = ship.CurPos
 		s.groups[uid] = ship.GroupID
 		s.diveStates[uid] = ship.Submarine.DiveState
 	}
@@ -551,7 +786,7 @@ func (c *Controller) completionMet(completion Completion, ms *state.MissionState
 		moved := false
 		for _, uid := range ms.Interaction.SelectedShips {
 			ship := ms.Arena.Ships[uid]
-			prev, ok := c.baseline.selected[uid]
+			prev, ok := c.baseline.ships[uid]
 			if ship == nil || !ok {
 				continue
 			}
@@ -569,7 +804,7 @@ func (c *Controller) completionMet(completion Completion, ms *state.MissionState
 		// 等选中舰全部停稳再判定：散开/方向键微调都有惯性，若刚位移就翻页，
 		// 下一步会吃到同一段余速而秒过，玩家也看不到完整效果。
 		for _, uid := range ms.Interaction.SelectedShips {
-			if _, ok := c.baseline.selected[uid]; !ok {
+			if _, ok := c.baseline.ships[uid]; !ok {
 				continue
 			}
 			if ship := ms.Arena.Ships[uid]; ship != nil && ship.CurSpeed != 0 {
@@ -582,8 +817,8 @@ func (c *Controller) completionMet(completion Completion, ms *state.MissionState
 		if completion.Group == 0 {
 			group = object.GroupID1
 		}
-		for _, uid := range ms.Interaction.SelectedShips {
-			if ship := ms.Arena.Ships[uid]; ship != nil && ship.GroupID == group {
+		for uid, prev := range c.baseline.groups {
+			if ship := ms.Arena.Ships[uid]; ship != nil && prev != group && ship.GroupID == group {
 				return true
 			}
 		}
@@ -596,10 +831,9 @@ func (c *Controller) completionMet(completion Completion, ms *state.MissionState
 		return ms.Interaction.SelectedGroupID == group &&
 			len(ms.Interaction.SelectedShips) > 0
 	case CompletionDiveState:
-		for _, uid := range ms.Interaction.SelectedShips {
+		for uid, prev := range c.baseline.diveStates {
 			ship := ms.Arena.Ships[uid]
-			prev, ok := c.baseline.diveStates[uid]
-			if ship == nil || !ok {
+			if ship == nil {
 				continue
 			}
 			if ship.Submarine.DiveState != prev && ship.Type == objUnit.ShipTypeSubmarine {
@@ -622,6 +856,8 @@ func (c *Controller) completionMet(completion Completion, ms *state.MissionState
 	case CompletionZoomChanged:
 		return state.NormalizeZoom(ms.UI.GameOpts.Zoom) !=
 			state.NormalizeZoom(c.baseline.zoom)
+	case CompletionZoomAtMost:
+		return state.NormalizeZoom(ms.UI.GameOpts.Zoom) <= completion.MaxZoom
 	case CompletionCameraMoved:
 		return ms.View.Camera.Pos.Distance(c.baseline.camera) >= 0.5
 	case CompletionScoutLaunched:
@@ -629,12 +865,17 @@ func (c *Controller) completionMet(completion Completion, ms *state.MissionState
 		// 若这一帧就判定完成，玩家还没看到起飞就翻页了。
 		// 用 UID 而非数量，避免步骤开始时在空的侦察机返航后基线失效。
 		for _, plane := range ms.Arena.Planes {
-			if !plane.ScoutManual || plane.CurHP <= 0 || plane.IsOnGround() {
+			if !plane.ScoutManual || plane.CurHP <= 0 || plane.IsOnGround() ||
+				plane.BelongPlayer != ms.Player.CurPlayer {
 				continue
 			}
-			if _, existed := c.baseline.scoutUIDs[plane.Uid]; !existed {
-				return true
+			if _, existed := c.baseline.scoutUIDs[plane.Uid]; existed {
+				continue
 			}
+			if !scoutSourceMatches(plane, completion.Source, ms) {
+				continue
+			}
+			return true
 		}
 		return false
 	case CompletionReinforceOpened:
@@ -677,14 +918,57 @@ func (c *Controller) completionMet(completion Completion, ms *state.MissionState
 		return c.planeShotDownSinceBaseline(ms)
 	case CompletionAirStrike:
 		return c.airStrikeOrdered(ms)
+	case CompletionHelicopterAirborne:
+		return c.helicopterAirborne(ms)
+	case CompletionHelicopterContact:
+		return c.helicopterContact(ms)
 	default:
 		return false
 	}
 }
 
+// helicopterAirborne 判断己方是否有反潜直升机已结束垂直起飞、进入巡航。
+func (c *Controller) helicopterAirborne(ms *state.MissionState) bool {
+	for _, plane := range ms.Arena.Planes {
+		if plane != nil && plane.IsHelicopter() && plane.CurHP > 0 &&
+			plane.BelongPlayer == ms.Player.CurPlayer &&
+			plane.Flight.Phase == objUnit.PlaneFlightPhaseCruising {
+			return true
+		}
+	}
+	return false
+}
+
+// helicopterContact 判断正在吊放声呐的己方反潜直升机是否覆盖了一艘已点亮的敌方潜艇。
+// 距离阈值与正式探测完全一致，避免教程在尚未真正点亮时提前完成。
+func (c *Controller) helicopterContact(ms *state.MissionState) bool {
+	player := ms.Player.CurPlayer
+	for _, plane := range ms.Arena.Planes {
+		if plane == nil || !plane.IsHelicopter() || plane.CurHP <= 0 ||
+			plane.BelongPlayer != player || !plane.DippingSonarActive {
+			continue
+		}
+		for _, sub := range ms.Arena.Ships {
+			if sub == nil || sub.Type != objUnit.ShipTypeSubmarine || sub.CurHP <= 0 ||
+				sub.BelongPlayer == player || !sub.Submerged() {
+				continue
+			}
+			detection, ok := sub.Detection(player)
+			if !ok || detection.UntilTick <= ms.Core.SimTick {
+				continue
+			}
+			factor := max(1.0, objUnit.SonarSignatureRangeFactor(sub.SubmarineNoiseDB()))
+			if plane.CurPos.Distance(sub.CurPos) <= objUnit.HelicopterDippingSonarReferenceRange*factor {
+				return true
+			}
+		}
+	}
+	return false
+}
+
 // sonarHeldLongEnough 判断 V 是否已连续按住足够久；松开立即清零，短暂误触不算完成。
 func (c *Controller) sonarHeldLongEnough(ms *state.MissionState) bool {
-	if !ms.UI.ShowSonarRanges {
+	if !ms.UI.ShowSonarRanges || !c.hasSelectedSubmarine(ms) {
 		c.sonarHeldSince = time.Time{}
 		return false
 	}
@@ -723,6 +1007,9 @@ func (c *Controller) enemyHitSinceBaseline(ms *state.MissionState, completion Co
 		if completion.Weapon != "" && entry.Hit.WeaponType != completion.Weapon {
 			continue
 		}
+		if completion.TargetType != "" && entry.TargetType != completion.TargetType {
+			continue
+		}
 		switch completion.Actor {
 		case "ship":
 			if entry.ActorIsPlane {
@@ -730,6 +1017,10 @@ func (c *Controller) enemyHitSinceBaseline(ms *state.MissionState, completion Co
 			}
 		case "plane":
 			if !entry.ActorIsPlane {
+				continue
+			}
+		case "helicopter":
+			if !entry.ActorIsPlane || entry.ActorType != string(objUnit.PlaneTypeHelicopter) {
 				continue
 			}
 		}

@@ -18,9 +18,11 @@ func (r Rect) Contains(x, y int) bool {
 
 // UILayout 步骤卡片的固定布局；绘制与命中判定共用，避免两套坐标。
 type UILayout struct {
-	Card   Rect
-	Title  Rect
-	Body   Rect
+	Card  Rect
+	Title Rect
+	Body  Rect
+	// Hint 是卡关后出现的具体操作提示；无提示时为零矩形。
+	Hint   Rect
 	KeyRow Rect
 	Next   Rect
 	Skip   Rect
@@ -81,6 +83,8 @@ type CardOptions struct {
 	Body     BodyLayout
 	Finished bool
 	HasNext  bool
+	// Context 是本帧要展示的具体操作提示；有空行时卡片会增高一行。
+	Context string
 }
 
 // CalcLayout 按屏幕逻辑尺寸和正文行数计算步骤卡布局；collapsed 为 true 时只给底部窄条和把手。
@@ -103,8 +107,12 @@ func CalcLayout(screenW, screenH float64, collapsed bool, opts CardOptions) UILa
 		lineHeight = 20
 	}
 	bodyH := float64(lineCount) * lineHeight
-	// 标题区 48 + 正文 + 正文与底部操作行间距 12 + 按钮行 32 + 底边距 18。
-	cardH := 110 + bodyH
+	contextH := 0.0
+	if opts.Context != "" {
+		contextH = 22
+	}
+	// 标题区 48 + 正文 + 操作提示行 + 正文与底部操作行间距 12 + 按钮行 32 + 底边距 18。
+	cardH := 110 + bodyH + contextH
 	cardX := (screenW - cardW) / 2
 	cardY := screenH - cardH - 24
 
@@ -132,11 +140,21 @@ func CalcLayout(screenW, screenH float64, collapsed bool, opts CardOptions) UILa
 	if keyRow.W < 80 {
 		keyRow.W = 80
 	}
+	var hint Rect
+	if contextH > 0 {
+		hint = Rect{
+			X: cardX + pad,
+			Y: cardY + 48 + bodyH + 2,
+			W: cardW - pad*2,
+			H: 20,
+		}
+	}
 
 	return UILayout{
 		Card:   Rect{X: cardX, Y: cardY, W: cardW, H: cardH},
 		Title:  Rect{X: cardX + pad, Y: cardY + 12, W: cardW - pad*2 - 86, H: 28},
 		Body:   Rect{X: cardX + pad, Y: cardY + 48, W: cardW - pad*2, H: bodyH},
+		Hint:   hint,
 		KeyRow: keyRow,
 		Next:   next,
 		Skip:   skip,

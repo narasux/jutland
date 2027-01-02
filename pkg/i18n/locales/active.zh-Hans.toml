@@ -918,9 +918,9 @@ other = "下一关"
 [TutorialCompleted]
 other = "本章完成"
 [TutorialCompletedBody]
-other = "做得不错。点击「下一关」继续，或返回教学列表。"
+other = "你已完成本章全部 {{.Steps}} 个步骤。点击「下一关」继续，或返回教学列表。"
 [TutorialCompletedBodyLast]
-other = "这是最后一章教学。返回教学列表可重温其他章节。"
+other = "你已完成最后一章的全部 {{.Steps}} 个步骤。返回教学列表可重温其他章节。"
 [TutorialHold]
 other = "按住"
 [TutorialMouseLeft]
@@ -931,13 +931,39 @@ other = "右键"
 other = "拖动"
 [TutorialMouseWheel]
 other = "滚轮"
+[TutorialStepDone]
+other = "已完成：{{.Title}}"
+[TutorialObserveDone]
+other = "观察完成：{{.Title}}"
+[TutorialObserveStep]
+other = "自动演示，无需操作"
+[TutorialHintSelectShips]
+other = "先重新选中要指挥的舰船，再按提示操作。"
+[TutorialHintSelectGroup]
+other = "先选中要指挥的编号编队，再按提示操作。"
+[TutorialHintCreateGroup]
+other = "{{.Group}} 号队还不存在：先选中舰船，再按 Ctrl+数字重新编组。"
+[TutorialHintSelectSubmarine]
+other = "先选中潜艇，再按提示操作。"
+[TutorialHintSelectBattleship]
+other = "先选中带水上侦察机的战列舰，再按住 Shift 右键海面。"
+[TutorialHintSelectScoutShip]
+other = "先选中能派侦察机的航母或战舰，再按住 Shift 右键海面。"
+[TutorialHintSelectAirfield]
+other = "先选中陆地机场，再在右侧单位面板切换生产机型。"
+[TutorialHintSelectReinforcePoint]
+other = "先左键点击发光的己方增援点，再右键附近海面。"
+[TutorialHintZoomOut]
+other = "继续向下滚动鼠标滚轮，缩小视野，直到能看见更多前方海面。"
+[TutorialHintObserve]
+other = "这一步会自动进行；暂无进展时可点「跳过」。"
 
 [TutorialStatsDone]
 other = "{{.Steps}} 个步骤 · 已完成"
 [TutorialRestart]
 other = "重玩本章"
 [TutorialStuckHint]
-other = "还没完成？再试一次，或点「跳过」。"
+other = "还没完成？按上面的提示再试一次，或点「跳过」。"
 
 [MissionCategoryAI]
 other = "AI 生成"

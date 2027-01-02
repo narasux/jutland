@@ -67,6 +67,7 @@ type MissionManager struct {
 	state              *state.MissionState
 	tutorial           *tutorial.Controller
 	tutorialStep       int
+	tutorialSuccess    int
 	drawer             *drawer.Drawer
 	sidebar            *sidebar.Panel
 	terminal           *hacker.Terminal
@@ -178,6 +179,7 @@ func New(mission string, playerSide faction.Side) *MissionManager {
 		}
 		manager.tutorial = ctrl
 		manager.tutorialStep = ctrl.StepIndex()
+		manager.tutorialSuccess = ctrl.SuccessSerial()
 	}
 	return manager
 }
@@ -205,7 +207,7 @@ func (m *MissionManager) Draw(screen *ebiten.Image) {
 	m.drawer.Draw(screen, m.state, m.terminal)
 	m.sidebar.Draw(screen, m.state)
 	if m.tutorial != nil {
-		m.drawer.DrawTutorial(screen, m.state, m.tutorial.View())
+		m.drawer.DrawTutorial(screen, m.state, m.tutorial.View(m.state))
 	}
 }
 
@@ -233,9 +235,15 @@ func (m *MissionManager) SyncDisplayOptions() {
 	m.state.SyncDisplayOptions()
 }
 
-// playTutorialStepSound 教学步骤变化时播放一次 UI 点击音。
+// playTutorialStepSound 在步骤锁存完成时播放确认音，普通翻页仍使用按钮点击音。
 func (m *MissionManager) playTutorialStepSound() {
 	if m.tutorial == nil {
+		return
+	}
+	success := m.tutorial.SuccessSerial()
+	if success != m.tutorialSuccess {
+		m.tutorialSuccess = success
+		audio.PlayAudioToEnd(audioRes.NewMissionLoaded())
 		return
 	}
 	step := m.tutorial.StepIndex()
@@ -243,6 +251,9 @@ func (m *MissionManager) playTutorialStepSound() {
 		return
 	}
 	m.tutorialStep = step
+	if m.tutorial.Finished() {
+		return
+	}
 	audio.PlayAudioToEnd(audioRes.NewMenuButtonClick())
 }
 

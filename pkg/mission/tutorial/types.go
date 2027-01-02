@@ -56,6 +56,8 @@ const (
 	CompletionResumed CompletionKind = "resumed"
 	// CompletionZoomChanged 缩放档位相对进入步骤时发生变化。
 	CompletionZoomChanged CompletionKind = "zoomChanged"
+	// CompletionZoomAtMost 缩放档位不高于 MaxZoom（1 为最小地图放大率）。
+	CompletionZoomAtMost CompletionKind = "zoomAtMost"
 	// CompletionCameraMoved 相机相对进入步骤时发生位移。
 	CompletionCameraMoved CompletionKind = "cameraMoved"
 	// CompletionScoutLaunched 手动侦察机数量增加。
@@ -82,6 +84,10 @@ const (
 	CompletionPlaneShotDown CompletionKind = "planeShotDown"
 	// CompletionAirStrike 我方舰载机已受命攻击敌方舰船。
 	CompletionAirStrike CompletionKind = "airStrike"
+	// CompletionHelicopterAirborne 己方反潜直升机已离地进入巡航。
+	CompletionHelicopterAirborne CompletionKind = "helicopterAirborne"
+	// CompletionHelicopterContact 正在吊放声呐的己方反潜直升机点亮了一艘敌方潜艇。
+	CompletionHelicopterContact CompletionKind = "helicopterContact"
 )
 
 func (k CompletionKind) Valid() bool {
@@ -90,11 +96,13 @@ func (k CompletionKind) Valid() bool {
 		CompletionGroupAssigned, CompletionGroupSelected, CompletionDiveState,
 		CompletionSonarVisible, CompletionMapOpened, CompletionMapReturned,
 		CompletionPaused, CompletionResumed, CompletionZoomChanged,
+		CompletionZoomAtMost,
 		CompletionCameraMoved, CompletionScoutLaunched, CompletionReinforceOpened,
 		CompletionReinforceSummoned, CompletionReinforceCanceled, CompletionReinforceClosed,
 		CompletionReinforceRallySet,
 		CompletionSidebarExpanded, CompletionTerminalOpened, CompletionAirfieldProduction,
-		CompletionEnemyHit, CompletionPlaneShotDown, CompletionAirStrike:
+		CompletionEnemyHit, CompletionPlaneShotDown, CompletionAirStrike,
+		CompletionHelicopterAirborne, CompletionHelicopterContact:
 		return true
 	default:
 		return false
@@ -139,6 +147,8 @@ type Step struct {
 	Setup      []SetupAction
 	Completion Completion
 	AllowSkip  bool
+	// Observe 表示本步骤无需玩家操作，等待系统自动演示完成后继续。
+	Observe bool
 	// Target 可选的地图目标点；有值时绘制脉冲圈，提示玩家点哪里。
 	Target *objPos.MapPos
 }
@@ -153,7 +163,7 @@ type Hint struct {
 type SetupAction string
 
 const (
-	// SetupClearSelection 清空舰船选择、焦点舰和编组选择。
+	// SetupClearSelection 清空舰船、焦点舰、编组、机场选择与增援集结点选择线。
 	SetupClearSelection SetupAction = "clear-selection"
 	// SetupSelectPlayerFleet 选中当前玩家的全部存活舰船。
 	SetupSelectPlayerFleet SetupAction = "select-player-fleet"
@@ -163,18 +173,28 @@ const (
 	SetupCloseSidebar SetupAction = "close-sidebar"
 	// SetupFocusAirfield 把镜头直接居中到己方陆地机场，用于讲解机场面板。
 	SetupFocusAirfield SetupAction = "focus-airfield"
+	// SetupSelectAirfield 选中己方陆地机场并展开右侧战术面板，省去玩家找跑道和面板。
+	SetupSelectAirfield SetupAction = "select-airfield"
 	// SetupDisarmEnemy 关闭敌方舰船的全部武器，让教学靶舰不还击。
 	SetupDisarmEnemy SetupAction = "disarm-enemy"
 	// SetupOrderAirStrike 让己方航母先对最近敌舰下达空袭指令，便于演示舰载机出击。
 	SetupOrderAirStrike SetupAction = "order-air-strike"
 	// SetupRevealSubmarines 提前点亮敌方潜艇，供反潜教学稳定演示。
 	SetupRevealSubmarines SetupAction = "reveal-submarines"
+	// SetupDisablePlayerAircraft 暂扣玩家全部舰载机，等教学步骤再自动放飞。
+	SetupDisablePlayerAircraft SetupAction = "disable-player-aircraft"
+	// SetupEnablePlayerAircraft 允许玩家舰载机自动起飞（包括自动反潜直升机）。
+	SetupEnablePlayerAircraft SetupAction = "enable-player-aircraft"
+	// SetupFrameShips 按当前缩放把镜头居中到全部存活舰船的包围盒。
+	SetupFrameShips SetupAction = "frame-ships"
 )
 
 func (s SetupAction) Valid() bool {
 	switch s {
 	case SetupClearSelection, SetupSelectPlayerFleet, SetupOpenSidebar, SetupCloseSidebar,
-		SetupFocusAirfield, SetupDisarmEnemy, SetupOrderAirStrike, SetupRevealSubmarines:
+		SetupFocusAirfield, SetupSelectAirfield, SetupDisarmEnemy, SetupOrderAirStrike,
+		SetupRevealSubmarines, SetupDisablePlayerAircraft, SetupEnablePlayerAircraft,
+		SetupFrameShips:
 		return true
 	default:
 		return false
@@ -189,8 +209,14 @@ type Completion struct {
 	Group    int
 	// Weapon 命中武器类型（shell / torpedo / bomb / rocket），仅 enemyHit 使用；空表示不限。
 	Weapon string
-	// Actor 攻击者类型（ship / plane），仅 enemyHit 使用；空表示不限。
+	// Actor 攻击者类型（ship / plane / helicopter），仅 enemyHit 使用；空表示不限。
 	Actor string
+	// TargetType 目标舰种（submarine），仅 enemyHit 使用；空表示不限。
+	TargetType string
+	// Source 侦察机来源（carrier / battleship），仅 scoutLaunched 使用；空表示不限。
+	Source string
+	// MaxZoom 最大允许缩放档位，仅 zoomAtMost 使用。
+	MaxZoom int
 	// Settle 仅 shipMoved 使用：位移达标后还要等选中舰全部停稳，避免散开/微调的
 	// 余速把下一步也秒过，同时让玩家先看完整段机动再翻页。
 	Settle bool
