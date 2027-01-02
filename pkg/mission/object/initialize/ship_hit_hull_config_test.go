@@ -138,3 +138,44 @@ func TestMolamolaHasTwoRectangleHitHulls(t *testing.T) {
 		}
 	}
 }
+
+// TestFujianHasTwoRectangleHitHulls 验证福建舰用中段整宽与全长窄条两块命中矩形排除四角海面。
+// 场景：fujian 旧配置按整舰 316m × width 单矩形命中，舰艏/舰艉收窄处的四角海面也会被判定受伤；
+// 现配置一块沿用舰宽、覆盖中段的宽矩形，加一块贯穿全长、宽 40m 的窄矩形，两者在舰体中部相交。
+// 预期：ResolvedHitHulls 恰有 2 块；舰心、宽甲板舷侧、舰艏与舰艉窄条命中；
+// 舰艏/舰艉收窄处的舷外海面不命中。失败说明两块矩形没有生效，或旧单矩形误伤海面的行为回归。
+// 覆盖：按舰长比例与横向米数换算 7 个查询点，其中两个舷外点位于旧单矩形内、新并集外，逐点断言并集结果。
+func TestFujianHasTwoRectangleHitHulls(t *testing.T) {
+	ship, ok := objUnit.ShipMap["fujian"]
+	if !ok {
+		t.Fatal("fujian not found in ShipMap")
+	}
+	if got := len(ship.ResolvedHitHulls()); got != 2 {
+		t.Fatalf("fujian hit hulls = %d, want 2", got)
+	}
+	toMap := func(forward, lateral float64) (float64, float64) {
+		return lateral / constants.MapBlockSize,
+			-forward * ship.Length / constants.MapBlockSize
+	}
+	wideDeckLateral := ship.Width * 0.42
+	cases := []struct {
+		name             string
+		forward, lateral float64
+		wantHit          bool
+	}{
+		{"center overlap", 0, 0, true},
+		{"wide midship deck", 0, wideDeckLateral, true},
+		{"narrow bow strip", 0.4, 2, true},
+		{"narrow stern strip", -0.47, 2, true},
+		{"bow outside narrow strip", 0.4, 30, false},
+		{"stern outside narrow strip", -0.47, 30, false},
+		{"beyond stern", -0.51, 0, false},
+	}
+	for _, tc := range cases {
+		x, y := toMap(tc.forward, tc.lateral)
+		if got := ship.HitHullContainsPoint(x, y); got != tc.wantHit {
+			t.Errorf("%s (forward %.2f, lateral %.1fm): HitHullContainsPoint = %v, want %v",
+				tc.name, tc.forward, tc.lateral, got, tc.wantHit)
+		}
+	}
+}

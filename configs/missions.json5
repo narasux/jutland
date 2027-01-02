@@ -8492,7 +8492,7 @@
     ],
     mapName: "darwin",
     maxShipCount: 30,
-    disableAllWeapons: false,
+    disableAllWeapons: true,
     description: "中国海军武器测试场：P1 为全部 16 艘中国海军作战舰艇（不含医院船），P2 是一艘不还手的翻车鱼靶舰。进场时全部武器分组默认禁用，避免其他武器抢先命中；选中舰艇后打开单位面板，逐组开启主炮、近防炮、鱼雷、火箭或导弹，逐一观察单件武器的命中与伤害。翻车鱼血量极高、无减伤也没有武器，可连续承受试验。近防炮和反潜火箭射程较短，可先驶近靶舰再开火。无增援、无油井。",
     descriptionEn: "Chinese Navy Weapons Test Range: P1 fields all 16 Chinese Navy surface warships (hospital ship excluded), while P2 is a single unarmed ocean sunfish target. Every weapon group starts disabled so no other mount can steal the show. Select a ship, open its unit panel, and enable gun, close-in weapon, torpedo, rocket or missile groups one at a time to watch each weapon's hits and damage. The sunfish has very high HP, no damage reduction and no armament, so it can take repeated trials. Close-in guns and anti-submarine rockets have short range; move a ship closer before firing. No reinforcements or oil platforms.",
     descriptionRu: "Полигон вооружения ВМС Китая: за P1 все 16 боевых надводных кораблей ВМС Китая (без госпитального судна), за P2 — одна безоружная рыба-луна. Все группы вооружения по умолчанию отключены, чтобы ни одна установка не стреляла раньше времени. Выберите корабль, откройте его панель и включайте группы по одной — орудия, зенитные автоматы, торпеды, реактивные установки или ракеты — наблюдая попадания и урон каждого оружия. У рыбы-луны очень много ОЗ, нет защиты и вооружения, поэтому она выдерживает повторные испытания. Зенитные автоматы и противолодочные реактивные установки имеют малую дальность — подведите корабль ближе перед стрельбой. Подкреплений и нефтяных платформ нет.",
@@ -8518,10 +8518,10 @@
       { name: "huangshan", pos: [34, 33], rotation: 90, belongPlayer: "P1" },
       { name: "jiujiang", pos: [34, 35], rotation: 90, belongPlayer: "P1" },
       // 不属于驱逐舰 / 护卫舰排序的其余军舰，单列放在最左侧
-      { name: "fujian", pos: [27, 27], rotation: 90, belongPlayer: "P1" },
-      { name: "hainan", pos: [27, 29], rotation: 90, belongPlayer: "P1" },
-      { name: "ning_hai", pos: [27, 31], rotation: 90, belongPlayer: "P1" },
-      { name: "yat_sen", pos: [27, 33], rotation: 90, belongPlayer: "P1" },
+      { name: "fujian", pos: [26, 27], rotation: 90, belongPlayer: "P1" },
+      { name: "hainan", pos: [26, 29], rotation: 90, belongPlayer: "P1" },
+      { name: "ning_hai", pos: [26, 31], rotation: 90, belongPlayer: "P1" },
+      { name: "yat_sen", pos: [26, 33], rotation: 90, belongPlayer: "P1" },
       // P2 靶舰：5,000,000 HP、无减伤、无武器，适合逐一试验单件武器
       { name: "molamola", pos: [110, 50], rotation: 90, belongPlayer: "P2" },
     ],
