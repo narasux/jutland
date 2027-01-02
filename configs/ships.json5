@@ -2,6 +2,7 @@
   // 中国海军
   // --------- 航空母舰 ----------
   // 福建
+  // 宽甲板航母：length/width 按飞行甲板外廓尺寸填写（不是水线舰宽），甲板坐标才能直接按俯视图比例布置。
   {
     name: "fujian",
     nation: "cn",
@@ -16,7 +17,7 @@
     acceleration: 0.065,
     rotateSpeed: 0.67,
     length: 316,
-    width: 40,
+    width: 76,
     sonarThreshold: 67.36,
     fundsCost: 380,
     timeCost: 130,

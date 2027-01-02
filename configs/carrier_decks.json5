@@ -298,7 +298,7 @@
     takeoffPoints: [
       {
         forward: 0.375,
-        lateral: -0.135,
+        lateral: -0.071,
         runLength: 0.36,
         catapult: true,
         launchAngle: 0,
@@ -306,7 +306,7 @@
       },
       {
         forward: 0.375,
-        lateral: 0.329,
+        lateral: 0.173,
         runLength: 0.36,
         catapult: true,
         launchAngle: -3,
@@ -314,7 +314,7 @@
       },
       {
         forward: 0.645,
-        lateral: -0.606,
+        lateral: -0.319,
         runLength: 0.36,
         catapult: true,
         launchAngle: 0,
@@ -325,7 +325,7 @@
       mode: "deck",
       // 从舰艉向舰艏滑跑到斜角甲板约 3/4 处停车
       forward: 0.445,
-      lateral: -0.39,
+      lateral: -0.205,
       approachAngle: -9,
       approachLength: 3
     }

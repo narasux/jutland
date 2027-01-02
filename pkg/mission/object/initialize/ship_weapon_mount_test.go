@@ -520,11 +520,16 @@ func TestChineseMultiroleJetsReturnAfterAntiShipMissilesExhausted(t *testing.T) 
 }
 
 // TestFujianBowCatapultsShareHullForStaggeredLaunches 验证福建舰舰艏两条同向弹射器共享相邻避让组，不能同拍弹射。
-// 场景：CNCatapult_fujian 配置三个电磁弹射点，前两个是舰艏同向弹射器，第三个是独立舰腰弹射器。
+// 场景：福建舰按飞行甲板外廓 width=76m 建模；CNCatapult_fujian 配置三个电磁弹射点，前两个是舰艏弹射器，第三个是独立舰腰弹射器。
 // 预期：相邻间隔大于 0，前两点属于同一个非空 hull，第三点使用不同 hull；三点均为 catapult；
-// 右舷舰艏点向内收拢、前向角为负，其余两点前向角为 0；舰腰点 lateral 超过 -0.5 时仍保留（宽甲板外伸不被旧 ±0.5 上限夹短）。
-// 覆盖：从 DeckMap 读取初始化后的福建舰甲板模板，断言间隔、hull 分组、弹射/朝向字段和舰腰横向余量。
+// 右舷舰艏点向内收拢、前向角为负，其余两点前向角为 0；舰体宽度与 HullBeam 都等于飞行甲板宽度 76m。
+// 覆盖：从 DeckMap/ShipMap 读取初始化后的福建舰对象，断言间隔、hull 分组、弹射/朝向字段和甲板宽度。
 func TestFujianBowCatapultsShareHullForStaggeredLaunches(t *testing.T) {
+	ship, ok := objUnit.ShipMap["fujian"]
+	require.True(t, ok, "fujian not found in ShipMap")
+	require.InDelta(t, 76.0, ship.Width, 1e-9)
+	require.InDelta(t, 76.0, ship.HullBeam(), 1e-9)
+
 	deck, ok := objUnit.DeckMap["CNCatapult_fujian"]
 	require.True(t, ok, "CNCatapult_fujian deck not found in DeckMap")
 	require.Len(t, deck.TakeoffPoints, 3)
@@ -538,5 +543,4 @@ func TestFujianBowCatapultsShareHullForStaggeredLaunches(t *testing.T) {
 	require.Zero(t, deck.TakeoffPoints[0].LaunchAngle)
 	require.Less(t, deck.TakeoffPoints[1].LaunchAngle, 0.0)
 	require.Zero(t, deck.TakeoffPoints[2].LaunchAngle)
-	require.Less(t, deck.TakeoffPoints[2].Lateral, -0.5)
 }
