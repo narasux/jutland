@@ -259,14 +259,9 @@ func (i *PlaneReturn) Exec(missionState *state.MissionState) error {
 	}
 
 	// 走到这里是还在空中、尚未落到水面的返航机（巡航 / 待场引导 / 最后进近）。
-	// 潜艇在返航途中下潜时艇侧水面不能降落，只能退回巡航在艇位附近盘旋等它上浮；
-	// 盘旋照常消耗航程，等不到上浮就地弃机（水面迫降被视为损失）。
+	// 潜艇在返航途中下潜时艇侧水面不能降落，只能退回巡航在艇位附近盘旋等它上浮。
+	// 燃油耗尽只触发返航，不再作为坠毁条件；盘旋到上浮后照常进近回收。
 	if !objUnit.CanOperateAircraft(base) {
-		if plane.RemainRange <= 0 {
-			plane.CurHP = 0
-			i.status = Executed
-			return nil
-		}
 		base.BaseAircraft().CancelLanding(plane.Uid)
 		plane.HoldNearBase(mapCfg, base)
 		return nil

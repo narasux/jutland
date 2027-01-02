@@ -362,7 +362,8 @@ func sonarPathOptionsForColor(c color.RGBA) *vector.DrawPathOptions {
 	return opts
 }
 
-// drawSonarRanges 绘制选中己方舰船的声呐/水听器分层覆盖范围（仅表现，不参与判定）。
+// drawSonarRanges 绘制选中己方舰船的声呐/水听器与正在吊放声呐的己方反潜直升机分层覆盖范围
+// （仅表现，不参与判定）。
 // 默认不绘制：只有按住 V 时才临时显示，松开即隐藏。
 // 每一层对应目标噪声门限；多选时按层画所有探测圆的并集外轮廓，避免圆叠成一团。
 func (d *Drawer) drawSonarRanges(screen *ebiten.Image, ms *state.MissionState) {
@@ -385,7 +386,7 @@ func (d *Drawer) drawSonarRanges(screen *ebiten.Image, ms *state.MissionState) {
 		}
 		selectedShips = append(selectedShips, ship)
 	}
-	if len(selectedShips) == 0 {
+	if len(selectedShips) == 0 && !hasActiveDippingHelicopter(ms) {
 		d.sonarPulseStart = time.Time{}
 		return
 	}
@@ -411,6 +412,7 @@ func (d *Drawer) drawSonarRanges(screen *ebiten.Image, ms *state.MissionState) {
 			}
 			disks = append(disks, sonarDisk{x: x, y: y, radius: radiusPx})
 		}
+		disks = append(disks, activeDippingSonarDisks(ms, tier.db, screenW, screenH)...)
 		pulseStrength := 0.0
 		if pulseActive {
 			pulseStrength = sonarTierPulseStrength(pulseProgress, tierIndex, len(sonarOverlayTiers))

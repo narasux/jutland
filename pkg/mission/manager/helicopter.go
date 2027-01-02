@@ -279,11 +279,6 @@ func (m *MissionManager) stepHelicopter(plane *objUnit.Plane, agent *heloAgent, 
 		m.stepHeloSpoolDown(plane, agent, base, aircraft, removeUIDs)
 		return
 	}
-	if plane.RemainRange <= 0 {
-		plane.CurHP = 0
-		return
-	}
-
 	// 航空总开关关闭时，已经起飞的机队返航；开关重新打开后再由库存放飞新的
 	// 直升机。这和固定翼“停用只阻止新起飞”的语义保持一致。
 	if aircraft.Disable && agent.mode != heloModeReturn && agent.mode != heloModeLanding {
@@ -602,7 +597,7 @@ func (m *MissionManager) stepHeloReturn(
 		return
 	}
 	// 返航机直接回本机对应的起降位，不检查是否空闲；着陆允许重叠，
-	// 避免低燃油机为了等甲板空位而在母舰外耗尽燃油。
+	// 避免为了等甲板空位而在母舰外长时间等待；即使燃油耗尽也仍会继续返航降落。
 	pad := agent.pad
 	if pad < 0 || pad >= padCount {
 		pad = agent.slot % padCount

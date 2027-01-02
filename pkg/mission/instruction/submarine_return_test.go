@@ -68,34 +68,55 @@ func TestPlaneReturnHoldsWhileSubmergedBase(t *testing.T) {
 	}
 }
 
-// TestPlaneReturnDitchesWhenFuelRunsOutUnderWater 验证等不到上浮的返航机油尽即弃机。
-// 场景：潜艇一直保持下潜，返航机在艇位附近盘旋到 RemainRange 归零，
-// 艇侧水面始终不可用；此时应判弃机而不是凭空入库。
-// 预期：Exec 后 CurHP=0、指令 Executed、库存 CurCount 仍为 0；飞机留在
-// Arena.Planes 由管理端按坠毁流程清理。
-// 覆盖：把返航机 RemainRange 置 0 并在下潜潜艇上执行一次 PlaneReturn.Exec，
-// 断言血量、指令状态、库存与实体是否仍在空中集合。
-func TestPlaneReturnDitchesWhenFuelRunsOutUnderWater(t *testing.T) {
-	ms, ship, planes := newLandingTestState(t, "test-submerged-ditch", 1)
+// TestPlaneReturnHoldsAtZeroFuelUntilSubmergedBaseSurfaces 验证返航机燃油耗尽后仍不会坠海，基地恢复可操作后照常回收。
+// 场景：潜艇母舰下潜、艇侧水面不可用，返航机的 RemainRange 被压到 0；这是旧实现中会直接弃机的边界。
+// 预期：连续执行返航后飞机仍在 Arena、CurHP>0、指令未完成、库存仍为 0，且仍会消耗航程盘旋等待；
+// 潜艇改回水面后下一拍进入 LandingStaging；失败意味着燃油耗尽重新成为坠毁条件，或等待中的飞机会凭空入库。
+// 覆盖：PlaneReturn 的不可操作基地分支在零燃油输入下的 HoldNearBase 路径，以及浮航后的进近切换。
+func TestPlaneReturnHoldsAtZeroFuelUntilSubmergedBaseSurfaces(t *testing.T) {
+	ms, ship, planes := newLandingTestState(t, "test-submerged-zero-fuel", 1)
 	plane := planes[0]
 	ship.Type = objUnit.ShipTypeSubmarine
 	ship.Submarine.DiveState = objUnit.DiveStateSubmerged
+	plane.CurPos = objPos.NewR(50, 62)
 	plane.RemainRange = 0
 
 	returnInstr := NewPlaneReturn(plane.Uid)
-	execPlaneReturn(t, returnInstr, ms)
-
-	if plane.CurHP > 0 {
-		t.Fatalf("plane HP = %.1f, want 0 for ditched aircraft", plane.CurHP)
-	}
-	if !returnInstr.Executed() {
-		t.Fatalf("return instruction not finished after ditching")
-	}
-	if got := ship.Aircraft.Groups[0].CurCount; got != 0 {
-		t.Fatalf("stock = %d, want 0 (ditched plane must not be recovered)", got)
+	startDistance := plane.CurPos.Distance(ship.CurPos)
+	for frame := 0; frame < 40; frame++ {
+		execPlaneReturn(t, returnInstr, ms)
+		if plane.CurHP <= 0 {
+			t.Fatalf("frame %d: plane HP = %.1f, want > 0 at zero fuel", frame, plane.CurHP)
+		}
+		if returnInstr.Executed() {
+			t.Fatalf("frame %d: zero-fuel plane finished return while base is submerged", frame)
+		}
+		if plane.Flight.Phase != objUnit.PlaneFlightPhaseCruising {
+			t.Fatalf("frame %d: phase = %s, want %s while waiting", frame,
+				plane.Flight.Phase, objUnit.PlaneFlightPhaseCruising)
+		}
 	}
 	if _, ok := ms.Arena.Planes[plane.Uid]; !ok {
-		t.Fatalf("ditched plane removed before manager crash handling")
+		t.Fatal("zero-fuel holding plane left the arena")
+	}
+	if got := ship.Aircraft.Groups[0].CurCount; got != 0 {
+		t.Fatalf("stock = %d, want 0 before recovery", got)
+	}
+	if plane.RemainRange > 0 {
+		t.Fatalf("holding plane range = %.2f, want <= 0", plane.RemainRange)
+	}
+	if distance := plane.CurPos.Distance(ship.CurPos); distance >= startDistance {
+		t.Fatalf("holding plane distance = %.2f, want < start %.2f", distance, startDistance)
+	}
+
+	ship.Submarine.DiveState = objUnit.DiveStateSurface
+	execPlaneReturn(t, returnInstr, ms)
+	if plane.Flight.Phase != objUnit.PlaneFlightPhaseLandingStaging {
+		t.Fatalf("phase = %s, want %s after surfacing",
+			plane.Flight.Phase, objUnit.PlaneFlightPhaseLandingStaging)
+	}
+	if plane.CurHP <= 0 {
+		t.Fatalf("plane HP = %.1f after base surfaced, want > 0", plane.CurHP)
 	}
 }
 

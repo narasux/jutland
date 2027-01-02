@@ -196,6 +196,58 @@ func TestSonarTierPulseStrength(t *testing.T) {
 	assert.Zero(t, sonarTierPulseStrength(0.1, len(sonarOverlayTiers), len(sonarOverlayTiers)))
 }
 
+// TestDippingSonarRadiusMatchesDetectionFormula 验证 V 覆盖层中的吊放声呐半径沿用真实探测公式，静默目标保底 8 格。
+// 场景：取声呐覆盖层 50/60/65 dB 三个目标噪声档；主动吊放声呐对安静潜艇仍有 8 格基准，高噪目标按 20 dB/十倍距离放大。
+// 预期：50/60 dB 半径都是 8 格，65 dB 为 8×10^(5/20)≈14.23 格；失败意味着 V 圈会低估或高估实际探测范围，
+// 让玩家再次误判吊放声呐只有机身附近一小圈。
+// 覆盖：dippingSonarRadiusCells 三档输入、1.0 静默下限与 SonarSignatureRangeFactor 倍率；只断言半径换算，不检查像素。
+func TestDippingSonarRadiusMatchesDetectionFormula(t *testing.T) {
+	require.InDelta(t, 8.0, dippingSonarRadiusCells(50), 1e-9)
+	require.InDelta(t, 8.0, dippingSonarRadiusCells(60), 1e-9)
+	wantLoud := objUnit.HelicopterDippingSonarReferenceRange *
+		objUnit.SonarSignatureRangeFactor(65)
+	require.InDelta(t, wantLoud, dippingSonarRadiusCells(65), 1e-9)
+	require.Greater(t, dippingSonarRadiusCells(65), dippingSonarRadiusCells(60))
+}
+
+// TestActiveDippingSonarDisksOnlyShowsOwnDippingHelicopters 验证 V 覆盖层只为己方正在吊放声呐的直升机生成覆盖圆。
+// 场景：800×600 屏幕、1 倍地图缩放；己方正在吊放的直升机 (3,3)、己方空中巡航但未吊放的直升机 (5,5)、
+// 敌方正在吊放的直升机 (6,6) 同时在镜头内。
+// 预期：只返回己方吊放机一个圆，圆心为 (96,96)，半径 8×32=256 像素；移动/巡航中的己方机不能画圈，
+// 失败意味着 V 会让玩家误以为未吊放的直升机也具备当前探测范围，或换算比例错误再次误导范围。
+// 覆盖：activeDippingSonarDisks 的过滤条件（IsHelicopter/Owner/HP/DippingSonarActive）、屏幕坐标换算、
+// MapBlockDisplaySize 与基准半径。
+func TestActiveDippingSonarDisksOnlyShowsOwnDippingHelicopters(t *testing.T) {
+	ms := &state.MissionState{
+		Player: state.MissionPlayerState{CurPlayer: faction.HumanAlpha},
+		UI:     state.MissionUIState{GameOpts: state.GameOptions{Zoom: 1}},
+	}
+	ms.Arena.PutPlane(&objUnit.Plane{
+		Uid: "own-dipping", Type: objUnit.PlaneTypeHelicopter, BelongPlayer: faction.HumanAlpha,
+		CurHP: 10, CurPos: objPos.New(3, 3),
+		Flight:             objUnit.FlightState{Phase: objUnit.PlaneFlightPhaseCruising},
+		DippingSonarActive: true,
+	})
+	ms.Arena.PutPlane(&objUnit.Plane{
+		Uid: "own-cruising", Type: objUnit.PlaneTypeHelicopter, BelongPlayer: faction.HumanAlpha,
+		CurHP: 10, CurPos: objPos.New(5, 5),
+		Flight: objUnit.FlightState{Phase: objUnit.PlaneFlightPhaseCruising},
+	})
+	ms.Arena.PutPlane(&objUnit.Plane{
+		Uid: "enemy-dipping", Type: objUnit.PlaneTypeHelicopter, BelongPlayer: faction.ComputerAlpha,
+		CurHP: 10, CurPos: objPos.New(6, 6),
+		Flight:             objUnit.FlightState{Phase: objUnit.PlaneFlightPhaseCruising},
+		DippingSonarActive: true,
+	})
+
+	disks := activeDippingSonarDisks(ms, 60, 800, 600)
+	require.Len(t, disks, 1)
+	require.InDelta(t, float64(3*ms.MapBlockDisplaySize()), disks[0].x, 1e-9)
+	require.InDelta(t, float64(3*ms.MapBlockDisplaySize()), disks[0].y, 1e-9)
+	require.InDelta(t, objUnit.HelicopterDippingSonarReferenceRange*ms.MapBlockDisplaySize(),
+		disks[0].radius, 1e-9)
+}
+
 func newSonarDrawState(selectedCount int) *state.MissionState {
 	ms := &state.MissionState{
 		View: state.MissionViewState{
@@ -220,6 +272,26 @@ func newSonarDrawState(selectedCount int) *state.MissionState {
 		ms.Interaction.SelectedShips = append(ms.Interaction.SelectedShips, ship.Uid)
 	}
 	return ms
+}
+
+// TestDrawSonarRangesWithOnlyDippingHelicopterDoesNotPanic 验证没有选中舰船时，己方吊放声呐的直升机也会让 V 覆盖层照常绘制。
+// 场景：400×300 屏幕、没有 SelectedShips、只有一架己方 SH-60B 正在吊放声呐，ShowSonarRanges=true。
+// 预期：drawSonarRanges 不因“没有选中舰船”提前返回或 panic；本测试只验证不 panic，不验证像素，
+// 因为测试进程不能在 Ebiten 游戏循环中读回画面；覆盖圆内容由 activeDippingSonarDisks 的行为测试负责。
+// 覆盖：drawSonarRanges 的 hasActiveDippingHelicopter 分支、三档圆并集描边与图例绘制。
+func TestDrawSonarRangesWithOnlyDippingHelicopterDoesNotPanic(t *testing.T) {
+	ms := newSonarDrawState(0)
+	ms.UI.GameOpts.Zoom = 1
+	ms.Arena.PutPlane(&objUnit.Plane{
+		Uid: "helo", Name: "SH-60B", Type: objUnit.PlaneTypeHelicopter, BelongPlayer: faction.HumanAlpha,
+		CurHP: 10, CurPos: objPos.New(2, 2),
+		Flight:             objUnit.FlightState{Phase: objUnit.PlaneFlightPhaseCruising},
+		DippingSonarActive: true,
+	})
+	screen := ebiten.NewImage(400, 300)
+	assert.NotPanics(t, func() {
+		(&Drawer{}).drawSonarRanges(screen, ms)
+	})
 }
 
 // TestSonarPathUsesCyan 验证声呐轮廓显式染成 SonarCyan 并开启抗锯齿，避免默认白色。

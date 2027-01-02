@@ -849,8 +849,8 @@ const (
 )
 
 // HoldNearBase 让返航飞机在基地附近盘旋等待回收。
-// 潜艇下潜时艇侧水面不能降落，返航机只能绕艇位烧油等上浮：盘旋照常消耗航程，
-// 油尽由调用方按弃机处理。离基地还远时先直飞基地，进入盘旋圈后再绕圈。
+// 潜艇下潜时艇侧水面不能降落，返航机只能绕艇位等待上浮；盘旋照常消耗航程，
+// 但燃油耗尽不会坠毁，基地恢复可操作后仍会照常进近回收。离基地还远时先直飞基地。
 func (p *Plane) HoldNearBase(mapCfg *mapcfg.MapCfg, base AircraftBase) {
 	// 退回到巡航：艇重新上浮后由返航指令重新分配回收槽位，从待场引导重来。
 	p.Flight.Phase = PlaneFlightPhaseCruising
