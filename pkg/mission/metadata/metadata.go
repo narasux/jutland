@@ -33,6 +33,8 @@ type MissionMetadata struct {
 	InitFunds int64
 	// 是否在开局禁用全部初始舰船的武器分组；单位面板中仍可逐组启用。
 	DisableAllWeapons bool
+	// 是否在开局禁用全部初始舰船与陆地机场的航空器（不区分阵营）；可在面板中恢复起飞。
+	DisableAllAircraft bool
 	// 各配置阵营的初始相机位置
 	InitCameraPositions map[faction.Side]objPos.MapPos
 	// 关卡描述

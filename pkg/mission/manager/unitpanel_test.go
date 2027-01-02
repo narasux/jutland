@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/narasux/jutland/pkg/mission/metadata"
+	objBuilding "github.com/narasux/jutland/pkg/mission/object/building"
 	objPos "github.com/narasux/jutland/pkg/mission/object/position"
 	objUnit "github.com/narasux/jutland/pkg/mission/object/unit"
 	"github.com/narasux/jutland/pkg/mission/sidebar"
@@ -206,5 +207,36 @@ func cameraTestState() *state.MissionState {
 		},
 		Arena: state.MissionArenaState{Ships: map[string]*objUnit.BattleShip{}},
 		UI:    state.MissionUIState{GameOpts: state.GameOptions{Zoom: state.DefaultZoom()}},
+	}
+}
+
+// TestToggleAirfieldActionSyncsAircraftDisable 验证机场开关同时同步 Disabled 与 Aircraft.Disable。
+// 场景：任务级 disableAllAircraft 后机场两种禁飞标记都为 true，玩家在机场面板点击启用，再点击停用。
+// 预期：第一次两个标记都变成 false；第二次都变成 true；失败意味着机场恢复后仍无法起飞，或停用后仍能手动放飞。
+// 覆盖：调用 handleUnitPanelActions 的 ActionToggleAirfield 分支两次，断言禁飞状态下两字段一致。
+func TestToggleAirfieldActionSyncsAircraftDisable(t *testing.T) {
+	airfield := &objBuilding.Airfield{
+		Uid:      "af-test",
+		Disabled: true,
+		Aircraft: objUnit.ShipAircraft{Disable: true, HasPlane: true},
+	}
+	missionState := &state.MissionState{
+		Arena: state.MissionArenaState{
+			Airfields: map[string]*objBuilding.Airfield{airfield.Uid: airfield},
+		},
+	}
+	manager := &MissionManager{state: missionState}
+	toggle := unitpanel.Action{Kind: unitpanel.ActionToggleAirfield, AirfieldUid: airfield.Uid}
+
+	manager.handleUnitPanelActions([]unitpanel.Action{toggle})
+	if airfield.Disabled || airfield.Aircraft.Disable {
+		t.Fatalf("re-enabled airfield flags = Disabled:%v Aircraft.Disable:%v, want both false",
+			airfield.Disabled, airfield.Aircraft.Disable)
+	}
+
+	manager.handleUnitPanelActions([]unitpanel.Action{toggle})
+	if !airfield.Disabled || !airfield.Aircraft.Disable {
+		t.Fatalf("disabled airfield flags = Disabled:%v Aircraft.Disable:%v, want both true",
+			airfield.Disabled, airfield.Aircraft.Disable)
 	}
 }

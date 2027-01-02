@@ -571,6 +571,7 @@ func (m *MissionManager) handleUnitPanelActions(actions []unitpanel.Action) {
 		case unitpanel.ActionToggleAirfield:
 			if af := m.state.Arena.Airfields[action.AirfieldUid]; af != nil {
 				af.Disabled = !af.Disabled
+				af.Aircraft.Disable = af.Disabled
 			}
 		case unitpanel.ActionSetProducing:
 			if af := m.state.Arena.Airfields[action.AirfieldUid]; af != nil {

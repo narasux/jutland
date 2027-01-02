@@ -136,3 +136,31 @@ func TestParseMissionsCarriesDisableAllWeaponsFlag(t *testing.T) {
 	require.False(t, missions[0].DisableAllWeapons)
 	require.True(t, missions[1].DisableAllWeapons)
 }
+
+// TestParseMissionsCarriesDisableAllAircraftFlag 验证任务级 disableAllAircraft 能进入 MissionMetadata，缺省为 false。
+// 场景：新任务在 missions.json5 中写 disableAllAircraft:true 后在开局停用初始舰船与机场的航空器；旧任务不写该字段。
+// 预期：带字段的任务 DisableAllAircraft 为 true，另一条未写的任务为 false；失败表示解析或字段传递中断。
+// 覆盖：ParseMissions 解析两条最小任务，逐个断言 DisableAllAircraft；只测字段传递，不检查真实航空器状态。
+func TestParseMissionsCarriesDisableAllAircraftFlag(t *testing.T) {
+	const data = `[
+		{
+			"name": "disable-all-aircraft-default-off",
+			"category": "test",
+			"mapName": "darwin",
+			"initShips": [], "initReinforcePoints": [], "initOilPlatforms": [], "initAirfields": []
+		},
+		{
+			"name": "disable-all-aircraft-parse-test",
+			"category": "test",
+			"mapName": "darwin",
+			"disableAllAircraft": true,
+			"initShips": [], "initReinforcePoints": [], "initOilPlatforms": [], "initAirfields": []
+		}
+	]`
+
+	missions, issues := ParseMissions([]byte(data))
+	require.Empty(t, issues)
+	require.Len(t, missions, 2)
+	require.False(t, missions[0].DisableAllAircraft)
+	require.True(t, missions[1].DisableAllAircraft)
+}

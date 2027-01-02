@@ -31,6 +31,7 @@ type rawMissionMetadata struct {
 	MapName             string                          `json:"mapName"`
 	MaxShipCount        int                             `json:"maxShipCount"`
 	DisableAllWeapons   bool                            `json:"disableAllWeapons"`
+	DisableAllAircraft  bool                            `json:"disableAllAircraft"`
 	Description         string                          `json:"description"`
 	DescriptionEn       string                          `json:"descriptionEn"`
 	DescriptionRu       string                          `json:"descriptionRu"`
@@ -310,11 +311,12 @@ func buildMissionMetadata(md rawMissionMetadata) (MissionMetadata, error) {
 			i18n.LanguageRussian:  md.DisplayNameRu,
 			i18n.LanguageJapanese: md.DisplayNameJa,
 		},
-		MaxShipCount:      md.MaxShipCount,
-		InitFunds:         md.InitFunds,
-		DisableAllWeapons: md.DisableAllWeapons,
-		MapCfg:            mapCfg,
-		Description:       md.Description,
+		MaxShipCount:       md.MaxShipCount,
+		InitFunds:          md.InitFunds,
+		DisableAllWeapons:  md.DisableAllWeapons,
+		DisableAllAircraft: md.DisableAllAircraft,
+		MapCfg:             mapCfg,
+		Description:        md.Description,
 		descriptions: map[i18n.Language]string{
 			i18n.LanguageZhHans:   md.Description,
 			i18n.LanguageZhHant:   md.DescriptionZhHant,
