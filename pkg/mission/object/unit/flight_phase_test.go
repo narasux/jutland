@@ -74,7 +74,7 @@ func TestCarrierFlightPhasePoints(t *testing.T) {
 }
 
 // TestTakeoffUsesSmoothMonotonicAcceleration 验证起飞速度/视觉缩放单调不减，且首帧不突跳。
-// 场景：飞机从静止开始滑跑，玩家期望平滑加速到 MaxSpeed 并在离舰时恢复到 1x 视觉缩放。
+// 场景：飞机从静止开始滑跑，玩家期望平滑加速到 MaxSpeed 并在完成起飞后恢复到 1x 视觉缩放。
 // 预期：速度/缩放不下降；首帧速度增量不超过 MaxSpeed*1%；100..150 帧内进入 Cruising；
 // 结束时速度=MaxSpeed、缩放=1。
 // 覆盖：每帧 UpdateTakeoff 记录速度/缩放/帧数，循环到 Cruising。

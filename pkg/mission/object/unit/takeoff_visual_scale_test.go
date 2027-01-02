@@ -11,8 +11,9 @@ import (
 // 场景：493m 航母、相同 F-35C 级速度与滑跑距离，分别用 catapult=true 与 false 从静止起飞；
 // 每帧 UpdateTakeoff 检查 IsOnGround 与 VisualScaleMultiplier。
 // 预期：所有 IsOnGround 为 true 的拍缩放都等于 planeLowAltitudeVisualScale；离舰后缩放单调不减，
-// 进入巡航时恢复到 1。旧实现按整段起飞进度缩放，飞机仍在 IsOnGround 的滑跑段内就已经放大，必须被此测试拦住。
-// 覆盖：表驱动弹射/普通两种起飞，统计离舰前后的帧数，逐拍断言甲板倍率、离舰后不减与最终巡航倍率。
+// 进入巡航时恢复到 1；离舰点到巡航点的距离保持 takeoffClimbLength 个基准舰长，不因滑跑段冻结缩放而缩短。
+// 旧实现按整段起飞进度缩放，飞机仍在 IsOnGround 的滑跑段内就已经放大，必须被此测试拦住。
+// 覆盖：表驱动弹射/普通两种起飞，统计离舰前后的帧数，逐拍断言甲板倍率、离舰后不减、爬升段总长与最终巡航倍率。
 func TestTakeoffVisualScaleStaysLowUntilLiftoff(t *testing.T) {
 	useDefaultSettings(t)
 	ship := &BattleShip{
@@ -40,6 +41,11 @@ func TestTakeoffVisualScaleStaysLowUntilLiftoff(t *testing.T) {
 			startPoint.Catapult = tc.catapult
 			plane.StartTakeoff(ship, startPoint)
 			requireClose(t, plane.VisualScaleMultiplier(), planeLowAltitudeVisualScale)
+			requireClose(
+				t,
+				plane.Takeoff.totalLength-plane.Takeoff.runLength,
+				phaseUnitInMapBlocks(ship)*takeoffClimbLength,
+			)
 
 			groundFrames, airFrames := 0, 0
 			previousScale := plane.VisualScaleMultiplier()
