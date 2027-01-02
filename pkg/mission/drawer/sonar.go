@@ -6,6 +6,8 @@ import (
 	"slices"
 	"time"
 
+	objUnit "github.com/narasux/jutland/pkg/mission/object/unit"
+	"github.com/narasux/jutland/pkg/mission/state"
 	"github.com/narasux/jutland/pkg/utils/colorx"
 )
 
@@ -60,6 +62,56 @@ var sonarOverlayTiers = []sonarOverlayTier{
 	{db: 50, color: color.RGBA{R: 130, G: 235, B: 235, A: 52}, width: 1},
 	{db: 60, color: colorx.SonarCyan, width: 2},
 	{db: 65, color: color.RGBA{R: 170, G: 245, B: 245, A: 68}, width: 1},
+}
+
+// dippingSonarRadiusCells 返回吊放声呐对指定目标噪声的覆盖半径。
+// 主动吊放声呐以 8 格基准半径保底，再按与真实探测相同的噪声倍率放大；安静目标不会低于基准。
+func dippingSonarRadiusCells(db float64) float64 {
+	return objUnit.HelicopterDippingSonarReferenceRange *
+		max(1.0, objUnit.SonarSignatureRangeFactor(db))
+}
+
+// activeDippingSonarDisks 返回按住 V 时己方正在吊放声呐的反潜直升机覆盖圆（屏幕坐标）。
+// 判定与正式探测一致：只在 DippingSonarActive 为真时显示，巡航、转场、攻击和返航都不画圈。
+func activeDippingSonarDisks(
+	ms *state.MissionState, tierDB, screenW, screenH float64,
+) []sonarDisk {
+	if ms == nil {
+		return nil
+	}
+	radius := dippingSonarRadiusCells(tierDB)
+	if radius <= 0 {
+		return nil
+	}
+	radiusPx := radius * ms.MapBlockDisplaySize()
+	var disks []sonarDisk
+	for _, plane := range ms.Arena.OrderedPlanes() {
+		if plane == nil || !plane.IsHelicopter() || plane.CurHP <= 0 ||
+			plane.BelongPlayer != ms.Player.CurPlayer || !plane.DippingSonarActive {
+			continue
+		}
+		x, y := ms.CameraPosToScreen(plane.CurPos)
+		if x+radiusPx < 0 || x-radiusPx > screenW ||
+			y+radiusPx < 0 || y-radiusPx > screenH {
+			continue
+		}
+		disks = append(disks, sonarDisk{x: x, y: y, radius: radiusPx})
+	}
+	return disks
+}
+
+// hasActiveDippingHelicopter 判断当前是否存在正在吊放声呐的己方反潜直升机。
+func hasActiveDippingHelicopter(ms *state.MissionState) bool {
+	if ms == nil {
+		return false
+	}
+	for _, plane := range ms.Arena.Planes {
+		if plane != nil && plane.IsHelicopter() && plane.CurHP > 0 &&
+			plane.BelongPlayer == ms.Player.CurPlayer && plane.DippingSonarActive {
+			return true
+		}
+	}
+	return false
 }
 
 // sonarDisk 是屏幕坐标系下的一个声呐覆盖圆。

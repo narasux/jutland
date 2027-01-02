@@ -152,6 +152,34 @@ func TestPlaneReturnRecoversOnlyAfterLandingDeck(t *testing.T) {
 	}
 }
 
+// TestPlaneReturnCarrierZeroFuelStillLands 验证舰载机返航时即使燃油为零，也会继续完成航母着舰并回收，不坠海。
+// 场景：航母在 (50,50) 朝北，返航机在舰尾外侧，RemainRange 直接压到 0，逐拍执行 PlaneReturn。
+// 预期：2500 拍内指令完成、库存从 0 变 1、飞机从 Arena 移除，全程 CurHP 保持大于 0；失败意味着燃油耗尽又变成
+// 舰载机坠海条件，或零燃料会中断 Staging/Approach/Deck 流程。
+// 覆盖：PlaneReturn 的航母可操作分支在零燃料下完整走完待场→进近→着舰→回收四段，不读取燃油阈值。
+func TestPlaneReturnCarrierZeroFuelStillLands(t *testing.T) {
+	ms, ship, planes := newLandingTestState(t, "test-zero-fuel-carrier", 1)
+	plane := planes[0]
+	plane.RemainRange = 0
+	returnInstr := NewPlaneReturn(plane.Uid)
+
+	for frame := 0; frame < 2500 && !returnInstr.Executed(); frame++ {
+		execPlaneReturn(t, returnInstr, ms)
+		if plane.CurHP <= 0 {
+			t.Fatalf("frame %d: plane HP = %.1f, want > 0 at zero fuel", frame, plane.CurHP)
+		}
+	}
+	if !returnInstr.Executed() {
+		t.Fatalf("zero-fuel return not finished in 2500 frames, phase = %s", plane.Flight.Phase)
+	}
+	if got := ship.Aircraft.Groups[0].CurCount; got != 1 {
+		t.Fatalf("recovered stock = %d, want 1", got)
+	}
+	if _, ok := ms.Arena.Planes[plane.Uid]; ok {
+		t.Fatalf("plane still in arena after recovery")
+	}
+}
+
 // TestPlaneReturnAllPlanesReachDeckBeforeRecovery 验证 32 架飞机分批返航都先着舰再回收。
 // 场景：航母以 0.055 速度每拍转 0.8° 边转向边前进，32 架飞机在同一拍下达返航，
 // 预算 2000 拍；甲板槽位与刹车段让回收排队进行。
