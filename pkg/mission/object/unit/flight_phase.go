@@ -49,8 +49,8 @@ const (
 	// takeoffClimbSpeedStepRate 是爬升段每帧加速相对最大速度的比例，
 	// 让离舰后的剩余速度在数十帧内均匀补满。
 	takeoffClimbSpeedStepRate = 0.02
-	// takeoffClimbLength 是从滑跑起点到转入巡航的总距离（基准长倍数），
-	// 包含滑跑与离舰后的直线爬升段，视觉高度在整段距离内渐升到巡航高度。
+	// takeoffClimbLength 是离舰后的直线爬升距离（基准长倍数），
+	// 视觉高度在这段距离内从甲板低空倍率渐升到巡航倍率。
 	takeoffClimbLength = 2.0
 
 	// phaseSpeedStepFallbackRate 是机型未配置加速度时的单帧保底变速比例。
@@ -142,7 +142,7 @@ func (p *Plane) StartTakeoff(base AircraftBase, point TakeoffPoint) {
 	launchRotation := normalizeAngle(base.BaseRotation() + point.LaunchAngle)
 	p.Takeoff.point = point
 	p.Takeoff.runLength = unit * point.RunLength
-	p.Takeoff.totalLength = unit * max(point.RunLength, takeoffClimbLength)
+	p.Takeoff.totalLength = p.Takeoff.runLength + unit*takeoffClimbLength
 	p.Takeoff.distance = 0
 	p.Takeoff.climbHeading = launchRotation
 
