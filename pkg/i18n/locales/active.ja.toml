@@ -868,6 +868,35 @@ other = "戦闘テンポ・言語・視界・HUD"
 [SettingsAVHint]
 other = "戦闘エフェクト・音量・航跡"
 
+[SettingsTabDebug]
+other = "デバッグ"
+[SettingsDebugHint]
+other = "現在の対戦にのみ有効で、全体設定には保存されません"
+[SettingsDebugAll]
+other = "全デバッグ項目"
+[SettingsDebugEnableAll]
+other = "すべて有効化"
+[SettingsDebugDamageColor]
+other = "陣営別のダメージ色"
+[SettingsDebugCursorInfo]
+other = "カーソル位置のオブジェクト情報"
+[SettingsDebugPlaneHP]
+other = "航空機の HP"
+[SettingsDebugHitBoxes]
+other = "命中判定"
+[SettingsDebugAirfieldRunway]
+other = "飛行場の滑走路"
+[SettingsDebugPauseHint]
+other = "一時停止を簡易表示"
+[SettingsDebugDump]
+other = "ミッション状態スナップショット"
+[SettingsDebugDumpButton]
+other = "JSON を書き出す"
+[SettingsDebugDumpDone]
+other = "書き出し済み"
+[SettingsDebugDumpFailed]
+other = "書き出し失敗"
+
 [MissionCategoryTutorial]
 other = "チュートリアル"
 [TutorialStart]

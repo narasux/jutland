@@ -12,10 +12,12 @@ type DebugFlags struct {
 	ShowHitBoxes bool
 	// ShowAirfieldRunway 选中机场时展示跑道方位线（白色带箭头直线）
 	ShowAirfieldRunway bool
+	// CompactPauseHint 暂停时只在左下角显示提示文字，不绘制暂停面板
+	CompactPauseHint bool
 }
 
 // IsActive 判断是否有任何调试标志已启用
 func (f DebugFlags) IsActive() bool {
 	return f.DamageColorByTeam || f.ShowCursorPosObjInfo ||
-		f.ShowPlaneHP || f.ShowHitBoxes || f.ShowAirfieldRunway
+		f.ShowPlaneHP || f.ShowHitBoxes || f.ShowAirfieldRunway || f.CompactPauseHint
 }

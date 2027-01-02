@@ -874,6 +874,35 @@ other = "Темп боя, язык, обзор и интерфейс"
 [SettingsAVHint]
 other = "Эффекты боя, громкость и кильватер"
 
+[SettingsTabDebug]
+other = "Отладка"
+[SettingsDebugHint]
+other = "Действует только в текущем бою и не сохраняется в общих настройках"
+[SettingsDebugAll]
+other = "Все отладочные опции"
+[SettingsDebugEnableAll]
+other = "Включить все"
+[SettingsDebugDamageColor]
+other = "Цвет урона по командам"
+[SettingsDebugCursorInfo]
+other = "Информация об объекте под курсором"
+[SettingsDebugPlaneHP]
+other = "HP самолётов"
+[SettingsDebugHitBoxes]
+other = "Хитбоксы"
+[SettingsDebugAirfieldRunway]
+other = "ВПП аэродромов"
+[SettingsDebugPauseHint]
+other = "Краткая подсказка паузы"
+[SettingsDebugDump]
+other = "Снимок состояния миссии"
+[SettingsDebugDumpButton]
+other = "Экспорт JSON"
+[SettingsDebugDumpDone]
+other = "Экспортировано"
+[SettingsDebugDumpFailed]
+other = "Ошибка экспорта"
+
 [MissionCategoryTutorial]
 other = "Обучение"
 [TutorialStart]

@@ -22,14 +22,3 @@ var Cheats = []Cheat{
 	&Expelliarmus{},
 	&HelpMeAISama{},
 }
-
-// DebugCheats 调试秘籍表
-var DebugCheats = []Cheat{
-	&DebugAll{},
-	&DamageColorByTeam{},
-	&ShowCursorPosObjInfo{},
-	&ShowPlaneHP{},
-	&ShowHitBoxes{},
-	&ShowAirfieldRunway{},
-	&DumpMissionState{},
-}

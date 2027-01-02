@@ -187,6 +187,9 @@ func (m *MissionManager) Resize(width, height int) {
 	if width <= 0 || height <= 0 {
 		return
 	}
+	if m.terminal != nil {
+		m.terminal.Resize(height)
+	}
 	if m.state.View.Layout.Width == width && m.state.View.Layout.Height == height {
 		return
 	}

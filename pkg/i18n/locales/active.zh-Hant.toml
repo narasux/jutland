@@ -868,6 +868,35 @@ other = "戰鬥節奏、語言、視野與介面"
 [SettingsAVHint]
 other = "戰鬥回饋、音量與戰艦尾流"
 
+[SettingsTabDebug]
+other = "除錯"
+[SettingsDebugHint]
+other = "僅對目前對局生效，不會寫入全域設定"
+[SettingsDebugAll]
+other = "全部除錯項目"
+[SettingsDebugEnableAll]
+other = "全部開啟"
+[SettingsDebugDamageColor]
+other = "按隊伍區分傷害顏色"
+[SettingsDebugCursorInfo]
+other = "顯示游標處的物件資訊"
+[SettingsDebugPlaneHP]
+other = "顯示飛機生命值"
+[SettingsDebugHitBoxes]
+other = "顯示命中框"
+[SettingsDebugAirfieldRunway]
+other = "顯示機場跑道"
+[SettingsDebugPauseHint]
+other = "暫停時僅顯示提示文字"
+[SettingsDebugDump]
+other = "任務狀態快照"
+[SettingsDebugDumpButton]
+other = "匯出 JSON"
+[SettingsDebugDumpDone]
+other = "已匯出"
+[SettingsDebugDumpFailed]
+other = "匯出失敗"
+
 [MissionCategoryTutorial]
 other = "教學"
 [TutorialStart]

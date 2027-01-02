@@ -29,8 +29,8 @@ func (d *Drawer) drawPauseOverlay(screen *ebiten.Image, ms *state.MissionState) 
 		return
 	}
 
-	// debug 模式下不绘制遮罩和确认面板，只显示文字提示
-	if ms.UI.DebugFlags.IsActive() {
+	// 紧凑暂停提示模式下不绘制遮罩和确认面板，只显示左下角文字提示
+	if ms.UI.DebugFlags.CompactPauseHint {
 		d.drawDebugPauseHint(screen, ms)
 		return
 	}
@@ -91,7 +91,7 @@ func (d *Drawer) drawPauseOverlay(screen *ebiten.Image, ms *state.MissionState) 
 	)
 }
 
-// drawDebugPauseHint 在 debug 模式下绘制简洁的暂停提示文字（无遮罩）
+// drawDebugPauseHint 在紧凑暂停提示模式下绘制简洁的暂停提示文字（无遮罩）
 func (d *Drawer) drawDebugPauseHint(screen *ebiten.Image, ms *state.MissionState) {
 	hint := i18n.Text(i18n.MsgMissionDebugPauseHint)
 

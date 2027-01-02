@@ -82,8 +82,8 @@ func (m *MissionManager) updateMissionStatus() {
 			m.state.Core.MissionStatus = m.calcNextStatusByShips(m.state.Core.MissionStatus)
 		}
 	case state.MissionPaused:
-		if m.state.UI.DebugFlags.IsActive() {
-			// debug 模式下不展示暂停面板与实时战报，Q 直接退出，Esc 直接继续
+		if m.state.UI.DebugFlags.CompactPauseHint {
+			// 紧凑暂停提示模式下不展示暂停面板与实时战报，Q 直接退出，Esc 直接继续
 			m.state.UI.PauseStats = false
 			if isMissionStatusKeyJustPressed(ebiten.KeyQ) {
 				if m.tutorial != nil {

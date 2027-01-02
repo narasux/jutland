@@ -16,6 +16,7 @@ import (
 	"github.com/narasux/jutland/pkg/audio"
 	"github.com/narasux/jutland/pkg/config"
 	"github.com/narasux/jutland/pkg/i18n"
+	"github.com/narasux/jutland/pkg/mission/state"
 	"github.com/narasux/jutland/pkg/resources/font"
 	bgImg "github.com/narasux/jutland/pkg/resources/images/background"
 	"github.com/narasux/jutland/pkg/utils/colorx"
@@ -65,7 +66,7 @@ const (
 	switchTrackPadX   = 0
 	switchTrackPadY   = 6
 
-	// gameSettingsRows 是设置页最大行数（游戏页 8 行、视听页 7 行）；新增/删除行时必须同步，
+	// gameSettingsRows 是设置页最大行数（游戏页 8 行、视听页 7 行、调试页 8 行）；新增/删除行时必须同步，
 	// 否则卡片高度仍按旧行数计算，最后一行会和页脚一起溢出。
 	gameSettingsRows = 8
 	maxSettingsRows  = gameSettingsRows
@@ -88,7 +89,39 @@ type settingsTab int
 const (
 	tabGame settingsTab = iota
 	tabAV
+	tabDebug
 )
+
+// availableTabs 返回当前入口可见的页签；调试页只在局内设置中出现。
+func (s *UI) availableTabs() []settingsTab {
+	tabs := []settingsTab{tabGame, tabAV}
+	if s.debugState != nil {
+		tabs = append(tabs, tabDebug)
+	}
+	return tabs
+}
+
+func settingsTabLabel(tab settingsTab) i18n.MessageID {
+	switch tab {
+	case tabAV:
+		return i18n.MsgSettingsTabAV
+	case tabDebug:
+		return i18n.MsgSettingsTabDebug
+	default:
+		return i18n.MsgSettingsTabGame
+	}
+}
+
+func settingsTabHint(tab settingsTab) i18n.MessageID {
+	switch tab {
+	case tabAV:
+		return i18n.MsgSettingsAVHint
+	case tabDebug:
+		return i18n.MsgSettingsDebugHint
+	default:
+		return i18n.MsgSettingsGameHint
+	}
+}
 
 // settingsMetrics 是一次构建设置页时使用的像素排版参数，按屏幕高度等比缩放。
 type settingsMetrics struct {
@@ -226,6 +259,9 @@ type UI struct {
 	localShipState     bool
 	// 尾流长度 / 宽度 / 浓度自定义参数
 	localWake config.WakeTrailSettings
+	// debugState 仅在局内设置绑定当前任务；为 nil 时不显示调试页签，调试开关也不会写入配置。
+	debugState *state.MissionState
+	localDebug state.DebugFlags
 
 	// combos 记录本帧构建出的下拉按钮与浮层，供 DrawOverlay 在共享 EbitenUI 画完后
 	// 补画箭头、展开描边，并跳过被展开菜单盖住的按钮。
@@ -311,6 +347,7 @@ func (s *UI) loadFromSettings(settings *config.GameSettings) {
 	s.localDamageNumbers = settings.DisplayDamageNumber
 	s.localShipState = settings.ForceDisplayState
 	s.localWake = settings.ResolvedWakeTrail()
+	s.loadDebugFlags()
 	s.backPressed = false
 }
 
@@ -483,16 +520,10 @@ func (s *UI) buildTabs(face *text.Face) *widget.Container {
 		)),
 	)
 
-	tabs := []struct {
-		id    settingsTab
-		label i18n.MessageID
-	}{
-		{tabGame, i18n.MsgSettingsTabGame},
-		{tabAV, i18n.MsgSettingsTabAV},
-	}
+	tabIDs := s.availableTabs()
 	widest := 0
-	for _, tab := range tabs {
-		widest = max(widest, int(text.Advance(i18n.Text(tab.label), *face)+0.5))
+	for _, tabID := range tabIDs {
+		widest = max(widest, int(text.Advance(i18n.Text(settingsTabLabel(tabID)), *face)+0.5))
 	}
 	tabW := widest + int(math.Round(52*s.metrics.scale))
 	pad := &widget.Insets{
@@ -500,9 +531,9 @@ func (s *UI) buildTabs(face *text.Face) *widget.Container {
 		Top: int(math.Round(6 * s.metrics.scale)), Bottom: int(math.Round(6 * s.metrics.scale)),
 	}
 
-	for _, tab := range tabs {
-		tab := tab
-		selected := s.tab == tab.id
+	for _, tabID := range tabIDs {
+		tabID := tabID
+		selected := s.tab == tabID
 		idle := color.RGBA{R: 26, G: 23, B: 19, A: 235}
 		hover := color.RGBA{R: 48, G: 42, B: 34, A: 255}
 		pressed := color.RGBA{R: 18, G: 16, B: 14, A: 255}
@@ -524,13 +555,13 @@ func (s *UI) buildTabs(face *text.Face) *widget.Container {
 				Hover:   image.NewBorderedNineSliceColor(hover, colorAccent, 1),
 				Pressed: image.NewBorderedNineSliceColor(pressed, colorAccent, 1),
 			}),
-			widget.ButtonOpts.Text(i18n.Text(tab.label), face, textColor),
+			widget.ButtonOpts.Text(i18n.Text(settingsTabLabel(tabID)), face, textColor),
 			widget.ButtonOpts.TextPadding(pad),
 			widget.ButtonOpts.ClickedHandler(func(*widget.ButtonClickedEventArgs) {
-				if s.tab == tab.id {
+				if s.tab == tabID {
 					return
 				}
-				s.tab = tab.id
+				s.tab = tabID
 				s.pendingRebuild = true
 			}),
 		)
@@ -552,10 +583,7 @@ func (s *UI) buildSectionPanel(
 	)
 
 	// 页签已经标明分类，卡片内不再重复标题，只保留一行内容说明。
-	hintMsg := i18n.MsgSettingsGameHint
-	if s.tab == tabAV {
-		hintMsg = i18n.MsgSettingsAVHint
-	}
+	hintMsg := settingsTabHint(s.tab)
 
 	hint := newLabel(i18n.Text(hintMsg), hintFace, colorMuted)
 	panel.AddChild(hint)
@@ -681,6 +709,8 @@ func (s *UI) buildRows(
 				labelFace,
 			),
 		)
+	case tabDebug:
+		s.buildDebugRows(rows, labelFace, comboFace)
 	default:
 		rows.AddChild(s.settingRow(i18n.MsgSettingsSpeed, s.speedCombo(comboFace, boxWidth, boxHeight), labelFace))
 		rows.AddChild(
@@ -1108,6 +1138,7 @@ func (s *UI) save() {
 	config.G.DisplayDamageNumber = s.localDamageNumbers
 	config.G.ForceDisplayState = s.localShipState
 	config.G.WakeTrail = s.localWake.Normalize()
+	s.applyDebugFlags()
 	s.applyAudioVolumes()
 	_ = config.SaveGameSettings()
 	s.backPressed = true

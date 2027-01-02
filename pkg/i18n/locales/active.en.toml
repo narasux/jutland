@@ -869,6 +869,35 @@ other = "Battle pace, language, visibility and HUD"
 [SettingsAVHint]
 other = "Combat feedback, volume and ship wake"
 
+[SettingsTabDebug]
+other = "Debug"
+[SettingsDebugHint]
+other = "Only active in the current battle; not saved to global settings"
+[SettingsDebugAll]
+other = "All debug options"
+[SettingsDebugEnableAll]
+other = "Enable all"
+[SettingsDebugDamageColor]
+other = "Damage color by team"
+[SettingsDebugCursorInfo]
+other = "Cursor object info"
+[SettingsDebugPlaneHP]
+other = "Plane HP"
+[SettingsDebugHitBoxes]
+other = "Hit boxes"
+[SettingsDebugAirfieldRunway]
+other = "Airfield runway"
+[SettingsDebugPauseHint]
+other = "Compact pause hint"
+[SettingsDebugDump]
+other = "Mission state snapshot"
+[SettingsDebugDumpButton]
+other = "Export JSON"
+[SettingsDebugDumpDone]
+other = "Exported"
+[SettingsDebugDumpFailed]
+other = "Export failed"
+
 [MissionCategoryTutorial]
 other = "Tutorial"
 [TutorialStart]

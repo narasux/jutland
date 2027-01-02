@@ -118,7 +118,7 @@ func (d *Drawer) drawBuildingsInCamera(screen *ebiten.Image, ms *state.MissionSt
 		}
 		x, y := ms.CameraPosToScreen(af.Pos)
 		selected := af.Uid == ms.Interaction.SelectedAirfieldUid
-		// 调试秘籍：开启后所有机场常显跑道外框，便于核对跑道几何与机位
+		// 局内调试设置：开启后所有机场常显跑道外框，便于核对跑道几何与机位
 		// 排布；选中机场再叠加起飞方位线与箭头
 		if ms.UI.DebugFlags.ShowAirfieldRunway {
 			drawAirfieldRunwayFrame(screen, ms, af, x, y)
@@ -140,7 +140,7 @@ func airfieldFactionColor(af *objBuilding.Airfield, ms *state.MissionState) colo
 }
 
 // drawAirfieldRunwayFrame 绘制机场跑道外框（旋转矩形轮廓），与选中机场的
-// 起飞方位线共用 show airfield runway 调试秘籍，覆盖所有机场。
+// 起飞方位线与选中机场方位线共用局内调试设置的机场跑道开关，覆盖所有机场。
 func drawAirfieldRunwayFrame(
 	screen *ebiten.Image, ms *state.MissionState, af *objBuilding.Airfield, x, y float64,
 ) {
@@ -188,8 +188,8 @@ func drawAirfieldMarker(
 }
 
 // drawAirfieldSelectionOverlay 选中机场时展示的附加信息：跑道方位线
-// （白色带箭头直线，指向起飞离地端）属于调试信息，仅在开启
-// show airfield runway 调试秘籍时展示。
+// （白色带箭头直线，指向起飞离地端）属于调试信息，仅在局内调试设置
+// 开启机场跑道开关时展示。
 func drawAirfieldSelectionOverlay(
 	screen *ebiten.Image, ms *state.MissionState, af *objBuilding.Airfield, x, y float64,
 ) {

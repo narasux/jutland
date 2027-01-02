@@ -868,6 +868,35 @@ other = "战斗节奏、语言、视野与界面"
 [SettingsAVHint]
 other = "战斗反馈、音量与战舰尾流"
 
+[SettingsTabDebug]
+other = "调试"
+[SettingsDebugHint]
+other = "仅对当前对局生效，不会写入全局设置"
+[SettingsDebugAll]
+other = "全部调试项"
+[SettingsDebugEnableAll]
+other = "全部开启"
+[SettingsDebugDamageColor]
+other = "按队伍区分伤害颜色"
+[SettingsDebugCursorInfo]
+other = "显示光标处的对象信息"
+[SettingsDebugPlaneHP]
+other = "显示飞机生命值"
+[SettingsDebugHitBoxes]
+other = "显示命中框"
+[SettingsDebugAirfieldRunway]
+other = "显示机场跑道"
+[SettingsDebugPauseHint]
+other = "暂停时仅显示提示文字"
+[SettingsDebugDump]
+other = "任务状态快照"
+[SettingsDebugDumpButton]
+other = "导出 JSON"
+[SettingsDebugDumpDone]
+other = "已导出"
+[SettingsDebugDumpFailed]
+other = "导出失败"
+
 [MissionCategoryTutorial]
 other = "教学"
 [TutorialStart]
