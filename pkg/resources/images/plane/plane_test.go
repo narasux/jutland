@@ -66,22 +66,31 @@ func TestVariableSweepPlaneImagesLoadSeparately(t *testing.T) {
 	}
 }
 
-// TestHelicopterRotorLayerSharesBodyCanvas 验证新的拆分素材同时加载机体层和主旋翼层，并让它们与整机顶视图共用画布尺寸。
-// 场景：SH-60B 资源目录包含 parts/SH-60B_body.png 和 parts/SH-60B_rotor.png，普通固定翼 F-24 没有这些拆件。
-// 预期：zoom=10 时 GetBody 与 GetRotor 都非 nil 且与 Get("SH-60B") 的画布尺寸完全一致；F-24 的 GetRotor 为 nil；失败意味着拆分素材加载错位或误影响固定翼。
-// 覆盖：读取 SH-60B 的完整图、机体层和旋翼层尺寸，并检查无拆件机型的 nil 回退。
+// TestHelicopterRotorLayerSharesBodyCanvas 验证反潜直升机的拆分素材同时加载机体层和主旋翼层，并让它们与整机顶视图共用画布尺寸。
+// 场景：SH-60B 与 Z-20F 资源目录都包含 parts/<name>_body.png 和 parts/<name>_rotor.png，普通固定翼 F-24 没有这些拆件。
+// 预期：zoom=10 时两型的 GetBody 与 GetRotor 都非 nil，且各自与 Get(name) 的画布尺寸完全一致；F-24 的 GetRotor 为 nil；失败意味着拆分素材加载错位或误影响固定翼。
+// 覆盖：表驱动 SH-60B、Z-20F 两型，逐个读取整机图、机体层和旋翼层并比较画布尺寸；最后检查无拆件机型的 nil 回退。
 func TestHelicopterRotorLayerSharesBodyCanvas(t *testing.T) {
-	full := Get("SH-60B", 10)
-	body, bodyOK := GetBody("SH-60B", 10)
-	rotor := GetRotor("SH-60B", 10)
-	if full == nil || !bodyOK || body == nil || rotor == nil {
-		t.Fatalf("SH-60B 拆分素材未加载: full=%v bodyOK=%v body=%v rotor=%v", full != nil, bodyOK, body != nil, rotor != nil)
-	}
-	if body.Bounds() != full.Bounds() || rotor.Bounds() != full.Bounds() {
-		t.Fatalf(
-			"SH-60B 层画布尺寸不一致: full=%v body=%v rotor=%v",
-			full.Bounds(), body.Bounds(), rotor.Bounds(),
-		)
+	for _, name := range []string{"SH-60B", "Z-20F"} {
+		full := Get(name, 10)
+		body, bodyOK := GetBody(name, 10)
+		rotor := GetRotor(name, 10)
+		if full == nil || !bodyOK || body == nil || rotor == nil {
+			t.Fatalf(
+				"%s 拆分素材未加载: full=%v bodyOK=%v body=%v rotor=%v",
+				name,
+				full != nil,
+				bodyOK,
+				body != nil,
+				rotor != nil,
+			)
+		}
+		if body.Bounds() != full.Bounds() || rotor.Bounds() != full.Bounds() {
+			t.Fatalf(
+				"%s 层画布尺寸不一致: full=%v body=%v rotor=%v",
+				name, full.Bounds(), body.Bounds(), rotor.Bounds(),
+			)
+		}
 	}
 	if GetRotor("F-24", 10) != nil {
 		t.Fatal("没有拆件资源的 F-24 不应返回旋翼层")

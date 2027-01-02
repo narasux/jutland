@@ -328,7 +328,51 @@
       lateral: -0.225,
       approachAngle: -7.5,
       approachLength: 3
-    }
+    },
+    // 甲板俯视图上手动画出的 5 个直升机起降点；forward 为距舰艏的舰长比例，
+    // lateral 为相对舰体中线的舰长比例（正值向右舷）。
+    helipads: [
+      {
+        forward: 0.147,
+        lateral: 0.012
+      },
+      {
+        forward: 0.313,
+        lateral: -0.060
+      },
+      {
+        forward: 0.468,
+        lateral: -0.055
+      },
+      {
+        forward: 0.611,
+        lateral: -0.052
+      },
+      {
+        forward: 0.910,
+        lateral: -0.009
+      }
+    ]
+  },
+  // 漯河（054B）与南昌（055）：只搭载反潜直升机，不配置固定翼起飞点与着舰滑道。
+  // 起降位为各自俯视图舰尾起降圈圆心，forward 为圆心距舰艏的舰长比例，lateral 为 0（中线）。
+  {
+    name: "CNHelipad_luohe",
+    helipads: [
+      {
+        forward: 0.92,
+        lateral: 0
+      }
+    ]
+  },
+  {
+    name: "CNHelipad_nanchang",
+    helipads: [
+      {
+        forward: 0.94,
+        lateral: 0
+      }
+    ]
   },
   // 塞瓦斯托波尔（意大利提供的 69 型大型巡洋舰方案）：艉部左右并排两台弹射器，均向舰艏 60° 外偏弹射，
   // 弹射点坐标按该舰俯视图逐舰标注（舰艏朝右的横向俯视图，posPercent -0.78 两舷）

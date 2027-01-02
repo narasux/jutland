@@ -16,6 +16,9 @@ type RotorSpec struct {
 type HelicopterSpec struct {
 	MainRotor RotorSpec  `json:"mainRotor"`
 	TailRotor *RotorSpec `json:"tailRotor"`
+	// DippingSonarReferenceRange 主动吊放声呐对 60 dB / 6 节基准潜艇的探测半径（格）。
+	// 0 或负数时回退到 HelicopterDippingSonarReferenceRange。
+	DippingSonarReferenceRange float64 `json:"dippingSonarReferenceRange"`
 }
 
 // rotorVisualState 只服务绘制。rpm 为 0～1，phase 为 0～1 圈。
@@ -28,6 +31,18 @@ type rotorVisualState struct {
 // IsHelicopter 判断是否为旋翼机平台。任务角色仍由机型、挂载与专用反潜逻辑决定。
 func (p *Plane) IsHelicopter() bool {
 	return p != nil && p.Type == PlaneTypeHelicopter
+}
+
+// DippingSonarReferenceRange 返回本机主动吊放声呐对 60 dB / 6 节基准潜艇的探测半径。
+// 非直升机返回 0；未配置的旧机型回退到默认基准半径，避免改变既有直升机行为。
+func (p *Plane) DippingSonarReferenceRange() float64 {
+	if p == nil || !p.IsHelicopter() {
+		return 0
+	}
+	if p.Helicopter.DippingSonarReferenceRange > 0 {
+		return p.Helicopter.DippingSonarReferenceRange
+	}
+	return HelicopterDippingSonarReferenceRange
 }
 
 // SetRotorTargetRPM 设置旋翼目标转速，范围 0～1。

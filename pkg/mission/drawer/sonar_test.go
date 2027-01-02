@@ -196,18 +196,19 @@ func TestSonarTierPulseStrength(t *testing.T) {
 	assert.Zero(t, sonarTierPulseStrength(0.1, len(sonarOverlayTiers), len(sonarOverlayTiers)))
 }
 
-// TestDippingSonarRadiusMatchesDetectionFormula 验证 V 覆盖层中的吊放声呐半径沿用真实探测公式，静默目标保底 8 格。
-// 场景：取声呐覆盖层 50/60/65 dB 三个目标噪声档；主动吊放声呐对安静潜艇仍有 8 格基准，高噪目标按 20 dB/十倍距离放大。
-// 预期：50/60 dB 半径都是 8 格，65 dB 为 8×10^(5/20)≈14.23 格；失败意味着 V 圈会低估或高估实际探测范围，
-// 让玩家再次误判吊放声呐只有机身附近一小圈。
-// 覆盖：dippingSonarRadiusCells 三档输入、1.0 静默下限与 SonarSignatureRangeFactor 倍率；只断言半径换算，不检查像素。
+// TestDippingSonarRadiusMatchesDetectionFormula 验证 V 覆盖层中的吊放声呐半径沿用真实探测公式，并按机型基准半径换算。
+// 场景：取声呐覆盖层 50/60/65 dB 三个目标噪声档，分别代入 SH-60B 的 8 格与 Z-20F 的 9 格吊放基准半径。
+// 预期：8/9 格基准在 50/60 dB 均保持原基准，65 dB 按 10^(5/20) 放大；9 格基准的半径始终是 8 格的 9/8 倍；失败意味着 V 圈会低估或高估实际探测范围。
+// 覆盖：dippingSonarRadiusCells(baseRange, db) 的 8/9 基准与三档噪声、1.0 静默下限与 SonarSignatureRangeFactor 倍率；只断言半径换算，不检查像素。
 func TestDippingSonarRadiusMatchesDetectionFormula(t *testing.T) {
-	require.InDelta(t, 8.0, dippingSonarRadiusCells(50), 1e-9)
-	require.InDelta(t, 8.0, dippingSonarRadiusCells(60), 1e-9)
-	wantLoud := objUnit.HelicopterDippingSonarReferenceRange *
-		objUnit.SonarSignatureRangeFactor(65)
-	require.InDelta(t, wantLoud, dippingSonarRadiusCells(65), 1e-9)
-	require.Greater(t, dippingSonarRadiusCells(65), dippingSonarRadiusCells(60))
+	require.InDelta(t, 8.0, dippingSonarRadiusCells(8, 50), 1e-9)
+	require.InDelta(t, 8.0, dippingSonarRadiusCells(8, 60), 1e-9)
+	require.InDelta(t, 9.0, dippingSonarRadiusCells(9, 50), 1e-9)
+	require.InDelta(t, 9.0, dippingSonarRadiusCells(9, 60), 1e-9)
+	wantLoud := 8.0 * objUnit.SonarSignatureRangeFactor(65)
+	require.InDelta(t, wantLoud, dippingSonarRadiusCells(8, 65), 1e-9)
+	require.InDelta(t, wantLoud*9.0/8.0, dippingSonarRadiusCells(9, 65), 1e-9)
+	require.Greater(t, dippingSonarRadiusCells(8, 65), dippingSonarRadiusCells(8, 60))
 }
 
 // TestActiveDippingSonarDisksOnlyShowsOwnDippingHelicopters 验证 V 覆盖层只为己方正在吊放声呐的直升机生成覆盖圆。
@@ -246,6 +247,44 @@ func TestActiveDippingSonarDisksOnlyShowsOwnDippingHelicopters(t *testing.T) {
 	require.InDelta(t, float64(3*ms.MapBlockDisplaySize()), disks[0].y, 1e-9)
 	require.InDelta(t, objUnit.HelicopterDippingSonarReferenceRange*ms.MapBlockDisplaySize(),
 		disks[0].radius, 1e-9)
+}
+
+// TestActiveDippingSonarDisksUsePerAircraftRange 验证 V 覆盖层按每架直升机配置的吊放基准半径分别生成不同半径的覆盖圆。
+// 场景：800×600 屏幕、1 倍地图；己方两架正在吊放的直升机分别在 (3,3) 与 (4,4)，基准半径配置为默认 8 格与 Z-20F 的 9 格，目标噪声 60 dB。
+// 预期：返回两个圆，圆心分别对应两机位置，半径分别为 8 格和 9 格换算的像素值；失败意味着覆盖层仍把所有机型统一按 8 格绘制。
+// 覆盖：activeDippingSonarDisks 逐机读取 DippingSonarReferenceRange 的分支，按圆心匹配断言各自半径；不检查像素。
+func TestActiveDippingSonarDisksUsePerAircraftRange(t *testing.T) {
+	ms := &state.MissionState{
+		Player: state.MissionPlayerState{CurPlayer: faction.HumanAlpha},
+		UI:     state.MissionUIState{GameOpts: state.GameOptions{Zoom: 1}},
+	}
+	ms.Arena.PutPlane(&objUnit.Plane{
+		Uid: "default-dipping", Type: objUnit.PlaneTypeHelicopter, BelongPlayer: faction.HumanAlpha,
+		CurHP: 10, CurPos: objPos.New(3, 3),
+		Flight:             objUnit.FlightState{Phase: objUnit.PlaneFlightPhaseCruising},
+		DippingSonarActive: true,
+	})
+	ms.Arena.PutPlane(&objUnit.Plane{
+		Uid: "z20f-dipping", Type: objUnit.PlaneTypeHelicopter, BelongPlayer: faction.HumanAlpha,
+		CurHP: 10, CurPos: objPos.New(4, 4),
+		Flight:             objUnit.FlightState{Phase: objUnit.PlaneFlightPhaseCruising},
+		DippingSonarActive: true,
+		Helicopter:         objUnit.HelicopterSpec{DippingSonarReferenceRange: 9},
+	})
+
+	scale := ms.MapBlockDisplaySize()
+	disks := activeDippingSonarDisks(ms, 60, 800, 600)
+	require.Len(t, disks, 2)
+	for _, disk := range disks {
+		switch {
+		case math.Abs(disk.x-3*scale) < 1e-9:
+			require.InDelta(t, 8*scale, disk.radius, 1e-9)
+		case math.Abs(disk.x-4*scale) < 1e-9:
+			require.InDelta(t, 9*scale, disk.radius, 1e-9)
+		default:
+			t.Fatalf("unexpected dipping sonar disk at x=%v", disk.x)
+		}
+	}
 }
 
 func newSonarDrawState(selectedCount int) *state.MissionState {

@@ -2387,6 +2387,22 @@
     ],
   },
   {
+    name: "Z-20F",
+    displayName: "Z-20F",
+    type: "Carrier ASW Helicopter",
+    armaments: [
+      { label: "ASW Torpedoes", value: "2x Yu-7 324mm" },
+    ],
+    description: "The Harbin Z-20F is a shipborne anti-submarine helicopter developed from China's ten-tonne Z-20 and introduced in 2022. It carries dipping sonar, sonobuoys and light anti-submarine torpedoes for fleet screening from carriers, destroyers and frigates. In game it keeps only active dipping sonar and two Yu-7 324mm light ASW torpedoes; radar, sonobuoys and anti-surface weapons are not configured.",
+    author: "",
+    links: [
+      {
+        name: "Wikipedia - Harbin Z-20",
+        url: "https://en.wikipedia.org/wiki/Harbin_Z-20",
+      },
+    ],
+  },
+  {
     name: "F4F-3",
     displayName: "Wildcat",
     armaments: [
@@ -5875,6 +5891,7 @@
       },
       { label: "Carrier Fighter", value: "24x J-35" },
       { label: "Carrier Multirole Fighter", value: "24x J-15T" },
+      { label: "ASW Helicopters", value: "6× Z-20F" },
     ],
     description: "Fujian (18) is the lead ship of the Type 003 class and the Chinese navy's first carrier designed for catapult-assisted take-off and arrested recovery. Launched on 17 June 2022 and commissioned on 5 November 2025, she is conventionally powered and became the third aircraft carrier in PLAN service; three electromagnetic catapults replace the ski-jump used by earlier Chinese carriers.",
     author: "Gemini",
@@ -5936,6 +5953,10 @@
       {
         label: "Torpedoes",
         value: "2x3 324mm Yu-7",
+      },
+      {
+        label: "ASW Helicopters",
+        value: "1× Z-20F",
       },
     ],
     description: "Luohe (pennant 545) is the lead ship of the Type 054B guided-missile frigate class and joined the North Sea Fleet in January 2025. The class has a larger hull than the Type 054A, a rotating dual-face AESA radar, new diesel engines and a stealthier hull, with a focus on fleet anti-submarine and area air-defence missions.",
@@ -6202,6 +6223,10 @@
       {
         label: "Torpedoes",
         value: "2x3 324mm Yu-7",
+      },
+      {
+        label: "ASW Helicopters",
+        value: "2× Z-20F",
       },
     ],
     description: "Nanchang is the lead ship of the Type 055 guided-missile destroyer class, hull number 101. Launched in 2017 and commissioned in January 2020, she serves with the PLAN North Sea Fleet. The class is the PLAN's first large guided-missile destroyer, combining a stealthy hull with an integrated mast for carrier-group area air defense, anti-submarine warfare, and surface strike. Her name and pennant continue those of the first-generation destroyer Nanchang.",

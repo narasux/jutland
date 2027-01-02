@@ -5724,6 +5724,10 @@
             name: "J-15",
             maxCount: 8,
           },
+          {
+            name: "Z-20F",
+            maxCount: 8,
+          },
         ],
       },
     ],
@@ -5970,11 +5974,11 @@
     ],
     mapName: "midway",
     maxShipCount: 60,
-    description: "纯测试关卡，不复原历史。这是「陆地机场 vs 航空母舰」的螺旋桨飞机副本：中途岛 256×256 地图、中央玩家舰队、四角四支电脑敌舰队及全部舰船配置均与原关卡相同，舰艇和舰载机不改。玩家仍控制左右两座陆地机场：左侧驻日本、德国和意大利螺旋桨飞机，右侧驻美国、英国、法国和苏联螺旋桨飞机，每型 8 架，共 118 型；喷气式与火箭动力飞机不收录。无增援、无油井。",
-    descriptionEn: "Pure test scenario, not a historical reconstruction. This is the propeller-aircraft copy of Land Airfields vs Aircraft Carriers: the 256×256 Midway map, the central player fleet, the four computer enemy fleets in the corners, and every ship setup are identical to the original, with ships and carrier air wings unchanged. The player still controls both land airfields: the left hosts Japanese, German, and Italian propeller aircraft and the right hosts U.S., British, French, and Soviet propeller aircraft, eight of each type (118 types total); jet- and rocket-powered aircraft are excluded. No reinforcements and no oil platforms.",
-    descriptionRu: "Чисто испытательный сценарий, а не историческая реконструкция. Это винтомоторная копия сценария «Наземные аэродромы против авианосцев»: карта Мидуэя 256×256, центральный флот игрока, четыре компьютерных вражеских соединения в углах и вся расстановка кораблей совпадают с оригиналом, корабли и авиагруппы авианосцев не изменены. Игрок по-прежнему управляет обоими наземными аэродромами: слева японские, немецкие и итальянские винтомоторные самолёты, справа американские, британские, французские и советские винтомоторные самолёты, по восемь машин каждого типа (всего 118 типов); реактивные и ракетные самолёты не включены. Подкреплений и нефтяных платформ нет.",
-    descriptionJa: "史実再現ではなく純粋な試験シナリオ。これは「陸上飛行場 vs 航空母艦」のプロペラ機版であり、256×256の中途島マップ、中央の自軍艦隊、四隅のコンピューター敵艦隊、全艦船の配置は元のシナリオと同一で、艦船と空母航空隊は変更しない。自軍は引き続き左右の陸上飛行場を管理する。左側には日本・ドイツ・イタリアのプロペラ機、右側には米国・英国・フランス・ソ連のプロペラ機を各型8機、計118型配置し、ジェット機とロケット動力機は収録しない。増援と油井はない。",
-    descriptionZhHant: "純測試關卡，不復原歷史。這是「陸地機場 vs 航空母艦」的螺旋槳飛機版本：中途島 256×256 地圖、中央玩家艦隊、四角四支電腦敵艦隊與全部艦船配置均和原關卡相同，艦艇和艦載機不改。玩家仍控制左右兩座陸地機場：左側駐日本、德國和義大利螺旋槳飛機，右側駐美國、英國、法國和蘇聯螺旋槳飛機，每型 8 架，共 118 型；噴射與火箭動力飛機不收錄。無增援、無油井。",
+    description: "纯测试关卡，不复原历史。这是「陆地机场 vs 航空母舰」的螺旋桨飞机副本：中途岛 256×256 地图、中央玩家舰队、四角四支电脑敌舰队及全部舰船配置均与原关卡相同，舰艇和舰载机不改。玩家仍控制左右两座陆地机场：左侧驻日本、德国和意大利螺旋桨飞机，右侧驻美国、英国、法国、苏联和中国螺旋桨飞机，每型 8 架，共 119 型；喷气式与火箭动力飞机不收录。无增援、无油井。",
+    descriptionEn: "Pure test scenario, not a historical reconstruction. This is the propeller-aircraft copy of Land Airfields vs Aircraft Carriers: the 256×256 Midway map, the central player fleet, the four computer enemy fleets in the corners, and every ship setup are identical to the original, with ships and carrier air wings unchanged. The player still controls both land airfields: the left hosts Japanese, German, and Italian propeller aircraft and the right hosts U.S., British, French, Soviet, and Chinese propeller aircraft, eight of each type (119 types total); jet- and rocket-powered aircraft are excluded. No reinforcements and no oil platforms.",
+    descriptionRu: "Чисто испытательный сценарий, а не историческая реконструкция. Это винтомоторная копия сценария «Наземные аэродромы против авианосцев»: карта Мидуэя 256×256, центральный флот игрока, четыре компьютерных вражеских соединения в углах и вся расстановка кораблей совпадают с оригиналом, корабли и авиагруппы авианосцев не изменены. Игрок по-прежнему управляет обоими наземными аэродромами: слева японские, немецкие и итальянские винтомоторные самолёты, справа американские, британские, французские, советские и китайские винтомоторные самолёты, по восемь машин каждого типа (всего 119 типов); реактивные и ракетные самолёты не включены. Подкреплений и нефтяных платформ нет.",
+    descriptionJa: "史実再現ではなく純粋な試験シナリオ。これは「陸上飛行場 vs 航空母艦」のプロペラ機版であり、256×256の中途島マップ、中央の自軍艦隊、四隅のコンピューター敵艦隊、全艦船の配置は元のシナリオと同一で、艦船と空母航空隊は変更しない。自軍は引き続き左右の陸上飛行場を管理する。左側には日本・ドイツ・イタリアのプロペラ機、右側には米国・英国・フランス・ソ連・中国のプロペラ機を各型8機、計119型配置し、ジェット機とロケット動力機は収録しない。増援と油井はない。",
+    descriptionZhHant: "純測試關卡，不復原歷史。這是「陸地機場 vs 航空母艦」的螺旋槳飛機版本：中途島 256×256 地圖、中央玩家艦隊、四角四支電腦敵艦隊與全部艦船配置均和原關卡相同，艦艇和艦載機不改。玩家仍控制左右兩座陸地機場：左側駐日本、德國和義大利螺旋槳飛機，右側駐美國、英國、法國、蘇聯和中國螺旋槳飛機，每型 8 架，共 119 型；噴射與火箭動力飛機不收錄。無增援、無油井。",
     initReinforcePoints: [],
     initOilPlatforms: [],
     initAirfields: [
@@ -6213,7 +6217,7 @@
         ],
       },
       {
-        // 右侧中途岛机场（美国、英国、法国与苏联的螺旋桨机群）：沿用原关卡坐标与跑道参数，
+        // 右侧中途岛机场（美国、英国、法国、苏联与中国的螺旋桨机群）：沿用原关卡坐标与跑道参数，
         // 只保留螺旋桨飞机，每型 8 架。
         pos: [161, 166],
         rotation: 274,
@@ -6484,6 +6488,12 @@
           },
           {
             name: "Yer-2",
+            maxCount: 8,
+          },
+
+          // --------- 中国 ----------
+          {
+            name: "Z-20F",
             maxCount: 8,
           },
         ],
@@ -7712,6 +7722,10 @@
           },
           {
             name: "J-15",
+            maxCount: 8,
+          },
+          {
+            name: "Z-20F",
             maxCount: 8,
           },
         ],

@@ -942,13 +942,15 @@ AI 生成素材不登记素材来源链接（`author` 已写明生成模型）�
 ```
 
 甲板模板必须至少有一个 `takeoffPoints` 或一个 `helipads`，否则初始化报错；只搭载反潜直升机的
-航母可以只有 `helipads`。每个起降位独立占用，数量只限制并发起降，不限制机队编制或同时
-在空的直升机数量。
+舰艇（航母、驱逐舰、护卫舰）可以只有 `helipads`。每个起降位独立占用，数量只限制并发起降，
+不限制机队编制或同时在空的直升机数量。
 
 参考模板：
 - `StraightDeckNoCatapult`：二战直通甲板航母（舰体中部起飞，中线甲板回收）
 - `modernCatapult`：现代蒸汽/电磁弹射航母（舰艏双弹射点 + 舰体中部长点专供轰炸机，斜角甲板回收）
 - `CVX100America`：CVX-100 美利坚号三体电磁弹射甲板（六个标注弹射点全部朝前，主体、左分舰体、右分舰体各 2 点；单点冷却 3s、同舰体相邻点避让 1.5s，每次并行弹射 3 架、每 1.5 秒再放 3 架；主舰体只起飞不着舰，左右分舰体各一条纵向着舰滑道，从舰尾进近、拦阻后停在侧体弹射位后方，不越过弹射器；另在舰岛后侧设有两个独立直升机起降位；见[六点弹射甲板标注](../docs/air-combat/america-catapult-deck.png)）
+- `CNHelipad_luohe`／`CNHelipad_nanchang`：漯河舰、南昌舰的舰尾单直升机起降位（只含 `helipads`，无固定翼起飞点；对应 Z-20F 编组分别为 1 架与 2 架）
+- `CNCatapult_fujian`：福建舰三弹射点与单着舰滑道；另登记 5 个手动标注的甲板直升机起降位，供 6 架 Z-20F 轮换使用
 - `IseAviationBattleship`：航空战列舰（伊势级，两舷弹射器带偏转角，短后甲板回收）
 - `BowSingleCatapultSeaplaneTender`：舰艏单弹射器水上飞机母舰（舰艏中线弹射起飞，左右舷水面着水回收）
 - `SeaplaneWaterNoCatapult`：无弹射器水上飞机母舰（舷侧水面滑跑起飞，左右舷水面着水回收）
@@ -1095,12 +1097,14 @@ AI 生成素材不登记素材来源链接（`author` 已写明生成模型）�
       // 小型攻击机/俯冲轰炸机可设为 2，减少反复通场暴露在防空火力中的时间
       salvoSize: 2
     },
-    // 仅 type=helicopter 使用：机体、主旋翼拆件与旋翼枢轴位置。
+    // 仅 type=helicopter 使用：主动吊放声呐基准半径、机体、主旋翼拆件与旋翼枢轴位置。
     // 运行时优先绘制 planes/helicopter/parts/<name>_body.png（无桨叶机体）和
     // parts/<name>_rotor.png（主旋翼），两张拆件与整机顶视图共用画布；
     // xPercent/yPercent 为桨毂在画布中的比例位置，radiusPercent 为旋翼半径
     // 相对画布高度的比例，blades 为桨叶数。
     helicopter: {
+      // 主动吊放声呐对 60 dB / 6 节基准潜艇的探测半径（地图格）；省略按 8 格。
+      dippingSonarReferenceRange: 8,
       mainRotor: {
         xPercent: 0.4978,
         yPercent: 0.3752,
@@ -1116,8 +1120,8 @@ AI 生成素材不登记素材来源链接（`author` 已写明生成模型）�
 `weapon.torpedoes` 引用带 `antiSubmarine` 的弹药（释放器会自动继承弹药的防潜标记），
 运行时按架内库存逐枚投放；`helicopter.mainRotor` 与可选机体/主旋翼拆件用于旋翼动画。
 缺少机体拆件时局内退回整机贴图绘制；缺少主旋翼拆件时用程序生成的桨叶。反潜直升机的
-主动吊放声呐基准半径和鱼雷数不与数值快照测试绑定，
-调整平衡时请用实机/行为测试确认。
+主动吊放声呐基准半径按机型由 `helicopter.dippingSonarReferenceRange` 配置，未配置时回退到
+8 格默认值；鱼雷数不与数值快照测试绑定，调整平衡时请用行为测试确认。
 
 ### flakVulnerability 取值
 

@@ -318,6 +318,33 @@ func TestHelicopterDippingSonarDetectsQuietSubOnlyWhileActive(t *testing.T) {
 	require.False(t, ms.CanSeeShip(faction.HumanAlpha, sub), "超出主动吊放基准半径后不应点亮")
 }
 
+// TestHelicopterDippingSonarUsesPerPlaneRange 验证吊放声呐按机型配置的基准半径工作，而不是所有反潜直升机共用 8 格。
+// 场景：40 dB / 1 节静默潜艇在 (10,10)，构造配置 9 格吊放声呐的 Z-20F；分别放在距艇 8.9 格与 9.1 格并开启吊放。
+// 预期：8.9 格时能被点亮，9.1 格时即使仍在吊放也不可见；失败说明检测仍写死全局 8 格或未读取机型字段。
+// 覆盖：以 HelicopterSpec{DippingSonarReferenceRange: 9} 构造测试机，在基准半径内、外各调用一次 updateSubmarineDetection；默认 8 格回退由既有 SH-60B 用例覆盖。
+func TestHelicopterDippingSonarUsesPerPlaneRange(t *testing.T) {
+	sub := newSubmergedSub("sub", 40, 1)
+	helo := &objUnit.Plane{
+		Uid: "helo-z20f", Name: "Z-20F", Type: objUnit.PlaneTypeHelicopter,
+		BelongPlayer: faction.HumanAlpha, CurHP: 100,
+		CurPos:             objPos.NewR(18.9, 10),
+		DippingSonarActive: true,
+		Flight:             objUnit.FlightState{Phase: objUnit.PlaneFlightPhaseCruising},
+		Helicopter:         objUnit.HelicopterSpec{DippingSonarReferenceRange: 9},
+	}
+	ms := newDetectionState(sub, nil)
+	ms.Arena.Planes = map[string]*objUnit.Plane{helo.Uid: helo}
+	m := &MissionManager{state: ms}
+
+	m.updateSubmarineDetection()
+	require.True(t, ms.CanSeeShip(faction.HumanAlpha, sub), "9 格配置应在 8.9 格点亮静默潜艇")
+
+	sub.ClearDetection()
+	helo.CurPos = objPos.NewR(19.1, 10)
+	m.updateSubmarineDetection()
+	require.False(t, ms.CanSeeShip(faction.HumanAlpha, sub), "超过机型配置的 9 格后不应再点亮")
+}
+
 // TestHelicopterASWMissionMovingSearchSinksFarSub 验证试验场把潜艇全部放在静态巡逻圈之外，移动航母后 SH-60B 机队能沿路搜索并击沉远距目标。
 // 场景：美利坚号在 (165,230)，任务里的 16 艘潜艇距舰 80 格以上，远于 34 格远层加 8 格基准吊放声呐的 42 格静态搜索半径；跳过 AI/输入指令使潜艇保持原位，并给航母下达驶近北侧鹦鹉螺号的 ShipMovePath。
 // 预期：美利坚号四个武器分组和 16 艘潜艇的鱼雷分组初始均为禁用；移动后至少 6 架不同机体陆续起飞、同时在空不少于 6 架并进入吊放；出现潜艇点亮；至少一架负责过鹦鹉螺号的直升机两枚鱼雷都已投放；8000 拍内鹦鹉螺号生命归零。

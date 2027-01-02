@@ -64,11 +64,13 @@ var sonarOverlayTiers = []sonarOverlayTier{
 	{db: 65, color: color.RGBA{R: 170, G: 245, B: 245, A: 68}, width: 1},
 }
 
-// dippingSonarRadiusCells 返回吊放声呐对指定目标噪声的覆盖半径。
-// 主动吊放声呐以 8 格基准半径保底，再按与真实探测相同的噪声倍率放大；安静目标不会低于基准。
-func dippingSonarRadiusCells(db float64) float64 {
-	return objUnit.HelicopterDippingSonarReferenceRange *
-		max(1.0, objUnit.SonarSignatureRangeFactor(db))
+// dippingSonarRadiusCells 返回指定基准半径的吊放声呐对目标噪声的覆盖半径。
+// 主动吊放声呐以机型基准半径保底，再按与真实探测相同的噪声倍率放大；安静目标不会低于基准。
+func dippingSonarRadiusCells(baseRange, db float64) float64 {
+	if baseRange <= 0 {
+		return 0
+	}
+	return baseRange * max(1.0, objUnit.SonarSignatureRangeFactor(db))
 }
 
 // activeDippingSonarDisks 返回按住 V 时己方正在吊放声呐的反潜直升机覆盖圆（屏幕坐标）。
@@ -79,17 +81,17 @@ func activeDippingSonarDisks(
 	if ms == nil {
 		return nil
 	}
-	radius := dippingSonarRadiusCells(tierDB)
-	if radius <= 0 {
-		return nil
-	}
-	radiusPx := radius * ms.MapBlockDisplaySize()
 	var disks []sonarDisk
 	for _, plane := range ms.Arena.OrderedPlanes() {
 		if plane == nil || !plane.IsHelicopter() || plane.CurHP <= 0 ||
 			plane.BelongPlayer != ms.Player.CurPlayer || !plane.DippingSonarActive {
 			continue
 		}
+		radius := dippingSonarRadiusCells(plane.DippingSonarReferenceRange(), tierDB)
+		if radius <= 0 {
+			continue
+		}
+		radiusPx := radius * ms.MapBlockDisplaySize()
 		x, y := ms.CameraPosToScreen(plane.CurPos)
 		if x+radiusPx < 0 || x-radiusPx > screenW ||
 			y+radiusPx < 0 || y-radiusPx > screenH {
