@@ -36,7 +36,8 @@
         back: -0.5
       }
     ],
-    sonarThreshold: 67.36,
+    // 现代航母对潜声呐与美利坚号同档：60 dB 基准目标 7 格。
+    sonarThreshold: 60,
     fundsCost: 380,
     timeCost: 130,
     weapon: {

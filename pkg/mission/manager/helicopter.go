@@ -12,14 +12,20 @@ import (
 // 反潜直升机的调度参数。战斗机制只依赖这些上层的几何关系与计数，
 // 具体声呐/武器数值仍由配置和现有运行时对象决定。
 const (
-	// 四个象限各覆盖 90°；每个方向分近、远两层：近层 14~20 格，远层 28~34 格。
-	// 两层各配 8 格吊放声呐，探测范围在 20~28 格交叠，远层最远可探到约 42 格。
+	// 四个象限各覆盖 90°；每个方向分近、远两层：基准近层 14~20 格，远层 28~34 格。
+	// 基准图案是不做外移时的模板；母舰最外层 65 dB 声呐圈使近层内弧越过基准时整组外移，
+	// 外移量见 heloPatrolOffsetCells。两层各配 8 格吊放声呐，基准图案探测范围在 20~28 格交叠。
 	heloQuadrantHalfAngleDeg = 45.0
 	heloQuadrantArcPoints    = 3
 	heloNearInnerRadiusCells = 14.0
 	heloNearOuterRadiusCells = 20.0
 	heloFarInnerRadiusCells  = 28.0
 	heloFarOuterRadiusCells  = 34.0
+	// heloPatrolSonarTierDB 是 V 键声呐圈的噪声层；调度按该层的最外圈计算外移量，
+	// 避免直升机仍然落在 65 dB 外圈以内。
+	heloPatrolSonarTierDB = 65.0
+	// heloSonarPatrolClearanceCells 是最内层航点及单环/半球圈与外层声呐圈之间的最小余量。
+	heloSonarPatrolClearanceCells = 2.0
 	// 只有 1~2 架时不分远近层：1 架绕舰整圈，2 架各守一个半球。
 	heloOrbitWaypoints      = 8
 	heloHemisphereArcPoints = 5
@@ -93,6 +99,7 @@ type heloPatrolSpec struct {
 	fullCircle   bool
 }
 
+// heloPatrolSpecs 保存基准巡逻图案；实际半径由 heloPatrolSpecFor 按母舰最外层声呐圈计算。
 var heloPatrolSpecs = [...]heloPatrolSpec{
 	heloZoneFullOrbit: {
 		innerRadius: heloNearOuterRadiusCells,
@@ -777,6 +784,42 @@ func (m *MissionManager) fireHeloTorpedo(plane *objUnit.Plane, target *objUnit.B
 	return false
 }
 
+// heloBaseOuterSonarRange 返回母舰对外层 65 dB 目标噪声的声呐探测距离；非水面舰艇按 0 处理。
+func heloBaseOuterSonarRange(base objUnit.AircraftBase) float64 {
+	ship, ok := base.(*objUnit.BattleShip)
+	if !ok || ship == nil {
+		return 0
+	}
+	return ship.SonarDetectRange(heloPatrolSonarTierDB)
+}
+
+// heloPatrolOffsetCells 返回外层声呐圈使近/远层象限图案外移的格数。
+// 近层内弧基准 14 格；当母舰外层声呐圈 R 加余量 2 格超过它时，整组图案外移 R+2-14，
+// 使最内层航点始终位于外层声呐圈外 2 格，同时保持各层宽度与层间空隙不变。
+func heloPatrolOffsetCells(outerSonarRange float64) float64 {
+	if outerSonarRange <= 0 {
+		return 0
+	}
+	return max(0, outerSonarRange+heloSonarPatrolClearanceCells-heloNearInnerRadiusCells)
+}
+
+// heloPatrolSpecFor 返回指定母舰和分区实际使用的巡逻半径。
+// 1~2 架直升机的单环/半球圈直接取外层声呐圈外 2 格（不低于基准 20 格）；
+// 3 架以上的象限近/远层保持层宽与空隙，随外层声呐圈整体外移。
+func heloPatrolSpecFor(base objUnit.AircraftBase, zone heloZone) heloPatrolSpec {
+	spec := heloPatrolSpecs[zone]
+	outerSonarRange := heloBaseOuterSonarRange(base)
+	if spec.innerRadius == spec.outerRadius {
+		radius := max(heloNearOuterRadiusCells, outerSonarRange+heloSonarPatrolClearanceCells)
+		spec.innerRadius, spec.outerRadius = radius, radius
+		return spec
+	}
+	offset := heloPatrolOffsetCells(outerSonarRange)
+	spec.innerRadius += offset
+	spec.outerRadius += offset
+	return spec
+}
+
 func heloCarrierLocal(base objUnit.AircraftBase, forward, lateral float64) objPos.MapPos {
 	radians := base.BaseRotation() * math.Pi / 180
 	sinValue, cosValue := math.Sin(radians), math.Cos(radians)
@@ -927,7 +970,7 @@ func heloZoneWaypoint(base objUnit.AircraftBase, zone heloZone, index int) objPo
 		return base.BasePos()
 	}
 	index = (index%count + count) % count
-	spec := heloPatrolSpecs[zone]
+	spec := heloPatrolSpecFor(base, zone)
 	if spec.fullCircle {
 		angle := 2 * math.Pi * float64(index) / float64(count)
 		return heloCarrierLocal(
