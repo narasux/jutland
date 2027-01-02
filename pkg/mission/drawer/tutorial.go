@@ -28,10 +28,7 @@ func (d *Drawer) DrawTutorial(screen *ebiten.Image, ms *state.MissionState, view
 	if !view.Visible {
 		return
 	}
-	if ms.Core.MissionStatus == state.MissionInTerminal {
-		return
-	}
-	if ms.Core.MissionStatus == state.MissionPaused && ms.UI.PauseStats {
+	if tutorial.CardHidden(ms) {
 		return
 	}
 	// 目标点脉冲圈：教学脚本配了 target 时标出该点，避免玩家在开阔海面 / 靶舰群中找错位置。
@@ -42,18 +39,26 @@ func (d *Drawer) DrawTutorial(screen *ebiten.Image, ms *state.MissionState, view
 	body := tutorial.WrapBody(view.Body, float64(ms.View.Layout.Width))
 	ui := tutorial.CalcLayout(
 		float64(ms.View.Layout.Width), float64(ms.View.Layout.Height), ms.UI.TutorialCardCollapsed,
-		tutorial.CardOptions{Body: body, Finished: view.Finished, HasNext: view.HasNext},
+		tutorial.CardOptions{
+			Body: body, Finished: view.Finished, HasNext: view.HasNext, Context: view.StuckHint,
+		},
 	)
 	if ms.UI.TutorialCardCollapsed {
 		d.drawCollapsedTutorialCard(screen, ms, ui, view)
 		return
 	}
 	card := ui.Card
+	cardFill := color.RGBA{R: 8, G: 20, B: 26, A: 224}
+	cardBorder := color.RGBA{R: 116, G: 168, B: 178, A: 236}
+	if view.Succeeded {
+		cardFill = color.RGBA{R: 10, G: 30, B: 25, A: 230}
+		cardBorder = color.RGBA{R: 126, G: 196, B: 148, A: 245}
+	}
 	theme.FillRoundedRect(
 		screen,
 		card.X, card.Y, card.W, card.H,
 		theme.CornerRadius,
-		color.RGBA{R: 8, G: 20, B: 26, A: 224}, color.RGBA{R: 116, G: 168, B: 178, A: 236}, 2,
+		cardFill, cardBorder, 2,
 	)
 	// 把手骑在卡片上缘，提示可以像侧栏一样收起。
 	d.drawTutorialToggle(screen, ui.Toggle, false)
@@ -63,7 +68,12 @@ func (d *Drawer) DrawTutorial(screen *ebiten.Image, ms *state.MissionState, view
 
 	title := view.Title
 	titleFont = font.ForText(title, titleFont)
-	d.drawText(screen, title, ui.Title.X, ui.Title.Y, 22, titleFont, color.RGBA{R: 240, G: 232, B: 218, A: 255})
+	titleX := ui.Title.X
+	if view.Succeeded {
+		d.drawTutorialCheck(screen, ui.Title.X+8, ui.Title.Y+14)
+		titleX += 28
+	}
+	d.drawText(screen, title, titleX, ui.Title.Y, 22, titleFont, color.RGBA{R: 240, G: 232, B: 218, A: 255})
 
 	// 进度与标题同一行：像图鉴一样名称靠左、序号靠右，不再单独占一行。
 	if !view.Finished {
@@ -86,20 +96,24 @@ func (d *Drawer) DrawTutorial(screen *ebiten.Image, ms *state.MissionState, view
 		if idx >= 3 {
 			break
 		}
+		bodyColor := color.RGBA{R: 214, G: 224, B: 220, A: 255}
+		if view.Succeeded {
+			bodyColor = color.RGBA{R: 198, G: 234, B: 202, A: 255}
+		}
 		d.drawText(
 			screen, line, ui.Body.X, ui.Body.Y+float64(idx)*body.LineHeight,
 			body.FontSize, font.ForText(line, bodyFont),
-			color.RGBA{R: 214, G: 224, B: 220, A: 255},
+			bodyColor,
 		)
 	}
 
-	// 卡关提示和键位提示、底部按钮共用一行，避免在正文与按钮之间多塞一行小字。
-	stuckRight := ui.Card.X + ui.Card.W - 18
-	if view.AllowSkip {
-		stuckRight = ui.Skip.X - 12
+	if view.StuckHint != "" {
+		d.drawTutorialContextHint(screen, ui.Hint, view.StuckHint)
 	}
 	hintEndX := d.drawTutorialHint(screen, ui.KeyRow, view.Hint)
-	d.drawTutorialStuckHint(screen, ui.KeyRow, view.StuckHint, hintEndX+12, stuckRight)
+	if view.Observe && !view.Succeeded && !view.Finished {
+		d.drawTutorialObserveLabel(screen, ui.KeyRow, hintEndX)
+	}
 
 	if view.Finished {
 		if view.HasNext {
@@ -273,27 +287,45 @@ func (d *Drawer) drawTutorialHint(
 	return x
 }
 
-// drawTutorialStuckHint 在键位提示同一行绘制卡关提示；空间不足时缩字号并裁剪。
-func (d *Drawer) drawTutorialStuckHint(
-	screen *ebiten.Image, rect tutorial.Rect, hint string, x, rightLimit float64,
-) {
-	if hint == "" || rightLimit <= x {
+// drawTutorialContextHint 在独立的提示行里绘制具体原因；空间不足时缩字号并裁剪。
+func (d *Drawer) drawTutorialContextHint(screen *ebiten.Image, rect tutorial.Rect, hint string) {
+	if hint == "" || rect.W <= 0 {
 		return
 	}
-	stuckFont := font.ForText(hint, font.LocalizedUI(font.Kai))
+	hintFont := font.ForText(hint, font.LocalizedUI(font.Kai))
 	size := 14.0
-	maxWidth := rightLimit - x
-	for size > 10 && layout.CalcTextWidth(hint, size, stuckFont) > maxWidth {
+	for size > 11 && layout.CalcTextWidth(hint, size, hintFont) > rect.W {
 		size--
 	}
 	display := hint
-	if layout.CalcTextWidth(display, size, stuckFont) > maxWidth {
+	if layout.CalcTextWidth(display, size, hintFont) > rect.W {
 		// 复用增援卡片的省略号裁剪，保证俄语等长文案也保持单行。
-		display, _ = truncateReinforceText(display, maxWidth, size, stuckFont)
+		display, _ = truncateReinforceText(display, rect.W, size, hintFont)
 	}
 	d.drawText(
-		screen, display, x, rect.Y+(tutorialKeycapH-size)/2,
-		size, stuckFont, color.RGBA{R: 214, G: 178, B: 120, A: 255},
+		screen, display, rect.X, rect.Y+(rect.H-size)/2,
+		size, hintFont, color.RGBA{R: 230, G: 196, B: 118, A: 255},
+	)
+}
+
+// drawTutorialCheck 在完成态标题左侧画一个勾，替代不可靠的字形依赖。
+func (d *Drawer) drawTutorialCheck(screen *ebiten.Image, x, y float64) {
+	clr := color.RGBA{R: 132, G: 216, B: 158, A: 255}
+	vector.StrokeLine(screen, float32(x-5), float32(y), float32(x-1), float32(y+4), 2.5, clr, true)
+	vector.StrokeLine(screen, float32(x-1), float32(y+4), float32(x+7), float32(y-5), 2.5, clr, true)
+}
+
+// drawTutorialObserveLabel 在自动演示步骤的键位行标出“无需操作”，避免玩家误以为自己卡住。
+func (d *Drawer) drawTutorialObserveLabel(screen *ebiten.Image, rect tutorial.Rect, hintEndX float64) {
+	label := i18n.Text(i18n.MsgTutorialObserveStep)
+	labelFont := font.ForText(label, font.LocalizedUI(font.Kai))
+	x := rect.X
+	if hintEndX > rect.X {
+		x = hintEndX + 12
+	}
+	d.drawText(
+		screen, label, x, rect.Y+6, 14, labelFont,
+		color.RGBA{R: 230, G: 196, B: 118, A: 255},
 	)
 }
 

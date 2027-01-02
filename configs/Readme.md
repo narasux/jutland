@@ -1427,6 +1427,8 @@ AI 生成素材不登记素材来源链接（`author` 已写明生成模型）�
 ]
 ```
 
+`initShips[]` 可选 `aircraftGroups: [{ name, maxCount }]` 覆盖该舰本局的舰载机编队；模板舰必须自带起降甲板，机型需存在于 `planes.json5`，同一艘舰内编队名不能重复。未写该字段则沿用 `ships.json5` 的原始机队。教学关用它把美利坚号裁成单架 SH-60B，避免固定翼与其余直升机遮挡观察。
+
 ## AI 生成关卡（missions_ai.json5）
 
 实现流程、提示词（含系统提示词全文）与限制见 [docs/ai-generation/README.md](../docs/ai-generation/README.md)。
@@ -1492,20 +1494,30 @@ AI 生成素材不登记素材来源链接（`author` 已写明生成模型）�
         mode: "guided",
         // title / titleEn / titleRu / titleJa / titleZhHant
         // body / bodyEn / bodyRu / bodyJa / bodyZhHant
+        // 可选 observe: true：guided 步骤但无需操作，等待系统自动演示完成；
+        // 卡片显示“自动演示，无需操作”，完成时用“观察完成”文案。
+        observe: false,
         // 语义动作，见 pkg/mission/tutorial/actions.go
         hint: { actions: ["select-area"] },
         // 可选：地图目标点 [x, y]，允许小数格（如机场中心 66.2）；绘制脉冲圈提示右键/Shift+右键点哪里
         target: [20, 31],
         // 进入步骤时执行：clear-selection / select-player-fleet / open-sidebar / close-sidebar /
-        // focus-airfield / disarm-enemy / order-air-strike / reveal-submarines
+        // focus-airfield / select-airfield / disarm-enemy / order-air-strike / reveal-submarines /
+        // disable-player-aircraft / enable-player-aircraft / frame-ships
+        // select-airfield 会选中己方机场、清空舰船选择并展开右侧面板；focus-airfield 只移动镜头。
+        // disable/enable-player-aircraft 暂扣或放行玩家舰载机；frame-ships 按当前缩放把全部存活舰船纳入视野。
         setup: ["clear-selection"],
         // 完成条件：selectedShips / shipMoved / groupAssigned / groupSelected /
         // diveState / sonarVisible / mapOpened / mapReturned / paused / resumed /
-        // zoomChanged / cameraMoved / scoutLaunched / reinforceOpened /
+        // zoomChanged / zoomAtMost / cameraMoved / scoutLaunched / reinforceOpened /
         // reinforceSummoned / reinforceCanceled / reinforceClosed / sidebarExpanded /
-        // terminalOpened / airfieldProduction / enemyHit / planeShotDown / airStrike / manual
-        // enemyHit 可选 weapon（shell / torpedo / bomb / rocket / depth_charge）与 actor（ship / plane）筛选，
-        // 只统计进入步骤后的战况；planeShotDown 只统计我方击落敌机。
+        // terminalOpened / airfieldProduction / enemyHit / planeShotDown / airStrike /
+        // helicopterAirborne / helicopterContact / manual
+        // enemyHit 可选 weapon（shell / torpedo / bomb / rocket / depth_charge）、actor（ship / plane / helicopter）
+        // 与 targetType（submarine）筛选，只统计进入步骤后的战况；planeShotDown 只统计我方击落敌机。
+        // zoomAtMost 用 maxZoom 指定完成所需的最大缩放档位（1/2/4/8/16）。
+        // helicopterAirborne 等待己方反潜直升机进入巡航；helicopterContact 要求正在吊放声呐的己方直升机点亮潜艇。
+        // scoutLaunched 可选 source（carrier / battleship），只统计指定来源舰派出的手动侦察机。
         // shipMoved 可选 distance（格）与 settle: true：settle 会等选中舰全部停稳再判定，
         // 用于散开/方向键微调，避免惯性余速让下一步秒过，也让玩家看清完整机动。
         completion: { kind: "selectedShips", min: 1 },
@@ -1516,4 +1528,4 @@ AI 生成素材不登记素材来源链接（`author` 已写明生成模型）�
 ]
 ```
 
-`info` 步骤用 `manual` 完成；`guided` 步骤必须使用可检测的状态条件，避免卡住。文案缺失、未知动作/完成条件、脚本与任务不匹配都会在启动期失败。
+`info` 步骤用 `manual` 完成；`guided` 步骤必须使用可检测的状态条件，避免卡住；自动演示步骤加 `observe: true`。完成条件首次满足即锁存，`tutorialMinStepTime` 后展示“已完成/观察完成”约 0.9 秒再翻页；卡住超过 8 秒会按缺失的前置条件给出具体提示。文案缺失、未知动作/完成条件/来源、脚本与任务不匹配都会在启动期失败。

@@ -37,9 +37,47 @@ func init() {
 	initCarrierDeckMap()
 	initPlaneMap()
 	initShipMap()
+	validateMissionAircraftOverrides()
 	initReferenceMap()
 	initCombatPower()
 	validateMissionShipPlacement()
+}
+
+// validateMissionAircraftOverrides 校验任务级舰载机编组覆盖引用的舰载机与载机舰模板。
+// 允许替换同一载机舰上的机队，但不凭空给没有起降甲板的舰船增加飞机。
+func validateMissionAircraftOverrides() {
+	for _, mission := range metadata.AllMissions() {
+		md := metadata.Get(mission)
+		for _, initShip := range md.InitShips {
+			if len(initShip.AircraftGroups) == 0 {
+				continue
+			}
+			template, ok := objUnit.ShipMap[initShip.ShipName]
+			if !ok {
+				log.Fatalf("mission %q aircraft override ship %q not found", mission, initShip.ShipName)
+			}
+			if !template.Aircraft.HasPlane {
+				log.Fatalf(
+					"mission %q ship %q declares aircraftGroups but its template has no aircraft deck",
+					mission, initShip.ShipName,
+				)
+			}
+			for _, group := range initShip.AircraftGroups {
+				if _, ok := objUnit.PlaneMap[group.Name]; !ok {
+					log.Fatalf(
+						"mission %q ship %q aircraftGroups references unknown plane %q",
+						mission, initShip.ShipName, group.Name,
+					)
+				}
+				if group.MaxCount <= 0 {
+					log.Fatalf(
+						"mission %q ship %q aircraftGroups plane %q maxCount must be positive",
+						mission, initShip.ShipName, group.Name,
+					)
+				}
+			}
+		}
+	}
 }
 
 // validateMissionShipPlacement 启动期校验各任务初始舰位：中心点落在陆格上直接报错，

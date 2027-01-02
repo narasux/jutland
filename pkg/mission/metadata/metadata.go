@@ -67,6 +67,14 @@ type InitShipMetadata struct {
 	Pos        objPos.MapPos
 	Rotation   float64
 	BelongSide faction.Side
+	// AircraftGroups 非空时覆盖该舰模板的舰载机编组；空值沿用模板机队。
+	AircraftGroups []InitAircraftGroupMetadata
+}
+
+// InitAircraftGroupMetadata 任务级舰载机编组覆盖项。
+type InitAircraftGroupMetadata struct {
+	Name     string
+	MaxCount int64
 }
 
 // InitReinforcePointMetadata ...

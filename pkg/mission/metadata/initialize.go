@@ -57,10 +57,16 @@ func normalizeMissionCategory(raw string) (MissionCategory, error) {
 }
 
 type rawInitShipMetadata struct {
-	Name       string `json:"name"`
-	Pos        [2]int `json:"pos"`
-	Rotation   int    `json:"rotation"`
-	BelongSide string `json:"belongPlayer"`
+	Name           string                         `json:"name"`
+	Pos            [2]int                         `json:"pos"`
+	Rotation       int                            `json:"rotation"`
+	BelongSide     string                         `json:"belongPlayer"`
+	AircraftGroups []rawInitAircraftGroupMetadata `json:"aircraftGroups"`
+}
+
+type rawInitAircraftGroupMetadata struct {
+	Name     string `json:"name"`
+	MaxCount int64  `json:"maxCount"`
 }
 
 type rawInitReinforcePointMetadata struct {
@@ -202,11 +208,34 @@ func buildMissionMetadata(md rawMissionMetadata) (MissionMetadata, error) {
 		if sideErr != nil {
 			return MissionMetadata{}, sideErr
 		}
+		aircraftGroups := make([]InitAircraftGroupMetadata, 0, len(shipMD.AircraftGroups))
+		seenAircraft := make(map[string]struct{}, len(shipMD.AircraftGroups))
+		for _, groupMD := range shipMD.AircraftGroups {
+			if groupMD.Name == "" {
+				return MissionMetadata{}, fmt.Errorf("ship %q has an aircraft group with empty name", shipMD.Name)
+			}
+			if groupMD.MaxCount <= 0 {
+				return MissionMetadata{}, fmt.Errorf(
+					"ship %q aircraft group %q maxCount must be positive", shipMD.Name, groupMD.Name,
+				)
+			}
+			if _, exists := seenAircraft[groupMD.Name]; exists {
+				return MissionMetadata{}, fmt.Errorf(
+					"ship %q has duplicate aircraft group %q", shipMD.Name, groupMD.Name,
+				)
+			}
+			seenAircraft[groupMD.Name] = struct{}{}
+			aircraftGroups = append(aircraftGroups, InitAircraftGroupMetadata{
+				Name:     groupMD.Name,
+				MaxCount: groupMD.MaxCount,
+			})
+		}
 		initShips = append(initShips, InitShipMetadata{
-			ShipName:   shipMD.Name,
-			Pos:        objPos.New(shipMD.Pos[0], shipMD.Pos[1]),
-			Rotation:   float64(shipMD.Rotation),
-			BelongSide: side,
+			ShipName:       shipMD.Name,
+			Pos:            objPos.New(shipMD.Pos[0], shipMD.Pos[1]),
+			Rotation:       float64(shipMD.Rotation),
+			BelongSide:     side,
+			AircraftGroups: aircraftGroups,
 		})
 	}
 	// 增援点

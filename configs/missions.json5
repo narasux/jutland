@@ -8669,6 +8669,55 @@
       { name: "south_dakota", pos: [64, 74], rotation: 270, belongPlayer: "P1" }
     ]
   },
+  // 反潜直升机教学：美利坚号只带 1 架 SH-60B，在本舰前方 20 格航点吊放声呐搜索 1 艘潜艇。
+  // 全部舰船武器开局禁用；固定翼不编入，确保只有 SH-60B 的吊放声呐和反潜鱼雷会触发观察步骤。
+  {
+    name: "TutorialHelicopterASW",
+    category: "tutorial",
+    tutorialScript: "helicopter-asw",
+    displayName: "反潜直升机",
+    displayNameEn: "ASW Helicopter",
+    displayNameRu: "Противолодочный вертолёт",
+    displayNameJa: "対潜ヘリコプター",
+    displayNameZhHant: "反潛直升機",
+    initFunds: 0,
+    initCameraPos: [
+      // 中途岛以南开阔海域：初始看到航母，随后按教学提示缩小视野。
+      [164, 221],
+      [164, 221]
+    ],
+    mapName: "midway",
+    maxShipCount: 4,
+    disableAllWeapons: true,
+    description: "认识舰载反潜直升机：美利坚号会按自己的节奏自动放飞 SH-60B，巡逻、吊放声呐发现潜艇、自动投雷并返航补给。本关不需要逐架指挥，只要调整视野，观察一次完整的自动反潜流程。",
+    descriptionEn: "Meet the carrier-based ASW helicopter: USS America automatically launches its SH-60B, patrols, dips sonar to find submarines, attacks with torpedoes, and returns to rearm. No individual helicopter commands are needed here; adjust the view and watch one complete automatic ASW cycle.",
+    descriptionRu: "Познакомьтесь с палубным противолодочным вертолётом: «Америка» сама поднимает SH-60B, патрулирует, опускает гидролокатор, находит подводную лодку, атакует её торпедами и возвращается за боеприпасами. Здесь не нужно управлять вертолётом вручную — настройте обзор и пронаблюдайте полный автоматический цикл ПЛО.",
+    descriptionJa: "艦載対潜ヘリコプターを学びます。アメリカは SH-60B を自動で発進させ、哨戒、吊り下げソナーによる捜索、魚雷攻撃、帰還・再兵装まで行います。ヘリを個別に指揮する必要はありません。視界を調整し、自動対潜の流れを観察します。",
+    descriptionZhHant: "認識艦載反潛直升機：美利堅號會自動放飛 SH-60B，進行巡邏、吊放聲吶搜索潛艇、自動投雷並返航補給。本關不需要逐架指揮，只要調整視野，觀察一次完整的自動反潛流程。",
+    initReinforcePoints: [],
+    initOilPlatforms: [],
+    initAirfields: [],
+    initShips: [
+      {
+        name: "america",
+        pos: [165, 225],
+        rotation: 90,
+        belongPlayer: "P1",
+        // 教学专用机队覆盖：只保留 1 架 SH-60B，避免 24 架直升机与固定翼同时起飞遮挡观察。
+        aircraftGroups: [
+          { name: "SH-60B", maxCount: 1 }
+        ]
+      },
+      // 正东 35 格、偏南 4 格：直升机到达首个航点时它还在声呐范围外，吊放声呐工作约 2 秒后潜艇继续接近才进入搜索圈，
+      // 让玩家先按住 V 查看声呐覆盖圈，再看到接触；也远在航母本舰声呐范围之外。
+      {
+        name: "i_168",
+        pos: [200, 229],
+        rotation: 270,
+        belongPlayer: "P2"
+      }
+    ]
+  },
   {
     name: "TutorialReinforce",
     category: "tutorial",

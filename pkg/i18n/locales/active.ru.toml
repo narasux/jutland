@@ -924,9 +924,9 @@ other = "Следующий урок"
 [TutorialCompleted]
 other = "Глава завершена"
 [TutorialCompletedBody]
-other = "Отличная работа. Перейдите к следующему уроку или вернитесь к списку обучения."
+other = "Вы завершили все шаги главы: {{.Steps}}. Перейдите к следующему уроку или вернитесь к списку обучения."
 [TutorialCompletedBodyLast]
-other = "Это последняя учебная глава. Вернитесь к списку обучения, чтобы повторить остальные."
+other = "Вы завершили все шаги последней главы: {{.Steps}}. Вернитесь к списку обучения, чтобы повторить другие главы."
 [TutorialHold]
 other = "Удерживайте"
 [TutorialMouseLeft]
@@ -937,13 +937,39 @@ other = "Правая кнопка"
 other = "Перетащите"
 [TutorialMouseWheel]
 other = "Колесо"
+[TutorialStepDone]
+other = "Готово: {{.Title}}"
+[TutorialObserveDone]
+other = "Наблюдение завершено: {{.Title}}"
+[TutorialObserveStep]
+other = "Автоматически — просто наблюдайте"
+[TutorialHintSelectShips]
+other = "Снова выберите корабли, которыми хотите командовать, и повторите действие."
+[TutorialHintSelectGroup]
+other = "Выберите нумерованное соединение, которым хотите командовать, и повторите действие."
+[TutorialHintCreateGroup]
+other = "Группы {{.Group}} ещё нет: выберите корабли и создайте её через Ctrl и цифру."
+[TutorialHintSelectSubmarine]
+other = "Выберите подводную лодку и повторите действие."
+[TutorialHintSelectBattleship]
+other = "Выберите линкор с гидросамолётами, затем удерживайте Shift и щёлкните правой кнопкой по морю."
+[TutorialHintSelectScoutShip]
+other = "Выберите авианосец или корабль с разведчиками, затем удерживайте Shift и щёлкните правой кнопкой по морю."
+[TutorialHintSelectAirfield]
+other = "Выберите наземный аэродром, затем выберите другой тип производства в правой панели."
+[TutorialHintSelectReinforcePoint]
+other = "Щёлкните левой кнопкой по отмеченной своей точке подкрепления, затем щёлкните правой кнопкой по воде рядом."
+[TutorialHintZoomOut]
+other = "Продолжайте прокручивать колесо мыши вниз, чтобы уменьшить масштаб и увидеть больше моря впереди."
+[TutorialHintObserve]
+other = "Этот шаг выполняется автоматически; если ничего не меняется, нажмите «Пропустить»."
 
 [TutorialStatsDone]
 other = "Шагов: {{.Steps}} · Завершено"
 [TutorialRestart]
 other = "Повторить главу"
 [TutorialStuckHint]
-other = "Не получается? Попробуйте ещё раз или нажмите «Пропустить»."
+other = "Не получается? Следуйте подсказке выше и повторите или нажмите «Пропустить»."
 
 [MissionCategoryAI]
 other = "ИИ-генерация"

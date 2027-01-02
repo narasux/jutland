@@ -918,9 +918,9 @@ other = "次のレッスン"
 [TutorialCompleted]
 other = "チャプター完了"
 [TutorialCompletedBody]
-other = "よくできました。「次のレッスン」で続けるか、チュートリアル一覧へ戻れます。"
+other = "この章の {{.Steps}} ステップをすべて完了しました。「次のレッスン」で続けるか、チュートリアル一覧へ戻れます。"
 [TutorialCompletedBodyLast]
-other = "これが最後のチュートリアルです。一覧に戻って他の章を復習できます。"
+other = "最後の章の {{.Steps}} ステップをすべて完了しました。一覧に戻って他の章を復習できます。"
 [TutorialHold]
 other = "押したまま"
 [TutorialMouseLeft]
@@ -931,13 +931,39 @@ other = "右ボタン"
 other = "ドラッグ"
 [TutorialMouseWheel]
 other = "ホイール"
+[TutorialStepDone]
+other = "完了：{{.Title}}"
+[TutorialObserveDone]
+other = "観察完了：{{.Title}}"
+[TutorialObserveStep]
+other = "自動演示・操作不要"
+[TutorialHintSelectShips]
+other = "操作する艦船をもう一度選択してから、ヒントに従ってください。"
+[TutorialHintSelectGroup]
+other = "操作する番号付き編隊を選択してから、ヒントに従ってください。"
+[TutorialHintCreateGroup]
+other = "{{.Group}} 番隊はまだありません。艦船を選択して Ctrl＋数字で編成し直してください。"
+[TutorialHintSelectSubmarine]
+other = "潜水艦を選択してから、ヒントに従ってください。"
+[TutorialHintSelectBattleship]
+other = "水上偵察機を搭載した戦艦を選択し、Shift を押しながら海上を右クリックします。"
+[TutorialHintSelectScoutShip]
+other = "偵察機を出せる空母または水上艦を選択し、Shift を押しながら海上を右クリックします。"
+[TutorialHintSelectAirfield]
+other = "陸上飛行場を選択し、右側のユニットパネルで生産機種を切り替えます。"
+[TutorialHintSelectReinforcePoint]
+other = "光っている味方の増援地点を左クリックし、近くの海面を右クリックします。"
+[TutorialHintZoomOut]
+other = "ホイールを下にスクロールして縮小し、前方の海面がより広く見えるようにしてください。"
+[TutorialHintObserve]
+other = "このステップは自動で進みます。変化がない場合は「スキップ」を押せます。"
 
 [TutorialStatsDone]
 other = "{{.Steps}} ステップ · 完了"
 [TutorialRestart]
 other = "この章をやり直す"
 [TutorialStuckHint]
-other = "まだ？もう一度試すか「スキップ」を押してください。"
+other = "まだ完了していませんか？上のヒントに従ってやり直すか、「スキップ」を押してください。"
 
 [MissionCategoryAI]
 other = "AI生成"
