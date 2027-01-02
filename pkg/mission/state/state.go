@@ -371,6 +371,9 @@ func newMissionState(mission string, missionMD metadata.MissionMetadata, playerS
 		if missionMD.DisableAllWeapons {
 			ship.DisableWeapon(objUnit.WeaponTypeAll)
 		}
+		if missionMD.DisableAllAircraft {
+			ship.Aircraft.Disable = true
+		}
 		ships[ship.Uid] = ship
 	}
 	// 初始化增援点
@@ -430,6 +433,10 @@ func newMissionState(mission string, missionMD metadata.MissionMetadata, playerS
 				for i := int64(0); i < g.InitCount; i++ {
 					af.StockPlane(g.Name)
 				}
+			}
+			if missionMD.DisableAllAircraft {
+				af.Disabled = true
+				af.Aircraft.Disable = true
 			}
 		}
 	}

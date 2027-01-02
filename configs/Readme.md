@@ -1316,8 +1316,10 @@ AI 生成素材不登记素材来源链接（`author` 已写明生成模型）�
     mapName: "default",
     // 最大战舰数量（目前不生效）
     maxShipCount: 5,
-    // 是否在开局禁用全部初始舰船的武器分组（缺省 false）；仍可在单位面板中逐组启用
+    // 是否在开局禁用全部初始舰船的武器分组（缺省 false，不区分阵营）；仍可在单位面板中逐组启用
     disableAllWeapons: false,
+    // 是否在开局禁用全部初始舰船与陆地机场的航空器（缺省 false，不区分阵营）；可在单位面板/机场面板恢复起飞
+    disableAllAircraft: false,
     // 关卡描述；中文界面使用
     description: "默认关卡",
     // 英文关卡描述；英文界面使用
