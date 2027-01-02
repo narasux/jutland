@@ -211,6 +211,57 @@
       }
     ]
   },
+  // --------- 反潜直升机 ----------
+  {
+    // Z-20F：中国在直-20 十吨级通用直升机基础上研制的舰载反潜直升机（2022 年服役）
+    // 仅执行反潜警戒：吊放声呐、两枚鱼-7 轻型鱼雷，不配置对舰/对空武器
+    name: "Z-20F",
+    nation: "cn",
+    type: "helicopter",
+    typeAbbr: "SH",
+    year: 2022,
+    historical: "real",
+    totalHP: 95,
+    maxSpeed: 360,
+    acceleration: 24,
+    rotateSpeed: 12,
+    length: 20,
+    width: 16,
+    fundsCost: 26,
+    timeCost: 10,
+    tonnage: 10,
+    // 较 SH-60B 更长的留空航程与更大的对海视距；吊放声呐半径在 helicopter 块中单独配置。
+    range: 1000,
+    sightRange: 14,
+    flakVulnerability: 0.85,
+    weapon: {
+      torpedoes: [
+        {
+          name: "CN/AST/324/Yu7",
+          posPercent: 0.05,
+          rightFiringArc: [0, 360],
+          leftFiringArc: [0, 360]
+        },
+        {
+          name: "CN/AST/324/Yu7",
+          posPercent: 0.05,
+          rightFiringArc: [0, 360],
+          leftFiringArc: [0, 360]
+        }
+      ]
+    },
+    // 机体层、主旋翼层（parts/Z-20F_body.png / Z-20F_rotor.png）与整机顶视图同画布；
+    // 五叶主旋翼的桨毂按像素比例记录；吊放声呐基准半径 9 格，高于 SH-60B 的 8 格。
+    helicopter: {
+      dippingSonarReferenceRange: 9,
+      mainRotor: {
+        xPercent: 0.5,
+        yPercent: 0.425,
+        radiusPercent: 0.4,
+        blades: 5
+      }
+    }
+  },
   // 苏联空军
   // --------- 战斗机 ----------
   {
@@ -2901,6 +2952,7 @@
     // 机体层、主旋翼层（parts/SH-60B_body.png / SH-60B_rotor.png）与整机顶视图同画布；
     // 旋翼枢纽按像素比例记录。
     helicopter: {
+      dippingSonarReferenceRange: 8,
       mainRotor: {
         xPercent: 0.4978,
         yPercent: 0.3752,

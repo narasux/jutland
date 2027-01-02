@@ -36,7 +36,8 @@
         back: -0.5
       }
     ],
-    sonarThreshold: 67.36,
+    // 现代航母对潜声呐与美利坚号同档：60 dB 基准目标 7 格。
+    sonarThreshold: 60,
     fundsCost: 380,
     timeCost: 130,
     weapon: {
@@ -116,6 +117,11 @@
         {
           name: "J-15T",
           maxCount: 24
+        },
+        {
+          // 一个反潜直升机中队 × 6 架：甲板俯视图的 5 个黄色起降圈轮换使用。
+          name: "Z-20F",
+          maxCount: 6
         }
       ]
     }
@@ -491,6 +497,17 @@
           rightFiringArc: [10, 180],
           leftFiringArc: [180, 350],
           ammo: 24
+        }
+      ]
+    },
+    aircraft: {
+      deck: "CNHelipad_nanchang",
+      takeOffTime: 5,
+      groups: [
+        {
+          // 双机库编制 2 架直-20F，舰尾单个起降位轮换起降。
+          name: "Z-20F",
+          maxCount: 2
         }
       ]
     }
@@ -1465,6 +1482,17 @@
           rightFiringArc: [10, 180],
           leftFiringArc: [180, 350],
           ammo: 24
+        }
+      ]
+    },
+    aircraft: {
+      deck: "CNHelipad_luohe",
+      takeOffTime: 5,
+      groups: [
+        {
+          // 单机库编制 1 架直-20F，承担编队反潜警戒。
+          name: "Z-20F",
+          maxCount: 1
         }
       ]
     }

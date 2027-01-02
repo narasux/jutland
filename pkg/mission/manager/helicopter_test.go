@@ -124,7 +124,7 @@ func TestHeloPatrolPlanWeightsForwardForSmallerWings(t *testing.T) {
 func TestHeloPatrolZoneWaypointsRespectQuadrantsAndBands(t *testing.T) {
 	_, carrier, _ := newHelicopterMissionTest(t)
 	for zone := heloZoneForwardNear; zone <= heloZonePortFar; zone++ {
-		spec := heloPatrolSpecs[zone]
+		spec := heloPatrolSpecFor(carrier, zone)
 		require.Equal(t, heloQuadrantArcPoints*2, heloZoneWaypointCount(zone))
 		radii := make([]float64, 0, heloQuadrantArcPoints*2)
 		bearings := make([]float64, 0, heloQuadrantArcPoints*2)
@@ -177,6 +177,86 @@ func TestHeloSmallWingWaypointsCoverFullOrbitAndHemispheres(t *testing.T) {
 			), 1e-9,
 				"半球分区 %d 的航点 %d 方位", zone, index)
 		}
+	}
+}
+
+// TestHeloPatrolRingsShiftOutsideShipSonar 验证巡逻圈避开 V 键最外层 65 dB 声呐圈，单环与半球圈落入外圈外 2 格。
+// 场景：合成无声呐、弱声呐（阈值 67.36 dB）、中声呐（55 dB）与强声呐（53.38、50 dB）四类母舰，读取整圈、半球和象限内外弧航点相对舰体的极径。
+// 预期：弱/无声呐保持 14/20/28/34 格基准；有声呐时象限图案外移 max(0, R65+2-14)，单环/半球取 max(20, R65+2)，所有巡逻航点至少位于 65 dB 声呐圈外 2 格。
+// 覆盖：heloPatrolOffsetCells 的无声呐与不同阈值输入、heloZoneWaypoint 的整圈/半球/象限内外弧分支；只断言平台航点在外层声呐圈外，不断言 9 格吊放声呐覆盖圈与舰体声呐完全不重叠。
+func TestHeloPatrolRingsShiftOutsideShipSonar(t *testing.T) {
+	cases := []struct {
+		name      string
+		threshold float64
+	}{
+		{name: "no-sonar", threshold: 0},
+		{name: "weak-sonar", threshold: 67.36},
+		{name: "medium-sonar", threshold: 55},
+		{name: "strong-sonar", threshold: 53.38},
+		{name: "very-strong-sonar", threshold: 50},
+	}
+	checks := []struct {
+		name       string
+		zone       heloZone
+		index      int
+		baseRadius float64
+		orbit      bool
+	}{
+		{name: "full-orbit", zone: heloZoneFullOrbit, index: 0, baseRadius: heloNearOuterRadiusCells, orbit: true},
+		{
+			name:       "forward-hemisphere",
+			zone:       heloZoneForwardHemisphere,
+			index:      0,
+			baseRadius: heloNearOuterRadiusCells,
+			orbit:      true,
+		},
+		{
+			name:       "aft-hemisphere",
+			zone:       heloZoneAftHemisphere,
+			index:      0,
+			baseRadius: heloNearOuterRadiusCells,
+			orbit:      true,
+		},
+		{name: "near-outer-arc", zone: heloZoneForwardNear, index: 0, baseRadius: heloNearOuterRadiusCells},
+		{
+			name:       "near-inner-arc",
+			zone:       heloZoneForwardNear,
+			index:      heloQuadrantArcPoints,
+			baseRadius: heloNearInnerRadiusCells,
+		},
+		{name: "far-outer-arc", zone: heloZoneForwardFar, index: 0, baseRadius: heloFarOuterRadiusCells},
+		{
+			name:       "far-inner-arc",
+			zone:       heloZoneForwardFar,
+			index:      heloQuadrantArcPoints,
+			baseRadius: heloFarInnerRadiusCells,
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			base := &objUnit.BattleShip{
+				CurHP: 100, Length: 180, Width: 22,
+				CurPos: objPos.NewR(100, 100), SonarThreshold: tc.threshold,
+			}
+			outerSonarRange := base.SonarDetectRange(heloPatrolSonarTierDB)
+			wantOffset := max(0, outerSonarRange+heloSonarPatrolClearanceCells-heloNearInnerRadiusCells)
+			require.InDelta(t, wantOffset, heloPatrolOffsetCells(outerSonarRange), 1e-9)
+			orbitRadius := max(heloNearOuterRadiusCells, outerSonarRange+heloSonarPatrolClearanceCells)
+			for _, check := range checks {
+				radius, _ := heloTestLocalPolar(base, heloZoneWaypoint(base, check.zone, check.index))
+				wantRadius := check.baseRadius + wantOffset
+				if check.orbit {
+					wantRadius = orbitRadius
+				}
+				require.InDelta(t, wantRadius, radius, 1e-9,
+					"%s 的 %s 应随母舰声呐整体外移", check.name, tc.name)
+			}
+
+			nearInnerRadius := heloNearInnerRadiusCells + wantOffset
+			require.GreaterOrEqual(t, nearInnerRadius+1e-9, outerSonarRange+heloSonarPatrolClearanceCells)
+			require.GreaterOrEqual(t, orbitRadius+1e-9, outerSonarRange+heloSonarPatrolClearanceCells,
+				"单环/半球圈应位于最外层声呐圈外")
+		})
 	}
 }
 
@@ -316,6 +396,33 @@ func TestHelicopterDippingSonarDetectsQuietSubOnlyWhileActive(t *testing.T) {
 	helo.CurPos = objPos.NewR(18.1, 10)
 	m.updateSubmarineDetection()
 	require.False(t, ms.CanSeeShip(faction.HumanAlpha, sub), "超出主动吊放基准半径后不应点亮")
+}
+
+// TestHelicopterDippingSonarUsesPerPlaneRange 验证吊放声呐按机型配置的基准半径工作，而不是所有反潜直升机共用 8 格。
+// 场景：40 dB / 1 节静默潜艇在 (10,10)，构造配置 9 格吊放声呐的 Z-20F；分别放在距艇 8.9 格与 9.1 格并开启吊放。
+// 预期：8.9 格时能被点亮，9.1 格时即使仍在吊放也不可见；失败说明检测仍写死全局 8 格或未读取机型字段。
+// 覆盖：以 HelicopterSpec{DippingSonarReferenceRange: 9} 构造测试机，在基准半径内、外各调用一次 updateSubmarineDetection；默认 8 格回退由既有 SH-60B 用例覆盖。
+func TestHelicopterDippingSonarUsesPerPlaneRange(t *testing.T) {
+	sub := newSubmergedSub("sub", 40, 1)
+	helo := &objUnit.Plane{
+		Uid: "helo-z20f", Name: "Z-20F", Type: objUnit.PlaneTypeHelicopter,
+		BelongPlayer: faction.HumanAlpha, CurHP: 100,
+		CurPos:             objPos.NewR(18.9, 10),
+		DippingSonarActive: true,
+		Flight:             objUnit.FlightState{Phase: objUnit.PlaneFlightPhaseCruising},
+		Helicopter:         objUnit.HelicopterSpec{DippingSonarReferenceRange: 9},
+	}
+	ms := newDetectionState(sub, nil)
+	ms.Arena.Planes = map[string]*objUnit.Plane{helo.Uid: helo}
+	m := &MissionManager{state: ms}
+
+	m.updateSubmarineDetection()
+	require.True(t, ms.CanSeeShip(faction.HumanAlpha, sub), "9 格配置应在 8.9 格点亮静默潜艇")
+
+	sub.ClearDetection()
+	helo.CurPos = objPos.NewR(19.1, 10)
+	m.updateSubmarineDetection()
+	require.False(t, ms.CanSeeShip(faction.HumanAlpha, sub), "超过机型配置的 9 格后不应再点亮")
 }
 
 // TestHelicopterASWMissionMovingSearchSinksFarSub 验证试验场把潜艇全部放在静态巡逻圈之外，移动航母后 SH-60B 机队能沿路搜索并击沉远距目标。

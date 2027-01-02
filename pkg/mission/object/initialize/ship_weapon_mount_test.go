@@ -544,3 +544,110 @@ func TestFujianBowCatapultsShareHullForStaggeredLaunches(t *testing.T) {
 	require.Zero(t, deck.TakeoffPoints[1].LaunchAngle)
 	require.Zero(t, deck.TakeoffPoints[2].LaunchAngle)
 }
+
+// TestChineseWarshipsCarryZ20FHelicopters 验证漯河舰与南昌舰只靠舰尾直升机起降位即可放飞直-20F，并按编制轮换。
+// 场景：ships.json5 给漯河编 1 架、南昌编 2 架 Z-20F，均绑定只含一个起降位的 CNHelipad_* 甲板模板（没有固定翼起飞点）。
+// 预期：两舰初始化后均带 Z-20F 编组与 1 个起降位；同一拍第二架起飞被起降位占用拒绝，冷却到期后南昌能放第二架、漯河因单机库存不能再放。
+// 覆盖：按舰名表驱动两型舰的编组和起降位结构，调用 TakeOffHelicopter 检查首架进入垂直起飞、冷却前拒绝与冷却到期后的库存分支。
+func TestChineseWarshipsCarryZ20FHelicopters(t *testing.T) {
+	oldTick := objUnit.SimTick()
+	t.Cleanup(func() { objUnit.SetSimTick(oldTick) })
+
+	cases := []struct {
+		name      string
+		deckName  string
+		wantCount int64
+	}{
+		{name: "luohe", deckName: "CNHelipad_luohe", wantCount: 1},
+		{name: "nanchang", deckName: "CNHelipad_nanchang", wantCount: 2},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			objUnit.SetSimTick(100)
+			ship := objUnit.NewShip(
+				objUnit.NewShipUidGenerator(faction.HumanAlpha),
+				tc.name,
+				objPos.NewR(100, 100),
+				0,
+				faction.HumanAlpha,
+			)
+			require.True(t, ship.Aircraft.HasPlane)
+			require.Equal(t, tc.deckName, ship.Aircraft.Deck)
+			require.Equal(t, 1, ship.Aircraft.HelipadCount())
+			require.Empty(t, objUnit.DeckMap[tc.deckName].TakeoffPoints)
+			require.Len(t, ship.Aircraft.Groups, 1)
+			require.Equal(t, "Z-20F", ship.Aircraft.Groups[0].Name)
+			require.EqualValues(t, tc.wantCount, ship.Aircraft.Groups[0].CurCount)
+
+			first, pad, ok := ship.Aircraft.TakeOffHelicopter(ship)
+			require.True(t, ok)
+			require.Equal(t, 0, pad)
+			require.Equal(t, "Z-20F", first.Name)
+			require.Equal(t, objUnit.PlaneFlightPhaseTakingOff, first.Flight.Phase)
+			require.EqualValues(t, tc.wantCount-1, ship.Aircraft.Groups[0].CurCount)
+
+			second, _, ok := ship.Aircraft.TakeOffHelicopter(ship)
+			require.False(t, ok, "单一起降位仍在冷却时不能再放飞")
+			require.Nil(t, second)
+
+			objUnit.SetSimTick(100 + objUnit.ReloadTicks(ship.Aircraft.TakeOffTime))
+			second, pad, ok = ship.Aircraft.TakeOffHelicopter(ship)
+			if tc.wantCount == 1 {
+				require.False(t, ok, "漯河舰只有 1 架直-20F，冷却到期后也不应再起飞")
+				require.Nil(t, second)
+				return
+			}
+			require.True(t, ok, "南昌舰第 2 架直-20F 应在起降位冷却后放飞")
+			require.Equal(t, 0, pad)
+			require.Equal(t, "Z-20F", second.Name)
+			require.Zero(t, ship.Aircraft.Groups[0].CurCount)
+		})
+	}
+}
+
+// TestFujianCarriesZ20FHelicoptersOnDeck 验证福建舰编入 6 架直-20F，并能从 5 个甲板起降位轮换放飞。
+// 场景：ships.json5 给福建舰 Z-20F×6，CNCatapult_fujian 在三个弹射点和一条着舰滑道之外登记 5 个 helipads；SimTick=100 时连续放飞。
+// 预期：初始化后起降位 5 个、直-20F 库存 6；同一拍可放飞 5 架并占满 5 个位（pad 0~4），第 6 架因冷却被拒；推进一个起降冷却后可放第 6 架且库存归零。
+// 覆盖：NewShip 构建真实福建舰，经 TakeOffHelicopter 检查多起降位并发占用、Z-20F 库存扣减与冷却到期分支；不验证绘制位置或像素。
+func TestFujianCarriesZ20FHelicoptersOnDeck(t *testing.T) {
+	oldTick := objUnit.SimTick()
+	t.Cleanup(func() { objUnit.SetSimTick(oldTick) })
+	objUnit.SetSimTick(100)
+
+	ship := objUnit.NewShip(
+		objUnit.NewShipUidGenerator(faction.HumanAlpha),
+		"fujian",
+		objPos.NewR(100, 100),
+		0,
+		faction.HumanAlpha,
+	)
+	require.Equal(t, 5, ship.Aircraft.HelipadCount())
+	z20Index := -1
+	for idx, group := range ship.Aircraft.Groups {
+		if group.Name == "Z-20F" {
+			z20Index = idx
+			break
+		}
+	}
+	require.GreaterOrEqual(t, z20Index, 0, "福建舰应编入 Z-20F")
+	require.EqualValues(t, 6, ship.Aircraft.Groups[z20Index].CurCount)
+
+	for idx := range 5 {
+		plane, pad, ok := ship.Aircraft.TakeOffHelicopter(ship)
+		require.True(t, ok, "第 %d 架直-20F 应有空闲起降位", idx+1)
+		require.Equal(t, idx, pad)
+		require.Equal(t, "Z-20F", plane.Name)
+		require.Equal(t, objUnit.PlaneFlightPhaseTakingOff, plane.Flight.Phase)
+	}
+	sixth, _, ok := ship.Aircraft.TakeOffHelicopter(ship)
+	require.False(t, ok, "5 个起降位都在冷却时第 6 架不能放飞")
+	require.Nil(t, sixth)
+	require.EqualValues(t, 1, ship.Aircraft.Groups[z20Index].CurCount)
+
+	objUnit.SetSimTick(100 + objUnit.ReloadTicks(ship.Aircraft.TakeOffTime))
+	sixth, pad, ok := ship.Aircraft.TakeOffHelicopter(ship)
+	require.True(t, ok, "起降位冷却到期后应能放飞第 6 架")
+	require.Equal(t, 0, pad)
+	require.Equal(t, "Z-20F", sixth.Name)
+	require.Zero(t, ship.Aircraft.Groups[z20Index].CurCount)
+}

@@ -31,8 +31,7 @@ func (m *MissionManager) updateSubmarineDetection() {
 	maxDipRef := 0.0
 	for _, plane := range m.state.Arena.OrderedPlanes() {
 		if plane != nil && plane.DippingSonarActive {
-			maxDipRef = objUnit.HelicopterDippingSonarReferenceRange
-			break
+			maxDipRef = max(maxDipRef, plane.DippingSonarReferenceRange())
 		}
 	}
 	m.rebuildCombatBuckets()
@@ -87,7 +86,7 @@ func (m *MissionManager) updateSubmarineDetection() {
 				distance := sub.CurPos.Distance(plane.CurPos)
 				visible := distance <= objUnit.PlaneSonarRange
 				if plane.DippingSonarActive &&
-					distance <= objUnit.HelicopterDippingSonarReferenceRange*dipFactor {
+					distance <= plane.DippingSonarReferenceRange()*dipFactor {
 					// 吊放状态由反潜巡逻维护，只有真实悬停搜索的直升机才会点亮。
 					visible = true
 				}

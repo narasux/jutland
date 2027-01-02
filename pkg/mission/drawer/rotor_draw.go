@@ -22,7 +22,7 @@ var rotorTextureCache struct {
 	hub   *ebiten.Image
 }
 
-// ensureRotorTextures 只生成一次旋翼的透明扫掠盘、桨叶剪影和桨毂盖。
+// ensureRotorTextures 只生成一次旋翼的透明扫掠盘、桨叶剪影和回退桨毂盖。
 // 运行时每架机只复用这些纹理做变换，不在绘制循环里重建图片或画矢量路径。
 func ensureRotorTextures() {
 	rotorTextureCache.once.Do(func() {
@@ -170,9 +170,7 @@ func drawHelicopterMainRotor(
 				p.CurRotation, phase, scale, float32(crisp*0.88),
 			)
 		}
-		hubSize := max(radius*0.32, 3.0)
-		hubScale := hubSize / float64(rotorTextureCache.hub.Bounds().Dx())
-		drawImageCentered(screen, rotorTextureCache.hub, hubX, hubY, 0, hubScale)
+		// 拆件自带桨毂及其原始涂装，不再叠加程序化桨毂盖遮挡中心。
 		return
 	}
 	ghosts := 2

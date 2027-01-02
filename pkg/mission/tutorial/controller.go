@@ -958,7 +958,7 @@ func (c *Controller) helicopterContact(ms *state.MissionState) bool {
 				continue
 			}
 			factor := max(1.0, objUnit.SonarSignatureRangeFactor(sub.SubmarineNoiseDB()))
-			if plane.CurPos.Distance(sub.CurPos) <= objUnit.HelicopterDippingSonarReferenceRange*factor {
+			if plane.CurPos.Distance(sub.CurPos) <= plane.DippingSonarReferenceRange()*factor {
 				return true
 			}
 		}
