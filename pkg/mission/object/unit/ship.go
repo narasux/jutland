@@ -133,6 +133,8 @@ type BattleShip struct {
 	Length float64 `json:"length"`
 	// 战舰宽度
 	Width float64 `json:"width"`
+	// 图鉴展示宽度（米）；0 或未填时沿用 Width。玩法仍使用 Width。
+	DisplayWidth float64 `json:"displayWidth"`
 	// 视距（地图格）。0 表示按舰种默认值，初始化时再封顶到主炮射程。
 	SightRange float64 `json:"sightRange"`
 	// 声呐门限（dB）：参考距离 7 格处，目标噪声至少达到该值才能被发现。
