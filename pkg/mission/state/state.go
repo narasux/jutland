@@ -95,7 +95,7 @@ type MissionInteractionState struct {
 	SelectedReinforcePointUid string
 	// 被选中的增援战舰名称
 	SelectedSummonShipName string
-	// 被选中的陆地机场（Uid）：选中后在主地图展示跑道方位线（调试秘籍）
+	// 被选中的陆地机场（Uid）：选中后在主地图展示跑道方位线（局内调试设置）
 	SelectedAirfieldUid string
 	// 被选中的战舰信息（Uid）
 	SelectedShips []string

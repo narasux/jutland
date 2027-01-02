@@ -3,6 +3,7 @@ package manager
 import (
 	"testing"
 
+	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/stretchr/testify/require"
 
 	"github.com/narasux/jutland/pkg/mission/faction"
@@ -77,6 +78,48 @@ func TestUpdateMissionStatusLeavesOtherStatesAlone(t *testing.T) {
 			manager.state.Core.MissionStatus = status
 			manager.updateMissionStatus()
 			require.Equal(t, status, manager.state.Core.MissionStatus)
+		})
+	}
+}
+
+// TestPauseCompactHintOnlyFollowsItsOwnDebugFlag 验证只有 CompactPauseHint 开启时才走简洁暂停输入分支。
+// 场景：任务已暂停并注入一次 Q；分别只开启 ShowHitBoxes 与开启 CompactPauseHint。
+// 预期：仅 ShowHitBoxes 时 Q 进入暂停中的确认放弃态（仍为 Paused）；CompactPauseHint 时 Q 直接判负。
+// 覆盖：替换包内 isMissionStatusKeyJustPressed 返回 Q，对两组 DebugFlags 调用 updateMissionStatus，
+// 断言状态与 ConfirmQuitMission；通过 Q 分支区分紧凑暂停与正常暂停面板。
+func TestPauseCompactHintOnlyFollowsItsOwnDebugFlag(t *testing.T) {
+	oldJustPressed := isMissionStatusKeyJustPressed
+	t.Cleanup(func() { isMissionStatusKeyJustPressed = oldJustPressed })
+	isMissionStatusKeyJustPressed = func(key ebiten.Key) bool { return key == ebiten.KeyQ }
+
+	for _, tc := range []struct {
+		name       string
+		flags      state.DebugFlags
+		wantStatus state.MissionStatus
+	}{
+		{
+			name:       "other debug flag keeps pause panel",
+			flags:      state.DebugFlags{ShowHitBoxes: true},
+			wantStatus: state.MissionPaused,
+		},
+		{
+			name:       "compact pause hint quits directly",
+			flags:      state.DebugFlags{CompactPauseHint: true},
+			wantStatus: state.MissionFailed,
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			manager := statusTestManager([]*objUnit.BattleShip{
+				{Uid: "own", BelongPlayer: faction.HumanAlpha},
+				{Uid: "enemy", BelongPlayer: faction.ComputerAlpha},
+			}, nil)
+			manager.state.Core.MissionStatus = state.MissionPaused
+			manager.state.UI.DebugFlags = tc.flags
+
+			manager.updateMissionStatus()
+
+			require.Equal(t, tc.wantStatus, manager.state.Core.MissionStatus)
+			require.True(t, manager.state.Core.ConfirmQuitMission)
 		})
 	}
 }

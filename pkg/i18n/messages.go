@@ -504,3 +504,21 @@ const (
 	MsgCollectionHistoricalFilter     MessageID = "CollectionHistoricalFilter"
 	MsgCollectionYearWithHistorical   MessageID = "CollectionYearWithHistorical"
 )
+
+// 局内调试设置
+const (
+	MsgSettingsTabDebug            MessageID = "SettingsTabDebug"
+	MsgSettingsDebugHint           MessageID = "SettingsDebugHint"
+	MsgSettingsDebugAll            MessageID = "SettingsDebugAll"
+	MsgSettingsDebugEnableAll      MessageID = "SettingsDebugEnableAll"
+	MsgSettingsDebugDamageColor    MessageID = "SettingsDebugDamageColor"
+	MsgSettingsDebugCursorInfo     MessageID = "SettingsDebugCursorInfo"
+	MsgSettingsDebugPlaneHP        MessageID = "SettingsDebugPlaneHP"
+	MsgSettingsDebugHitBoxes       MessageID = "SettingsDebugHitBoxes"
+	MsgSettingsDebugAirfieldRunway MessageID = "SettingsDebugAirfieldRunway"
+	MsgSettingsDebugPauseHint      MessageID = "SettingsDebugPauseHint"
+	MsgSettingsDebugDump           MessageID = "SettingsDebugDump"
+	MsgSettingsDebugDumpButton     MessageID = "SettingsDebugDumpButton"
+	MsgSettingsDebugDumpDone       MessageID = "SettingsDebugDumpDone"
+	MsgSettingsDebugDumpFailed     MessageID = "SettingsDebugDumpFailed"
+)

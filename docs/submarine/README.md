@@ -305,7 +305,7 @@ I-168 鱼雷 7.65 > 护航/水听器 7
 | 2026-11-10 | 鱼雷机不混挂：深弹只给 **B-24D / SB2C-4 / SeaOtter** |
 | 2026-11-10 | 水下航速按 Wikipedia：VIIC 0.43、I-168 0.36、Nautilus 0.46 |
 | 2026-11-10 | 深弹架采用**全向射界**（艉投不可玩的取舍，见 §4.1） |
-| 2026-11-10 | `reveal submarines` 归入 `DebugCheats`，红框仅表现 |
+| 2026-11-10 | `reveal submarines` 归入调试命令，红框仅表现 |
 | 2026-11-10 | AI 反潜停船距离改为 `max(1, 反潜射程 × 0.6)` |
 | 2026-11-10 | 探测记忆 8 秒：绘制跟随真实位置、AI 搜索用 `LastPos`（防闪烁） |
 | 2026-11-13 | AI 潜艇改为全程水下 |
@@ -313,7 +313,7 @@ I-168 鱼雷 7.65 > 护航/水听器 7
 | 2026-11-14 | **下潜/上浮可随时反向**：以最后一次指令为准，深度进度连续，完整一次仍是 8~12 秒 |
 | 2026-11-14 | 深度图标常驻（关闭常显状态时也显示），跟随最后一次指令 |
 | 2026-11-14 | 秘籍类型名 `ShowMeTheSubmarines` → `RevealSubmarines`（`ShowMeThe*` 只用于发资源/生成对象） |
-| 2026-11-17 | 找潜艇秘籍改名 `let me see the bad kids`，从 `DebugCheats` 移入普通 `Cheats` |
+| 2026-11-17 | 找潜艇秘籍改名 `let me see the bad kids`，从调试命令移入普通 `Cheats` |
 | 2026-11-20 | 机载深弹补齐爆炸半径（300 磅 1.3 格、日本 200kg 0.9 格），修复飞机投弹无伤害 |
 | 2026-11-21 | 所有驱逐舰统一补 5 发深弹架；`johnston`/`v`/`y` 增配 24 发刺猬弹；65 式五管改为同帧齐射 |
 | 2026-11-21 | 1943 年后驱逐舰追加反潜挂载：美/英/法/苏加第二座 5 发架，日本加 94 式 Y 炮（2 发齐射） |
@@ -371,7 +371,8 @@ I-168 鱼雷 7.65 > 护航/水听器 7
 | 潜艇 AI、反潜猎手 | `pkg/mission/controller/computer/submarine.go` |
 | 自航式声诱饵、鱼雷追踪与自毁 | `pkg/mission/object/bullet/decoy.go`、`pkg/mission/manager/torpedo_countermeasure.go` |
 | 面板按钮、深度图标、声呐圈 | `pkg/mission/unitpanel/`、`pkg/mission/drawer/` |
-| 调试秘籍 | `pkg/mission/hacker/cheat/` |
+| 玩法秘籍 | `pkg/mission/hacker/cheat/` |
+| 局内调试设置 | `pkg/game/settings/` |
 | 数值配置 | `configs/{ships,bullets,rocket_launchers,releasers,planes,missions}.json5` |
 
 相关测试：`unit/dive_test.go`、`unit/sonar_test.go`、`manager/{dive,detection,depth_charge,submarine_combat,submarine_mission,plane_asw}_test.go`、`controller/computer/submarine_ai_test.go`、`state/visibility_test.go`、`drawer/submarine_reveal_test.go`。

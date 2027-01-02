@@ -48,7 +48,9 @@
 - 默认颜色为 `colorx.Gold`。
 - 默认缓冲区包含欢迎文本：提示输入 `help` 查看命令。
 
-`ReservedLines` 的计算方式是用屏幕高度除以单行高度，再取约 4/5 作为终端可保留行数。
+`ReservedLines` 只统计历史缓冲区行数，并为末尾的当前输入行预留一行。容量按终端正文从
+`TerminalTextY` 开始、底部保留 `terminalBottomPadding` 安全区以及实际逻辑屏幕高度计算；
+`MissionManager.Resize` 每次拿到真实窗口高度都会调用 `Terminal.Resize`，窗口缩小时立即裁掉最旧输出。
 
 ## 当前输入显示
 
@@ -84,13 +86,10 @@ Enter 的详细流程：
 
 1. 读取 `Input.String()` 得到命令。
 2. 把命令作为 `LineTypeInput` 追加到 `Buffer`。
-3. 如果命令非空，追加到 `History`。
-4. 调用 `execCommand(misState, cmd)` 执行命令。
-5. 如果 `Buffer` 超过 `ReservedLines`，只保留最后 `ReservedLines` 行。
-6. 清空当前输入。
-7. 重置 `HistoryIndex` 为 0。
+3. 如果命令非空：追加到 `History`，调用 `execCommand(misState, cmd)` 执行命令，清空当前输入，并把 `HistoryIndex` 重置为 0。
+4. 无论命令是否为空，只要 `Buffer` 超过 `ReservedLines`，就只保留最后 `ReservedLines` 行。
 
-注意：空命令会被写入缓冲区，但不会执行、不会进入历史，也不会触发清理输入的分支。
+注意：空命令会被写入缓冲区并参与裁剪，但不会执行，也不会进入历史。
 
 ## 按键映射
 
@@ -132,16 +131,14 @@ Enter 的详细流程：
 1. 内置退出命令：`:q`、`:wq`、`exit`、`quit`。
 2. 内置清屏命令：`clear`。
 3. 帮助命令：`help`。
-4. 调试帮助命令：`debug`。
-5. 设置颜色：命令前缀 `:set color`。
-6. 设置字体：命令前缀 `:set font`。
-7. 普通秘籍表 `cheat.Cheats`。
-8. 调试秘籍表 `cheat.DebugCheats`。
-9. 如果都不匹配，输出 `command not found: <cmd>`。
+4. 设置颜色：命令前缀 `:set color`。
+5. 设置字体：命令前缀 `:set font`。
+6. 普通秘籍表 `cheat.Cheats`。
+7. 如果都不匹配，输出 `command not found: <cmd>`。
 
 退出命令会先把 `MissionStatus` 改回 `MissionRunning`，然后通过 `fallthrough` 继续执行 `clear`，因此退出终端时会清空缓冲区。
 
-秘籍匹配时，普通秘籍先于调试秘籍。每个 Cheat 通过自己的 `Match(cmd)` 判断是否匹配；匹配成功后调用 `Exec(misState)`，并把返回文本写入输出缓冲区。
+每个 Cheat 通过自己的 `Match(cmd)` 判断是否匹配；匹配成功后调用 `Exec(misState)`，并把返回文本写入输出缓冲区。
 
 无论秘籍是否匹配成功，普通命令分发结束后都会追加一个空行，让输出更易读。
 
@@ -151,11 +148,6 @@ Enter 的详细流程：
 
 - 先列出内置命令。
 - 再遍历 `cheat.Cheats`，输出每个普通秘籍的命令格式和描述。
-
-`showDebugText()` 输出调试帮助：
-
-- 提示调试命令仅供开发者使用。
-- 遍历 `cheat.DebugCheats`，输出每个调试秘籍的命令格式和描述。
 
 `setColorByCmd(cmd)` 修改终端颜色：
 
@@ -171,12 +163,7 @@ Enter 的详细流程：
 - `italic` 使用 `font.JetbrainsMonoItalic`。
 - 其他值回退到 `font.JetbrainsMono`。
 
-### DumpMisState
-
-- 命令：`dump mission state`
-- 直接将当前完整 `MissionState` 以缩进 JSON 写入 `<仓库>/debug/mission-state-<时间戳>.json`。
-- 导出包含任务元数据、地图、交互状态、舰队、飞机、机场、建筑、弹药、标记和 UI 状态等全部公开字段。
-- 命令只依赖 `MissionState`，由 `cheat.DebugCheats` 注册，不需要 `MissionManager` 注入回调。
+调试显示开关（`DebugFlags`）、全部开启与任务状态 JSON 导出已迁到对局内设置页的“调试”页签；该页签仅从对局侧栏进入设置时出现，不写入全局配置，也不再提供终端命令。
 
 ## Cheat 接口
 
@@ -190,14 +177,13 @@ Enter 的详细流程：
 注册表：
 
 - `Cheats`：普通秘籍，显示在 `help` 中。
-- `DebugCheats`：调试秘籍，显示在 `debug` 中。
 
 新增秘籍的常规步骤：
 
 1. 新增一个结构体实现 `Cheat`。
 2. 在 `Match` 中定义匹配规则。
 3. 在 `Exec` 中修改 `MissionState` 并返回日志。
-4. 把实例加入 `Cheats` 或 `DebugCheats`。
+4. 把实例加入 `Cheats`。
 
 ## 命令匹配工具
 
@@ -329,41 +315,6 @@ Enter 的详细流程：
 - 遍历所有舰船。
 - 只处理当前相机视野内、且不属于当前玩家的舰船。
 - 把目标舰船的 `Weapon` 设置为空 `objUnit.ShipWeapon{}`。
-
-## 调试秘籍
-
-`DebugAll`
-
-- 命令：`debug all`
-- 一次性开启所有当前定义的调试标志：
-  - `DamageColorByTeam`
-  - `ShowCursorPosObjInfo`
-  - `ShowPlaneHP`
-  - `ShowHitBoxes`
-
-`DamageColorByTeam`
-
-- 命令：`damage color by team`
-- 切换 `misState.UI.DebugFlags.DamageColorByTeam`。
-- 影响伤害数字按队伍着色的显示逻辑。
-
-`ShowCursorPosObjInfo`
-
-- 命令：`show cursor pos obj info`
-- 切换 `misState.UI.DebugFlags.ShowCursorPosObjInfo`。
-- 用于显示光标位置和悬停对象调试信息。
-
-`ShowPlaneHP`
-
-- 命令：`show plane hp`
-- 切换 `misState.UI.DebugFlags.ShowPlaneHP`。
-- 用于显示飞机当前 HP 和总 HP。
-
-`ShowHitBoxes`
-
-- 命令：`show hit boxes`
-- 切换 `misState.UI.DebugFlags.ShowHitBoxes`。
-- 用红色旋转矩形显示当前舰船和飞机实际使用的受打击范围。
 
 ## 当前实现特点
 

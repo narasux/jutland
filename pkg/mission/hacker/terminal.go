@@ -18,14 +18,20 @@ import (
 	"github.com/narasux/jutland/pkg/utils/layout"
 )
 
-// 终端字体大小
-const terminalFontSize = 24
-
-// 终端行间距
-const terminalLineSpacing = 6
-
-// 输入行前缀
-const inputPrefix = ">>> "
+const (
+	// 终端字体大小
+	terminalFontSize = 24
+	// 终端行间距
+	terminalLineSpacing = 6
+	// TerminalTextX 终端正文起始横坐标
+	TerminalTextX = 150.0
+	// TerminalTextY 终端正文起始纵坐标
+	TerminalTextY = 170.0
+	// terminalBottomPadding 正文底部到屏幕下沿的安全距离，避免压到终端边框
+	terminalBottomPadding = 64.0
+	// 输入行前缀
+	inputPrefix = ">>> "
+)
 
 type LineType int
 
@@ -47,7 +53,7 @@ func (l *Line) String() string {
 
 // Terminal 作弊器终端
 type Terminal struct {
-	// 窗口大小
+	// 缓冲区最大行数（不含当前输入行）
 	ReservedLines int
 	// 行间距
 	LineSpacing float64
@@ -71,14 +77,15 @@ type Terminal struct {
 func NewTerminal() *Terminal {
 	misLayout := layout.NewScreenLayout()
 
-	return &Terminal{
-		ReservedLines: misLayout.Height / (terminalLineSpacing + terminalFontSize) / 5 * 4,
-		LineSpacing:   terminalLineSpacing,
-		FontSize:      terminalFontSize,
-		Font:          font.JetbrainsMono,
-		Color:         colorx.Gold,
-		Buffer:        []Line{{Text: "Welcome to use Jutland terminal! Type `help` to get started."}},
+	terminal := &Terminal{
+		LineSpacing: terminalLineSpacing,
+		FontSize:    terminalFontSize,
+		Font:        font.JetbrainsMono,
+		Color:       colorx.Gold,
+		Buffer:      []Line{{Text: "Welcome to use Jutland terminal! Type `help` to get started."}},
 	}
+	terminal.Resize(misLayout.Height)
+	return terminal
 }
 
 // CurInputString ...
@@ -96,22 +103,7 @@ func (t *Terminal) Update(misState *state.MissionState) {
 	for _, k := range keys {
 		switch k {
 		case ebiten.KeyEnter:
-			cmd := t.Input.String()
-			// 填充缓冲区
-			t.Buffer = append(t.Buffer, Line{Text: cmd, Type: LineTypeInput})
-			// 如果命令不为空，则执行 & 记录历史
-			if cmd != "" {
-				t.History = append(t.History, cmd)
-				// 执行命令
-				t.execCommand(misState, cmd)
-				// 清理过长的缓冲区
-				if len(t.Buffer) > t.ReservedLines {
-					t.Buffer = t.Buffer[len(t.Buffer)-t.ReservedLines:]
-				}
-				// 重置输入行
-				t.Input.Reset()
-				t.HistoryIndex = 0
-			}
+			t.submit(misState)
 		case ebiten.KeyBackspace:
 			if t.Input.Len() > 0 {
 				str := t.Input.String()
@@ -138,6 +130,42 @@ func (t *Terminal) Update(misState *state.MissionState) {
 	return
 }
 
+// submit 提交当前输入；空回车也会追加输入行并裁剪缓冲区，避免连续空行溢出屏幕。
+func (t *Terminal) submit(misState *state.MissionState) {
+	cmd := t.Input.String()
+	// 填充缓冲区
+	t.Buffer = append(t.Buffer, Line{Text: cmd, Type: LineTypeInput})
+	// 如果命令不为空，则执行 & 记录历史
+	if cmd != "" {
+		t.History = append(t.History, cmd)
+		// 执行命令
+		t.execCommand(misState, cmd)
+		// 重置输入行
+		t.Input.Reset()
+		t.HistoryIndex = 0
+	}
+	t.trimBuffer()
+}
+
+// Resize 根据实际逻辑屏幕高度重算缓冲区容量；缓冲行与当前输入行都须落在正文安全区内。
+func (t *Terminal) Resize(height int) {
+	lineHeight := t.FontSize + t.LineSpacing
+	if lineHeight <= 0 {
+		t.ReservedLines = 1
+	} else {
+		usableHeight := float64(height) - TerminalTextY - terminalBottomPadding - lineHeight
+		t.ReservedLines = max(int(usableHeight/lineHeight), 1)
+	}
+	t.trimBuffer()
+}
+
+// trimBuffer 只保留最新的 ReservedLines 行，保证旧输出不会把当前输入行挤出屏幕。
+func (t *Terminal) trimBuffer() {
+	if t.ReservedLines > 0 && len(t.Buffer) > t.ReservedLines {
+		t.Buffer = t.Buffer[len(t.Buffer)-t.ReservedLines:]
+	}
+}
+
 // 填充历史记录
 func (t *Terminal) fillHistory() {
 	t.Input.Reset()
@@ -161,8 +189,6 @@ func (t *Terminal) execCommand(misState *state.MissionState, cmd string) {
 		t.Buffer = t.Buffer[:0]
 	case "help":
 		t.showHelpText()
-	case "debug":
-		t.showDebugText()
 	default:
 		// TODO 适当封装，提供前缀匹配的方法，不要直接 HasPrefix
 		if strings.HasPrefix(cmd, ":set color") {
@@ -173,14 +199,11 @@ func (t *Terminal) execCommand(misState *state.MissionState, cmd string) {
 			t.setFontByCmd(cmd)
 		} else {
 			match := false
-			// 其他情况下才进行匹配，先匹配普通秘籍，再匹配调试用秘籍
-			for _, cheats := range [][]cheat.Cheat{cheat.Cheats, cheat.DebugCheats} {
-				for _, c := range cheats {
-					if c.Match(cmd) {
-						t.Buffer = append(t.Buffer, Line{Text: c.Exec(misState), Type: LineTypeOutput})
-						match = true
-						break
-					}
+			for _, c := range cheat.Cheats {
+				if c.Match(cmd) {
+					t.Buffer = append(t.Buffer, Line{Text: c.Exec(misState), Type: LineTypeOutput})
+					match = true
+					break
 				}
 			}
 			// 无效的命令
@@ -209,20 +232,6 @@ func (t *Terminal) showHelpText() {
 
 	t.Buffer = append(t.Buffer, Line{Text: ""}, Line{Text: "Game Cheats:"})
 	for _, c := range cheat.Cheats {
-		t.Buffer = append(t.Buffer, Line{Text: fmt.Sprintf("• %s  -->  %s", c.String(), c.Desc())})
-	}
-	t.Buffer = append(t.Buffer, Line{Text: ""})
-}
-
-// 输出调试信息
-func (t *Terminal) showDebugText() {
-	t.Buffer = append(
-		t.Buffer,
-		Line{Text: "debug cheats only for developers"},
-		Line{Text: ""},
-		Line{Text: "Debug Commands:"},
-	)
-	for _, c := range cheat.DebugCheats {
 		t.Buffer = append(t.Buffer, Line{Text: fmt.Sprintf("• %s  -->  %s", c.String(), c.Desc())})
 	}
 	t.Buffer = append(t.Buffer, Line{Text: ""})

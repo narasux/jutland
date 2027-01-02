@@ -439,6 +439,11 @@ func (g *Game) handleGameSetting() error {
 func (g *Game) openGameSetting(returnMode GameMode) {
 	g.settingReturnMode = returnMode
 	if g.settingUI != nil {
+		if returnMode == GameModeMissionRunning && g.missionMgr != nil {
+			g.settingUI.SetDebugState(g.missionMgr.State())
+		} else {
+			g.settingUI.SetDebugState(nil)
+		}
 		g.settingUI.Reset()
 	}
 	g.mode = GameModeGameSetting
@@ -451,6 +456,9 @@ func (g *Game) openGameSetting(returnMode GameMode) {
 func (g *Game) closeGameSetting() {
 	if g.settingReturnMode == GameModeMissionRunning && g.missionMgr != nil {
 		g.missionMgr.SyncDisplayOptions()
+	}
+	if g.settingUI != nil {
+		g.settingUI.SetDebugState(nil)
 	}
 	g.mode = g.settingReturnMode
 }

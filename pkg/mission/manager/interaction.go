@@ -680,7 +680,7 @@ func (m *MissionManager) updateRallyPointRightClick() {
 }
 
 // 更新陆地机场选中状态：点击跑道命中机场则选中，点击空白处取消选中。
-// 选中后由绘制层展示跑道方位线（调试秘籍）与单位面板的机场信息卡。
+// 选中后由绘制层展示跑道方位线（局内调试设置）与单位面板的机场信息卡。
 func (m *MissionManager) updateAirfieldSelection() {
 	if m.state.Core.MissionStatus != state.MissionRunning {
 		return

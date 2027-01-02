@@ -28,7 +28,7 @@ func (d *Drawer) drawTerminal(
 	)
 	screen.DrawImage(terminalImg, opts)
 
-	xOffset, yOffset := float64(150), float64(170)
+	xOffset, yOffset := hacker.TerminalTextX, hacker.TerminalTextY
 	for _, line := range terminal.Buffer {
 		d.drawText(
 			screen, line.String(),
