@@ -17,7 +17,23 @@
     acceleration: 0.065,
     rotateSpeed: 0.67,
     length: 316,
-    width: 76,
+    width: 70,
+    // 飞行甲板俯视轮廓是宽中部加窄舰艏/舰艉：两块矩形取并集，
+    // 宽矩形沿用舰 width 覆盖中段全宽甲板，窄矩形贯穿全长，四角海面不再判为命中。
+    hitHulls: [
+      {
+        lateral: 0,
+        width: 0,
+        front: 0.25,
+        back: -0.45
+      },
+      {
+        lateral: 2,
+        width: 40,
+        front: 0.5,
+        back: -0.5
+      }
+    ],
     sonarThreshold: 67.36,
     fundsCost: 380,
     timeCost: 130,

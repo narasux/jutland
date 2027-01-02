@@ -279,6 +279,15 @@ func (p *Plane) VisualScaleMultiplier() float64 {
 		return 1
 	}
 	progress := p.FlightPhaseProgress()
+	if p.Flight.Phase == PlaneFlightPhaseTakingOff {
+		// 滑跑段仍贴着甲板，固定低空倍率；离舰后的爬升段才过渡到巡航倍率。
+		if p.IsOnGround() {
+			progress = 0
+		} else {
+			runProgress := clamp01(p.Takeoff.runLength / max(p.Takeoff.totalLength, 0.001))
+			progress = clamp01((progress - runProgress) / max(1-runProgress, 0.001))
+		}
+	}
 	if p.Flight.Phase == PlaneFlightPhaseLandingDeck {
 		// 着舰段按实际滑跑路程缩放：到达触舰/触水路程后降到最低视觉倍率
 		progress = smoothstep(clamp01(progress / p.landingScaleCompleteAt()))

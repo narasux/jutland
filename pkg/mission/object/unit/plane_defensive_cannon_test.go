@@ -122,6 +122,43 @@ func TestDefensiveCannonJetsWithdrawWhenMissilesAreGone(t *testing.T) {
 	require.False(t, ordinary.MustReturn(), "旧机型导弹打空仍保持原规则")
 }
 
+// TestGunlessAircraftWithdrawWhenAirMissilesExhausted 验证没有机炮的纯导弹机在空空导弹打空后返航。
+// 场景：J-35 式飞机没有机炮和火箭，仅挂一枚待发空空导弹；Ba 349 式截击机没有机炮但还有对空火箭。
+// 预期：纯导弹机导弹未打空时继续接敌，打空后 MustReturn=true；对空火箭未打空时仍可接敌，
+// 火箭打空后返航；唯一机炮被禁用时也不能继续近距缠斗。
+// 覆盖：构造待发/打空两态空空导弹、未打完/打完两态对空火箭与禁用机炮，逐项断言 MustReturn。
+func TestGunlessAircraftWithdrawWhenAirMissilesExhausted(t *testing.T) {
+	newAA := func(loaded int) *MissileLauncher {
+		return &MissileLauncher{
+			AntiAircraft: true,
+			Loadout: []MissileAmmo{{
+				Count: 1, Loaded: loaded, AntiAircraft: true, Range: 10,
+			}},
+		}
+	}
+	newPlane := func(missiles ...*MissileLauncher) *Plane {
+		return &Plane{
+			Type: PlaneTypeFighter, TargetType: object.TypePlane, RemainRange: 100,
+			Weapon: PlaneWeapon{Missiles: missiles},
+		}
+	}
+
+	require.False(t, newPlane(newAA(1)).MustReturn(), "空空导弹未打空时应继续接敌")
+	require.True(t, newPlane(newAA(0)).MustReturn(), "没有机炮的纯导弹机打空后应返航")
+
+	rocketPlane := newPlane()
+	rocketPlane.Weapon.Rockets = []*PlaneRocketLauncher{{
+		AntiAircraft: true, RocketCount: 1,
+	}}
+	require.False(t, rocketPlane.MustReturn(), "仍有对空火箭时不应提前返航")
+	rocketPlane.Weapon.Rockets[0].ShotCount = 1
+	require.True(t, rocketPlane.MustReturn(), "对空火箭打空后应返航")
+
+	disabledGunPlane := newPlane(newAA(0))
+	disabledGunPlane.Weapon.Guns = []*Gun{{AntiAircraft: true, Disable: true}}
+	require.True(t, disabledGunPlane.MustReturn(), "不可用机炮不能维持近距缠斗")
+}
+
 // TestAirToShipMissileReleaseRangeAndAirborneDelay 验证空射反舰弹按 95% 最远射程发射，并受离舰稳定期约束。
 // 场景：40 格射程的合成反舰弹挂机；飞机先对 10/20/38 格目标发射、再对 39 格目标发射，
 // 再用经 FinishTakeoff 进入巡航的飞机在稳定期结束前一拍与结束拍向 20 格目标发射。

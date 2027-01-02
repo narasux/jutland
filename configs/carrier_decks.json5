@@ -293,28 +293,28 @@
   // 右舷舰艏弹射轨向中线收拢约 3°，另两部与中线平行
   {
     name: "CNCatapult_fujian",
-    // 舰艏两部弹射器同向且相邻，必须错开 1.5 秒；舰腰弹射器独立并行。
-    adjacentTakeoffGap: 1.5,
+    // 舰艏两部弹射器同向且相邻，必须错开 1 秒；舰腰弹射器独立并行。
+    adjacentTakeoffGap: 1,
     takeoffPoints: [
       {
         forward: 0.375,
-        lateral: -0.071,
-        runLength: 0.36,
-        catapult: true,
-        launchAngle: 0,
-        hull: "bow"
-      },
-      {
-        forward: 0.375,
-        lateral: 0.173,
+        lateral: 0.195,
         runLength: 0.36,
         catapult: true,
         launchAngle: -3,
         hull: "bow"
       },
       {
+        forward: 0.375,
+        lateral: -0.07,
+        runLength: 0.36,
+        catapult: true,
+        launchAngle: 0,
+        hull: "bow"
+      },
+      {
         forward: 0.645,
-        lateral: -0.319,
+        lateral: -0.347,
         runLength: 0.36,
         catapult: true,
         launchAngle: 0,
@@ -325,8 +325,8 @@
       mode: "deck",
       // 从舰艉向舰艏滑跑到斜角甲板约 3/4 处停车
       forward: 0.445,
-      lateral: -0.205,
-      approachAngle: -9,
+      lateral: -0.225,
+      approachAngle: -7.5,
       approachLength: 3
     }
   },

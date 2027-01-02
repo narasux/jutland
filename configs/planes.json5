@@ -86,6 +86,8 @@
         targetType: "ship",
         performance: { range: 2600 },
         weapon: {
+          // 三枚鹰击-15分挂在三处独立发射架，飞机级间隔保证依次离架。
+          missileInterval: 0.5,
           guns: [
             // 机翼根部 GSh-30-1 机炮
             {

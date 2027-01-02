@@ -599,10 +599,21 @@ func (p *Plane) Fire(enemy Hurtable) (shotBullets []*objBullet.Bullet) {
 			shotBullets = append(shotBullets, p.Weapon.Rockets[i].Fire(p, enemy)...)
 		}
 		for i := 0; i < len(p.Weapon.Missiles); i++ {
+			if !ticksReady(p.Weapon.LatestMissileFireTick, p.Weapon.MissileInterval) {
+				break
+			}
 			if enemy.ObjType() == object.TypeShip && !p.airborneShipMissileLaunchReady(now) {
 				continue
 			}
-			shotBullets = append(shotBullets, p.Weapon.Missiles[i].Fire(p, enemy)...)
+			bullets := p.Weapon.Missiles[i].Fire(p, enemy)
+			if len(bullets) == 0 {
+				continue
+			}
+			shotBullets = append(shotBullets, bullets...)
+			p.Weapon.LatestMissileFireTick = SimTick()
+			if p.Weapon.LatestMissileFireTick == 0 {
+				p.Weapon.LatestMissileFireTick = 1
+			}
 		}
 		// 自卫机炮只在导弹没有于本拍发射时做偶发近距还击；打完导弹后由 MustReturn 撤离，
 		// 不再留下把机炮当主武器打空战。
@@ -921,8 +932,12 @@ func (p *Plane) MustReturn() bool {
 		}
 		return true
 	}
-	// 自卫机炮喷气机只在还带空对空导弹时接敌；导弹打空即返航，不转型成机炮战斗机。
-	if p.DefensiveCannons {
+	// 自卫机炮喷气机不留下缠斗；对空任务中只挂空空导弹、没有机炮或对空火箭的飞机，
+	// 导弹打空后也无法继续近距空战。两者都在导弹打空即返航，避免继续尾随敌机吃自卫机枪。
+	if p.DefensiveCannons ||
+		(p.AttackObjType() == object.TypePlane &&
+			p.Weapon.hasAirCombatLoadout() &&
+			!p.Weapon.hasUsableCloseAirCombatWeapon()) {
 		return !p.Weapon.HasLoadedAntiAircraftMissile()
 	}
 	// 战斗机只能是到没燃油才返航

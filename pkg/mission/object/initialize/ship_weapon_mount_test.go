@@ -540,7 +540,7 @@ func TestFujianBowCatapultsShareHullForStaggeredLaunches(t *testing.T) {
 	require.True(t, deck.TakeoffPoints[0].Catapult)
 	require.True(t, deck.TakeoffPoints[1].Catapult)
 	require.True(t, deck.TakeoffPoints[2].Catapult)
-	require.Zero(t, deck.TakeoffPoints[0].LaunchAngle)
-	require.Less(t, deck.TakeoffPoints[1].LaunchAngle, 0.0)
+	require.Less(t, deck.TakeoffPoints[0].LaunchAngle, 0.0)
+	require.Zero(t, deck.TakeoffPoints[1].LaunchAngle)
 	require.Zero(t, deck.TakeoffPoints[2].LaunchAngle)
 }

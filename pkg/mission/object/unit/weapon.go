@@ -412,12 +412,16 @@ type PlaneWeapon struct {
 	MissilesMD []WeaponMetadata `json:"missiles"`
 	// 最小释放间隔（秒）
 	ReleaseInterval float64 `json:"releaseInterval"`
+	// 同一架飞机相邻两发空射导弹的最小间隔（秒，跨挂架生效）；<=0 时只按各发射架自身的 shotInterval
+	MissileInterval float64 `json:"missileInterval"`
 	// SalvoSize 单次释放动作每组最多投放的挂载数；0/1 表示每次一枚。
 	// 小型攻击机/俯冲轰炸机可用 2 缩短暴露在防空火力中的通场次数。
 	SalvoSize int `json:"salvoSize"`
 	// 最近释放时间
 	LatestReleaseTick int64
 	LatestReleaseAt   int64
+	// 最近一次空射导弹发射拍
+	LatestMissileFireTick int64
 	// 固定机炮
 	Guns []*Gun
 	// 炸弹
@@ -481,6 +485,22 @@ func (w *PlaneWeapon) AntiAircraftReady() bool {
 	return false
 }
 
+// hasUsableCloseAirCombatWeapon 返回除导弹外是否还带有机炮或可对空的火箭。
+// 机炮只排除显式禁用的挂载，不看瞬时装填；火箭需能对空且尚未打完。
+func (w *PlaneWeapon) hasUsableCloseAirCombatWeapon() bool {
+	for _, gun := range w.Guns {
+		if gun != nil && !gun.Disable {
+			return true
+		}
+	}
+	for _, rocket := range w.Rockets {
+		if rocket != nil && rocket.AntiAircraft && !rocket.Exhausted() {
+			return true
+		}
+	}
+	return false
+}
+
 // HasLoadedAntiAircraftMissile 返回机上是否还有待发的空对空导弹（含混装弹仓）。
 func (w *PlaneWeapon) HasLoadedAntiAircraftMissile() bool {
 	for _, missile := range w.Missiles {
@@ -494,6 +514,26 @@ func (w *PlaneWeapon) HasLoadedAntiAircraftMissile() bool {
 			continue
 		}
 		if missile.HasLoadedAntiAircraft() {
+			return true
+		}
+	}
+	return false
+}
+
+// hasAirCombatLoadout 返回是否配置过对空任务使用的机炮、火箭或空对空导弹（不看可用状态与余量）。
+func (w *PlaneWeapon) hasAirCombatLoadout() bool {
+	for _, gun := range w.Guns {
+		if gun != nil {
+			return true
+		}
+	}
+	for _, rocket := range w.Rockets {
+		if rocket != nil && rocket.AntiAircraft {
+			return true
+		}
+	}
+	for _, missile := range w.Missiles {
+		if missile != nil && missile.AntiAircraft {
 			return true
 		}
 	}
