@@ -2428,6 +2428,10 @@ func formatCollectionYear(year int, status objUnit.HistoricalStatus) string {
 
 func shipArchiveInfoItems(ship *objUnit.BattleShip, ref *objRef.Reference) []objRef.InfoItem {
 	// reference 只保留精细舰种名称，其余档案数据全部来自 ships.json5 初始化后的舰船对象。
+	width := ship.Width
+	if ship.DisplayWidth > 0 {
+		width = ship.DisplayWidth
+	}
 	items := []objRef.InfoItem{
 		{Label: i18n.Text(i18n.MsgCollectionNationLabel), Value: ship.Nation.ToDisplay()},
 		{Label: i18n.Text(i18n.MsgCollectionTypeLabel), Value: shipTypeDisplayValue(ship, ref)},
@@ -2439,7 +2443,7 @@ func shipArchiveInfoItems(ship *objUnit.BattleShip, ref *objRef.Reference) []obj
 			Label: i18n.Text(i18n.MsgCollectionDimensions),
 			Value: i18n.Format(i18n.MsgValueLengthWidth, map[string]any{
 				"Length": formatShipArchiveNumber(ship.Length),
-				"Width":  formatShipArchiveNumber(ship.Width),
+				"Width":  formatShipArchiveNumber(width),
 			}),
 		},
 		{Label: i18n.Text(i18n.MsgCollectionTonnage), Value: fmt.Sprintf("%.0f", ship.Tonnage)},

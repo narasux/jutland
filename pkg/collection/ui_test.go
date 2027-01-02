@@ -513,6 +513,31 @@ func TestShipArchiveInfoItemsIncludeLengthAndWidth(t *testing.T) {
 	)
 }
 
+// TestShipArchiveInfoItemsUseDisplayWidth 验证档案卡宽度优先展示 DisplayWidth。
+// 场景：构造玩法宽 54、展示宽 255 的航母，模拟美利坚号中央舰体与三体外廓不同的配置。
+// 预期：长宽行输出「493 × 255 m」；只改展示字段不应影响舰船的玩法宽度 54。
+// 覆盖：调用 shipArchiveInfoItems 并把 InfoItem 转成 label→value map，断言尺寸行使用展示宽且舰体 Width 保持不变。
+func TestShipArchiveInfoItemsUseDisplayWidth(t *testing.T) {
+	ship := &objUnit.BattleShip{
+		Nation:       objUnit.NationUS,
+		Type:         objUnit.ShipTypeAircraftCarrier,
+		Year:         2030,
+		Length:       493,
+		Width:        54,
+		DisplayWidth: 255,
+	}
+	got := map[string]string{}
+	for _, item := range shipArchiveInfoItems(ship, nil) {
+		got[item.Label] = item.Value
+	}
+	require.Equal(
+		t,
+		i18n.Format(i18n.MsgValueLengthWidth, map[string]any{"Length": "493", "Width": "255"}),
+		got[i18n.Text(i18n.MsgCollectionDimensions)],
+	)
+	require.Equal(t, 54.0, ship.Width)
+}
+
 // TestShipArchiveSpeedShowsConfiguredKnots 验证档案航速显示配置节数而非内部折算值。
 // 场景：lowa 在 ships.json5 配置 33 节，初始化时按 ShipSpeedScale 折算存储，档案卡必须还原。
 // 预期：MsgCollectionSpeed 行为「33 节」；失败意味着直接展示折算后的一半数值。

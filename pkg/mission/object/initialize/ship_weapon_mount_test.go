@@ -78,9 +78,9 @@ func TestAmericaVLSMountsUseSingleTypePerModule(t *testing.T) {
 	require.Equal(t, port, starboard, "port and starboard Mk41 mounts must mirror each other")
 }
 
-// TestAmericaCarriesModernAirWings 验证美国号初始化后同时搭载 264 架固定翼舰载机和 24 架 SH-60B，并绑定六弹射点三体甲板。
-// 场景：ships.json5 的 america 航空编组依次为 F-24（60）、F-35C（72）、FA-18E（72）、FA-70（60）与 SH-60B（24），deck=CVX100America。
-// 预期：HasPlane=true、Deck=CVX100America、五组库存全部初始化为满编且合计 288；F-35C、FA-18E 与 FA-70 同时具备对空和对海目标类型，F-24 仅有对空，SH-60B 无固定翼目标类型；失败意味着固定翼或反潜直升机中队丢失。
+// TestAmericaCarriesModernAirWings 验证美国号初始化后同时搭载 144 架固定翼舰载机和 24 架 SH-60B，并绑定六弹射点三体甲板。
+// 场景：ships.json5 的 america 航空编组依次为 F-24（24）、F-35C（36）、FA-18E（48）、FA-70（36）与 SH-60B（24），deck=CVX100America。
+// 预期：HasPlane=true、Deck=CVX100America、五组库存全部初始化为满编且合计 168；F-35C、FA-18E 与 FA-70 同时具备对空和对海目标类型，F-24 仅有对空，SH-60B 无固定翼目标类型；失败意味着固定翼或反潜直升机中队丢失。
 // 覆盖：从 ShipMap 取 america，检查编组数量、每组名称与库存、合计数量、各机型的可选目标类型及甲板绑定结果。
 func TestAmericaCarriesModernAirWings(t *testing.T) {
 	ship, ok := objUnit.ShipMap["america"]
@@ -91,26 +91,26 @@ func TestAmericaCarriesModernAirWings(t *testing.T) {
 
 	f24 := ship.Aircraft.Groups[0]
 	require.Equal(t, "F-24", f24.Name)
-	require.EqualValues(t, 60, f24.MaxCount)
-	require.EqualValues(t, 60, f24.CurCount)
+	require.EqualValues(t, 24, f24.MaxCount)
+	require.EqualValues(t, 24, f24.CurCount)
 	require.Equal(t, []object.Type{object.TypePlane}, objUnit.GetPlaneTargetObjTypes(f24.Name))
 
 	f35c := ship.Aircraft.Groups[1]
 	require.Equal(t, "F-35C", f35c.Name)
-	require.EqualValues(t, 72, f35c.MaxCount)
-	require.EqualValues(t, 72, f35c.CurCount)
+	require.EqualValues(t, 36, f35c.MaxCount)
+	require.EqualValues(t, 36, f35c.CurCount)
 	require.Equal(t, []object.Type{object.TypePlane, object.TypeShip}, objUnit.GetPlaneTargetObjTypes(f35c.Name))
 
 	fa18e := ship.Aircraft.Groups[2]
 	require.Equal(t, "FA-18E", fa18e.Name)
-	require.EqualValues(t, 72, fa18e.MaxCount)
-	require.EqualValues(t, 72, fa18e.CurCount)
+	require.EqualValues(t, 48, fa18e.MaxCount)
+	require.EqualValues(t, 48, fa18e.CurCount)
 	require.Equal(t, []object.Type{object.TypePlane, object.TypeShip}, objUnit.GetPlaneTargetObjTypes(fa18e.Name))
 
 	fa70 := ship.Aircraft.Groups[3]
 	require.Equal(t, "FA-70", fa70.Name)
-	require.EqualValues(t, 60, fa70.MaxCount)
-	require.EqualValues(t, 60, fa70.CurCount)
+	require.EqualValues(t, 36, fa70.MaxCount)
+	require.EqualValues(t, 36, fa70.CurCount)
 	require.Equal(t, []object.Type{object.TypePlane, object.TypeShip}, objUnit.GetPlaneTargetObjTypes(fa70.Name))
 
 	sh60b := ship.Aircraft.Groups[4]
@@ -123,7 +123,7 @@ func TestAmericaCarriesModernAirWings(t *testing.T) {
 	for _, group := range ship.Aircraft.Groups {
 		total += int(group.CurCount)
 	}
-	require.Equal(t, 288, total)
+	require.Equal(t, 168, total)
 }
 
 // TestAmericaDeckDefinesSixCatapultsAcrossThreeHulls 验证美国号绑定手工标注的六弹射点三体甲板与左右侧体纵向着舰滑道。
